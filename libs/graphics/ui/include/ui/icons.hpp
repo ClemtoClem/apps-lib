@@ -3598,7 +3598,7 @@ enum class MaterialIcons {
 	CYCLONE                                 = 0xF0797,
 	/// `dangerous` (U+E1AF)
 	DANGEROUS                               = 0xE1AF,
-	/// `dark_mode` (U+E1B0)
+	/// `dark_mode` (U+E1B0) 
 	DARK_MODE                                = 0xE1B0,
 	/// `dashboard` (U+E1B1)
 	DASHBOARD                               = 0xE1B1,
@@ -6409,7 +6409,7 @@ enum class MaterialIcons {
 	/// `stars` (U+E600)
 	STARS                                   = 0xE600,
 	/// `start` (U+F0573)
-	Start                                   = 0xF0573,
+	START                                   = 0xF0573,
 	/// `stay_current_landscape` (U+E601)
 	STAY_CURRENT_LANDSCAPE                    = 0xE601,
 	/// `stay_current_portrait` (U+E602)
