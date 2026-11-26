@@ -146,7 +146,9 @@ struct NodeFragment {
 	struct Item {
 		NodeType type = NodeType::Paragraph;
 		PropertyMap properties;
-		std::vector<NodeId> groups; ///< groupes (non automatiques) du nœud copié
+		/// Noms des groupes (non automatiques) du nœud copié — identifiants indépendants du document,
+		/// pour conserver les styles (groupes « Titre », « Titre 1 »…) en collant dans un autre document.
+		std::vector<std::string> groups;
 		std::vector<Item> children;
 	};
 	std::vector<Item> roots;

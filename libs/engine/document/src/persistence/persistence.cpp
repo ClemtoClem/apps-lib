@@ -8,6 +8,7 @@
 #include <map>
 
 #include <archive/archive_deflate.hpp>
+#include <core/hash.hpp>
 #include <sql/database.hpp>
 
 namespace doc {
@@ -109,7 +110,18 @@ Status WriteDatabase(const DocumentView &view, sql::Database &db) {
 																 {"kind", ColumnType::Text},
 																 {"width", ColumnType::Int},
 																 {"height", ColumnType::Int},
-																 {"data", ColumnType::Blob}}));
+																 {"data", ColumnType::Blob}})) &&
+						 db.CreateTable("assets", MakeSchema({{"id", ColumnType::Int, true},
+															   {"path", ColumnType::Text},
+															   {"kind", ColumnType::Text},
+															   {"mime", ColumnType::Text},
+															   {"width", ColumnType::Int},
+															   {"height", ColumnType::Int},
+															   {"data", ColumnType::Blob}})) &&
+						 db.CreateTable("packages", MakeSchema({{"id", ColumnType::Int, true},
+																 {"name", ColumnType::Text},
+																 {"path", ColumnType::Text},
+																 {"mode", ColumnType::Int}}));
 	if (!created)
 		return Failure(ErrorCode::Io, "création des tables impossible");
 	sql::Table &meta = *db.GetTable("meta");
@@ -117,6 +129,8 @@ Status WriteDatabase(const DocumentView &view, sql::Database &db) {
 	sql::Table &properties = *db.GetTable("properties");
 	sql::Table &memberships = *db.GetTable("memberships");
 	sql::Table &resources = *db.GetTable("resources");
+	sql::Table &assets = *db.GetTable("assets");
+	sql::Table &packages = *db.GetTable("packages");
 
 	const auto put = [&](std::string_view k, std::string v) { meta.Upsert(Row{Value(k), Value(std::move(v))}); };
 	put("format", std::string(kFormatName));
@@ -156,7 +170,19 @@ Status WriteDatabase(const DocumentView &view, sql::Database &db) {
 		ok = ok && resources.Insert(Row{Value(id), Value(kRgba8), Value(img.width), Value(img.height), Value(archive::ZlibCompress(img.rgba))},
 									&error);
 	}
+	AssetId maxAsset = 0;
+	for (AssetId id : view.Assets()) {
+		const Asset &a = *view.FindAsset(id);
+		maxAsset = std::max(maxAsset, id);
+		ok = ok && assets.Insert(Row{Value(id), Value(a.path), Value(std::string(a.kind == AssetKind::Font ? "font" : "image")), Value(a.mime),
+									 Value(a.width), Value(a.height), Value(sql::Blob(a.data))},
+								&error);
+	}
+	int64_t packageRow = 1;
+	for (const Package &p : view.Packages())
+		ok = ok && packages.Insert(Row{Value(packageRow++), Value(p.name), Value(p.path), Value(int64_t(p.mode == PackageMode::Embedded))}, &error);
 	put("next_resource", std::to_string(maxResource + 1));
+	put("next_asset", std::to_string(maxAsset + 1));
 	if (!ok)
 		return Failure(ErrorCode::Io, std::format("écriture de la base : {}", error));
 	return Success();
@@ -164,7 +190,29 @@ Status WriteDatabase(const DocumentView &view, sql::Database &db) {
 
 // ── Lecture ──
 
-std::span<const Migration> BuiltinMigrations() noexcept { return {}; }
+/// Crée les tables d'assets et de paquets (migration du format 1 vers 2). Tolérante : une table
+/// déjà présente n'est pas recréée (fichier écrit au format 2 puis relu en tant que format 1).
+Status AddAssetTables(sql::Database &db) {
+	const bool ok = (db.GetTable("assets") != nullptr ||
+					 db.CreateTable("assets", MakeSchema({{"id", ColumnType::Int, true},
+														  {"path", ColumnType::Text},
+														  {"kind", ColumnType::Text},
+														  {"mime", ColumnType::Text},
+														  {"width", ColumnType::Int},
+														  {"height", ColumnType::Int},
+														  {"data", ColumnType::Blob}}))) &&
+					(db.GetTable("packages") != nullptr ||
+					 db.CreateTable("packages", MakeSchema({{"id", ColumnType::Int, true},
+															 {"name", ColumnType::Text},
+															 {"path", ColumnType::Text},
+															 {"mode", ColumnType::Int}})));
+	return ok ? Success() : Failure(ErrorCode::Io, "création des tables d'assets impossible");
+}
+
+std::span<const Migration> BuiltinMigrations() noexcept {
+	static const Migration migrations[] = {{1, AddAssetTables}};
+	return migrations;
+}
 
 /// Reconstruit un document depuis les tables, avec contrôle d'intégrité.
 class DocumentBuilder {
@@ -264,6 +312,58 @@ public:
 		if (error)
 			return Corrupt(*error);
 
+		// Assets (images PNG et polices) : table absente tolérée (fichier d'un format antérieur).
+		AssetId maxAsset = 0;
+		if (const sql::Table *assetsTable = db.GetTable("assets")) {
+			auto assetsCols = Columns::Of(db, "assets", {"id", "path", "kind", "mime", "width", "height", "data"});
+			if (!assetsCols)
+				return Err(assetsCols.Error());
+			assetsCols->table->Scan([&](sql::RowId r) {
+				const int64_t id = assetsCols->Get(r, 0).AsInt();
+				const auto kind = assetsCols->Get(r, 2).AsText() == "font" ? AssetKind::Font : AssetKind::Image;
+				Asset a;
+				a.path = std::string(assetsCols->Get(r, 1).AsText());
+				a.kind = kind;
+				a.mime = std::string(assetsCols->Get(r, 3).AsText());
+				a.width = uint32_t(assetsCols->Get(r, 4).AsInt());
+				a.height = uint32_t(assetsCols->Get(r, 5).AsInt());
+				const sql::Value dataValue = assetsCols->Get(r, 6); // copie : le span doit survivre au temporaire
+				const auto blob = dataValue.AsBlob();
+				a.data.assign(blob.begin(), blob.end());
+				if (id <= 0 || a.path.empty() || a.data.empty()) {
+					error = std::format("asset {} invalide", id);
+					return false;
+				}
+				d.m_assets.InsertOrAssign(AssetId(id), std::make_shared<const Asset>(std::move(a)));
+				maxAsset = std::max(maxAsset, AssetId(id));
+				return true;
+			});
+			if (error)
+				return Corrupt(*error);
+			// Index (chemin et contenu) reconstruits.
+			for (const auto &[id, asset] : d.m_assets) {
+				d.m_assetByPath.InsertOrAssign(core::HashString(asset->path), id);
+				uint64_t content = core::HashString(asset->kind == AssetKind::Font ? "font" : "image");
+				content = core::HashCombine(content, core::HashBytes(asset->data.data(), asset->data.size()));
+				if (!d.m_assetByContent.Contains(content))
+					d.m_assetByContent.InsertOrAssign(content, id);
+			}
+		}
+		// Paquets.
+		if (const sql::Table *packagesTable = db.GetTable("packages")) {
+			auto packagesCols = Columns::Of(db, "packages", {"name", "path", "mode"});
+			if (!packagesCols)
+				return Err(packagesCols.Error());
+			packagesCols->table->Scan([&](sql::RowId r) {
+				Package p;
+				p.name = std::string(packagesCols->Get(r, 0).AsText());
+				p.path = std::string(packagesCols->Get(r, 1).AsText());
+				p.mode = packagesCols->Get(r, 2).AsBool() ? PackageMode::Embedded : PackageMode::Linked;
+				d.m_packages.push_back(std::move(p));
+				return true;
+			});
+		}
+
 		// Propriétés.
 		auto props = Columns::Of(db, "properties", {"node", "name", "kind", "ival", "rval", "tval"});
 		if (!props)
@@ -361,6 +461,7 @@ public:
 		};
 		d.m_nextId = std::max<NodeId>(maxId + 1, NodeId(std::max<int64_t>(0, meta64("next_id"))));
 		d.m_nextResource = std::max<ResourceId>(maxResource + 1, ResourceId(std::max<int64_t>(0, meta64("next_resource"))));
+		d.m_nextAsset = std::max<AssetId>(maxAsset + 1, AssetId(std::max<int64_t>(0, meta64("next_asset"))));
 		const auto res = meta.find("resolution");
 		d.m_resolution = res != meta.end() && res->second == "proximity" ? GroupResolution::ProximityFirst : GroupResolution::PriorityFirst;
 		d.m_revision = 1;

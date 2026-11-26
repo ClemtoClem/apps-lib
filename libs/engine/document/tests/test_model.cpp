@@ -4,10 +4,12 @@
 #include <cpp-maker/test.hpp>
 
 #include <cmath>
+#include <filesystem>
 #include <string>
 #include <vector>
 
 #include <document/document.hpp>
+#include <document/formatting.hpp>
 
 using namespace doc;
 
@@ -592,4 +594,107 @@ TEST(Resources, ImageResourceIsReferencedByImages) {
 	REQUIRE(f.d.FindResource(r) != nullptr);
 	CHECK_EQ(f.d.FindResource(r)->width, uint32_t(2));
 	CHECK(f.d.Resources() == std::vector<ResourceId>{r});
+}
+
+TEST(Formatting, CopyFormattingUniformizesDocumentAndStyles) {
+	// Document source : page A4 paysage, marges réduites, police et couleur par défaut, un style « Titre 1 ».
+	Document src;
+	const NodeId srcSection = src.Sections().front();
+	CHECK(src.Set(srcSection, props::PageOrientation, Orientation::Landscape).IsOk());
+	CHECK(src.Set(srcSection, props::MarginLeft, 100.0).IsOk());
+	CHECK(src.Set(src.Root(), props::FontFamily, std::string("Courier")).IsOk());
+	CHECK(src.Set(src.Root(), props::FontSize, 13.0).IsOk());
+	const NodeId srcHeading = src.CreateGroup("Titre 1").Value();
+	CHECK(src.Set(srcHeading, props::Bold, true).IsOk());
+	CHECK(src.Set(srcHeading, props::FontSize, 20.0).IsOk());
+
+	// Document cible : valeurs différentes, un paragraphe déjà dans un groupe « Titre 1 ».
+	Document dst;
+	const NodeId dstSection = dst.Sections().front();
+	CHECK(dst.Set(dstSection, props::PageOrientation, Orientation::Portrait).IsOk());
+	CHECK(dst.Set(dstSection, props::MarginLeft, 72.0).IsOk());
+	const NodeId dstHeading = dst.CreateGroup("Titre 1").Value();
+	CHECK(dst.Set(dstHeading, props::Bold, false).IsOk());
+	const NodeId p = dst.CreateNode(NodeType::Paragraph, dst.Body(dstSection)).Value();
+	const NodeId t = dst.CreateNode(NodeType::Text, p).Value();
+	CHECK(dst.Set(t, props::Text, "titre").IsOk());
+	CHECK(dst.AddToGroup(p, dstHeading).IsOk());
+
+	CHECK(CopyFormatting(src, dst).IsOk());
+
+	// Mise en page et valeurs du document copiées.
+	CHECK(dst.Get(dstSection, props::PageOrientation) == Orientation::Landscape);
+	CHECK_NEAR(dst.Get(dstSection, props::MarginLeft), 100.0, 1e-9);
+	CHECK(dst.Get(dst.Root(), props::FontFamily) == "Courier");
+	CHECK_NEAR(dst.Get(dst.Root(), props::FontSize), 13.0, 1e-9);
+	// Le style nommé est aligné (groupe existant réutilisé), le paragraphe membre en hérite.
+	CHECK(dst.Get(dstHeading, props::Bold));
+	CHECK_NEAR(dst.Get(dstHeading, props::FontSize), 20.0, 1e-9);
+	CHECK(dst.Get(p, props::Bold)); // hérité du groupe « Titre 1 »
+	CHECK_NEAR(dst.Get(p, props::FontSize), 20.0, 1e-9);
+	// Le contenu n'est pas modifié.
+	CHECK(dst.Get(t, props::Text) == "titre");
+	CHECK_EQ(dst.FindAll(NodeType::Paragraph).size(), size_t(1));
+}
+
+TEST(Asset, LinksParseAndBuild) {
+	// Local.
+	const AssetRef local = ParseAssetLink("@asset:images/logo.png");
+	CHECK(local.valid);
+	CHECK(local.package.empty());
+	CHECK(local.path == "images/logo.png");
+	CHECK(MakeAssetLink(local) == "@asset:images/logo.png");
+	// Paquet lié.
+	const AssetRef pkg = ParseAssetLink("@asset:/tmp/pkg.packdb:fonts/body.ttf");
+	CHECK(pkg.valid);
+	CHECK(pkg.package == "/tmp/pkg.packdb");
+	CHECK(pkg.path == "fonts/body.ttf");
+	CHECK(MakeAssetLink(pkg) == "@asset:/tmp/pkg.packdb:fonts/body.ttf");
+	// Non-asset.
+	CHECK(!ParseAssetLink("https://example.com/x.png").valid);
+	CHECK(!ParseAssetLink("").valid);
+	CHECK(!ParseAssetLink("@asset:").valid);
+	CHECK(IsAssetLink("@asset:x.png"));
+	CHECK(!IsAssetLink("#node"));
+}
+
+TEST(Asset, StoreDeduplicatesByContent) {
+	Document d;
+	const AssetId a = d.AddAsset({.path = "images/logo.png", .kind = AssetKind::Image, .mime = "image/png", .width = 2, .height = 1, .data = {1, 2, 3, 4}});
+	const AssetId b = d.AddAsset({.path = "images/logo-copie.png", .kind = AssetKind::Image, .mime = "image/png", .width = 2, .height = 1, .data = {1, 2, 3, 4}});
+	const AssetId c = d.AddAsset({.path = "images/autre.png", .kind = AssetKind::Image, .mime = "image/png", .width = 1, .height = 1, .data = {9}});
+	CHECK(a != kNoAsset);
+	CHECK(b == a); // même contenu : pas de doublon
+	CHECK(c != a);
+	CHECK_EQ(d.Assets().size(), size_t(2));
+	CHECK(d.FindAsset(a) != nullptr);
+	CHECK(d.FindAssetByPath("images/logo.png") != nullptr);
+	CHECK(d.FindAssetByPath("images/logo-copie.png") == nullptr); // le chemin de la première occurrence est conservé
+	// Retrait.
+	CHECK(d.RemoveAsset(a).IsOk());
+	CHECK(d.FindAsset(a) == nullptr);
+	CHECK_EQ(d.Assets().size(), size_t(1));
+	CHECK(d.RemoveAsset(a).Error().code == ErrorCode::NotFound);
+}
+
+TEST(Asset, PackageRoundTrip) {
+	const std::filesystem::path path = std::filesystem::temp_directory_path() / "apps-lib-docdb-pkg.packdb";
+	std::vector<Asset> assets;
+	assets.push_back({.path = "images/a.png", .kind = AssetKind::Image, .mime = "image/png", .width = 2, .height = 1, .data = {1, 2, 3, 4}});
+	assets.push_back({.path = "fonts/body.ttf", .kind = AssetKind::Font, .mime = "font/ttf", .data = {5, 6, 7}});
+	REQUIRE(SavePackage(assets, path).IsOk());
+	auto loaded = LoadPackage(path);
+	REQUIRE(loaded.IsOk());
+	REQUIRE_EQ(loaded.Value().size(), size_t(2));
+	CHECK(loaded.Value()[0].path == "images/a.png");
+	CHECK(loaded.Value()[0].kind == AssetKind::Image);
+	const std::vector<uint8_t> expectImage{1, 2, 3, 4};
+	CHECK(loaded.Value()[0].data == expectImage);
+	CHECK(loaded.Value()[1].path == "fonts/body.ttf");
+	CHECK(loaded.Value()[1].kind == AssetKind::Font);
+	const std::vector<uint8_t> expectFont{5, 6, 7};
+	CHECK(loaded.Value()[1].data == expectFont);
+	const auto missing = LoadPackage(std::filesystem::temp_directory_path() / "absent.packdb");
+	CHECK(!missing.IsOk());
+	std::filesystem::remove(path);
 }

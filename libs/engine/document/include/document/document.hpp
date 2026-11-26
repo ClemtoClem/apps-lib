@@ -36,6 +36,7 @@
 #include <core/robin_map.hpp>
 #include <events/events.hpp>
 
+#include "document/assets.hpp"
 #include "document/node.hpp"
 #include "document/properties.hpp"
 #include "document/types.hpp"
@@ -127,6 +128,10 @@ public:
 
 	[[nodiscard]] const ImageResource *FindResource(ResourceId id) const noexcept;
 	[[nodiscard]] std::vector<ResourceId> Resources() const;
+	[[nodiscard]] const Asset *FindAsset(AssetId id) const noexcept;
+	[[nodiscard]] const Asset *FindAssetByPath(std::string_view path) const noexcept;
+	[[nodiscard]] std::vector<AssetId> Assets() const;
+	[[nodiscard]] std::span<const Package> Packages() const noexcept { return m_packages; }
 	[[nodiscard]] GroupResolution Resolution() const noexcept { return m_resolution; }
 	/// Révision globale : change à chaque modification.
 	[[nodiscard]] uint64_t Revision() const noexcept { return m_revision; }
@@ -149,9 +154,14 @@ protected:
 
 	core::RobinMap<NodeId, std::shared_ptr<Node>> m_nodes;
 	core::RobinMap<ResourceId, std::shared_ptr<const ImageResource>> m_resources;
+	core::RobinMap<AssetId, std::shared_ptr<const Asset>> m_assets;
+	core::RobinMap<uint64_t, AssetId> m_assetByPath;	 ///< hachage du chemin → identifiant
+	core::RobinMap<uint64_t, AssetId> m_assetByContent; ///< hachage du contenu → identifiant (déduplication)
+	std::vector<Package> m_packages;
 	NodeId m_root = kNoNode, m_groupsRoot = kNoNode;
 	NodeId m_nextId = 1;
 	ResourceId m_nextResource = 1;
+	AssetId m_nextAsset = 1;
 	GroupResolution m_resolution = GroupResolution::PriorityFirst;
 	uint64_t m_revision = 0, m_styleRevision = 0, m_stamp = 0;
 	uint64_t m_sharedStyleRevision = 0;
@@ -242,6 +252,17 @@ public:
 
 	// ── Ressources ──
 	ResourceId AddResource(ImageResource image);
+
+	// ── Assets (images PNG et polices, dédupliqués par contenu) ──
+	/// Ajoute un asset ; un contenu identique déjà présent rend l'identifiant existant (pas de
+	/// doublon). Le chemin (`images/…`, `fonts/…`) organise l'asset dans la bibliothèque.
+	AssetId AddAsset(Asset asset);
+	/// Retire un asset et son index (l'appelant doit d'abord retirer les références `@asset:`).
+	Status RemoveAsset(AssetId id);
+	/// Ajoute un paquet d'assets (lié ou intégré) à la liste des paquets du document.
+	void AddPackage(Package package);
+	/// Retire un paquet par son nom (ou chemin) ; faux si absent.
+	Status RemovePackage(std::string_view name);
 
 	// ── Instantanés et notifications ──
 	[[nodiscard]] Snapshot TakeSnapshot() const;

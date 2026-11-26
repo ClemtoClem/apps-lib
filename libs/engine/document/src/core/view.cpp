@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include <core/hash.hpp>
+
 namespace doc {
 
 std::string_view SourceName(ValueSource source) noexcept {
@@ -204,6 +206,28 @@ std::vector<ResourceId> DocumentView::Resources() const {
 	std::vector<ResourceId> out;
 	out.reserve(m_resources.Size());
 	for (const auto &[id, res] : m_resources)
+		out.push_back(id);
+	std::ranges::sort(out);
+	return out;
+}
+
+const Asset *DocumentView::FindAsset(AssetId id) const noexcept {
+	const auto *slot = m_assets.Find(id);
+	return slot ? slot->get() : nullptr;
+}
+
+const Asset *DocumentView::FindAssetByPath(std::string_view path) const noexcept {
+	const auto *slot = m_assetByPath.Find(core::HashString(path));
+	if (!slot)
+		return nullptr;
+	const auto *asset = m_assets.Find(*slot);
+	return asset ? asset->get() : nullptr;
+}
+
+std::vector<AssetId> DocumentView::Assets() const {
+	std::vector<AssetId> out;
+	out.reserve(m_assets.Size());
+	for (const auto &[id, asset] : m_assets)
 		out.push_back(id);
 	std::ranges::sort(out);
 	return out;

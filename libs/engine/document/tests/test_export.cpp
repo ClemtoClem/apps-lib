@@ -13,7 +13,9 @@
 #include <dataio/base64.hpp>
 #include <dataio/documents/csv.hpp>
 #include <document/export.hpp>
+#include <document/image_export.hpp>
 #include <pdf/reader.hpp>
+#include <sdl3/render/ttf.hpp>
 
 using namespace doc;
 
@@ -228,4 +230,42 @@ TEST(Export, SnapshotExportedOnAnotherThread) {
 	auto r = pdf::Reader::Open(pdfBytes.Value());
 	REQUIRE(r.IsOk());
 	CHECK_EQ(r.Value().PageCount(), size_t(2));
+}
+
+TEST(ExportImage, PagesRasterizedToPngAndJpeg) {
+	Fixture f;
+	const LayoutResult layout = Layout(f.d);
+	REQUIRE(layout.pages.size() == 2);
+	ImageExportOptions opts;
+	opts.dpi = 96;
+	// Polices de base laissées vides : `sdl3::Canvas` cherche les polices du système
+	// (DejaVu, Ubuntu, Noto…), comme l'affichage hors du dépôt.
+	if (sdl3::FindFontPath({"DejaVuSans", "Ubuntu", "Noto Sans"}).IsNone())
+		SKIP("aucune police système trouvée");
+	// PNG (page 1) : en-tête magique et taille plausible.
+	const auto png = std::filesystem::temp_directory_path() / "apps-lib-page1.png";
+	REQUIRE(SavePageImage(f.d, layout, 1, png, opts).IsOk());
+	CHECK(std::filesystem::file_size(png) > 100);
+	const std::string pngBytes = ReadFile(png);
+	CHECK(pngBytes.size() > 8 && pngBytes[0] == '\x89' && pngBytes[1] == 'P' && pngBytes[2] == 'N' && pngBytes[3] == 'G');
+	// JPEG (page 2).
+	const auto jpg = std::filesystem::temp_directory_path() / "apps-lib-page2.jpg";
+	opts.jpeg = true;
+	REQUIRE(SavePageImage(f.d, layout, 2, jpg, opts).IsOk());
+	const std::string jpgBytes = ReadFile(jpg);
+	CHECK(jpgBytes.size() > 2 && uint8_t(jpgBytes[0]) == 0xFF && uint8_t(jpgBytes[1]) == 0xD8);
+	// Toutes les pages dans un dossier.
+	opts.jpeg = false;
+	const auto dir = std::filesystem::temp_directory_path() / "apps-lib-pages";
+	const auto saved = SavePageImages(f.d, layout, dir, "page", opts);
+	REQUIRE(saved.IsOk());
+	CHECK_EQ(saved.Value(), 2u);
+	CHECK(std::filesystem::exists(dir / "page-1.png"));
+	CHECK(std::filesystem::exists(dir / "page-2.png"));
+	// Page hors limites et dossier inaccessible.
+	CHECK(SavePageImage(f.d, layout, 9, png, opts).Error().code == ErrorCode::NotFound);
+	CHECK(SavePageImages(f.d, layout, "/dossier/inexistant", "page", opts).Error().code == ErrorCode::Io);
+	std::filesystem::remove(png);
+	std::filesystem::remove(jpg);
+	std::filesystem::remove_all(dir);
 }

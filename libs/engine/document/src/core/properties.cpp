@@ -179,7 +179,7 @@ const std::array<PropertyInfo, kPropertyCount> &Catalogue() {
 		b.Enum(P::ListStyle, "ListStyle", F, ListStyle::None, ListStyle::UpperRoman, false, MaskOf(Paragraph));
 		b.Int(P::ListLevel, "ListLevel", F, 0, false, MaskOf(Paragraph), 0, 8);
 		b.Int(P::ListStart, "ListStart", F, 0, false, MaskOf(Paragraph), 0, 1000000); // 0 : suite de la liste
-		b.Text(P::Link, "Link", F, "", false, MaskOf(Text)); // URL, ou « #id » : nœud du document
+		b.Text(P::Link, "Link", F, "", false, MaskOf(Text, Image)); // URL, « #id » ou « @asset:… » (image)
 		b.Bool(P::Strike, "Strike", V, false, true, kContent);
 		b.Enum(P::Script, "Script", V, TextScript::Normal, TextScript::Subscript, true, kContent);
 		b.Int(P::BorderSides, "BorderSides", V, border::kAll, false, kBoxed, 0, 15);

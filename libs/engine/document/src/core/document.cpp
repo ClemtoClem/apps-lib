@@ -5,6 +5,8 @@
 #include <format>
 #include <functional>
 
+#include <core/hash.hpp>
+
 namespace doc {
 
 namespace {
@@ -483,6 +485,64 @@ ResourceId Document::AddResource(ImageResource image) {
 	++m_revision;
 	Notify(ChangeKind::Resource, id);
 	return id;
+}
+
+// ── Assets ──
+
+namespace {
+/// Clé de contenu d'un asset (type + octets) pour la déduplication.
+uint64_t AssetContentKey(const Asset &asset) {
+	uint64_t h = core::HashString(asset.kind == AssetKind::Font ? "font" : "image");
+	h = core::HashCombine(h, core::HashBytes(asset.data.data(), asset.data.size()));
+	return h;
+}
+} // namespace
+
+AssetId Document::AddAsset(Asset asset) {
+	if (asset.data.empty())
+		return kNoAsset;
+	const uint64_t content = AssetContentKey(asset);
+	if (const auto *existing = m_assetByContent.Find(content))
+		return *existing; // même contenu : réutilisation, pas de doublon
+	const AssetId id = m_nextAsset++;
+	auto stored = std::make_shared<const Asset>(std::move(asset));
+	m_assets.InsertOrAssign(id, stored);
+	if (!stored->path.empty())
+		m_assetByPath.InsertOrAssign(core::HashString(stored->path), id);
+	m_assetByContent.InsertOrAssign(content, id);
+	++m_revision;
+	Notify(ChangeKind::Resource, id);
+	return id;
+}
+
+Status Document::RemoveAsset(AssetId id) {
+	const auto *slot = m_assets.Find(id);
+	if (!slot)
+		return Failure(ErrorCode::NotFound, std::format("asset {} introuvable", id));
+	const Asset &asset = **slot;
+	if (!asset.path.empty())
+		m_assetByPath.Erase(core::HashString(asset.path));
+	m_assetByContent.Erase(AssetContentKey(asset));
+	m_assets.Erase(id);
+	++m_revision;
+	Notify(ChangeKind::Resource, id);
+	return Success();
+}
+
+void Document::AddPackage(Package package) {
+	m_packages.push_back(std::move(package));
+	++m_revision;
+	Notify(ChangeKind::Resource, kNoNode);
+}
+
+Status Document::RemovePackage(std::string_view name) {
+	const auto it = std::ranges::find_if(m_packages, [&](const Package &p) { return p.name == name || p.path == name; });
+	if (it == m_packages.end())
+		return Failure(ErrorCode::NotFound, std::format("paquet « {} » introuvable", name));
+	m_packages.erase(it);
+	++m_revision;
+	Notify(ChangeKind::Resource, kNoNode);
+	return Success();
 }
 
 Snapshot Document::TakeSnapshot() const { return std::make_shared<const DocumentView>(static_cast<const DocumentView &>(*this)); }

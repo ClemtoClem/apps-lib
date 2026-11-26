@@ -28,7 +28,7 @@ class Database;
 namespace doc {
 
 /// Version du schéma écrite par ce moteur.
-inline constexpr int kSchemaVersion = 1;
+inline constexpr int kSchemaVersion = 2;
 inline constexpr std::string_view kFormatName = "apps-lib.docdb";
 
 /// Migration d'un fichier de la version `from` vers `from + 1` (modifie la base en place).

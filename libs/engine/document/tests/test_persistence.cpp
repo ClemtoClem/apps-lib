@@ -52,6 +52,9 @@ struct Sample {
 		const ResourceId res = d.AddResource({2, 1, {1, 2, 3, 4, 5, 6, 7, 8}});
 		image = d.CreateNode(NodeType::Image, body).Value();
 		(void)d.Set(image, props::Resource, int64_t(res));
+		(void)d.AddAsset({.path = "images/logo.png", .kind = AssetKind::Image, .mime = "image/png", .width = 2, .height = 1, .data = {1, 2, 3, 4}});
+		(void)d.AddAsset({.path = "fonts/body.ttf", .kind = AssetKind::Font, .mime = "font/ttf", .data = {9, 8, 7}});
+		d.AddPackage({.name = "pkg", .path = "/tmp/pkg.packdb", .mode = PackageMode::Linked});
 		const NodeId header = d.CreateNode(NodeType::Header, section).Value();
 		(void)d.Set(header, props::Variant, HeaderFooterVariant::First);
 		const NodeId hp = d.CreateNode(NodeType::Paragraph, header).Value();
@@ -96,6 +99,23 @@ void CheckSame(const DocumentView &a, const DocumentView &b) {
 	for (ResourceId r : a.Resources()) {
 		CHECK_EQ(a.FindResource(r)->width, b.FindResource(r)->width);
 		CHECK(a.FindResource(r)->rgba == b.FindResource(r)->rgba);
+	}
+	CHECK(a.Assets() == b.Assets());
+	for (AssetId id : a.Assets()) {
+		const Asset *x = a.FindAsset(id), *y = b.FindAsset(id);
+		REQUIRE(x != nullptr && y != nullptr);
+		CHECK(x->path == y->path);
+		CHECK(x->kind == y->kind);
+		CHECK(x->mime == y->mime);
+		CHECK_EQ(x->width, y->width);
+		CHECK_EQ(x->height, y->height);
+		CHECK(x->data == y->data);
+	}
+	CHECK_EQ(a.Packages().size(), b.Packages().size());
+	for (size_t i = 0; i < a.Packages().size(); ++i) {
+		CHECK(a.Packages()[i].name == b.Packages()[i].name);
+		CHECK(a.Packages()[i].path == b.Packages()[i].path);
+		CHECK(a.Packages()[i].mode == b.Packages()[i].mode);
 	}
 }
 
@@ -296,13 +316,31 @@ TEST(Persistence, VersionsAndMigrations) {
 										   t->Erase(r);
 										   return Success();
 									   }};
-		auto migrated = ReadDatabase(*db, std::span<const Migration>(&kRename, 1));
+		std::vector<Migration> chain{kRename};
+		const auto builtin = BuiltinMigrations();
+		chain.insert(chain.end(), builtin.begin(), builtin.end());
+		auto migrated = ReadDatabase(*db, chain);
 		REQUIRE(migrated.IsOk());
 		CHECK(migrated.Value().Resolution() == GroupResolution::ProximityFirst);
-		CHECK(db->GetTable("meta")->Get(db->GetTable("meta")->FindByKey(sql::Value("version")), 1).AsText() == "1");
+		CHECK(db->GetTable("meta")->Get(db->GetTable("meta")->FindByKey(sql::Value("version")), 1).AsText() == "2");
 		CheckSame(s.d, migrated.Value());
 	}
-	CHECK(BuiltinMigrations().empty());
+	// La migration intégrée crée les tables d'assets et de paquets (format 1 → 2).
+	CHECK_EQ(BuiltinMigrations().size(), size_t(1));
+	CHECK_EQ(BuiltinMigrations()[0].from, 1);
+	{ // Un fichier de format 1 (sans tables d'assets) est migré puis relu.
+		auto db = SampleDatabase(s);
+		sql::Table *meta = db->GetTable("meta");
+		meta->Upsert(sql::Row{sql::Value("version"), sql::Value("1")});
+		db->DropTable("assets");
+		db->DropTable("packages");
+		auto migrated = ReadDatabase(*db);
+		REQUIRE(migrated.IsOk());
+		CHECK(db->GetTable("assets") != nullptr);
+		CHECK(db->GetTable("packages") != nullptr);
+		CHECK(migrated.Value().Assets().empty()); // tables recréées vides
+		CHECK(migrated.Value().Packages().empty());
+	}
 }
 
 TEST(Persistence, SnapshotSavedOnAnotherThread) {

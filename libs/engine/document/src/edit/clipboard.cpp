@@ -19,7 +19,11 @@ NodeFragment::Item CopyItem(const DocumentView &view, const Node &n) {
 			item.properties.Set(p, v);
 	for (const Membership &m : n.Groups())
 		if (!m.automatic)
-			item.groups.push_back(m.group);
+			if (const Node *g = view.Find(m.group); g && g->Type() == NodeType::Group) {
+				const std::string name = view.Get(g->Id(), props::Name);
+				if (!name.empty())
+					item.groups.push_back(name);
+			}
 	for (NodeId c : n.Children())
 		if (const Node *child = view.Find(c))
 			item.children.push_back(CopyItem(view, *child));
@@ -50,10 +54,18 @@ Status PasteItem(History &h, const NodeFragment::Item &item, NodeId parent, size
 	for (const auto &[p, v] : item.properties)
 		if (auto s = h.Execute(SetProperty(id, p, v)); !s)
 			return s;
-	for (NodeId g : item.groups)
-		if (h.Target().Contains(g) && h.Target().Find(g)->Type() == NodeType::Group)
+	for (const std::string &name : item.groups) {
+		// Retrouve le groupe du document cible par son nom (même document ou autre document ouvert).
+		NodeId g = kNoNode;
+		for (NodeId candidate : h.Target().AllGroups())
+			if (h.Target().Get(candidate, props::Name) == name) {
+				g = candidate;
+				break;
+			}
+		if (g != kNoNode)
 			if (auto s = h.Execute(AddToGroup(id, g)); !s)
 				return s;
+	}
 	for (const auto &c : item.children)
 		if (auto s = PasteItem(h, c, id, kAppend, nullptr); !s)
 			return s;
