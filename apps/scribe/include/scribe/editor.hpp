@@ -15,6 +15,7 @@
 
 #include <document/commands.hpp>
 #include <document/export.hpp>
+#include <document/image_export.hpp>
 #include <document/layout.hpp>
 #include <document/render.hpp>
 #include <document/fonts.hpp>
@@ -106,6 +107,9 @@ public:
 	void SaveAsync(const std::filesystem::path &path);
 	doc::Status Export(ExportKind kind, const std::filesystem::path &path);
 	void ExportAsync(ExportKind kind, const std::filesystem::path &path);
+	/// Exporte chaque page en image (PNG par défaut, JPEG si `options.jpeg`) dans `directory`
+	/// (`base-1.png`, `base-2.jpg`…), en arrière-plan ; les polices du document sont résolues.
+	void ExportImages(const std::filesystem::path &directory, std::string_view base, const doc::ImageExportOptions &options = {});
 	[[nodiscard]] const std::filesystem::path &Path() const noexcept { return m_path; }
 	[[nodiscard]] bool Dirty() const noexcept { return m_history->IsDirty(); }
 	/// Nom d'un document sans chemin (modèle d'origine…) ; oublié au changement de document.
@@ -181,6 +185,9 @@ public:
 	doc::Status Paste(const Clip &clip);
 	/// Déplace un bloc (glisser-déposer) sous `parent` à `position`.
 	doc::Status MoveBlock(doc::NodeId block, doc::NodeId parent, size_t position);
+	/// Déplace les blocs sélectionnés (enfants de `parent`) vers `position` (avant retrait),
+	/// en conservant leur ordre relatif ; le reste de la sélection est ignoré.
+	doc::Status MoveBlocks(doc::NodeId parent, size_t position);
 
 	// ── Formes et images ──
 	/// Boîte affichée d'un nœud (première page où il apparaît) et sa page.
@@ -289,6 +296,17 @@ public:
 	doc::Status InsertTable(int rows, int columns);
 	doc::Status InsertImage(doc::ImageResource image);
 	doc::Status InsertImageFile(const std::filesystem::path &path);
+	/// Insère une image depuis un fichier : convertie en PNG, stockée en asset (dédupliquée),
+	/// référencée par un lien `@asset:` ; le même fichier réutilise l'asset existant.
+	doc::Status InsertImageAsset(const std::filesystem::path &path);
+	/// Insère dans le document une image référençant un asset déjà présent (pas de doublon).
+	doc::Status InsertAssetImage(doc::AssetId asset);
+	/// Exporte un asset image en PNG (ou JPEG) sur le disque.
+	doc::Status ExportImage(doc::AssetId asset, const std::filesystem::path &path, bool jpeg);
+	/// Importe un paquet `.packdb` : `embed` copie ses assets dans le document (sinon paquet lié).
+	doc::Status ImportAssets(const std::filesystem::path &packdb, bool embed);
+	/// Exporte les assets du document dans un paquet `.packdb`.
+	doc::Status ExportAssets(const std::filesystem::path &packdb);
 	/// Forme : dans la zone de dessin de la sélection (placement libre), sinon dans le flux.
 	doc::Status InsertShape(doc::ShapeKind kind);
 	/// Zone de dessin (largeur de la colonne, 200 pt de haut) après le bloc sélectionné.
@@ -334,6 +352,11 @@ public:
 	void SelectArea(size_t page, const doc::Rect &area, bool add);
 	/// Depuis l'arborescence : les nœuds masqués restent sélectionnables.
 	void SelectNode(doc::NodeId id, bool add = false);
+	/// Blocs de corps (enfants de premier niveau de chaque section), dans l'ordre du document.
+	[[nodiscard]] std::vector<doc::NodeId> BodyBlocks() const;
+	/// Sélectionne les blocs de corps consécutifs entre `first` et `last` (inclus) ; le bloc de
+	/// fin de plage devient le nœud principal.
+	void SelectBlockRange(doc::NodeId first, doc::NodeId last);
 	void SelectAll();
 	void ClearSelection();
 	/// Résumé de la sélection (mémorisé tant que le document et la sélection ne changent pas :

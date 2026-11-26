@@ -10,6 +10,7 @@
 
 #include <document/persistence.hpp>
 #include <document/tables.hpp>
+#include <sdl3/render/image.hpp>
 #include <sdl3/render/render.hpp>
 
 namespace scribe {
@@ -235,6 +236,25 @@ void Editor::ExportAsync(ExportKind kind, const std::filesystem::path &path) {
 		} else {
 			t.message = "exporté : {}";
 			t.argument = path.filename().string();
+		}
+		return t;
+	});
+}
+
+void Editor::ExportImages(const std::filesystem::path &directory, std::string_view base, const ImageExportOptions &options) {
+	const Snapshot snap = m_document->TakeSnapshot();
+	m_task.Request(m_pool, [snap, directory, base = std::string(base), options, fonts = m_fonts](std::stop_token) {
+		Task t;
+		ImageExportOptions opts = options;
+		opts.fonts = fonts.get(); // substitution des polices standard (mêmes polices qu'à l'écran)
+		const LayoutResult layout = Layout(*snap, nullptr, LayoutOptions{.fonts = fonts});
+		if (auto saved = SavePageImages(*snap, layout, directory, base, opts); !saved) {
+			t.ok = false;
+			t.message = "export impossible : {}";
+			t.argument = saved.Error().message;
+		} else {
+			t.message = "pages exportées : {}";
+			t.argument = std::to_string(saved.Value());
 		}
 		return t;
 	});
@@ -597,6 +617,126 @@ Status Editor::InsertImageFile(const std::filesystem::path &path) {
 	img.height = uint32_t(surface.Value().GetHeight());
 	img.rgba = surface.Value().ToRgba8();
 	return InsertImage(std::move(img));
+}
+
+Status Editor::InsertImageAsset(const std::filesystem::path &path) {
+	auto surface = sdl3::Surface::CreateFromFile(path.string().c_str());
+	if (!surface)
+		return Failure(ErrorCode::Io, std::format("image illisible : {}", path.string()));
+	const uint32_t w = uint32_t(surface.Value().GetWidth()), h = uint32_t(surface.Value().GetHeight());
+	auto stream = sdl3::IOStream::FromDynamicMemory();
+	if (!stream)
+		return Failure(ErrorCode::Io, "flux mémoire indisponible");
+	if (auto saved = sdl3::ImgSavePngIO(surface.Value(), stream.Value()); !saved)
+		return Failure(ErrorCode::Io, std::format("encodage PNG : {}", saved.Error()));
+	std::vector<uint8_t> png = stream.Value().DynamicMemoryBytes();
+	if (png.empty())
+		return Failure(ErrorCode::Io, "encodage PNG vide");
+	// Asset PNG (dédupliqué) dans « images/… » ; le lien @asset: référence son chemin canonique.
+	std::string name = path.stem().string();
+	if (name.empty())
+		name = "image";
+	Asset asset;
+	asset.path = "images/" + name + ".png";
+	asset.kind = AssetKind::Image;
+	asset.mime = "image/png";
+	asset.width = w;
+	asset.height = h;
+	asset.data = std::move(png);
+	const AssetId assetId = m_document->AddAsset(std::move(asset));
+	if (assetId == kNoAsset)
+		return Failure(ErrorCode::InvalidValue, "image vide");
+	// Rendu : ressource RGBA (pipeline existant) + lien symbolique @asset:.
+	ImageResource img;
+	img.width = w;
+	img.height = h;
+	img.rgba = surface.Value().ToRgba8();
+	const ResourceId res = m_document->AddResource(std::move(img));
+	const std::string link = MakeAssetLink(AssetRef{.path = m_document->FindAsset(assetId)->path});
+	size_t position = 0;
+	double offset = 0;
+	const NodeId parent = FreeInsertionPoint(position, offset);
+	NodeId created = kNoNode;
+	auto s = Transaction("Insérer une image", [&]() -> Status {
+		created = Create(doc::CreateNode(NodeType::Image, parent, position));
+		if (created == kNoNode)
+			return Failure(ErrorCode::InvalidParent, "une image ne peut pas être insérée ici");
+		std::vector<CommandPtr> props;
+		props.push_back(doc::SetProperty(created, props::Resource, int64_t(res)));
+		props.push_back(doc::SetProperty(created, props::Link, link));
+		PlaceFreely(created, offset, props);
+		for (CommandPtr &c : props)
+			if (auto r = m_history->Execute(std::move(c)); !r)
+				return r;
+		return Success();
+	});
+	if (s)
+		m_selection.Select(*m_document, created);
+	return s;
+}
+
+Status Editor::InsertAssetImage(AssetId assetId) {
+	const Asset *a = m_document->FindAsset(assetId);
+	if (!a || a->kind != AssetKind::Image)
+		return Failure(ErrorCode::NotFound, "asset image introuvable");
+	auto surface = sdl3::ImgLoadMemory(a->data.data(), a->data.size());
+	if (!surface)
+		return Failure(ErrorCode::Io, std::format("image illisible : {}", a->path));
+	ImageResource img;
+	img.width = uint32_t(surface.Value().GetWidth());
+	img.height = uint32_t(surface.Value().GetHeight());
+	img.rgba = surface.Value().ToRgba8();
+	if (auto s = InsertImage(std::move(img)); !s)
+		return s;
+	return SetSelected(PropertyId::Link, MakeAssetLink(AssetRef{.path = a->path}));
+}
+
+Status Editor::ExportImage(AssetId asset, const std::filesystem::path &path, bool jpeg) {
+	const Asset *a = m_document->FindAsset(asset);
+	if (!a || a->kind != AssetKind::Image)
+		return Failure(ErrorCode::NotFound, "asset image introuvable");
+	if (!jpeg) { // PNG : octets bruts déjà stockés
+		auto out = sdl3::IOStream::FromFile(path.string().c_str(), "wb");
+		if (!out || !out.Value().WriteExact(a->data.data(), a->data.size()) || !out.Value().Close())
+			return Failure(ErrorCode::Io, std::format("écriture de {} impossible", path.string()));
+		return Success();
+	}
+	auto surface = sdl3::ImgLoadMemory(a->data.data(), a->data.size());
+	if (!surface)
+		return Failure(ErrorCode::Io, std::format("image illisible : {}", a->path));
+	auto out = sdl3::IOStream::FromFile(path.string().c_str(), "wb");
+	if (!out)
+		return Failure(ErrorCode::Io, std::format("écriture de {} impossible", path.string()));
+	if (auto saved = sdl3::ImgSaveJpgIO(surface.Value(), out.Value(), false); !saved)
+		return Failure(ErrorCode::Io, std::format("encodage JPEG : {}", saved.Error()));
+	if (!out.Value().Close())
+		return Failure(ErrorCode::Io, std::format("écriture de {} impossible", path.string()));
+	return Success();
+}
+
+Status Editor::ImportAssets(const std::filesystem::path &packdb, bool embed) {
+	if (embed) {
+		auto loaded = LoadPackage(packdb);
+		if (!loaded)
+			return Err(loaded.Error());
+		for (Asset &a : loaded.Value())
+			if (m_document->AddAsset(std::move(a)) == kNoAsset)
+				return Failure(ErrorCode::InvalidValue, "asset vide dans le paquet");
+	}
+	const bool known = std::ranges::any_of(m_document->Packages(), [&](const Package &p) { return p.path == packdb.string(); });
+	if (!known)
+		m_document->AddPackage({.name = packdb.stem().string(), .path = packdb.string(), .mode = embed ? PackageMode::Embedded : PackageMode::Linked});
+	Changed();
+	return Success();
+}
+
+Status Editor::ExportAssets(const std::filesystem::path &packdb) {
+	std::vector<Asset> assets;
+	for (AssetId id : m_document->Assets())
+		assets.push_back(*m_document->FindAsset(id));
+	if (assets.empty())
+		return Failure(ErrorCode::Nothing, "aucun asset à exporter");
+	return SavePackage(assets, packdb);
 }
 
 NodeId Editor::DrawingOfSelection() const {
@@ -1220,6 +1360,29 @@ void Editor::SelectNode(NodeId id, bool add) {
 	m_selection.Select(*m_document, id, add ? SelectMode::Toggle : SelectMode::Replace, true);
 }
 
+std::vector<NodeId> Editor::BodyBlocks() const {
+	std::vector<NodeId> blocks;
+	for (NodeId s : m_document->Sections())
+		for (NodeId c : m_document->Find(m_document->Body(s))->Children())
+			blocks.push_back(c);
+	return blocks;
+}
+
+void Editor::SelectBlockRange(NodeId first, NodeId last) {
+	LeaveText();
+	const std::vector<NodeId> blocks = BodyBlocks();
+	const auto a = std::ranges::find(blocks, first);
+	const auto b = std::ranges::find(blocks, last);
+	if (a == blocks.end() || b == blocks.end()) { // ancre disparue : le bloc cliqué seul
+		m_selection.Select(*m_document, last, SelectMode::Replace, true);
+		return;
+	}
+	const size_t lo = std::min(size_t(a - blocks.begin()), size_t(b - blocks.begin()));
+	const size_t hi = std::max(size_t(a - blocks.begin()), size_t(b - blocks.begin()));
+	std::vector<NodeId> ids(blocks.begin() + static_cast<std::ptrdiff_t>(lo), blocks.begin() + static_cast<std::ptrdiff_t>(hi + 1));
+	m_selection.SelectIds(*m_document, ids, SelectMode::Replace, true);
+}
+
 void Editor::SelectAll() {
 	LeaveText();
 	std::vector<NodeId> blocks;
@@ -1665,6 +1828,39 @@ Status Editor::MoveBlock(NodeId block, NodeId parent, size_t position) {
 	if (s)
 		m_selection.Select(*m_document, block, SelectMode::Replace, true);
 	return s;
+}
+
+Status Editor::MoveBlocks(NodeId parent, size_t position) {
+	const Node *parentNode = m_document->Find(parent);
+	if (!parentNode)
+		return Failure(ErrorCode::NotFound, "conteneur introuvable");
+	// Blocs sélectionnés (blocs de corps de la sélection), dans l'ordre du document.
+	std::vector<NodeId> blocks;
+	for (NodeId b : BodyBlocks())
+		if (m_selection.Contains(b))
+			blocks.push_back(b);
+	if (blocks.empty())
+		return Failure(ErrorCode::Nothing, "aucun bloc à déplacer");
+	const size_t n = parentNode->Children().size();
+	position = std::min(position, n);
+	return Transaction(blocks.size() > 1 ? "Déplacer des blocs" : "Déplacer un bloc", [&]() -> Status {
+		// Ancre : le bloc non sélectionné qui finira juste après le groupe déplacé, ou kNoNode
+		// (fin du conteneur). Chaque bloc se place devant l'ancre, donc à la suite du précédent.
+		NodeId anchor = kNoNode;
+		if (position < n) {
+			const std::span<const NodeId> children = m_document->Find(parent)->Children();
+			size_t p = position;
+			while (p < n && m_selection.Contains(children[p]))
+				++p;
+			anchor = p < n ? children[p] : kNoNode;
+		}
+		for (NodeId block : blocks) {
+			const size_t at = anchor != kNoNode ? m_document->Find(parent)->IndexOfChild(anchor) : kAppend;
+			if (auto s = m_history->Execute(doc::MoveNode(block, parent, at)); !s)
+				return s;
+		}
+		return Success();
+	});
 }
 
 // ── Formes et images ──

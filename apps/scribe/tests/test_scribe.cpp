@@ -18,6 +18,7 @@
 #include <pdf/truetype.hpp>
 
 #include <document/persistence.hpp>
+#include <sdl3/render/image.hpp>
 
 #include "scribe/demo.hpp"
 #include "scribe/display.hpp"
@@ -538,6 +539,46 @@ TEST(Editor, DragTextAndBlocks) {
 	CHECK(e.MoveBlock(table, cell, 0).IsError()); // cycle refusé
 	REQUIRE(e.Undo().IsOk());
 	CHECK(d.Find(p1)->Parent() == BodyOf(d));
+}
+
+TEST(Editor, BlockRangeSelectionAndMultiMove) {
+	Editor e;
+	const doc::Document &d = e.Document();
+	for (int i = 0; i < 5; ++i) {
+		if (i)
+			REQUIRE(e.Enter().IsOk());
+		REQUIRE(e.TypeText(std::format("P{}", i)).IsOk());
+	}
+	const std::vector<NodeId> blocks = e.BodyBlocks();
+	REQUIRE_EQ(blocks.size(), size_t(5));
+	// Plage : P1 → P3 (trois blocs consécutifs, P3 = nœud principal).
+	e.SelectBlockRange(blocks[1], blocks[3]);
+	CHECK_EQ(e.Selection().Size(), size_t(3));
+	CHECK(e.Selection().Primary() == blocks[3]);
+	CHECK(e.Selection().Contains(blocks[1]) && e.Selection().Contains(blocks[2]) && e.Selection().Contains(blocks[3]));
+	CHECK(!e.Selection().Contains(blocks[0]) && !e.Selection().Contains(blocks[4]));
+	// Plage inversée : P3 → P1, mêmes blocs.
+	e.SelectBlockRange(blocks[3], blocks[1]);
+	CHECK_EQ(e.Selection().Size(), size_t(3));
+	CHECK(e.Selection().Primary() == blocks[3]);
+	// Bascule : P1 puis P3 sélectionnés individuellement.
+	e.SelectNode(blocks[1]);
+	e.SelectNode(blocks[3], true);
+	REQUIRE_EQ(e.Selection().Size(), size_t(2));
+	// Déplace les deux blocs en tête (ordre relatif conservé).
+	REQUIRE(e.MoveBlocks(BodyOf(d), 0).IsOk());
+	CHECK(d.Find(BodyOf(d))->Children()[0] == blocks[1]);
+	CHECK(d.Find(BodyOf(d))->Children()[1] == blocks[3]);
+	CHECK(d.Find(BodyOf(d))->Children()[2] == blocks[0]);
+	// Déplace à nouveau (la sélection référence toujours les mêmes nœuds) en fin de corps.
+	const size_t n = d.Find(BodyOf(d))->Children().size();
+	REQUIRE(e.MoveBlocks(BodyOf(d), n).IsOk());
+	const auto children = d.Find(BodyOf(d))->Children();
+	CHECK(children[n - 2] == blocks[1]);
+	CHECK(children[n - 1] == blocks[3]);
+	// Une transaction par déplacement (annulable).
+	REQUIRE(e.Undo().IsOk());
+	CHECK(d.Find(BodyOf(d))->Children()[0] == blocks[1]);
 }
 
 TEST(Editor, ShapeResizeRotateAndBases) {
@@ -1523,4 +1564,45 @@ TEST(Interface, Templates) {
 	CHECK(store.Remove("Zeta").Error().code == ErrorCode::NotFound);
 	CHECK(fresh.NewFromFile(dir / "absent.docdb").IsError());
 	std::filesystem::remove_all(dir);
+}
+
+TEST(Editor, ImageAssetsDeduplicateAndExport) {
+	Editor e;
+	// Crée un petit PNG (2×2) sur disque.
+	const std::filesystem::path png = Temp("image.png");
+	{
+		const std::vector<uint8_t> rgba{255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255};
+		const auto surface = sdl3::Surface::FromRgba8(rgba, 2, 2);
+		REQUIRE(surface.IsOk());
+		REQUIRE(sdl3::ImgSavePng(surface.Value(), png.string().c_str()).IsOk());
+	}
+	REQUIRE(e.InsertImageAsset(png).IsOk());
+	const doc::Document &d = e.Document();
+	CHECK_EQ(d.Assets().size(), size_t(1));
+	const AssetId first = d.Assets().front();
+	const Asset *asset = d.FindAsset(first);
+	REQUIRE(asset != nullptr);
+	CHECK(asset->path.starts_with("images/"));
+	CHECK(asset->kind == AssetKind::Image);
+	CHECK(asset->mime == "image/png");
+	// Réinsertion du même fichier : même asset (déduplication, pas de doublon).
+	REQUIRE(e.InsertImageAsset(png).IsOk());
+	CHECK_EQ(d.Assets().size(), size_t(1));
+	// Le nœud image porte un lien symbolique @asset:.
+	const NodeId image = e.Selection().Primary();
+	CHECK(d.Find(image)->Type() == NodeType::Image);
+	CHECK(d.Get(image, props::Link).starts_with("@asset:"));
+	// Export PNG (octets bruts) et JPEG (ré-encodé).
+	const std::filesystem::path outPng = Temp("out.png"), outJpg = Temp("out.jpg");
+	REQUIRE(e.ExportImage(first, outPng, false).IsOk());
+	REQUIRE(e.ExportImage(first, outJpg, true).IsOk());
+	CHECK(std::filesystem::file_size(outPng) > 0);
+	CHECK(std::filesystem::file_size(outJpg) > 0);
+	// Paquet d'assets.
+	const std::filesystem::path pack = Temp("assets.packdb");
+	REQUIRE(e.ExportAssets(pack).IsOk());
+	std::filesystem::remove(png);
+	std::filesystem::remove(outPng);
+	std::filesystem::remove(outJpg);
+	std::filesystem::remove(pack);
 }
