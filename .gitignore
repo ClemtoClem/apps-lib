@@ -10,9 +10,6 @@
 node_modules*/
 out*/
 
-# runtime captures
-/screenshots/
-
 # runtime data
 /data/
 /assets/roms/

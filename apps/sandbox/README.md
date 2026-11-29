@@ -11,6 +11,16 @@ cpp-maker run sandbox -- --workspace=overlay # onglet de travail au démarrage (
 cpp-maker run sandbox -- --empty --tool=r --view=top --tab=2 --shadows
 ```
 
+## Captures
+
+![Accueil](../../screenshots/sandbox-home-screen.png)
+
+![Éditeur — vue 3D, projet d'exemple](../../screenshots/sandbox-3d-view.png)
+
+![Éditeur de scripts](../../screenshots/sandbox-script.png)
+
+![Mode Jeu — visite](../../screenshots/sandbox-game.png)
+
 ## Architecture
 
 | Dossier | Rôle | Dépend de |
@@ -20,7 +30,7 @@ cpp-maker run sandbox -- --empty --tool=r --view=top --tab=2 --shadows
 | `editor/` | Éditeur sans fenêtre : contexte (racine ou groupe ouvert), outil, sélections, boîte de mesures, commandes, caméra de navigation | `document`, `sdl3::Camera3D` |
 | `app/` | Interface : menus, barre d'outils, vue 3D (cache de maillages par modèle et par matériau), plateau, barre d'état | `graphics.*` |
 
-Le noyau, le document et l'éditeur se testent sans GPU (`tests/`, 58 tests) : la souris y
+Le noyau, le document et l'éditeur se testent sans GPU (`tests/`, 88 tests) : la souris y
 est simulée par des rayons de la caméra de navigation.
 
 ## Accueil, inspecteur, fichiers
@@ -229,10 +239,31 @@ d'un solide laisse une ouverture (l'entrée de la maison d'exemple, fermée par 
 - **Audio des scripts** : `audio.play(nom, {volume, loop, pitch, position})`, `audio.pitch(id, v)`,
   `audio.pause(id)`, `audio.resume(id)` — hauteur avec rééchantillonnage, courbe de distance réglable.
 
+## Level design et validation
+
+- **Blockout** (menu Dessin) : 9 primitives neutres « white box / grey box » (boîte, sphère,
+  cylindre, pyramide, capsule, escalier, arche, rampe, silhouette humaine ~1,8 m), insérées
+  d'un clic et accrochées à la grille au sol ; **proxy** (boîte englobante grise) et
+  **dupliquer en rangée** (×3/×5 sur X, Y ou Z) dans le menu Édition.
+- **Simplifier** (Édition) : fusionne les faces coplanaires (nettoyage des arêtes diagonales,
+  réduction des triangles). **Vérifier le modèle** : rapport d'effectifs, triangles, mémoire et
+  topologie (non-variété, bords) dans la console.
+- **Métriques** (onglet Entité, sans sélection) : triangles, **budget de triangles** (alerte au
+  dépassement), mémoire du maillage, diagnostic de topologie.
+- **Matériaux** : **PBR** (métallicité + rugosité) et **damier** (placeholder noir/violet) en
+  plus de plastique/métal/verre/émissif/uni ; **éclairage cuit** (Édition → Cuire l'éclairage,
+  le soleil de l'environnement est figé dans les faces et survit à l'export) et **température
+  de couleur** des lampes (chaud 2700 K / neutre 5000 K / froid 10 000 K).
+- **Destruction & VFX** : un corps dynamique **destructible** (vitesse de rupture réglable) se
+  brise en **débris** (particules projetées, `game/particles.hpp`) au choc ; rendu dans le HUD
+  du mode Jeu.
+- **Gizmos** : déplacement et rotation par axe, **mise à l'échelle par axe** (poignées X/Y/Z) et
+  uniforme (cube central).
+
 ## Non repris (étapes suivantes)
 
-Scène 2D de l'ancienne sandbox, navigateur de ressources et import glTF, objets réutilisables
-(composants à instances), rotation des corps physiques.
+Rien de bloquant : les anciennes scènes 2D, le navigateur de ressources, l'import glTF, les
+composants à instances et la rotation des corps physiques sont désormais pris en charge.
 
 # Plan d'amélioration de sandbox
 

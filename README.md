@@ -1,90 +1,117 @@
 # apps-lib
 
-Bibliothèque C++23 pour applications et jeux 2D/3D, gérée avec [`cpp-maker`](https://github.com/ClemtoClem/tui/tree/main/apps/cpp-maker).
-
+Bibliothèque C++23 pour applications et jeux 2D/3D, gérée avec
+[`cpp-maker`](https://github.com/ClemtoClem/tui/tree/main/apps/cpp-maker).
 
 ```sh
 cpp-maker build release                 # tout le projet
 cpp-maker run release voxelia           # le jeu
 cpp-maker run release profiler          # le visualiseur de captures
-cpp-maker test                          # 10 suites de tests (dont les 32 tests du wrapper SDL3)
-tools/compile_shaders.sh                # régénère le SPIR-V embarqué (glslc, uniquement si un .vert/.frag change)
+cpp-maker test                          # toutes les suites de tests
+tools/compile_shaders.sh                # régénère le SPIR-V embarqué (glslc, si un .vert/.frag change)
 ```
+
+Chaque module, application, jeu et exemple a sa propre documentation. Sommaire :
+
+- **Modules** — [foundation](#fondation) · [engine](#moteur) · [platform](#plateforme) · [graphics](#graphique)
+- **Applications** — [profiler](#applications) · [rea](#applications) · [retro](#applications) · [sandbox](#applications) · [scribe](#applications)
+- **Jeux** — [abyssale](#jeux) · [voxelia](#jeux)
+- **Exemples** — [liste](#exemples)
+
+---
 
 ## Couches et modules
 
-Un module ne dépend que de sa couche ou d'une couche inférieure :
-`foundation → engine → platform → graphics → ui → applications`.
+Un module ne dépend que de sa couche ou d'une couche inférieure
+(`foundation → platform → engine → graphics → applications`).
 
-| Couche | Module | Rôle |
+### Fondation
+
+| Module | Rôle | Détails |
 |---|---|---|
-| foundation | `core` | `Option`/`Result` (sur `std::optional`/`std::expected`), `Ref`, `Wrapper` RAII, `String`/`StringView`, UTF-8/16/32, hachage 64 bits, **clés de Morton** 2D/3D, **`RobinMap`** (Robin Hood, suppression par décalage arrière), journal, horloges |
-| foundation | `math` | Vecteurs, matrices (profondeur [0,1]), quaternions, AABB, frustum, rayons, bruit simplex/fBm/ridged, RNG xoshiro |
-| foundation | `jobs` | Pool `std::jthread` à 3 priorités, `ParallelFor` à distribution dynamique, `WaitGroup` (`std::atomic::wait`), canaux MPSC |
-| foundation | `diagnostics` | Assertions, **traceur** par fil (zones, images, compteurs) et format de capture `.vcap` |
-| foundation | `dataio` | JSON tolérant (commentaires, virgules finales, fusion profonde), flux binaires varint/zigzag, CRC-32, RLE |
-| foundation | `ecs` | ECS à archétypes : colonnes SoA alignées, cache de requêtes incrémental, `ParEach`, création en masse, tampons de commandes, ressources, ordonnanceur |
-| foundation | `events` | `Signal` à priorités, `EventBus` typé à double tampon, événements nommés des mods |
-| foundation | `sql` | Base embarquée : tables en colonnes, index de hachage et **B+arbre**, SQL (requêtes préparées, planificateur), instantané CRC, **`RegionStore`** partitionné par région de Morton, découpage d'une boîte en intervalles Z |
-| foundation | `script` | Langage des mods : lexeur, analyseur, interpréteur à symboles interneés, liaisons hôte |
-| engine | `voxel` | Monde voxel : `RobinMap` des chunks actifs, streaming asynchrone sur `sql`, grille spatiale d'entités par chunk, mailleur glouton avec AO, terrain, physique, mods |
-| platform | `sdl3` | Wrapper C++ de SDL3 (inclut le rendu 3D sur SDL_GPU, dépend de `core` et `math`) |
-| graphics | `gfx` | Rendu SDL_GPU des chunks (SPIR-V embarqué), canvas 2D par lots sur `sdl3::Renderer` (atlas de glyphes `sdl3::Font`), composition d'images |
-| ui | `ui` | Interface en mode immédiat sur le canvas |
+| [`core`](libs/foundation/core/README.md) | `Option`/`Result`, `Ref`, `Wrapper` RAII, `String`/`StringView`, UTF-8/16/32, hachage 64 bits, clés de Morton, `RobinMap`, `Pool`, horloges, journal | |
+| [`math`](libs/foundation/math/README.md) | vecteurs, matrices, quaternions, AABB, frustum, rayons, bruit simplex/fBm, RNG, Bézier, couleurs, courbes, octree, polygones | |
+| [`jobs`](libs/foundation/jobs/README.md) | pool `std::jthread` à 3 priorités, `ParallelFor`, `WaitGroup`, `Channel`, `AsyncValue` | |
+| [`diagnostics`](libs/foundation/diagnostics/README.md) | assertions, traceur par fil (`.vcap`), session d'auto-diagnostic | |
+| [`dataio`](libs/foundation/dataio/README.md) | arbre `Node` + codecs (JSON, XML, YAML, TOML, INI, CSV, CSS, HTML, glTF), flux binaires, CRC-32, RLE | |
+| [`ecs`](libs/foundation/ecs/README.md) | ECS à archétypes : colonnes SoA, requêtes, `ParEach`, `SpawnBatch`, `CommandBuffer` | |
+| [`events`](libs/foundation/events/README.md) | `Signal` à priorités, `EventBus` double tampon, événements nommés des mods | |
+| [`sql`](libs/foundation/sql/README.md) | base embarquée : tables, index hachage + B+arbre, SQL, instantané CRC, `RegionStore` par régions de Morton | |
+| [`script`](libs/foundation/script/README.md) | langage des mods : interpréteur, classes, modules, liaisons hôte (`ClassBinder`) | |
+| [`archive`](libs/foundation/archive/README.md) | lecture/écriture d'archives (ZIP, 7z, RAR, TAR, gzip, bzip2, xz, zstd, ISO), arborescence virtuelle | |
+| [`pdf`](libs/foundation/pdf/README.md) | lecture/écriture PDF en C++ pur, polices TrueType, métriques | |
+| [`rea`](libs/foundation/rea/README.md) | rétro-ingénierie ELF64 x86-64 : désassemblage, lifting C, graphe d'appels, signatures | |
 
-Modules supprimés : `graphics.vulkan`, `graphics.shader` (shaderc), `graphics.render2d`,
-`graphics.render3d`, `foundation.image` (stb/nanosvg), `foundation.physics` (intégré à `voxel`),
-l'ancien `graphics.ui` et l'application `example-ui`. Une archive de l'état précédent est dans
-`.backups/apps-lib_before_rewrite_2026-11-10.tar.xz`.
+### Moteur
 
-## Performances mesurées (release, 8 cœurs)
+| Module | Rôle | Détails |
+|---|---|---|
+| [`voxel`](libs/engine/voxel/README.md) | monde voxel : chunks, streaming sur `sql`, grille spatiale, maillage glouton + AO, terrain, physique des blocs, mods, modèles | |
+| [`physics`](libs/engine/physics/README.md) | corps (boîtes, sphères) contre décor de triangles et maillages cinématiques, rayons, pont ECS | |
+| [`emu`](libs/engine/emu/README.md) | cadre d'émulation matérielle (arbre de périphériques, ordonnanceur, états) | |
+| [`consoles`](libs/engine/consoles/README.md) | systèmes : Game Boy / Color, Game Boy Advance, Nintendo DS, NES | |
+| [`disasm`](libs/engine/disasm/README.md) | désassembleur multi-architectures (x86-64, ARM/Thumb, MIPS32) | |
+| [`document`](libs/engine/document/README.md) | moteur de documents bureautiques (nœuds, mise en page, pagination, `.docdb`, export PDF/HTML/CSV) | |
+| [`generator`](libs/engine/generator/README.md) | génération procédurale de géométrie (maillages, formes, chemins) | |
+| [`audio`](libs/engine/audio/README.md) | DSP : oscillateurs PolyBLEP, FFT, filtres biquad, réverbération, synthèse | |
 
-| Mesure | Résultat |
+### Plateforme
+
+| Module | Rôle | Détails |
+|---|---|---|
+| [`sdl3`](libs/platform/sdl3/README.md) | wrapper C++ de SDL3 (dont rendu 3D sur SDL_GPU) | |
+| [`net`](libs/platform/net/README.md) | messagerie réseau local (SDL_net) et Wi-Fi ad hoc (`nmcli`) | |
+
+### Graphique
+
+| Module | Rôle | Détails |
+|---|---|---|
+| [`app`](libs/graphics/app/README.md) | cycle de vie des applications graphiques (fenêtre, canvas, pas fixe, captures) | |
+| [`ui`](libs/graphics/ui/README.md) | interface immédiate et retenue, thèmes, traductions, dock, graphe de nœuds | |
+
+## Applications
+
+| Application | Description | Détails |
+|---|---|---|
+| [`sandbox`](apps/sandbox/README.md) | modeleur 3D à la SketchUp + éditeur de jeu (scènes, scripts, physique, mode Jeu) | interface, raccourcis, scripts |
+| [`voxelia`](games/voxelia/README.md) | jeu voxel **et** Voxelia Studio (éditeur intégré) | streaming, base, mods, atelier |
+| [`scribe`](apps/scribe/README.md) | éditeur de documents à la Word / Writer | ruban, panneaux, raccourcis |
+| [`profiler`](apps/profiler/README.md) | capture et visualisation des programmes instrumentés (`.vcap`) | |
+| [`retro`](apps/retro/README.md) | émulation (GB/C, GBA, DS, NES) avec bibliothèque et débogueur | |
+| [`rea`](apps/rea/README.md) | rétro-ingénierie de binaires (à la Ghidra) | |
+
+## Jeux
+
+| Jeu | Description | Détails |
+|---|---|---|
+| [`abyssale`](games/abyssale/README.md) | jardin abyssal sous-marin procédural | contrôles, architecture |
+| [`voxelia`](games/voxelia/README.md) | monde voxel infini, mods, Studio | voir aussi Applications |
+
+## Exemples
+
+Chaque exemple démontre une partie de la bibliothèque (voir [`examples/examples.md`](examples/examples.md)
+pour la table de correspondance avec l'ancien dépôt SDL3_Wrapper).
+
+| Exemple | Démontre |
 |---|---|
-| ECS : 200 000 entités `Position += Velocity` | 0,38 ms (`Each`), **0,16 ms** (`ParEach`) ; création en masse 4 ms |
-| Grille spatiale : 100 000 entités déplacées, 20 700 franchissements de chunk | **1,6 ms** (`UpdateEntityGrid`) |
-| Voisinage (rayon 24 m, 100 000 entités) | 0,5 ms |
-| SQL : 50 000 `INSERT` préparés / 1 000 `SELECT` indexés | 22 ms / 0,9 ms |
-| Voxelia, distance 10, 2 219 chunks, 100 000 créatures simulées | **151 images/s** (vsync coupée) |
+| [`example-platform`](examples/example-platform/README.md) | simulation à pas fixe + rendu interpolé |
+| [`example-renderer`](examples/example-renderer/README.md) | API brute `sdl3::Renderer` dans une texture cible |
+| [`example-ui-minimal`](examples/example-ui-minimal/README.md) | plus petite interface retenue |
+| [`example-ui-aero`](examples/example-ui-aero/README.md) | thème verre fumé, fenêtres, menus, calendrier |
+| [`example-ui`](examples/example-ui/README.md) | catalogue complet du module `ui`, thèmes et langues |
+| [`example-ui-plot`](examples/example-ui-plot/README.md) | galerie `ui::PlotView` |
+| [`example-ui-node-graph`](examples/example-ui-node-graph/README.md) | calculatrice visuelle sur `ui::NodeGraph` |
+| [`example-ui-shader-effects`](examples/example-ui-shader-effects/README.md) | shaders de fragments sur widgets interactifs |
+| [`example-ui-viewport3d`](examples/example-ui-viewport3d/README.md) | scène 3D dans l'interface (`ui::Viewport3D`) |
+| [`example-render3d`](examples/example-render3d/README.md) | trois scènes `sdl3` (cube, PBR, ombres/particules) |
+| [`example-gpu-basics`](examples/example-gpu-basics/README.md) | API SDL_GPU brute (SPIR-V, pipelines, mipmaps) |
+| [`example-gpu-instancing`](examples/example-gpu-instancing/README.md) | jusqu'à 100 000 objets instanciés |
+| [`example-audio-generator`](examples/example-audio-generator/README.md) | oscillateurs PolyBLEP, oscilloscope, spectre |
+| [`example-audio-spectrum`](examples/example-audio-spectrum/README.md) | FFT, fenêtres, crêtes, note dominante |
+| [`example-audio-patchbay`](examples/example-audio-patchbay/README.md) | graphe audio complet (osc, filtre, reverb, limiteur) |
+| [`example-net-chat`](examples/example-net-chat/README.md) | messagerie LAN : découverte UDP, messages et fichiers |
 
-## Voxelia
-
-```sh
-voxelia                                   # menu principal
-voxelia --world essai --new --seed 7      # nouveau monde, directement en jeu
-voxelia --exec "/spawn core:sheep 100000" # commande après chargement
-voxelia --frames 300 --screenshot shot.png
-```
-
-| Touche | Action |
-|---|---|
-| ZQSD/WASD, Espace, Maj | se déplacer, sauter / monter, descendre (vol) ou courir |
-| Souris, clic gauche / droit, E | regarder, casser / poser, utiliser (`block_use`) |
-| 1–9, molette | barre d'outils |
-| F | vol | 
-| T, Entrée, `/` | console (`/help`) |
-| F2, F3, F5, F11, Échap | capture, débogage, sauvegarde, plein écran, pause |
-
-Console : `/help`, `/tp x y z`, `/time t`, `/save`, `/stats`, `/spawn type n`, `/near rayon type`,
-`/chunks rayon` (recherche par index de Morton dans la base, sans charger), `/events n`,
-`/sql REQUÊTE` (base du monde), les commandes des mods, ou du code Script.
-
-Voir [docs/guide.md](docs/guide.md) (guide complet : modules, jeu, Studio, mods) et
-[docs/voxelia.md](docs/voxelia.md) (flux de streaming, grille d'entités, base de données).
-
-## Profiler
-
-```sh
-profiler record --duration 10 -- ./build/host/release/bin/voxelia --world essai
-profiler report                     # capture la plus récente : images, zones, fils, compteurs, diagnostic
-profiler compare avant.vcap apres.vcap
-profiler export --chrome trace.json # pour ui.perfetto.dev
-profiler                            # visualiseur : molette = zoom, clic droit glissé = défilement, Maj + glisser = plage
-```
-
-Tout programme instrumenté avec `DIAG_ZONE` / `DIAG_FRAME` / `DIAG_COUNTER` est capturable :
-le profiler positionne `DIAG_TRACE_FILE` (et `DIAG_TRACE_DURATION`) dans l'environnement du programme.
-Voir [docs/profiler.md](docs/profiler.md).
+---
 
 ## Prérequis
 

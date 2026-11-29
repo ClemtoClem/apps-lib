@@ -20,8 +20,8 @@ The Script interpreter (module `foundation.script`) runs every mod file in a sha
 global environment, in load order (`core` first, then by `priority` and name).
 
 The full host API (hooks, systems, commands, `world.*`, `entity.*`, `game.*`,
-`content.*`, `sql.query`) and the list of game events are documented in
-[`docs/voxelia.md`](../../../docs/voxelia.md#api-script). Functions of the original
+`content.*`, `sql.query`) and the list of game events are documented in the
+[`guide.md`](../guide.md#api-script). Functions of the original
 Voxelia API that this engine does not implement (structures, formulas, sounds, forms,
 inventory) exist but return `nil`; their first call is reported in the console.
 

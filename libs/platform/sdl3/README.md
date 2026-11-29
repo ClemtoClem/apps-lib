@@ -1,0 +1,67 @@
+# platform.sdl3
+
+Wrapper C++ de SDL3 et de ses bibliothèques compagnes, l'**unique dépendance externe** du
+projet. Il couvre le contexte, la fenêtre, les événements, l'audio, les entrées, les
+entrées-sorties (dont le réseau `SDL_net` et les processus), le rendu 2D (`Renderer`, `Canvas`)
+et **le rendu 3D sur SDL_GPU** (shaders SPIR-V embarqués, `Renderer3D`, scènes, maillages).
+Espace de noms `sdl3`.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `sdl3/core/` | `SdlContext`, `Window`, `EventsManager`, `time`, `thread`, `system`, `power`, `locale`, `log`… |
+| `sdl3/input/` | `input` (clavier/souris), `audio` (`AudioStream`, `AudioDecoder`), `mixer`, `joystick`, `touch`… |
+| `sdl3/io/` | `filesystem`, `iostream`, `process` (création de processus), `net`, `storage`, `dialog`, `tray`… |
+| `sdl3/render/` | `render` (`Renderer`), `canvas` (`Canvas`, atlas de glyphes), `gpu` (`GpuDevice`), `render3d` / `renderer3d` / `scene3d` / `mesh3d` (rendu 3D), `ttf`, `image`, `svg`… |
+
+`SDL3_image`, `SDL3_ttf`, `SDL3_mixer` et `SDL3_net` sont intégrés au wrapper.
+
+## Contexte et fenêtre
+
+```cpp
+#include <sdl3/sdl3.hpp>
+
+sdl3::SdlContext ctx;
+sdl3::Window window = sdl3::Window::Create("Démo", 1280, 720);
+sdl3::EventsManager events;
+// boucle : events.Update(); events.KeyScan(SDL_SCANCODE_ESCAPE)…
+```
+
+## Rendu 2D et canvas
+
+`sdl3::Renderer` dessine des lots (rectangles, texte via l'atlas de glyphes `sdl3::Font`,
+géométrie par sommet) ; `sdl3::Canvas` en est une façade pratique.
+
+```cpp
+sdl3::Canvas canvas(renderer);
+canvas.FillRect({0, 0, 1280, 720}, sdl3::Rgba(20, 24, 32));
+canvas.Text({10, 10}, font, 16, sdl3::Rgba(255, 255, 255), "Bonjour");
+canvas.Present(dt);
+```
+
+## Rendu 3D (SDL_GPU)
+
+`sdl3::GpuDevice` crée un device SDL_GPU (SPIR-V) partageable avec le renderer 2D ;
+`sdl3::Renderer3D` rend des maillages (`sdl3::MeshData`), lumières, ombres et environnement.
+
+```cpp
+sdl3::GpuDevice gpu;
+sdl3::Renderer3D renderer(gpu, window);
+renderer.AddMesh(sdl3::MeshData::Box(1.0f));
+renderer.Render(camera);
+```
+
+Les shaders GLSL (`libs/platform/sdl3/shaders/`) sont compilés hors ligne en SPIR-V embarqué par
+`tools/compile_shaders.sh` : aucune compilation à l'exécution.
+
+## Ressources RAII
+
+Le vocabulaire du wrapper (`Option`, `Result`, `String`, `Ref`, `Wrapper`) vient de
+`foundation.core` ; les handles SDL sont enveloppés par `Wrapper` / `DeviceWrapper`.
+
+## Tests
+
+```sh
+cpp-maker test platform.sdl3
+```

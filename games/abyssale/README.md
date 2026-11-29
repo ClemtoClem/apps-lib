@@ -40,3 +40,9 @@ modules existants.
   surface). Le rendu effectif passe par les shaders SPIR-V embarqués de
   `sdl3::Renderer3D` (`libs/platform/sdl3/shaders/`) ; ces sources documentent
   le même pipeline et peuvent être compilées avec `tools/compile_shaders.sh`.
+
+## Captures
+
+![Menu principal](../../screenshots/abyssale-home-menu.png)
+
+![En jeu](../../screenshots/abyssale-game.png)

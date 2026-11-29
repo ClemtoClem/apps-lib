@@ -147,3 +147,11 @@ retro --list-systems
   ou côte à côte (écran du haut à gauche) ; le choix est mémorisé dans `library.txt`.
 - La bibliothèque est analysée en arrière-plan (archives comprises).
 - Données dans `data/retro/` : `states/`, `saves/`, `screenshots/`, `library.txt`.
+
+## Capture
+
+```sh
+retro "assets/roms/gba/Wario Land 4 (UE).zip" --frames 900 --screenshot capture.png
+```
+
+![retro — Game Boy Advance](../../screenshots/retro.png)

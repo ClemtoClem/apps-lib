@@ -4,8 +4,8 @@
 > du jeu, code du Studio, programmation des mods, utilisation du Studio). Ce document-ci
 > détaille les aspects techniques internes (streaming, base, maillage, atelier).
 
-`apps/voxelia` assemble `engine.voxel`, `foundation.ecs`, `foundation.sql`,
-`foundation.script`, `graphics.gfx` et `graphics.ui`.
+`games/voxelia` assemble `engine.voxel`, `foundation.ecs`, `foundation.sql`,
+`foundation.script`, `platform.sdl3` et `graphics.ui`.
 
 | Fichier | Rôle |
 |---|---|
@@ -21,6 +21,45 @@
 | `src/studio_worldgen.cpp` | Studio : générateur (relief, climat, structures), carte, banc d'essai |
 | `src/hotreload.cpp` | Rechargement à chaud : surveillance des fichiers des mods |
 | `src/studio_model.cpp` | Studio : atelier de modélisation (catalogue, vue 3D, arborescence, UV, peinture, animation) |
+
+## Raccourcis clavier
+
+| Touche | Action |
+|---|---|
+| ZQSD / WASD, Espace, Maj | se déplacer, sauter / monter, descendre (vol) ou courir |
+| Souris, clic gauche / droit, E | regarder, casser / poser, utiliser (`block_use`) |
+| 1–9, molette | barre d'outils |
+| F | vol |
+| T, Entrée, `/` | console (`/help`) |
+| F2 | capture d'écran |
+| F3 | superpositions de débogage |
+| F4 | éditeur du monde en direct (caméra libre, gizmo) |
+| F5 | sauvegarder |
+| F6 | vue de la caméra (première personne, dos, face, côté) |
+| F10 | Voxelia Studio |
+| F11 | plein écran |
+| Échap | pause |
+| V / B / N | gestes (coucou, grands signes, petit coucou) · K : style de nage · X : échanger les mains |
+
+**Studio** (global) : Ctrl+S enregistrer, F5 exécuter le script dans la partie, F7 vérifier,
+F8 pause / reprise de la simulation, F9 un pas de simulation. Vue 3D (souris dessus) : G gizmo,
+F cadrer ; la vue se pilote au clavier (ZQSD/WASD, Q/E, Maj).
+
+**Console** (`T`, Entrée, `/`) : `/help`, `/tp x y z`, `/time t`, `/save`, `/stats`,
+`/spawn type n`, `/near rayon type`, `/chunks rayon` (recherche par index de Morton dans la base,
+sans charger), `/events n`, `/sql REQUÊTE` (base du monde), les commandes des mods, ou du code
+Script.
+
+## Captures
+
+```sh
+voxelia --frames 5 --screenshot menu.png                      # menu principal
+voxelia --world nouveau-monde --no-input --frames 5 --screenshot jeu.png
+```
+
+![Menu principal](../../screenshots/voxelia-menu.png)
+
+![En jeu](../../screenshots/voxelia-game.png)
 
 ## Chunks
 
@@ -150,6 +189,12 @@ rétablit sa disposition d'origine. Les dispositions sont enregistrées à la fe
 | Peinture 2D | Textures, Modèles | Peinture, Modèle 3D | UV, Élément | Console (repliée) |
 | Scripting | Explorateur, Mods | Script | Monde | Console, Logique |
 | Propriétés d'entités | Outliner | Vue 3D | Propriétés | Logique, Console |
+
+![Studio — Peinture 2D](../../screenshots/voxelia-studio-paint-2d.png)
+
+![Studio — Scripting](../../screenshots/voxelia-studio-scripting.png)
+
+![Studio — Générateur de monde](../../screenshots/voxelia-studio-world-generator.png)
 
 ### Panneaux
 

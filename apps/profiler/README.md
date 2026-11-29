@@ -41,3 +41,5 @@ Sans fichier, les commandes prennent la capture la plus récente.
   sélection d'une plage (toutes les statistiques sont recalculées dessus) · clic : zone
   sélectionnée · Origine : vue entière · glisser-déposer d'un `.vcap` : ouverture.
 - Docks : Diagnostic (courbe des images), Zones, Fils, Compteurs (courbes), Sélection.
+
+![Profiler — visualiseur d'une capture voxelia](../../screenshots/profiler.png)

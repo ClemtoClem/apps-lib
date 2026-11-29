@@ -7,6 +7,17 @@ cpp-maker run release scribe # compiler et exécuter
 cpp-maker build scribe       # compiler seulement
 ```
 
+## Captures
+
+```sh
+scribe --frames=5 --screenshot=accueil.png                  # accueil
+scribe --template=demo --frames=5 --screenshot=document.png # document de démonstration
+```
+
+![Accueil](../../screenshots/scribe-home.png)
+
+![Document (modèle « Démo »)](../../screenshots/scribe.png)
+
 # Scribe — éditeur de documents
 
 Application d'édition de documents à la manière de Microsoft Word ou LibreOffice Writer,
