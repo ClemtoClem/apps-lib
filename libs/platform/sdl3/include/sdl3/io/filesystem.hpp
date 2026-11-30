@@ -54,6 +54,16 @@ namespace filesystem {
 /// en dernier recours (aucun répertoire personnel inscriptible).
 [[nodiscard]] String AppDataDir(StringView app);
 
+/// Dossier de configuration d'une application du projet « apps-lib » (réglages,
+/// préférences) : « $XDG_CONFIG_HOME/apps-lib/<app>/ » (par défaut « ~/.config/… »)
+/// sous Linux/BSD, créé si besoin ; ailleurs, le dossier de données (`AppDataDir`).
+[[nodiscard]] String AppConfigDir(StringView app);
+
+/// Chemin du fichier de configuration `name` dans `AppConfigDir(app)`. Un fichier du même
+/// nom resté dans le dossier de données (ancien emplacement des réglages) y est déplacé
+/// à la première demande : les réglages existants sont conservés.
+[[nodiscard]] String AppConfigFile(StringView app, StringView name);
+
 /// Chemin absolu d'un dossier utilisateur standard.
 [[nodiscard]] inline const char *UserFolder(Folder f) noexcept { return SDL_GetUserFolder(SDL_Folder(f)); }
 

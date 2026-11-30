@@ -679,12 +679,23 @@ void Canvas::TexturedQuad(sdl3::Texture &tex, const float xy[8], const float uv[
 	m_indices.insert(m_indices.end(), idx, idx + 6);
 }
 
+namespace {
+
+/// Rectangle de découpe en pixels couvrant entièrement `r` (origine arrondie vers le bas,
+/// extrémité vers le haut) : une zone à position fractionnaire ne perd pas sa dernière ligne.
+sdl3::Rect PixelClip(const FRect &r, float scale) {
+	const int x0 = int(std::floor(r.x * scale)), y0 = int(std::floor(r.y * scale));
+	const int x1 = int(std::ceil((r.x + r.w) * scale)), y1 = int(std::ceil((r.y + r.h) * scale));
+	return sdl3::Rect{x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0)};
+}
+
+} // namespace
+
 void Canvas::PushClip(const FRect &r, bool intersect) {
 	Flush();
 	const FRect clip = m_clips.empty() || !intersect ? r : m_clips.back().Intersect(r);
 	m_clips.push_back(clip);
-	m_renderer->SetClipRect(sdl3::Rect{int(clip.x * m_scale), int(clip.y * m_scale), int(std::ceil(clip.w * m_scale)),
-									   int(std::ceil(clip.h * m_scale))});
+	m_renderer->SetClipRect(PixelClip(clip, m_scale));
 }
 
 void Canvas::PopClip() {
@@ -694,8 +705,7 @@ void Canvas::PopClip() {
 	if (m_clips.empty()) {
 		m_renderer->ClearClipRect();
 	} else {
-		const FRect &c = m_clips.back();
-		m_renderer->SetClipRect(sdl3::Rect{int(c.x * m_scale), int(c.y * m_scale), int(std::ceil(c.w * m_scale)), int(std::ceil(c.h * m_scale))});
+		m_renderer->SetClipRect(PixelClip(m_clips.back(), m_scale));
 	}
 }
 

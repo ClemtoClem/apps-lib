@@ -1,6 +1,9 @@
 // Définitions de sdl3/filesystem.hpp
 #include "sdl3/io/filesystem.hpp"
 
+#include <filesystem>
+#include <string>
+
 namespace sdl3 {
 
 namespace filesystem {
@@ -23,6 +26,42 @@ String AppDataDir(StringView app) {
     if (auto pref = PrefPath("apps-lib", String(app)))
         return *pref;
     return String("data/") + String(app) + "/";
+}
+
+String AppConfigDir(StringView app) {
+#if defined(SDL_PLATFORM_WINDOWS) || defined(SDL_PLATFORM_APPLE) || defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_EMSCRIPTEN)
+    return AppDataDir(app);
+#else
+    std::filesystem::path base;
+    if (const char *xdg = SDL_getenv("XDG_CONFIG_HOME"); xdg && *xdg == '/')
+        base = xdg;
+    else if (const char *home = SDL_getenv("HOME"); home && *home)
+        base = std::filesystem::path(home) / ".config";
+    else
+        return AppDataDir(app);
+    const std::filesystem::path dir = base / "apps-lib" / std::string(app.data(), app.size());
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    if (ec)
+        return AppDataDir(app);
+    return String((dir.string() + "/").c_str());
+#endif
+}
+
+String AppConfigFile(StringView app, StringView name) {
+    const std::string file(name.data(), name.size());
+    const std::filesystem::path target = std::filesystem::path(AppConfigDir(app).c_str()) / file;
+    const std::filesystem::path legacy = std::filesystem::path(AppDataDir(app).c_str()) / file;
+    std::error_code ec;
+    if (legacy != target && !std::filesystem::exists(target, ec) && std::filesystem::is_regular_file(legacy, ec)) {
+        std::filesystem::rename(legacy, target, ec);
+        if (ec) { // autre système de fichiers : copie puis suppression de l'ancien
+            ec.clear();
+            if (std::filesystem::copy_file(legacy, target, ec) && !ec)
+                std::filesystem::remove(legacy, ec);
+        }
+    }
+    return String(target.string().c_str());
 }
 
 String CurrentDirectory() {

@@ -127,6 +127,11 @@ void SeedDevices(std::unordered_set<DeviceId> (&plugged)[size_t(DeviceType::Coun
 // ============================================================================
 
 void EventsManager::Poll() {
+	// Fenêtre au focus clavier (les touches lui sont destinées).
+	if (SDL_Window *focus = SDL_GetKeyboardFocus())
+		m_keyboardFocus = SDL_GetWindowID(focus);
+	else
+		m_keyboardFocus = 0;
 	// Première image : recense les périphériques déjà branchés (états initiaux).
 	if (!m_seeded) {
 		SeedDevices(m_plugged);
@@ -202,20 +207,24 @@ void EventsManager::Poll() {
 			m_mouseY = e.motion.y;
 			m_mouseRelX += e.motion.xrel;
 			m_mouseRelY += e.motion.yrel;
+			m_mouseWindow = e.motion.windowID;
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			m_downMouse.insert(e.button.button);
 			m_mouseX = e.button.x;
 			m_mouseY = e.button.y;
+			m_mouseWindow = e.button.windowID;
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
 			m_downMouse.erase(e.button.button);
 			m_mouseX = e.button.x;
 			m_mouseY = e.button.y;
+			m_mouseWindow = e.button.windowID;
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
 			m_wheelX += e.wheel.x;
 			m_wheelY += e.wheel.y;
+			m_mouseWindow = e.wheel.windowID;
 			break;
 		case SDL_EVENT_TEXT_INPUT:
 			m_text += e.text.text;
