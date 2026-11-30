@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <format>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <archive/archive_deflate.hpp>
@@ -219,6 +220,65 @@ TEST(Writer, RejectsInvalidInput) {
 	CHECK(DateString(1795343400) == std::string("D:20261122103000Z"));
 	CHECK(TextString("abc") == std::string("(abc)"));
 	CHECK(TextString("é") == std::string("<FEFF00E9>"));
+}
+
+TEST(Writer, JpegImagesUseDctDecode) {
+	Writer w;
+	w.AddPage(100, 100);
+	const uint8_t jpeg[] = {0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0xFF, 0xD9}; // en-tête JPEG
+	auto img = w.AddJpegImage(8, 8, jpeg);
+	REQUIRE(img.IsOk());
+	w.Page(0).DrawImage(img.Value(), 0, 0, 50, 50);
+	auto bytes = w.Serialize();
+	REQUIRE(bytes.IsOk());
+	const std::string pdf(reinterpret_cast<const char *>(bytes.Value().data()), bytes.Value().size());
+	CHECK(pdf.find("/DCTDecode") != std::string::npos);
+	CHECK(pdf.find("/Width 8 /Height 8") != std::string::npos);
+	// Entrées invalides refusées.
+	CHECK(w.AddJpegImage(0, 8, jpeg).IsError());
+	CHECK(w.AddJpegImage(8, 8, std::span<const uint8_t>{}).IsError());
+	const uint8_t shortAlpha[3] = {255, 255, 255}; // 3 octets pour 8×8
+	CHECK(w.AddJpegImage(8, 8, jpeg, shortAlpha).IsError());
+}
+
+TEST(Writer, ObjectStreamsProduceSmallerPdf15) {
+	Writer w = Sample();
+	auto classic = w.Serialize();
+	REQUIRE(classic.IsOk());
+	auto compact = w.Serialize({.objectStreams = true});
+	REQUIRE(compact.IsOk());
+	const std::string s(compact.Value().begin(), compact.Value().end());
+	CHECK(s.starts_with("%PDF-1.5\n"));
+	CHECK(s.find("/Type /ObjStm") != std::string::npos);
+	CHECK(s.find("/Type /XRef") != std::string::npos);
+	CHECK(compact.Value().size() < classic.Value().size());
+	// Sortie déterministe, comme en mode classique.
+	CHECK(w.Serialize({.objectStreams = true}).Value() == compact.Value());
+	// Relu par notre lecteur (objets du flux d'objets résolus).
+	auto r = Reader::Open(compact.Value());
+	REQUIRE(r.IsOk());
+	CHECK(!r.Value().Repaired());
+	CHECK(r.Value().Version() == "1.5");
+	CHECK_EQ(r.Value().PageCount(), size_t(2));
+	CHECK(r.Value().ExtractText(0).Value().find("Bonjour le") != std::string::npos);
+	// Validation indépendante (poppler) : pdfinfo accepte le PDF 1.5 et pdftotext extrait.
+	if (std::system("command -v pdfinfo > /dev/null 2>&1") == 0) {
+		const auto path = std::filesystem::temp_directory_path() / "apps-lib-objstm.pdf";
+		const auto txt = std::filesystem::temp_directory_path() / "apps-lib-objstm.txt";
+		REQUIRE(w.Save(path, {.objectStreams = true}).IsOk());
+		CHECK(std::system(std::format("pdfinfo '{}' > /dev/null 2>&1", path.string()).c_str()) == 0);
+		CHECK(std::system(std::format("pdftotext '{}' '{}' 2>/dev/null", path.string(), txt.string()).c_str()) == 0);
+		std::string text;
+		if (std::FILE *f = std::fopen(txt.string().c_str(), "rb")) {
+			char buf[4096];
+			for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;)
+				text.append(buf, n);
+			std::fclose(f);
+		}
+		CHECK(text.find("Bonjour le") != std::string::npos);
+		std::filesystem::remove(path);
+		std::filesystem::remove(txt);
+	}
 }
 
 // ── Relecture ──
@@ -547,5 +607,139 @@ TEST(TrueType, EmbeddedInPdfAndRotation) {
 		CHECK(text.find("Police incorporée é €") != std::string::npos);
 		std::filesystem::remove(path);
 		std::filesystem::remove(log);
+	}
+}
+
+TEST(TrueType, SubsetReducesSizeAndKeepsGlyphs) {
+	auto loaded = TrueTypeFont::Load(kUbuntu / "Ubuntu-Regular.ttf");
+	if (!loaded)
+		SKIP("polices Ubuntu du dépôt absentes");
+	const TrueTypeFont &f = *loaded.Value();
+	// Octets WinAnsi réellement employés (comme le fait le Writer).
+	const std::string win = EncodeWinAnsi("Hello é € –");
+	std::vector<uint8_t> used(win.begin(), win.end());
+	const Bytes subset = f.Subset(used);
+	REQUIRE(!subset.empty());
+	CHECK(subset.size() < f.FontProgram().size());
+	// Le sous-ensemble se relit comme une police autonome, avec les bons glyphes et avances.
+	auto parsed = TrueTypeFont::Parse(subset);
+	REQUIRE(parsed.IsOk());
+	const TrueTypeFont &s = *parsed.Value();
+	CHECK(s.Family() == f.Family());
+	for (const char32_t cp : {U'H', U'e', U'l', U'o', U'é', U'€', U'–'})
+		CHECK(s.HasGlyph(cp));
+	CHECK(!s.HasGlyph(U'W')); // glyphe non employé : absent du sous-ensemble
+	CHECK(!s.HasGlyph(U'Z'));
+	CHECK_EQ(s.GlyphAdvance(s.GlyphIndex(U'H')), f.GlyphAdvance(f.GlyphIndex(U'H')));
+	CHECK_EQ(s.GlyphAdvance(s.GlyphIndex(U'é')), f.GlyphAdvance(f.GlyphIndex(U'é')));
+	// Sous-ensemble sans gain (tous les octets) : vide → on incorporera la police complète.
+	CHECK(f.Subset({}).empty()); // aucun octet : uniquement .notdef, sans gain
+}
+
+TEST(TrueType, SubsetEmbeddedPdfIsSmallerAndReadable) {
+	auto loaded = TrueTypeFont::Load(kUbuntu / "Ubuntu-Regular.ttf");
+	if (!loaded)
+		SKIP("polices Ubuntu du dépôt absentes");
+	Writer w;
+	Canvas &page = w.AddPage(300, 100);
+	FontRef font;
+	font.face = loaded.Value();
+	page.Text(20, 50, font, 12, "Hi é €", math::Color(0, 0, 0)); // peu de glyphes, dont des octets WinAnsi 0x80–0x9F
+	auto bytes = w.Serialize();
+	REQUIRE(bytes.IsOk());
+	const std::string s(bytes.Value().begin(), bytes.Value().end());
+	CHECK(s.find("/FontFile2") != std::string::npos);
+	// L'ensemble du PDF (police incluse) reste très inférieur à la police complète.
+	CHECK(bytes.Value().size() < loaded.Value()->FontProgram().size());
+	if (std::system("command -v pdftotext > /dev/null 2>&1") == 0) {
+		const auto path = std::filesystem::temp_directory_path() / "apps-lib-subset.pdf";
+		const auto log = std::filesystem::temp_directory_path() / "apps-lib-subset.txt";
+		REQUIRE(w.Save(path).IsOk());
+		CHECK(std::system(std::format("pdftotext '{}' '{}' 2>/dev/null", path.string(), log.string()).c_str()) == 0);
+		std::string text;
+		if (std::FILE *f = std::fopen(log.string().c_str(), "rb")) {
+			char buf[4096];
+			for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;)
+				text.append(buf, n);
+			std::fclose(f);
+		}
+		CHECK(text.find("Hi é €") != std::string::npos);
+		std::filesystem::remove(path);
+		std::filesystem::remove(log);
+	}
+}
+
+/// Sous-tables (platform, encoding, format) de la table `cmap` d'un fichier de police SFNT.
+std::vector<std::tuple<uint16_t, uint16_t, uint16_t>> CmapSubtables(const Bytes &font) {
+	const auto u16 = [&](size_t o) { return uint16_t(font[o] << 8 | font[o + 1]); };
+	const auto u32 = [&](size_t o) {
+		return uint32_t(font[o]) << 24 | uint32_t(font[o + 1]) << 16 | uint32_t(font[o + 2]) << 8 | font[o + 3];
+	};
+	std::vector<std::tuple<uint16_t, uint16_t, uint16_t>> out;
+	if (font.size() < 12)
+		return out;
+	const uint16_t count = u16(4);
+	size_t cmap = 0;
+	for (uint16_t i = 0; i < count; ++i) {
+		const size_t rec = 12 + size_t(i) * 16;
+		if (u32(rec) == 0x636D6170) { // « cmap »
+			cmap = u32(rec + 8);
+			break;
+		}
+	}
+	if (!cmap || cmap + 4 > font.size())
+		return out;
+	for (uint16_t i = 0; i < u16(cmap + 2); ++i) {
+		const size_t rec = cmap + 4 + size_t(i) * 8;
+		out.emplace_back(u16(rec), u16(rec + 2), u16(cmap + u32(rec + 4)));
+	}
+	return out;
+}
+
+TEST(TrueType, SubsetKeepsWindowsUnicodeCmap) {
+	// Les lecteurs PDF utilisent la sous-table (3,1) format 4 (Windows Unicode BMP) pour rendre
+	// les glyphes ; sans elle, les caractères 0x80–0x9F (•, –, —) s'affichent comme .notdef.
+	auto loaded = TrueTypeFont::Load(kUbuntu / "Ubuntu-Regular.ttf");
+	if (!loaded)
+		SKIP("polices Ubuntu du dépôt absentes");
+	const TrueTypeFont &f = *loaded.Value();
+	const std::string win = EncodeWinAnsi("• – —");
+	std::vector<uint8_t> used(win.begin(), win.end());
+	const Bytes subset = f.Subset(used);
+	REQUIRE(!subset.empty());
+	const auto subs = CmapSubtables(subset);
+	bool has31 = false;
+	for (const auto &[platform, encoding, format] : subs)
+		has31 = has31 || (platform == 3 && encoding == 1 && format == 4);
+	CHECK(has31);
+	// Les glyphes cibles restent résolus après relecture.
+	auto parsed = TrueTypeFont::Parse(subset);
+	REQUIRE(parsed.IsOk());
+	for (const char32_t cp : {U'•', U'–', U'—'})
+		CHECK(parsed.Value()->HasGlyph(cp));
+	// Rendu indépendant : pdftotext (Poppler) retrouve les trois caractères.
+	if (std::system("command -v pdftotext > /dev/null 2>&1") == 0) {
+		Writer w;
+		Canvas &page = w.AddPage(200, 60);
+		FontRef font;
+		font.face = loaded.Value();
+		page.Text(10, 40, font, 14, "• – —", math::Color(0, 0, 0));
+		const auto path = std::filesystem::temp_directory_path() / "apps-lib-special.pdf";
+		const auto txt = std::filesystem::temp_directory_path() / "apps-lib-special.txt";
+		REQUIRE(w.Save(path).IsOk());
+		CHECK(std::system(std::format("pdftotext '{}' '{}' 2>/dev/null", path.string(), txt.string()).c_str()) == 0);
+		std::string text;
+		if (std::FILE *f = std::fopen(txt.string().c_str(), "rb")) {
+			char buf[4096];
+			for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;)
+				text.append(buf, n);
+			std::fclose(f);
+		}
+		// Les trois glyphes sont retrouvés (l'espacement entre puces/tirets dépend du lecteur).
+		CHECK(text.find("•") != std::string::npos);
+		CHECK(text.find("–") != std::string::npos);
+		CHECK(text.find("—") != std::string::npos);
+		std::filesystem::remove(path);
+		std::filesystem::remove(txt);
 	}
 }

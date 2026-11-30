@@ -281,10 +281,17 @@ void Canvas::Text(double x, double baseline, const FontRef &font, double size, s
 	auto it = std::ranges::find(*m_embedded, font.face);
 	if (it == m_embedded->end()) {
 		m_embedded->push_back(font.face);
+		if (m_embeddedBytes)
+			m_embeddedBytes->emplace_back();
 		it = m_embedded->end() - 1;
 	}
 	const auto index = uint32_t(it - m_embedded->begin());
 	AddUnique(m_embeddedUsed, index);
+	// Octets WinAnsi employés : servent au sous-ensemble des glyphes à l'écriture.
+	const std::string encoded = EncodeWinAnsi(utf8);
+	if (m_embeddedBytes && index < m_embeddedBytes->size())
+		for (const char c : encoded)
+			(*m_embeddedBytes)[index][uint8_t(c)] = 1;
 	Save();
 	SetFillColor(color);
 	m_content += std::format("BT /T{} ", index);
@@ -292,7 +299,7 @@ void Canvas::Text(double x, double baseline, const FontRef &font, double size, s
 	m_content += "Tf ";
 	Point(x, baseline);
 	m_content += "Td ";
-	AppendLiteral(m_content, EncodeWinAnsi(utf8));
+	AppendLiteral(m_content, encoded);
 	m_content += " Tj ET\n";
 	Restore();
 }
@@ -338,7 +345,7 @@ void Canvas::LinkToPage(double x, double y, double w, double h, size_t page, dou
 // ── Writer ──
 
 Canvas &Writer::AddPage(double width, double height) {
-	return m_pages.emplace_back(std::clamp(width, 3.0, 14400.0), std::clamp(height, 3.0, 14400.0), m_fonts);
+	return m_pages.emplace_back(std::clamp(width, 3.0, 14400.0), std::clamp(height, 3.0, 14400.0), m_fonts, m_embeddedBytes);
 }
 
 PdfResult<ImageId> Writer::AddImage(uint32_t width, uint32_t height, std::span<const uint8_t> rgba) {
@@ -346,7 +353,7 @@ PdfResult<ImageId> Writer::AddImage(uint32_t width, uint32_t height, std::span<c
 		return Err(Error{"image vide"});
 	if (rgba.size() != size_t(width) * height * 4)
 		return Err(Error{std::format("image {}×{} : {} octets attendus, {} reçus", width, height, size_t(width) * height * 4, rgba.size())});
-	Image img{width, height, {}, {}};
+	Image img{width, height, {}, {}, {}};
 	img.rgb.reserve(size_t(width) * height * 3);
 	bool opaque = true;
 	for (size_t i = 0; i < rgba.size(); i += 4) {
@@ -362,42 +369,150 @@ PdfResult<ImageId> Writer::AddImage(uint32_t width, uint32_t height, std::span<c
 	return Ok(ImageId{uint32_t(m_images.size() - 1)});
 }
 
+PdfResult<ImageId> Writer::AddJpegImage(uint32_t width, uint32_t height, std::span<const uint8_t> jpeg, std::span<const uint8_t> alpha) {
+	if (width == 0 || height == 0)
+		return Err(Error{"image vide"});
+	if (jpeg.empty())
+		return Err(Error{"flux JPEG vide"});
+	if (!alpha.empty() && alpha.size() != size_t(width) * height)
+		return Err(Error{std::format("masque alpha {}×{} : {} octets attendus, {} reçus", width, height, size_t(width) * height, alpha.size())});
+	Image img{width, height, {}, {}, {}};
+	img.jpeg.assign(jpeg.begin(), jpeg.end());
+	img.alpha.assign(alpha.begin(), alpha.end());
+	m_images.push_back(std::move(img));
+	return Ok(ImageId{uint32_t(m_images.size() - 1)});
+}
+
 void Writer::AddBookmark(std::string title, size_t page, double y, int level) {
 	m_bookmarks.push_back({std::move(title), page, y, std::max(0, level)});
 }
 
 namespace {
 
-/// Tampon de sortie avec table des positions d'objets.
-class ObjectStream {
-public:
-	std::string data;
-	std::vector<size_t> offsets{0}; ///< offsets[n] : position de l'objet n
+std::string Ref(uint32_t n) { return std::format("{} 0 R", n); }
 
+/// Assembleur PDF : collecte les objets (corps « plats » et flux) puis produit le fichier final
+/// au format classique (PDF 1.4, table `xref`) ou compact (PDF 1.5, flux d'objets et flux de
+/// références croisées).
+class Assembler {
+public:
+	std::vector<std::string> plain;		///< corps des objets « plats » (index = numéro d'objet)
+	std::vector<std::string> streamDict; ///< dictionnaire des flux (sans « << » ni « >> »)
+	std::vector<Bytes> streamBytes;		///< données des flux
+
+	Assembler() { // objet 0 : entrée libre de la table des références
+		plain.emplace_back();
+		streamDict.emplace_back();
+		streamBytes.emplace_back();
+	}
 	uint32_t Reserve() {
-		offsets.push_back(0);
-		return uint32_t(offsets.size() - 1);
+		plain.emplace_back();
+		streamDict.emplace_back();
+		streamBytes.emplace_back();
+		return uint32_t(plain.size() - 1);
 	}
-	void Begin(uint32_t number) {
-		offsets[number] = data.size();
-		data += std::format("{} 0 obj\n", number);
-	}
-	void End() { data += "\nendobj\n"; }
-	void Object(uint32_t number, std::string_view body) {
-		Begin(number);
-		data += body;
-		End();
-	}
+	void Object(uint32_t number, std::string_view body) { plain[number].assign(body); }
 	void Stream(uint32_t number, std::string dict, std::span<const uint8_t> bytes) {
-		Begin(number);
-		data += "<<" + dict + std::format(" /Length {} >>\nstream\n", bytes.size());
-		data.append(reinterpret_cast<const char *>(bytes.data()), bytes.size());
-		data += "\nendstream";
-		End();
+		streamDict[number] = std::move(dict);
+		streamBytes[number].assign(bytes.begin(), bytes.end());
+	}
+	[[nodiscard]] bool IsStream(uint32_t n) const { return !streamBytes[n].empty() || !streamDict[n].empty(); }
+
+	/// Produit le fichier final. `catalog`/`info` : numéros du catalogue et des métadonnées.
+	[[nodiscard]] Bytes Finish(bool objectStreams, int level, uint32_t catalog, uint32_t info) const {
+		const uint32_t count = uint32_t(plain.size()); ///< objets 0..count-1 (le suivant est libre)
+		std::string data;
+		data += objectStreams ? "%PDF-1.5\n" : "%PDF-1.4\n";
+		data += "%\xE2\xE3\xCF\xD3\n";
+
+		struct XRef {
+			uint8_t type;
+			uint64_t f1;
+			uint32_t f2;
+		};
+		std::vector<XRef> xref(count, {0, 0, 0xFFFF});
+
+		const auto appendStream = [&](uint32_t n, std::string_view dict, std::span<const uint8_t> bytes) {
+			data += std::format("{} 0 obj <<{} /Length {} >>\nstream\n", n, dict, bytes.size());
+			data.append(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+			data += "\nendstream\nendobj\n";
+		};
+
+		if (objectStreams) {
+			// 1. Flux d'objets unique regroupant tous les corps « plats ».
+			const uint32_t objstmNum = count;
+			std::vector<uint32_t> inObjstm; ///< numéros des objets plats, dans l'ordre du flux
+			std::string header, bodies;
+			for (uint32_t n = 1; n < count; ++n)
+				if (!plain[n].empty() && !IsStream(n)) {
+					header += std::format("{} {} ", n, bodies.size());
+					bodies += plain[n];
+					bodies.push_back('\n');
+					inObjstm.push_back(n);
+				}
+			std::string content = header + bodies;
+			const std::span<const uint8_t> raw(reinterpret_cast<const uint8_t *>(content.data()), content.size());
+			const Bytes packed = archive::ZlibCompress(raw, level);
+			xref.emplace_back(XRef{1, uint64_t(data.size()), 0}); // entrée du flux d'objets
+			appendStream(objstmNum, std::format(" /Type /ObjStm /N {} /First {} /Filter /FlateDecode", inObjstm.size(), header.size()), packed);
+			for (size_t i = 0; i < inObjstm.size(); ++i)
+				xref[inObjstm[i]] = {2, objstmNum, uint32_t(i)};
+
+			// 2. Flux « classiques » (contenus, images, programmes de police).
+			for (uint32_t n = 1; n < count; ++n)
+				if (IsStream(n)) {
+					xref[n] = {1, uint64_t(data.size()), 0};
+					appendStream(n, streamDict[n], streamBytes[n]);
+				}
+
+			// 3. Flux de références croisées (entrées type/4/2 octets).
+			const uint32_t xrefNum = count + 1;
+			const uint32_t xrefOff = uint32_t(data.size());
+			Bytes xrefRaw;
+			const auto put = [&](uint64_t v, int width) {
+				for (int k = width - 1; k >= 0; --k)
+					xrefRaw.push_back(uint8_t(v >> (k * 8)));
+			};
+			for (uint32_t n = 0; n < xref.size(); ++n) {
+				put(xref[n].type, 1);
+				put(xref[n].f1, 4);
+				put(xref[n].f2, 2);
+			}
+			archive::Xxh64 h1(1), h2(2);
+			const std::span<const uint8_t> body(reinterpret_cast<const uint8_t *>(data.data()), data.size());
+			h1.Update(body);
+			h2.Update(body);
+			const std::string id = std::format("{:016X}{:016X}", h1.Digest(), h2.Digest());
+			const Bytes xrefPacked = archive::ZlibCompress(std::span<const uint8_t>(xrefRaw.data(), xrefRaw.size()), level);
+			data += std::format("{} 0 obj << /Type /XRef /Size {} /W [1 4 2] /Root {} /Info {} /ID [<{}> <{}>] /Filter /FlateDecode /Length {} >>\nstream\n",
+								xrefNum, xref.size(), Ref(catalog), Ref(info), id, id, xrefPacked.size());
+			data.append(reinterpret_cast<const char *>(xrefPacked.data()), xrefPacked.size());
+			data += std::format("\nendstream\nendobj\nstartxref\n{}\n%%EOF\n", xrefOff);
+		} else {
+			for (uint32_t n = 1; n < count; ++n) {
+				if (IsStream(n)) {
+					xref[n] = {1, uint64_t(data.size()), 0};
+					appendStream(n, streamDict[n], streamBytes[n]);
+				} else if (!plain[n].empty()) {
+					xref[n] = {1, uint64_t(data.size()), 0};
+					data += std::format("{} 0 obj\n{}\nendobj\n", n, plain[n]);
+				}
+			}
+			archive::Xxh64 h1(1), h2(2);
+			const std::span<const uint8_t> body(reinterpret_cast<const uint8_t *>(data.data()), data.size());
+			h1.Update(body);
+			h2.Update(body);
+			const std::string id = std::format("{:016X}{:016X}", h1.Digest(), h2.Digest());
+			const size_t xrefOff = data.size();
+			data += std::format("xref\n0 {}\n0000000000 65535 f \n", count);
+			for (uint32_t n = 1; n < count; ++n)
+				data += std::format("{:010} 00000 {} \n", xref[n].f1, xref[n].type ? 'n' : 'f');
+			data += std::format("trailer\n<< /Size {} /Root {} /Info {} /ID [<{}> <{}>] >>\nstartxref\n{}\n%%EOF\n", count,
+								Ref(catalog), Ref(info), id, id, xrefOff);
+		}
+		return Bytes(data.begin(), data.end());
 	}
 };
-
-std::string Ref(uint32_t n) { return std::format("{} 0 R", n); }
 
 } // namespace
 
@@ -407,9 +522,8 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 			return Err(Error{std::format("signet « {} » vers la page {} inexistante", b.title, b.page + 1)});
 	const int level = std::clamp(options.level, 0, 9);
 
-	ObjectStream out;
-	out.data = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
-	const uint32_t catalog = out.Reserve(), pages = out.Reserve(), info = out.Reserve();
+	Assembler asm_;
+	const uint32_t catalog = asm_.Reserve(), pages = asm_.Reserve(), info = asm_.Reserve();
 
 	// Ressources partagées : polices, opacités, images.
 	uint32_t fontsUsed = 0;
@@ -424,7 +538,7 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 	std::array<uint32_t, kStandardFontCount> fontObj{};
 	for (size_t f = 0; f < kStandardFontCount; ++f)
 		if (fontsUsed & (1u << f)) {
-			fontObj[f] = out.Reserve();
+			fontObj[f] = asm_.Reserve();
 			const FontMetrics &m = Metrics(StandardFont(f));
 			std::string dict = std::format("<< /Type /Font /Subtype /Type1 /BaseFont /{} /Encoding /WinAnsiEncoding "
 										   "/FirstChar 32 /LastChar 255 /Widths [",
@@ -432,7 +546,7 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 			for (size_t i = 0; i < m.widths.size(); ++i)
 				dict += std::format("{}{}", i ? " " : "", m.widths[i]);
 			dict += "] >>";
-			out.Object(fontObj[f], dict);
+			asm_.Object(fontObj[f], dict);
 		}
 	struct GState {
 		bool fill;
@@ -452,13 +566,23 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 				name.push_back(ch);
 		if (name.empty())
 			name = std::format("Font{}", i);
-		const uint32_t program = out.Reserve();
-		const Bytes packed = archive::ZlibCompress(f.FontProgram(), level);
+		const uint32_t program = asm_.Reserve();
+		// Sous-ensemble des glyphes : ne conserver que ceux des octets WinAnsi employés.
+		Bytes programBytes = f.FontProgram();
+		if (!f.IsCff() && i < m_embeddedBytes->size()) {
+			std::vector<uint8_t> used;
+			for (size_t b = 32; b < 256; ++b)
+				if ((*m_embeddedBytes)[i][b])
+					used.push_back(uint8_t(b));
+			if (Bytes subset = f.Subset(used); !subset.empty() && subset.size() < programBytes.size())
+				programBytes = std::move(subset);
+		}
+		const Bytes packed = archive::ZlibCompress(programBytes, level);
 		if (f.IsCff())
-			out.Stream(program, " /Subtype /Type1C /Filter /FlateDecode", packed);
+			asm_.Stream(program, " /Subtype /Type1C /Filter /FlateDecode", packed);
 		else
-			out.Stream(program, std::format(" /Length1 {} /Filter /FlateDecode", f.FontProgram().size()), packed);
-		const uint32_t descriptor = out.Reserve();
+			asm_.Stream(program, std::format(" /Length1 {} /Filter /FlateDecode", programBytes.size()), packed);
+		const uint32_t descriptor = asm_.Reserve();
 		const auto &box = f.BoundingBox();
 		int flags = 32; // non symbolique (codes WinAnsi)
 		if (f.Italic())
@@ -468,30 +592,30 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 		AppendNumber(desc, f.ItalicAngle());
 		desc += std::format(" /Ascent {} /Descent {} /CapHeight {} /StemV {} {} {} >>", f.Ascent(), f.Descent(), f.CapHeight(), f.Bold() ? 140 : 80,
 							f.IsCff() ? "/FontFile3" : "/FontFile2", Ref(program));
-		out.Object(descriptor, desc);
-		embeddedObj[i] = out.Reserve();
+		asm_.Object(descriptor, desc);
+		embeddedObj[i] = asm_.Reserve();
 		std::string dict = std::format("<< /Type /Font /Subtype /{} /BaseFont /{} /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 255 /Widths [",
 									   f.IsCff() ? "Type1" : "TrueType", name);
 		const auto &widths = f.WinAnsiWidths();
 		for (size_t k = 0; k < widths.size(); ++k)
 			dict += std::format("{}{}", k ? " " : "", widths[k]);
 		dict += "] /FontDescriptor " + Ref(descriptor) + " >>";
-		out.Object(embeddedObj[i], dict);
+		asm_.Object(embeddedObj[i], dict);
 	}
 
 	std::vector<GState> gstates;
 	for (uint8_t a : fillAlphas) {
-		const uint32_t n = out.Reserve();
+		const uint32_t n = asm_.Reserve();
 		std::string body = "<< /Type /ExtGState /ca ";
 		AppendNumber(body, a / 255.0);
-		out.Object(n, body + " >>");
+		asm_.Object(n, body + " >>");
 		gstates.push_back({true, a, n});
 	}
 	for (uint8_t a : strokeAlphas) {
-		const uint32_t n = out.Reserve();
+		const uint32_t n = asm_.Reserve();
 		std::string body = "<< /Type /ExtGState /CA ";
 		AppendNumber(body, a / 255.0);
-		out.Object(n, body + " >>");
+		asm_.Object(n, body + " >>");
 		gstates.push_back({false, a, n});
 	}
 	std::vector<uint32_t> imageObj(m_images.size(), 0);
@@ -499,33 +623,41 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 		const Image &img = m_images[i];
 		uint32_t mask = 0;
 		if (!img.alpha.empty()) {
-			mask = out.Reserve();
-			out.Stream(mask,
+			mask = asm_.Reserve();
+			asm_.Stream(mask,
 					   std::format(" /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceGray "
 								   "/BitsPerComponent 8 /Filter /FlateDecode",
 								   img.width, img.height),
 					   archive::ZlibCompress(img.alpha, level));
 		}
-		imageObj[i] = out.Reserve();
-		out.Stream(imageObj[i],
-				   std::format(" /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB "
-							   "/BitsPerComponent 8 /Filter /FlateDecode{}",
-							   img.width, img.height, mask ? " /SMask " + Ref(mask) : ""),
-				   archive::ZlibCompress(img.rgb, level));
+		imageObj[i] = asm_.Reserve();
+		if (!img.jpeg.empty()) { // couleur déjà encodée en JPEG : DCTDecode, sans recompression
+			asm_.Stream(imageObj[i],
+					   std::format(" /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB "
+								   "/BitsPerComponent 8 /Filter /DCTDecode{}",
+								   img.width, img.height, mask ? " /SMask " + Ref(mask) : ""),
+					   img.jpeg);
+		} else {
+			asm_.Stream(imageObj[i],
+					   std::format(" /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB "
+								   "/BitsPerComponent 8 /Filter /FlateDecode{}",
+								   img.width, img.height, mask ? " /SMask " + Ref(mask) : ""),
+					   archive::ZlibCompress(img.rgb, level));
+		}
 	}
 
 	// Pages.
 	std::vector<uint32_t> pageObj(m_pages.size());
 	for (uint32_t &p : pageObj)
-		p = out.Reserve();
+		p = asm_.Reserve();
 	for (size_t i = 0; i < m_pages.size(); ++i) {
 		const Canvas &c = m_pages[i];
-		const uint32_t content = out.Reserve();
+		const uint32_t content = asm_.Reserve();
 		const std::span<const uint8_t> raw(reinterpret_cast<const uint8_t *>(c.m_content.data()), c.m_content.size());
 		if (options.compress)
-			out.Stream(content, " /Filter /FlateDecode", archive::ZlibCompress(raw, level));
+			asm_.Stream(content, " /Filter /FlateDecode", archive::ZlibCompress(raw, level));
 		else
-			out.Stream(content, "", raw);
+			asm_.Stream(content, "", raw);
 
 		std::string res = "<< /ProcSet [/PDF /Text /ImageB /ImageC]";
 		if (c.m_fontsUsed || !c.m_embeddedUsed.empty()) {
@@ -585,17 +717,17 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 			page += " ]";
 		}
 		page += " >>";
-		out.Object(pageObj[i], page);
+		asm_.Object(pageObj[i], page);
 	}
 	std::string kids;
 	for (size_t i = 0; i < pageObj.size(); ++i)
 		kids += (i ? " " : "") + Ref(pageObj[i]);
-	out.Object(pages, std::format("<< /Type /Pages /Kids [{}] /Count {} >>", kids, pageObj.size()));
+	asm_.Object(pages, std::format("<< /Type /Pages /Kids [{}] /Count {} >>", kids, pageObj.size()));
 
 	// Signets : arbre reconstruit à partir des niveaux.
 	uint32_t outlines = 0;
 	if (!m_bookmarks.empty()) {
-		outlines = out.Reserve();
+		outlines = asm_.Reserve();
 		struct Item {
 			uint32_t obj;
 			int parent; // -1 : racine
@@ -605,7 +737,7 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 		std::vector<size_t> roots;
 		std::vector<size_t> stack; // dernier signet de chaque niveau
 		for (size_t i = 0; i < m_bookmarks.size(); ++i) {
-			items[i].obj = out.Reserve();
+			items[i].obj = asm_.Reserve();
 			const int lvl = std::min<int>(m_bookmarks[i].level, int(stack.size()));
 			stack.resize(size_t(lvl));
 			items[i].parent = lvl == 0 ? -1 : int(stack.back());
@@ -637,13 +769,13 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 			body += " /Dest [" + Ref(pageObj[b.page]) + " /XYZ 0 ";
 			AppendNumber(body, m_pages[b.page].m_height - b.y);
 			body += " null] >>";
-			out.Object(items[i].obj, body);
+			asm_.Object(items[i].obj, body);
 		}
-		out.Object(outlines, std::format("<< /Type /Outlines /First {} /Last {} /Count {} >>", Ref(items[roots.front()].obj),
+		asm_.Object(outlines, std::format("<< /Type /Outlines /First {} /Last {} /Count {} >>", Ref(items[roots.front()].obj),
 										 Ref(items[roots.back()].obj), items.size()));
 	}
 
-	out.Object(catalog, "<< /Type /Catalog /Pages " + Ref(pages) +
+	asm_.Object(catalog, "<< /Type /Catalog /Pages " + Ref(pages) +
 							(outlines ? " /Outlines " + Ref(outlines) + " /PageMode /UseOutlines" : "") + " >>");
 	std::string infoDict = "<< /Producer " + TextString(m_info.producer);
 	const auto field = [&](std::string_view key, const std::string &value) {
@@ -656,21 +788,10 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 	field("Keywords", m_info.keywords);
 	field("Creator", m_info.creator);
 	field("CreationDate", m_info.creationDate);
-	out.Object(info, infoDict + " >>");
+	asm_.Object(info, infoDict + " >>");
 
-	// Table des références croisées et en-queue.
-	const size_t xref = out.data.size();
-	out.data += std::format("xref\n0 {}\n0000000000 65535 f \n", out.offsets.size());
-	for (size_t n = 1; n < out.offsets.size(); ++n)
-		out.data += std::format("{:010} 00000 n \n", out.offsets[n]);
-	archive::Xxh64 h1(1), h2(2);
-	const std::span<const uint8_t> body(reinterpret_cast<const uint8_t *>(out.data.data()), out.data.size());
-	h1.Update(body);
-	h2.Update(body);
-	const std::string id = std::format("{:016X}{:016X}", h1.Digest(), h2.Digest());
-	out.data += std::format("trailer\n<< /Size {} /Root {} /Info {} /ID [<{}> <{}>] >>\nstartxref\n{}\n%%EOF\n", out.offsets.size(),
-							Ref(catalog), Ref(info), id, id, xref);
-	return Ok(Bytes(out.data.begin(), out.data.end()));
+	// Table des références croisées et en-queue (classique ou PDF 1.5 à flux d'objets).
+	return Ok(asm_.Finish(options.objectStreams, level, catalog, info));
 }
 
 PdfResult<size_t> Writer::Save(const std::filesystem::path &path, const SerializeOptions &options) const {

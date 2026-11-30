@@ -16,6 +16,7 @@
  *   page.Text(80, 98, pdf::StandardFont::HelveticaBold, 14, "Été 2026", math::Color(0, 0, 0));
  *   auto saved = w.Save("rapport.pdf");
  */
+#include <array>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
@@ -51,9 +52,13 @@ class Canvas {
 public:
 	/// Polices incorporées partagées par les pages d'un `Writer` (index → police).
 	using EmbeddedFonts = std::vector<std::shared_ptr<const TrueTypeFont>>;
+	/// Octets WinAnsi réellement employés par police incorporée (index parallèle à `EmbeddedFonts`,
+	/// utilisé pour le sous-ensemble des glyphes).
+	using EmbeddedBytes = std::vector<std::array<uint8_t, 256>>;
 
-	Canvas(double width, double height, std::shared_ptr<EmbeddedFonts> fonts = nullptr) noexcept
-		: m_width(width), m_height(height), m_embedded(std::move(fonts)) {}
+	Canvas(double width, double height, std::shared_ptr<EmbeddedFonts> fonts = nullptr,
+		   std::shared_ptr<EmbeddedBytes> bytes = nullptr) noexcept
+		: m_width(width), m_height(height), m_embedded(std::move(fonts)), m_embeddedBytes(std::move(bytes)) {}
 
 	[[nodiscard]] double Width() const noexcept { return m_width; }
 	[[nodiscard]] double Height() const noexcept { return m_height; }
@@ -132,6 +137,7 @@ private:
 	std::string m_content;
 	uint32_t m_fontsUsed = 0;			  ///< bit par StandardFont
 	std::shared_ptr<EmbeddedFonts> m_embedded; ///< registre du Writer
+	std::shared_ptr<EmbeddedBytes> m_embeddedBytes; ///< octets employés par police incorporée
 	std::vector<uint32_t> m_embeddedUsed;	   ///< polices incorporées employées par la page
 	std::vector<uint8_t> m_fillAlphas;	  ///< opacités de remplissage employées
 	std::vector<uint8_t> m_strokeAlphas;  ///< opacités de trait employées
@@ -151,6 +157,10 @@ struct DocumentInfo {
 struct SerializeOptions {
 	bool compress = true; ///< FlateDecode des flux de contenu (les images sont toujours compressées)
 	int level = 6;		  ///< niveau de compression 0 à 9
+	/// Flux d'objets PDF 1.5 : regroupe les petits objets (dictionnaires) dans un flux compressé
+	/// et écrit une table de références en flux. Fichier plus petit (~10–15 % sur la structure),
+	/// mais version PDF 1.5.
+	bool objectStreams = false;
 };
 
 /// Date au format PDF (UTC) depuis un nombre de secondes Unix.
@@ -169,9 +179,13 @@ public:
 	[[nodiscard]] Canvas &Page(size_t index) { return m_pages[index]; }
 	[[nodiscard]] const Canvas &Page(size_t index) const { return m_pages[index]; }
 
-	/// Ajoute une image RVBA 8 bits (lignes contiguës). Un masque alpha n'est écrit que si un
-	/// pixel n'est pas opaque.
+	/// Ajoute une image RVBA 8 bits (lignes contiguës), compressée sans perte (FlateDecode).
+	/// Un masque alpha n'est écrit que si un pixel n'est pas opaque.
 	PdfResult<ImageId> AddImage(uint32_t width, uint32_t height, std::span<const uint8_t> rgba);
+	/// Ajoute une image dont la couleur est déjà encodée en JPEG (`jpeg`, écrit en DCTDecode) ;
+	/// `alpha` : canal alpha brut (1 octet/pixel, vide si opaque), toujours compressé sans perte.
+	PdfResult<ImageId> AddJpegImage(uint32_t width, uint32_t height, std::span<const uint8_t> jpeg,
+									std::span<const uint8_t> alpha = {});
 
 	/// Signet vers une page (`y` : haut de la vue, repère haut-gauche). `level` 0 = racine ; un
 	/// signet de niveau n+1 se range sous le dernier signet de niveau n.
@@ -184,7 +198,9 @@ public:
 private:
 	struct Image {
 		uint32_t width, height;
-		Bytes rgb, alpha; ///< alpha vide : image opaque
+		Bytes rgb;	///< couleur brute (FlateDecode) — vide si `jpeg` est utilisé
+		Bytes jpeg; ///< couleur déjà encodée en JPEG (DCTDecode) — vide si `rgb` est utilisé
+		Bytes alpha; ///< alpha brute (FlateDecode) ; vide : image opaque
 	};
 	struct Bookmark {
 		std::string title;
@@ -196,6 +212,7 @@ private:
 	DocumentInfo m_info;
 	std::deque<Canvas> m_pages; // références stables (AddPage rend une référence)
 	std::shared_ptr<Canvas::EmbeddedFonts> m_fonts = std::make_shared<Canvas::EmbeddedFonts>();
+	std::shared_ptr<Canvas::EmbeddedBytes> m_embeddedBytes = std::make_shared<Canvas::EmbeddedBytes>();
 	std::vector<Image> m_images;
 	std::vector<Bookmark> m_bookmarks;
 };

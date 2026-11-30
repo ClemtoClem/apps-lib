@@ -431,6 +431,340 @@ double TrueTypeFont::TextWidth(std::string_view utf8, double size) const noexcep
 	return units * size / 1000.0;
 }
 
+// ── Sous-ensemble de police TrueType (glyf/loca) ───────────────────────────────
+
+namespace {
+
+/// Construction d'un fichier de police : répertoire des tables puis données alignées.
+struct SubsetBuild {
+	std::vector<std::string_view> names;
+	std::vector<Bytes> tables;
+
+	void Table(std::string_view name, Bytes data) {
+		names.push_back(name);
+		tables.push_back(std::move(data));
+	}
+
+	[[nodiscard]] Bytes Finish() const {
+		const uint16_t n = uint16_t(tables.size());
+		uint16_t power = 1, log2 = 0;
+		while (power * 2 <= n) {
+			power *= 2;
+			++log2;
+		}
+		Bytes out;
+		const auto u16 = [&](uint16_t v) { out.push_back(uint8_t(v >> 8)); out.push_back(uint8_t(v)); };
+		const auto u32 = [&](uint32_t v) { u16(uint16_t(v >> 16)); u16(uint16_t(v)); };
+		// Ordre des tables trié par étiquette (convention OpenType).
+		std::vector<size_t> order(n);
+		for (size_t i = 0; i < n; ++i)
+			order[i] = i;
+		std::ranges::sort(order, [&](size_t a, size_t b) { return names[a] < names[b]; });
+
+		u32(0x00010000);
+		u16(n);
+		u16(uint16_t(power * 16));
+		u16(log2);
+		u16(uint16_t(n * 16 - power * 16));
+		size_t offset = 12 + size_t(n) * 16;
+		for (size_t idx : order) {
+			u32(Tag(names[idx]));
+			u32(0); // somme de contrôle : non vérifiée par les lecteurs PDF
+			u32(uint32_t(offset));
+			u32(uint32_t(tables[idx].size()));
+			offset += (tables[idx].size() + 3) & ~size_t(3);
+		}
+		for (size_t idx : order) {
+			out.insert(out.end(), tables[idx].begin(), tables[idx].end());
+			while (out.size() % 4)
+				out.push_back(0);
+		}
+		return out;
+	}
+};
+
+/// Copie une table de l'original dans le sous-ensemble (métadonnées, indice…).
+Bytes CopyTable(const Reader &r, const TableEntry *t) {
+	return t ? Bytes(r.Span(t->offset, t->length).begin(), r.Span(t->offset, t->length).end()) : Bytes{};
+}
+
+} // namespace
+
+Bytes TrueTypeFont::Subset(std::span<const uint8_t> used) const {
+	if (m_desc.cff || m_program.size() < 12) // CFF : sous-ensemble non implémenté
+		return {};
+	Reader r(m_program);
+	const uint32_t sfnt = r.U32(0);
+	if (sfnt != kTrueType && sfnt != kTrue)
+		return {};
+	const auto tables = Tables(r, 0);
+	const TableEntry *head = Find(tables, Tag("head"));
+	const TableEntry *maxp = Find(tables, Tag("maxp"));
+	const TableEntry *loca = Find(tables, Tag("loca"));
+	const TableEntry *glyf = Find(tables, Tag("glyf"));
+	const TableEntry *hhea = Find(tables, Tag("hhea"));
+	const TableEntry *hmtx = Find(tables, Tag("hmtx"));
+	const TableEntry *cmap = Find(tables, Tag("cmap"));
+	if (!head || !maxp || !loca || !glyf || !hhea || !hmtx || !cmap || head->length < 54)
+		return {};
+	const uint16_t numGlyphs = r.U16(maxp->offset + 4);
+	const int16_t locFormat = r.S16(head->offset + 50);
+	if (numGlyphs == 0 || (locFormat != 0 && locFormat != 1))
+		return {};
+	const auto offsetOf = [&](uint32_t g) -> uint32_t {
+		return locFormat == 0 ? uint32_t(r.U16(loca->offset + size_t(g) * 2)) * 2 : r.U32(loca->offset + size_t(g) * 4);
+	};
+
+	// 1. Glyphes utilisés (+ fermeture des composites).
+	std::vector<uint8_t> mark(numGlyphs, 0);
+	mark[0] = 1; // .notdef
+	for (uint8_t b : used)
+		if (b >= 32) {
+			const uint16_t g = m_bmp[FromWinAnsi(b)];
+			if (g < numGlyphs)
+				mark[g] = 1;
+		}
+	std::vector<uint16_t> stack;
+	for (uint16_t g = 0; g < numGlyphs; ++g)
+		if (mark[g])
+			stack.push_back(g);
+	while (!stack.empty()) {
+		const uint16_t g = stack.back();
+		stack.pop_back();
+		const uint32_t off = offsetOf(g), end = offsetOf(uint32_t(g) + 1);
+		if (end <= off || end > glyf->length || int16_t(r.S16(glyf->offset + off)) >= 0)
+			continue; // simple ou invalide
+		size_t p = glyf->offset + off + 10; // après numberOfContours + bbox
+		for (;;) {
+			if (p + 4 > glyf->offset + end)
+				break;
+			const uint16_t flags = r.U16(p), comp = r.U16(p + 2);
+			p += 4;
+			p += (flags & 0x0001) ? 4 : 2;
+			if (flags & 0x0008)
+				p += 2;
+			else if (flags & 0x0040)
+				p += 4;
+			else if (flags & 0x0080)
+				p += 8;
+			if (comp < numGlyphs && !mark[comp]) {
+				mark[comp] = 1;
+				stack.push_back(comp);
+			}
+			if (!(flags & 0x0020))
+				break;
+		}
+	}
+
+	// 2. Remappage ancien → nouveau.
+	std::vector<uint16_t> oldOfNew, newOfOld(numGlyphs, 0);
+	for (uint16_t g = 0; g < numGlyphs; ++g)
+		if (mark[g]) {
+			newOfOld[g] = uint16_t(oldOfNew.size());
+			oldOfNew.push_back(g);
+		}
+	const uint16_t newCount = uint16_t(oldOfNew.size());
+	if (newCount >= numGlyphs || newCount < 2)
+		return {}; // sous-ensemble sans gain
+
+	// 3. hmtx (avance + bearing de chaque glyphe conservé) — plein format (numberOfHMetrics = n).
+	const uint16_t metrics = std::min<uint16_t>(r.U16(hhea->offset + 34), numGlyphs);
+	Bytes newHmtx;
+	const auto u16 = [](Bytes &o, uint16_t v) { o.push_back(uint8_t(v >> 8)); o.push_back(uint8_t(v)); };
+	const auto u32 = [&](Bytes &o, uint32_t v) { u16(o, uint16_t(v >> 16)); u16(o, uint16_t(v)); };
+	for (uint16_t n = 0; n < newCount; ++n) {
+		const uint16_t m = std::min<uint16_t>(oldOfNew[n], uint16_t(metrics - 1));
+		u16(newHmtx, r.U16(hmtx->offset + size_t(m) * 4));
+		u16(newHmtx, uint16_t(r.S16(hmtx->offset + size_t(m) * 4 + 2)));
+	}
+
+	// 4. glyf + loca (format long) : copier les glyphes utilisés, remapper les composites.
+	Bytes newGlyf;
+	std::vector<uint32_t> newLoca(newCount + 1, 0);
+	for (uint16_t n = 0; n < newCount; ++n) {
+		const uint16_t g = oldOfNew[n];
+		newLoca[n] = uint32_t(newGlyf.size());
+		const uint32_t off = offsetOf(g), end = offsetOf(uint32_t(g) + 1);
+		if (end > off && end <= glyf->length) {
+			const auto glyph = r.Span(glyf->offset + off, end - off);
+			std::vector<uint8_t> buf(glyph.begin(), glyph.end());
+			if (int16_t(r.S16(glyf->offset + off)) < 0) { // composite : remapper les composants
+				size_t p = 10;
+				while (p + 4 <= buf.size()) {
+					const uint16_t flags = uint16_t(buf[p] << 8 | buf[p + 1]);
+					const uint16_t comp = uint16_t(buf[p + 2] << 8 | buf[p + 3]);
+					const uint16_t nc = comp < numGlyphs ? newOfOld[comp] : 0;
+					buf[p + 2] = uint8_t(nc >> 8);
+					buf[p + 3] = uint8_t(nc);
+					p += 4;
+					p += (flags & 0x0001) ? 4 : 2;
+					if (flags & 0x0008)
+						p += 2;
+					else if (flags & 0x0040)
+						p += 4;
+					else if (flags & 0x0080)
+						p += 8;
+					if (!(flags & 0x0020))
+						break;
+				}
+			}
+			newGlyf.insert(newGlyf.end(), buf.begin(), buf.end());
+		}
+		while (newGlyf.size() % 4)
+			newGlyf.push_back(0);
+	}
+	newLoca[newCount] = uint32_t(newGlyf.size());
+
+	// 5. loca (long), maxp, head, hhea : recopiés puis champs ajustés.
+	Bytes newLocaTable;
+	for (uint32_t o : newLoca)
+		u16(newLocaTable, uint16_t(o >> 16)), u16(newLocaTable, uint16_t(o));
+	Bytes newMaxp = CopyTable(r, maxp);
+	newMaxp[4] = uint8_t(newCount >> 8);
+	newMaxp[5] = uint8_t(newCount);
+	Bytes newHead = CopyTable(r, head);
+	newHead[8] = newHead[9] = newHead[10] = newHead[11] = 0; // checkSumAdjustment
+	newHead[50] = 0;
+	newHead[51] = 1; // indexToLocFormat = long
+	Bytes newHhea = CopyTable(r, hhea);
+	newHhea[34] = uint8_t(newCount >> 8);
+	newHhea[35] = uint8_t(newCount);
+
+	// 6. cmap : (3,1) format 4 (Windows Unicode BMP, exigé par les lecteurs pour le rendu) et
+	// (3,10) format 12 (répertoire Unicode complet). Un octet WinAnsi n'est pas un point de code
+	// Unicode pour 0x80–0x9F (€, –, …) : on mappe les vrais points de code `FromWinAnsi(octet)`.
+	constexpr uint16_t kFirst = 0x20, kRange = 224; // octets WinAnsi 32–255
+	struct Pair {
+		uint32_t cp, glyph;
+	};
+	std::vector<Pair> pairs;
+	for (uint16_t i = 0; i < kRange; ++i) {
+		const char32_t cp = FromWinAnsi(uint8_t(kFirst + i));
+		const uint16_t g = m_bmp[cp];
+		if (g && g < numGlyphs)
+			pairs.push_back({uint32_t(cp), uint32_t(newOfOld[g])});
+	}
+	std::ranges::sort(pairs, [](const Pair &a, const Pair &b) { return a.cp < b.cp; });
+
+	// (3,1) format 4 : segments de codes consécutifs, glyphes par glyphIdArray.
+	const auto buildFormat4 = [&](Bytes &f) {
+		const auto pu16 = [&](uint16_t v) { f.push_back(uint8_t(v >> 8)); f.push_back(uint8_t(v)); };
+		struct Seg {
+			uint16_t start, end;
+			size_t g0;
+		};
+		std::vector<Seg> segs;
+		std::vector<uint16_t> glyphArray;
+		for (size_t i = 0; i < pairs.size();) {
+			Seg seg;
+			seg.start = uint16_t(pairs[i].cp);
+			seg.end = seg.start;
+			seg.g0 = glyphArray.size();
+			size_t j = i;
+			while (j < pairs.size() && pairs[j].cp == uint32_t(seg.start) + (j - i)) {
+				glyphArray.push_back(uint16_t(pairs[j].glyph));
+				seg.end = uint16_t(pairs[j].cp);
+				++j;
+			}
+			segs.push_back(seg);
+			i = j;
+		}
+		const uint16_t segCount = uint16_t(segs.size() + 1); // + segment sentinelle 0xFFFF
+		pu16(4);								 // format
+		pu16(0);								 // length (complété plus bas)
+		pu16(0);								 // language
+		pu16(uint16_t(segCount * 2));			 // segCountX2
+		uint16_t p = 1, es = 0;
+		while (p * 2 <= segCount) {
+			p *= 2;
+			++es;
+		}
+		pu16(uint16_t(p * 2));							 // searchRange
+		pu16(es);										 // entrySelector
+		pu16(uint16_t(segCount * 2 - p * 2));			 // rangeShift
+		for (const Seg &s : segs)
+			pu16(s.end);
+		pu16(0xFFFF); // sentinelle
+		pu16(0);	  // reservedPad
+		for (const Seg &s : segs)
+			pu16(s.start);
+		pu16(0xFFFF); // sentinelle
+		for (size_t s = 0; s < segs.size(); ++s)
+			pu16(0); // idDelta : 0 (glyphes par glyphIdArray)
+		pu16(1);	 // sentinelle : 0xFFFF + 1 = 0 (.notdef)
+		for (size_t s = 0; s < segs.size(); ++s)
+			pu16(uint16_t(2 * (segCount + segs[s].g0 - s))); // idRangeOffset
+		pu16(0); // sentinelle
+		for (uint16_t g : glyphArray)
+			pu16(g);
+		const uint16_t len = uint16_t(f.size());
+		f[2] = uint8_t(len >> 8);
+		f[3] = uint8_t(len);
+	};
+	// (3,10) format 12 : groupes fusionnés de codes et glyphes contigus.
+	const auto buildFormat12 = [&](Bytes &f) {
+		struct Range {
+			uint32_t first, last, glyph;
+		};
+		std::vector<Range> merged;
+		for (const Pair &g : pairs) {
+			if (!merged.empty() && g.cp == merged.back().last + 1 && g.glyph == merged.back().glyph + (g.cp - merged.back().first))
+				merged.back().last = g.cp;
+			else
+				merged.push_back({g.cp, g.cp, g.glyph});
+		}
+		u16(f, 12); // format
+		u16(f, 0);	// réservé
+		u32(f, 0);	// length (complété plus bas)
+		u32(f, 0);	// language
+		u32(f, uint32_t(merged.size()));
+		for (const Range &g : merged) {
+			u32(f, g.first);
+			u32(f, g.last);
+			u32(f, g.glyph);
+		}
+		const uint32_t len = uint32_t(f.size() - 8);
+		f[4] = uint8_t(len >> 24);
+		f[5] = uint8_t(len >> 16);
+		f[6] = uint8_t(len >> 8);
+		f[7] = uint8_t(len);
+	};
+
+	Bytes fmt4, fmt12;
+	buildFormat4(fmt4);
+	buildFormat12(fmt12);
+	Bytes newCmap;
+	u16(newCmap, 0); // version
+	u16(newCmap, 2); // nombre de sous-tables
+	u16(newCmap, 3); u16(newCmap, 1); u32(newCmap, 20); // (3,1) à l'offset 20
+	u16(newCmap, 3); u16(newCmap, 10); u32(newCmap, uint32_t(20 + fmt4.size())); // (3,10)
+	newCmap.insert(newCmap.end(), fmt4.begin(), fmt4.end());
+	newCmap.insert(newCmap.end(), fmt12.begin(), fmt12.end());
+
+	SubsetBuild b;
+	b.Table("head", std::move(newHead));
+	b.Table("hhea", std::move(newHhea));
+	b.Table("maxp", std::move(newMaxp));
+	b.Table("hmtx", std::move(newHmtx));
+	b.Table("loca", std::move(newLocaTable));
+	b.Table("glyf", std::move(newGlyf));
+	b.Table("cmap", std::move(newCmap));
+	// Métadonnées et indice recopiés tels quels (petits, sans référence aux glyphes).
+	for (const char *tag : {"name", "OS/2", "cvt ", "fpgm", "prep"})
+		if (const TableEntry *t = Find(tables, Tag(tag)))
+			b.Table(tag, CopyTable(r, t));
+	// `post` réécrit en format 3.0 (32 octets, sans noms de glyphes) : les noms du format 2.0
+	// référenceraient l'ancien nombre de glyphes.
+	if (const TableEntry *post = Find(tables, Tag("post"))) {
+		Bytes p(32, 0);
+		p[1] = 3; // version 0x00030000
+		for (size_t k = 4; k < 16 && k < post->length; ++k)
+			p[k] = r.U8(post->offset + k); // italique, soulignement, chasse fixe
+		b.Table("post", std::move(p));
+	}
+	return b.Finish();
+}
+
 } // namespace pdf
 
 namespace pdf {

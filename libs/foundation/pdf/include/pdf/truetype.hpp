@@ -85,6 +85,12 @@ public:
 	[[nodiscard]] const Bytes &FontProgram() const noexcept { return m_program; }
 	[[nodiscard]] const std::filesystem::path &Path() const noexcept { return m_desc.path; }
 
+	/// Sous-ensemble du programme ne contenant que les glyphes des octets WinAnsi `used`
+	/// (32–255 ; le .notdef est toujours conservé, et les composants des glyphes composites
+	/// suivent). Vide si le sous-ensemble est impossible (CFF) ou sans gain : incorporer alors
+	/// le programme complet.
+	[[nodiscard]] Bytes Subset(std::span<const uint8_t> used) const;
+
 private:
 	TrueTypeFont() = default;
 
