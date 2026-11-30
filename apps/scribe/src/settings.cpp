@@ -67,4 +67,6 @@ bool Settings::Save(const std::filesystem::path &file) const {
 
 std::filesystem::path DataDirectory() { return std::filesystem::path(sdl3::filesystem::AppDataDir("scribe").CStr()); }
 
+std::filesystem::path SettingsFile() { return std::filesystem::path(sdl3::filesystem::AppConfigFile("scribe", "settings.ini").CStr()); }
+
 } // namespace scribe

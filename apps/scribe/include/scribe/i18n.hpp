@@ -1,7 +1,8 @@
 #pragma once
 /**
  * @file i18n.hpp
- * @brief Langues de l'interface de Scribe : traducteur global de `graphics.ui` (`ui::I18n`),
+ * @brief Langues de l'interface de Scribe : liste des langues proposées, le reste délégué aux
+ *        fonctions communes de `graphics.ui` (ui/i18n.hpp) — traducteur global `ui::I18n`,
  *        clés = textes français des sources (repli sur le français si une traduction manque),
  *        fichiers `apps/scribe/i18n/<code>.json`, langue du système par défaut.
  *
@@ -16,12 +17,12 @@
 #include <string_view>
 #include <vector>
 
+#include <ui/i18n.hpp>
+
 namespace scribe {
 
-struct LanguageInfo {
-	std::string_view code; ///< « fr », « en », « de », « it », « zh », « ja »
-	std::string_view name; ///< nom dans la langue elle-même
-};
+/// Langue proposée (code ISO, nom dans la langue elle-même) : type commun de graphics.ui.
+using LanguageInfo = ui::LanguageInfo;
 
 /// Langues proposées (le français est la langue des sources).
 [[nodiscard]] std::span<const LanguageInfo> Languages() noexcept;
@@ -48,12 +49,7 @@ bool LoadLanguage(std::string_view code, const std::filesystem::path &directory 
 /// Texte traduit puis formaté (même nombre de « {} » dans chaque traduction : vérifié par les
 /// tests ; une traduction incompatible retombe sur le texte français).
 template <typename... Args> [[nodiscard]] std::string TrF(std::format_string<Args...> french, Args &&...args) {
-	std::string pattern = Tr(french.get());
-	if (!SamePlaceholders(french.get(), pattern))
-		pattern = french.get();
-	std::string out;
-	std::vformat_to(std::back_inserter(out), pattern, std::make_format_args(args...));
-	return out;
+	return ui::TrF(french, std::forward<Args>(args)...);
 }
 
 /// Motif choisi à l'exécution avec un seul « {} » : traduit puis complété par `argument`.

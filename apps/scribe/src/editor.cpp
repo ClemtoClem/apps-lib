@@ -652,7 +652,7 @@ Status Editor::InsertImageAsset(const std::filesystem::path &path) {
 	img.height = h;
 	img.rgba = surface.Value().ToRgba8();
 	const ResourceId res = m_document->AddResource(std::move(img));
-	const std::string link = MakeAssetLink(AssetRef{.path = m_document->FindAsset(assetId)->path});
+	const std::string link = MakeAssetLink(AssetRef{.package = {}, .path = m_document->FindAsset(assetId)->path});
 	size_t position = 0;
 	double offset = 0;
 	const NodeId parent = FreeInsertionPoint(position, offset);
@@ -688,7 +688,7 @@ Status Editor::InsertAssetImage(AssetId assetId) {
 	img.rgba = surface.Value().ToRgba8();
 	if (auto s = InsertImage(std::move(img)); !s)
 		return s;
-	return SetSelected(PropertyId::Link, MakeAssetLink(AssetRef{.path = a->path}));
+	return SetSelected(PropertyId::Link, MakeAssetLink(AssetRef{.package = {}, .path = a->path}));
 }
 
 Status Editor::ExportImage(AssetId asset, const std::filesystem::path &path, bool jpeg) {

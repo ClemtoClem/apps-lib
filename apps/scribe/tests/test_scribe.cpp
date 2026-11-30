@@ -16,6 +16,7 @@
 #include <thread>
 
 #include <pdf/truetype.hpp>
+#include <pdf/reader.hpp>
 
 #include <document/persistence.hpp>
 #include <sdl3/render/image.hpp>
@@ -55,6 +56,37 @@ bool EqualsFamily(std::string_view a, std::string_view b) {
 }
 
 std::filesystem::path Temp(std::string_view name) { return std::filesystem::temp_directory_path() / std::format("apps-lib-scribe-{}", name); }
+
+/// Vrai si une page du PDF référence une police incorporée (FontFile2 / FontFile3), indépendamment
+/// de la version du PDF (flux d'objets compris).
+bool EmbedsFont(const pdf::Bytes &bytes) {
+	auto r = pdf::Reader::Open(bytes);
+	if (!r)
+		return false;
+	for (size_t i = 0; i < r.Value().PageCount(); ++i) {
+		const pdf::Object *res = r.Value().Page(i).dictionary.Get("Resources");
+		if (!res)
+			continue;
+		auto resObj = r.Value().Resolve(*res);
+		if (!resObj)
+			continue;
+		const pdf::Object *fonts = resObj.Value().Get("Font");
+		if (!fonts)
+			continue;
+		for (const pdf::Object &fontRef : fonts->items) {
+			auto font = r.Value().Resolve(fontRef);
+			if (!font)
+				continue;
+			const pdf::Object *desc = font.Value().Get("FontDescriptor");
+			if (!desc)
+				continue;
+			auto d = r.Value().Resolve(*desc);
+			if (d && (d.Value().Get("FontFile2") || d.Value().Get("FontFile3")))
+				return true;
+		}
+	}
+	return false;
+}
 
 std::string TextOf(const doc::Document &d, NodeId paragraph) {
 	std::string s;
@@ -670,7 +702,7 @@ TEST(Editor, InstalledFontsAreUsed) {
 	REQUIRE(e.Export(ExportKind::Pdf, pdfPath).IsOk());
 	std::ifstream in(pdfPath, std::ios::binary);
 	const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-	CHECK(bytes.find("/FontFile2") != std::string::npos || bytes.find("/FontFile3") != std::string::npos);
+	CHECK(EmbedsFont(pdf::Bytes(bytes.begin(), bytes.end())));
 	std::filesystem::remove(pdfPath);
 	// Substituts d'affichage des polices standard (mêmes métriques).
 	CHECK(FontCache::Substitutes(pdf::StandardFont::Helvetica).front() == "Nimbus Sans");

@@ -237,7 +237,7 @@ public:
 protected:
 	bool OnInit() override {
 		// Réglages : langue (système au premier lancement), thème, documents récents.
-		m_settingsPath = DataDirectory() / "settings.ini";
+		m_settingsPath = SettingsFile(); // ~/.config/apps-lib/scribe/settings.ini (repris de l'ancien emplacement)
 		m_settings = Settings::Load(m_settingsPath);
 		m_templates = TemplateStore(DataDirectory() / "templates");
 		m_drafts = DraftStore(DataDirectory());
@@ -248,7 +248,7 @@ protected:
 		ApplyLanguage(LanguageIndex(language), false);
 		ApplyTheme(ThemeIndex(!m_options.theme.empty() ? m_options.theme : m_settings.theme), false);
 		m_home = true; // accueil, sauf modèle ou document demandé
-		m_documents.push_back({std::make_unique<Editor>(), 0.f, 1.f, true}); // premier onglet (vide)
+		m_documents.push_back({std::make_unique<Editor>(), 0.f, 1.f, true, {}}); // premier onglet (vide)
 		if (!m_options.templateName.empty()) {
 			if (!StartFromName(m_options.templateName))
 				Ui().Notify(TrF("modèle introuvable : {}", m_options.templateName), Ui().Style().danger);
@@ -330,7 +330,7 @@ protected:
 		return false;
 	}
 
-	void TitleButtons(std::vector<ui::FrameButton> &, std::vector<ui::FrameButton> &right) override {
+	void TitleButtons(std::vector<ui::FrameButton> &left, std::vector<ui::FrameButton> &right) override {
 		// Libellés gardés en membres : les boutons ne retiennent que des vues.
 		m_titleCode = std::string(Languages()[m_language].code);
 		for (char &ch : m_titleCode)
@@ -339,13 +339,12 @@ protected:
 		m_titleTheme = TrF("Thème : {} (clic : thème suivant)", Tr(Themes()[m_theme].name));
 		m_titleHome = Tr("Accueil : modèles et documents récents");
 		m_titleSave = Tr("Enregistrer (Ctrl+S)");
-		if (!m_home)
-			right.push_back({.id = "home", .icon = I(Icon::HOME), .tooltip = m_titleHome});
+		if (!m_home) left.push_back({.id = "home", .icon = I(Icon::HOME), .tooltip = m_titleHome});
+		if (!m_home) left.push_back({.id = "save", .icon = I(Icon::SAVE), .tooltip = m_titleSave});
 		right.push_back({.id = "lang", .icon = I(Icon::PUBLIC), .label = m_titleCode, .tooltip = m_titleLanguage});
 		right.push_back({.id = "theme", .icon = I(Icon::PALETTE), .tooltip = m_titleTheme});
-		if (!m_home)
-			right.push_back({.id = "save", .icon = I(Icon::SAVE), .tooltip = m_titleSave});
 	}
+	
 	void OnTitleButton(std::string_view id) override {
 		if (id == "save")
 			SaveCurrent();
@@ -415,7 +414,7 @@ private:
 			ui::Popup().Id("imageexport").Ref(m_imagePopup).Hidden().At(0.f, 0.f).Size(300.f, 208.f).Children({
 				ui::Custom([this](ui::Context &u) { ImageExportPopup(u); }).Height(208.f),
 			}),
-			ui::Modal().Id("prompt").Ref(m_promptPopup).Hidden().OnClose([this] { ClosePrompt(); }).Child(
+			ui::Popup().Id("prompt").Ref(m_promptPopup).Hidden().OnClose([this] { ClosePrompt(); }).Child(
 				ui::Custom([this](ui::Context &u) { PromptPopup(u); }).Height(150.f)),
 		});
 	}
@@ -842,8 +841,9 @@ private:
 			ApplyTheme(size_t(theme), true);
 		y += 60;
 		c.Text(left, y, TrF("Langue du système : {}", PickLanguage(SystemLanguages())), P().faint, 12);
-		c.Text(left, y + 22, TrF("Réglages et modèles personnels : {}", DataDirectory().string()), P().faint, 12);
-		u.Next(y - u.ColumnY() + 80);
+		c.Text(left, y + 22, TrF("Fichier des réglages : {}", m_settingsPath.string()), P().faint, 12);
+		c.Text(left, y + 44, TrF("Modèles personnels et brouillon : {}", DataDirectory().string()), P().faint, 12);
+		u.Next(y - u.ColumnY() + 102);
 	}
 
 	// ── Fenêtre de saisie : créer, renommer, supprimer un modèle ──
@@ -1313,7 +1313,10 @@ private:
 						 .tip = Tr("Légende de figure (sous l'image ou la forme sélectionnée)"),
 						 .action = [this](const ui::Rect &) { Report(Active().InsertCaption(CaptionKind::Figure)); }})}),
 			Group(Tr("Texte"),
-				  {Tool({.icon = I(Icon::INFO), .tip = Tr("Encadré (note)"), .action = [this](const ui::Rect &) {
+				  {Tool({.icon = I(Icon::SHORT_TEXT), .tip = Tr("Texte"), .action = [this](const ui::Rect &) {
+							 Report(Active().InsertStyled(ParagraphStyle::Normal, ""));
+						 }}),
+				   Tool({.icon = I(Icon::INFO), .tip = Tr("Encadré (note)"), .action = [this](const ui::Rect &) {
 							 Report(Active().InsertStyled(ParagraphStyle::Note, "Note : "));
 						 }}),
 				   Tool({.icon = I(Icon::FORMAT_QUOTE), .tip = Tr("Citation"), .action = [this](const ui::Rect &) {
@@ -3148,9 +3151,9 @@ private:
 		c.Text(r.x + 2, r.y + 2, Tr("Exporter les pages en images"), P().strong, 13);
 		// Format.
 		c.Text(r.x + 2, r.y + 28, Tr("Format"), P().muted, 11);
-		static const std::string_view kFormats[] = {"PNG", "JPEG"};
+		static const std::string_view kImageFormats[] = {"PNG", "JPEG"};
 		int format = m_imageJpeg ? 1 : 0;
-		u.Choice({r.x + 90, r.y + 24, r.w - 102, 26}, "imagexport.fmt", format, kFormats);
+		u.Choice({r.x + 90, r.y + 24, r.w - 102, 26}, "imagexport.fmt", format, kImageFormats);
 		m_imageJpeg = format == 1;
 		// Résolution.
 		c.Text(r.x + 2, r.y + 58, Tr("Résolution (ppp)"), P().muted, 11);
@@ -3731,7 +3734,7 @@ private:
 	size_t AddDocument(std::unique_ptr<Editor> editor) {
 		if (m_fontLibrary)
 			editor->SetFonts(m_fontLibrary);
-		m_documents.push_back({std::move(editor), 0.f, 1.f, true});
+		m_documents.push_back({std::move(editor), 0.f, 1.f, true, {}});
 		return m_documents.size() - 1;
 	}
 

@@ -2,8 +2,9 @@
 /**
  * @file settings.hpp
  * @brief Réglages de Scribe conservés d'une session à l'autre : langue et thème de l'interface,
- *        documents récents, grille d'aimantation. Fichier texte « clé=valeur » dans le dossier de données de
- *        l'application (`sdl3::filesystem::AppDataDir("scribe")`).
+ *        documents récents, grille d'aimantation. Fichier texte « clé=valeur » dans le dossier de
+ *        configuration (`sdl3::filesystem::AppConfigFile("scribe", "settings.ini")`) ; modèles et
+ *        brouillon restent dans le dossier des données (`AppDataDir("scribe")`).
  */
 #include <filesystem>
 #include <string>
@@ -32,5 +33,8 @@ struct Settings {
 
 /// Dossier des données de Scribe (réglages, modèles personnels).
 [[nodiscard]] std::filesystem::path DataDirectory();
+/// Fichier des réglages : `settings.ini` du dossier de configuration (« ~/.config/apps-lib/scribe/ »),
+/// repris de l'ancien emplacement (dossier des données) s'il s'y trouve encore.
+[[nodiscard]] std::filesystem::path SettingsFile();
 
 } // namespace scribe
