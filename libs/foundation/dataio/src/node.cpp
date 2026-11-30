@@ -31,19 +31,89 @@ NodePtr Node::MakeFloat(double v) {
 	return n;
 }
 
+namespace {
+
+/// Indice d'un tableau écrit en texte (« 12 ») ; faux si la clé n'est pas un entier positif.
+bool IndexOf(const String &key, size_t &index) {
+	const std::string_view s = key.View();
+	if (s.empty() || s.size() > 19)
+		return false;
+	size_t v = 0;
+	for (char c : s) {
+		if (c < '0' || c > '9')
+			return false;
+		v = v * 10 + size_t(c - '0');
+	}
+	index = v;
+	return true;
+}
+
+} // namespace
+
 void Node::Set(const String &key, NodePtr child) {
+	if (IsArray()) { // indice : remplace l'élément, ou ajoute à la fin
+		size_t i = 0;
+		if (IndexOf(key, i) && i < items.size())
+			items[i] = std::move(child);
+		else
+			Push(std::move(child));
+		return;
+	}
 	const auto [it, inserted] = children.insert_or_assign(key, std::move(child));
 	(void)it;
 	if (inserted)
 		order.push_back(key);
 }
 
+void Node::Push(NodePtr child) {
+	if (IsArray()) {
+		items.push_back(std::move(child));
+		return;
+	}
+	Set(String::From(static_cast<long long>(order.size())), std::move(child));
+}
+
+NodePtr Node::At(size_t i) const {
+	if (IsArray())
+		return i < items.size() ? items[i] : nullptr;
+	return i < order.size() ? Get(order[i]) : nullptr;
+}
+
 NodePtr Node::Get(const String &key) const {
+	if (IsArray()) {
+		size_t i = 0;
+		return IndexOf(key, i) && i < items.size() ? items[i] : nullptr;
+	}
 	const auto it = children.find(key);
 	return it == children.end() ? nullptr : it->second;
 }
 
+bool Node::Has(const String &key) const {
+	if (IsArray()) {
+		size_t i = 0;
+		return IndexOf(key, i) && i < items.size();
+	}
+	return children.contains(key);
+}
+
+const std::vector<String> &Node::Keys() const {
+	if (IsArray() && order.size() != items.size()) { // clés d'un tableau : « 0 », « 1 »…
+		order.clear();
+		order.reserve(items.size());
+		for (size_t i = 0; i < items.size(); ++i)
+			order.push_back(String::From(static_cast<long long>(i)));
+	}
+	return order;
+}
+
 void Node::Remove(const String &key) {
+	if (IsArray()) {
+		size_t i = 0;
+		if (IndexOf(key, i) && i < items.size())
+			items.erase(items.begin() + std::ptrdiff_t(i));
+		order.clear(); // clés renumérotées à la demande
+		return;
+	}
 	children.erase(key);
 	order.erase(std::remove(order.begin(), order.end(), key), order.end());
 }
@@ -68,8 +138,9 @@ NodePtr Node::Clone() const {
 		}
 		case NodeType::ARRAY: {
 			auto n = MakeArray();
-			for (auto &k : order)
-				n->Push(Get(k)->Clone());
+			n->items.reserve(items.size());
+			for (const NodePtr &item : items)
+				n->items.push_back(item ? item->Clone() : nullptr);
 			return n;
 		}
 	}
@@ -98,13 +169,7 @@ int64_t Node::AsInt(int64_t def) const noexcept {
 
 StringView Node::AsString(StringView def) const noexcept { return IsString() ? stringValue.View() : def; }
 
-std::vector<NodePtr> Node::AsArray() const {
-	std::vector<NodePtr> out;
-	if (IsArray())
-		for (const String &k : order)
-			out.push_back(Get(k));
-	return out;
-}
+std::vector<NodePtr> Node::AsArray() const { return IsArray() ? items : std::vector<NodePtr>{}; }
 
 std::vector<std::pair<String, NodePtr>> Node::AsObject() const {
 	std::vector<std::pair<String, NodePtr>> out;
@@ -130,8 +195,8 @@ NodePtr Node::operator[](StringView key) const {
 }
 
 NodePtr Node::operator[](size_t index) const {
-	if (index < order.size())
-		return Get(order[index]);
+	if (NodePtr n = At(index))
+		return n;
 	return NullNode();
 }
 

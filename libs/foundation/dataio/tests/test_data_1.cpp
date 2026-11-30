@@ -117,3 +117,46 @@ TEST(Node, CloneIsDeepCopy) {
     EXPECT_EQ(root->Get("list")->GetSize(), size_t(2));
     EXPECT_EQ(copy->Get("list")->GetSize(), size_t(3));
 }
+
+TEST(Node, ArrayContiguousStorageKeepsKeyApi) {
+    auto a = Node::MakeArray();
+    for (int i = 0; i < 4; ++i)
+        a->Push(Node::MakeInt(i * 10));
+    ASSERT_EQ(a->GetSize(), size_t(4));
+    // Clés textuelles toujours disponibles (« 0 », « 1 »…) et accès par indice textuel.
+    ASSERT_EQ(a->Keys().size(), size_t(4));
+    EXPECT_EQ(a->Keys()[2], "2");
+    EXPECT_EQ(a->Get("3")->intValue, 30);
+    EXPECT_TRUE(a->Has("1"));
+    EXPECT_FALSE(a->Has("4"));
+    EXPECT_FALSE(a->Has("x"));
+    EXPECT_TRUE(a->Get("9") == nullptr);
+    // Set : remplace un élément, ou ajoute à la fin.
+    a->Set("1", Node::MakeString("un"));
+    EXPECT_EQ(a->At(1)->stringValue, "un");
+    a->Set("4", Node::MakeInt(40));
+    EXPECT_EQ(a->GetSize(), size_t(5));
+    // Remove : décale la suite, les clés sont renumérotées.
+    a->Remove("0");
+    EXPECT_EQ(a->GetSize(), size_t(4));
+    EXPECT_EQ(a->At(0)->stringValue, "un");
+    EXPECT_EQ(a->Keys().back(), "3");
+    // Copie, égalité, accès tolérant, chemin pointé.
+    auto copy = a->Clone();
+    EXPECT_TRUE(copy->Equals(a));
+    EXPECT_TRUE((*a)[size_t(99)]->IsNone());
+    auto root = Node::MakeObject();
+    root->Set("liste", a);
+    EXPECT_EQ(root->At("liste.3")->intValue, 40);
+    EXPECT_EQ(a->AsArray().size(), size_t(4));
+}
+
+TEST(Node, LargeArrayPushIsLinear) {
+    // Un million d'éléments : un tableau contigu, sans table de hachage ni clé par élément.
+    auto a = Node::MakeArray();
+    for (int i = 0; i < 1000000; ++i)
+        a->Push(Node::MakeInt(i));
+    ASSERT_EQ(a->GetSize(), size_t(1000000));
+    EXPECT_EQ(a->At(999999)->intValue, 999999);
+    EXPECT_TRUE(a->children.empty());
+}

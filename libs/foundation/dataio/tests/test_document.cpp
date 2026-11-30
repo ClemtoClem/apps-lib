@@ -115,3 +115,36 @@ TEST(deep_nesting_is_rejected_not_crashing) {
     (void)toml.DecodeStr("x = " + repeat("[", kDeep) + repeat("]", kDeep));
     CHECK(toml.GetRoot() == nullptr || toml.GetRoot()->Get("x") == nullptr);
 }
+
+// ── INI : aller-retour de réglages d'application (sections, clés pointées, raccourcis) ──
+
+TEST(ini_settings_roundtrip) {
+    NodePtr root = Node::MakeObject();
+    root->Set("split_files", Node::MakeBool(false));
+    root->Set("split_max_mb", Node::MakeInt(250));
+    NodePtr layout = Node::MakeObject();
+    layout->Set("main", Node::MakeFloat(0.72));
+    layout->Set("left", Node::MakeBool(true));
+    root->Set("layout", layout);
+    NodePtr keys = Node::MakeObject();
+    keys->Set("tool.select", Node::MakeString("Ctrl+Shift+S"));
+    keys->Set("view.top", Node::MakeString("7"));
+    root->Set("keys", keys);
+    dataio::IniDocument out;
+    out.SetRoot(root);
+    const String text = out.EncodeStr();
+
+    dataio::IniDocument in;
+    CHECK(in.DecodeStr(text).IsNone());
+    NodePtr back = in.GetRoot();
+    REQUIRE(back && back->IsObject());
+    CHECK_EQ(back->Get("split_max_mb")->AsInt(), 250);
+    CHECK(!back->Get("split_files")->AsBool(true));
+    CHECK(back->Get("layout")->Get("main")->AsFloat() > 0.71f);
+    CHECK(back->Get("layout")->Get("left")->AsBool(false));
+    CHECK_EQ(std::string(back->Get("keys")->Get("tool.select")->AsString()), std::string("Ctrl+Shift+S"));
+    // Valeur auto-typée : une touche seule revient comme un entier (l'application le convertit).
+    NodePtr top = back->Get("keys")->Get("view.top");
+    REQUIRE(top != nullptr);
+    CHECK(top->IsInt() || top->IsString());
+}

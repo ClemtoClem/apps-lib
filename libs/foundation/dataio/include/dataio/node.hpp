@@ -58,10 +58,12 @@ public:
 	int64_t intValue = 0;
 	double floatValue = 0.0;
 
-	// --- Stockage Object/Array : `children` possède les enfants, `order` fixe
-	// l'ordre d'énumération (ordre d'insertion).
+	// --- Stockage Object : `children` possède les enfants, `order` fixe l'ordre d'énumération
+	// (ordre d'insertion). Array : `items` (contigu ; `order` n'est rempli, avec « 0 », « 1 »…,
+	// que si l'on demande ses clés).
 	std::unordered_map<std::string, NodePtr> children;
-	std::vector<String> order;
+	mutable std::vector<String> order;
+	std::vector<NodePtr> items;
 
 	Node() = default;
 	explicit Node(NodeType t);
@@ -94,17 +96,18 @@ public:
 
 	[[nodiscard]] NodePtr Get(const String &key) const;
 
-	[[nodiscard]] bool Has(const String &key) const { return children.contains(key); }
+	[[nodiscard]] bool Has(const String &key) const;
 
 	void Remove(const String &key);
 
-	[[nodiscard]] const std::vector<String> &Keys() const noexcept { return order; }
+	/// Clés dans l'ordre d'insertion (tableau : « 0 », « 1 »…).
+	[[nodiscard]] const std::vector<String> &Keys() const;
 
 	// ── Accès Array (indices séquentiels 0..N-1, mêmes fondations que Object) ──
 
-	void Push(NodePtr child) { Set(String::From(static_cast<long long>(order.size())), std::move(child)); }
-	[[nodiscard]] size_t GetSize() const noexcept { return order.size(); }
-	[[nodiscard]] NodePtr At(size_t i) const { return i < order.size() ? Get(order[i]) : nullptr; }
+	void Push(NodePtr child);
+	[[nodiscard]] size_t GetSize() const noexcept { return IsArray() ? items.size() : order.size(); }
+	[[nodiscard]] NodePtr At(size_t i) const;
 
 	// ── Lectures tolérantes (valeur par défaut si le type ne correspond pas) ──
 	[[nodiscard]] bool AsBool(bool def = false) const noexcept;
