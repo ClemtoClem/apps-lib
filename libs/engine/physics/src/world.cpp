@@ -475,6 +475,8 @@ void World::ResolveBodies() {
 				const float impulse = -(1.f + e) * closing / total;
 				a.velocity -= n * (impulse * ia);
 				b.velocity += n * (impulse * ib);
+				a.impact = std::max(a.impact, -closing);
+				b.impact = std::max(b.impact, -closing);
 			}
 			// Posé sur l'autre.
 			if (n.y > kGround && b.dynamic)
@@ -516,6 +518,7 @@ void World::Step(float dt, const math::FVector3 &gravity) {
 		DIAG_ZONE("physics::Step::bodies");
 		for (Body &body : m_bodies) {
 			body.touching.clear();
+			body.impact = 0.f;
 			if (!body.dynamic || !body.enabled)
 				continue;
 			const bool wasGrounded = body.grounded;
@@ -535,8 +538,10 @@ void World::Step(float dt, const math::FVector3 &gravity) {
 			// Réponse : composante entrant dans chaque contact annulée (ou renvoyée), frottement au sol.
 			for (const math::FVector3 &n : normals) {
 				const float into = body.velocity.Dot(n);
-				if (into < 0.f)
+				if (into < 0.f) {
 					body.velocity -= n * (into * (1.f + (n.y > kGround && std::abs(into) < 1.5f ? 0.f : body.bounce)));
+					body.impact = std::max(body.impact, -into); // vitesse d'approche du choc
+				}
 				if (n.y > kGround)
 					body.grounded = true;
 			}

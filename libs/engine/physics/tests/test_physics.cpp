@@ -69,6 +69,28 @@ TEST(Physics, ElementaryContacts) {
 	CHECK(!BodyOverlap(Body::MakeSphere({0, 0, 0}, 0.5f), Body::MakeSphere({1.1f, 0, 0}, 0.5f)).has_value());
 }
 
+TEST(Physics, ImpactSpeedIsReported) {
+	// Un corps lâché d'une hauteur donnée heurte le sol à une vitesse connue :
+	// v = √(2 g h). `impact` la rapporte (vitesse d'approche), puis s'annule au repos.
+	World w;
+	w.AddTriangles(Floor(40.f));
+	Body crate;
+	crate.center = {0.f, 5.f, 0.f}; // chute de ~4,5 m → ≈ 9,4 m/s
+	const BodyId c = w.AddBody(crate);
+	const float v = std::sqrt(2.f * 9.81f * (5.f - 0.5f));
+	// On avance pas à pas jusqu'au premier impact, et on relève sa vitesse.
+	float seen = 0.f;
+	for (int i = 0; i < 240 && seen == 0.f; ++i) {
+		w.Step(1.f / 120.f, kGravity);
+		if (w.GetBody(c).impact > 0.f)
+			seen = w.GetBody(c).impact;
+	}
+	REQUIRE(seen > 0.f);
+	CHECK_NEAR(seen, v, std::max(1.f, v * 0.1f)); // ±10 % (pas discret)
+	Simulate(w, 1.f);
+	CHECK(w.GetBody(c).impact < 1.f); // au repos : micro-impacts de contact, bien en-deçà du choc
+}
+
 TEST(Physics, FallRestWallsStepsAndStacks) {
 	World w;
 	w.AddTriangles(Floor(40.f));

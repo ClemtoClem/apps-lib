@@ -57,6 +57,7 @@ struct Body {
 	UserId user = kWorld;
 	// Résultats du dernier pas.
 	bool grounded = false;
+	float impact = 0.f; ///< vitesse d'approche maximale d'un contact du dernier pas (m/s)
 	std::vector<UserId> touching; ///< propriétaires touchés (kWorld : décor sans propriétaire)
 
 	/// Sphère de rayon `r` centrée en `c`.
