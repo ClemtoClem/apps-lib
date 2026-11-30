@@ -1,4 +1,6 @@
 // Exports PDF, HTML et CSV.
+#include "document/types.hpp"
+#include "document/properties.hpp"
 #include "document/export.hpp"
 
 #include <algorithm>
@@ -8,6 +10,7 @@
 
 #include <dataio/base64.hpp>
 #include <dataio/documents/csv.hpp>
+#include <archive/archive_deflate.hpp>
 #include <pdf/writer.hpp>
 #include <sdl3/io/iostream.hpp>
 #include <sdl3/render/image.hpp>
@@ -20,6 +23,41 @@ namespace doc {
 namespace {
 
 math::Color ToPdf(const Color &c) { return math::Color(c.r, c.g, c.b, c.a); }
+
+/// Canal alpha brut (1 octet/pixel) ; vide si l'image est entièrement opaque.
+std::vector<uint8_t> AlphaChannel(const ImageResource &img) {
+	for (size_t i = 3; i < img.rgba.size(); i += 4)
+		if (img.rgba[i] != 255) { // un pixel translucide : extraire tout le canal
+			std::vector<uint8_t> alpha;
+			alpha.reserve(img.rgba.size() / 4);
+			for (size_t j = 3; j < img.rgba.size(); j += 4)
+				alpha.push_back(img.rgba[j]);
+			return alpha;
+		}
+	return {};
+}
+
+/// Encode l'image en JPEG (qualité 1–100) ; vide en cas d'échec (repli sur le sans-perte).
+std::vector<uint8_t> EncodeJpeg(const ImageResource &img, int quality) {
+	auto surface = sdl3::Surface::FromRgba8(img.rgba, int(img.width), int(img.height));
+	if (!surface)
+		return {};
+	auto stream = sdl3::IOStream::FromDynamicMemory();
+	if (!stream)
+		return {};
+	if (auto saved = sdl3::ImgSaveJpgIO(surface.Value(), stream.Value(), false, quality); !saved)
+		return {};
+	return stream.Value().DynamicMemoryBytes();
+}
+
+/// Taille du canal RGB compressé sans perte (FlateDecode) — pour choisir JPEG ou sans-perte.
+size_t FlateRgbSize(const ImageResource &img) {
+	std::vector<uint8_t> rgb;
+	rgb.reserve(img.rgba.size() / 4 * 3);
+	for (size_t i = 0; i < img.rgba.size(); i += 4)
+		rgb.insert(rgb.end(), {img.rgba[i], img.rgba[i + 1], img.rgba[i + 2]});
+	return archive::ZlibCompress(rgb, 6).size();
+}
 
 /// Écriture atomique d'un fichier (temporaire puis renommage).
 Status WriteFile(const std::filesystem::path &path, std::string_view bytes) {
@@ -156,7 +194,16 @@ DocResult<std::vector<uint8_t>> ExportPdf(const DocumentView &view, const Layout
 					const ImageResource *res = view.FindResource(cmd.image);
 					if (!res)
 						break;
-					auto added = w.AddImage(res->width, res->height, res->rgba);
+					// JPEG (photos) si plus petit que le sans-perte, sinon sans-perte.
+					const auto encode = [&]() -> pdf::PdfResult<pdf::ImageId> {
+						if (options.imageQuality > 0) {
+							const std::vector<uint8_t> jpeg = EncodeJpeg(*res, options.imageQuality);
+							if (!jpeg.empty() && jpeg.size() < FlateRgbSize(*res))
+								return w.AddJpegImage(res->width, res->height, jpeg, AlphaChannel(*res));
+						}
+						return w.AddImage(res->width, res->height, res->rgba);
+					};
+					auto added = encode();
 					if (!added)
 						return Failure(ErrorCode::InvalidValue, std::format("image {} : {}", cmd.image, added.Error().message));
 					it = images.emplace(cmd.image, added.Value()).first;
@@ -205,6 +252,7 @@ DocResult<std::vector<uint8_t>> ExportPdf(const DocumentView &view, const Layout
 	}
 	pdf::SerializeOptions serialize;
 	serialize.compress = options.compress;
+	serialize.objectStreams = options.objectStreams;
 	auto bytes = w.Serialize(serialize);
 	if (!bytes)
 		return Failure(ErrorCode::InvalidValue, bytes.Error().message);

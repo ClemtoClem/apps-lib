@@ -22,6 +22,13 @@ namespace doc {
 
 struct PdfExportOptions {
 	bool compress = true;
+	/// Qualité des images photographiques : 0 = toujours sans perte (FlateDecode) ; 1–100 = JPEG
+	/// (DCTDecode) choisi quand il est plus petit que le sans-perte. Réduit fortement la taille
+	/// des PDF contenant des photos.
+	int imageQuality = 85;
+	/// Flux d'objets PDF 1.5 : regroupe les petits objets dans un flux compressé, structure plus
+	/// compacte (~10–15 %). Désactiver pour produire un PDF 1.4 strict.
+	bool objectStreams = true;
 	/// Signets : titres de la structure (OutlineLevel, numéro compris), hiérarchisés par niveau ;
 	/// sans titre, nœuds du flux portant un nom (propriété Name). Les liens des segments (Link,
 	/// entrées des tables des matières) deviennent des zones cliquables dans tous les cas.

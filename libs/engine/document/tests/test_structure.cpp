@@ -333,6 +333,7 @@ TEST(Structure, ReferencesChapterHeaderAndLinksInPdf) {
 	// PDF : lien interne (renvoi), lien externe, signets des titres.
 	PdfExportOptions options;
 	options.compress = false;
+	options.objectStreams = false; // inspection brute de la structure
 	auto pdf = ExportPdf(f.d, r, options);
 	REQUIRE(pdf.IsOk());
 	const std::string s(pdf.Value().begin(), pdf.Value().end());

@@ -304,8 +304,10 @@ TEST(TextFonts, InstalledFontsInLayoutAndPdf) {
 	CHECK(run.style.font.Family() == "Ubuntu Nerd Font");
 	CHECK_NEAR(run.width, run.style.font.face->TextWidth("Texte en police installée", 11), 1e-9);
 	CHECK(run.width != pdf::TextWidth(pdf::StandardFont::Helvetica, "Texte en police installée", 11));
-	// PDF : police incorporée, texte relu.
-	auto bytes = ExportPdf(f.d, layout);
+	// PDF : police incorporée (inspection brute : désactiver les flux d'objets), texte relu.
+	PdfExportOptions opts;
+	opts.objectStreams = false;
+	auto bytes = ExportPdf(f.d, layout, opts);
 	REQUIRE(bytes.IsOk());
 	const std::string s(bytes.Value().begin(), bytes.Value().end());
 	CHECK(s.find("/FontFile2") != std::string::npos);

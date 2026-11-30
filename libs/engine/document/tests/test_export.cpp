@@ -5,6 +5,7 @@
 // export d'un instantané sur un autre fil.
 #include <cpp-maker/test.hpp>
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -12,9 +13,12 @@
 
 #include <dataio/base64.hpp>
 #include <dataio/documents/csv.hpp>
+#include <archive/archive_deflate.hpp>
 #include <document/export.hpp>
 #include <document/image_export.hpp>
 #include <pdf/reader.hpp>
+#include <sdl3/io/iostream.hpp>
+#include <sdl3/render/image.hpp>
 #include <sdl3/render/ttf.hpp>
 
 using namespace doc;
@@ -268,4 +272,53 @@ TEST(ExportImage, PagesRasterizedToPngAndJpeg) {
 	std::filesystem::remove(png);
 	std::filesystem::remove(jpg);
 	std::filesystem::remove_all(dir);
+}
+
+TEST(ExportPdf, PhotographicImagesUseJpegAndAreSmaller) {
+	// « Photo » synthétique (dégradé lisse) : JPEG nettement plus petit que le sans-perte.
+	const int W = 256, H = 256;
+	std::vector<uint8_t> rgba(size_t(W) * H * 4);
+	for (int y = 0; y < H; ++y)
+		for (int x = 0; x < W; ++x) {
+			const double nx = double(x) / W, ny = double(y) / H;
+			const double v = 0.5 + 0.4 * std::sin(nx * 9.0 + std::sin(ny * 6.0) * 2.0);
+			const double tex = 0.5 + 0.5 * std::sin(nx * 90.0 + ny * 80.0); // haute fréquence
+			const size_t i = size_t(y * W + x) * 4;
+			rgba[i] = uint8_t((v * 0.7 + tex * 0.3) * 240.0 + 10.0);
+			rgba[i + 1] = uint8_t(((1.0 - v) * 0.7 + tex * 0.2) * 180.0 + 30.0);
+			rgba[i + 2] = uint8_t((v * 0.5 + tex * 0.4) * 140.0 + 40.0);
+			rgba[i + 3] = 255;
+		}
+	Document d;
+	NodeId body = d.Body(d.Sections().front());
+	NodeId p = d.CreateNode(NodeType::Paragraph, body).Value();
+	NodeId t = d.CreateNode(NodeType::Text, p).Value();
+	(void)d.Set(t, props::Text, "Avant");
+	const ResourceId r = d.AddResource({uint32_t(W), uint32_t(H), std::move(rgba)});
+	NodeId img = d.CreateNode(NodeType::Image, body).Value();
+	(void)d.Set(img, props::Resource, int64_t(r));
+	(void)d.Set(img, props::Width, 200.0);
+	const LayoutResult layout = Layout(d);
+	// JPEG (qualité 85) : plus petit, et le flux est bien en DCTDecode.
+	PdfExportOptions jpeg;
+	jpeg.imageQuality = 85;
+	auto withJpeg = ExportPdf(d, layout, jpeg);
+	REQUIRE(withJpeg.IsOk());
+	PdfExportOptions lossless;
+	lossless.imageQuality = 0; // sans perte
+	auto without = ExportPdf(d, layout, lossless);
+	REQUIRE(without.IsOk());
+	CHECK(withJpeg.Value().size() < without.Value().size());
+	const std::string pdf(reinterpret_cast<const char *>(withJpeg.Value().data()), withJpeg.Value().size());
+	CHECK(pdf.find("/DCTDecode") != std::string::npos);
+	// Le PDF produit reste lisible (une page, l'image est référencée).
+	auto reader = pdf::Reader::Open(withJpeg.Value());
+	REQUIRE(reader.IsOk());
+	CHECK_EQ(reader.Value().PageCount(), size_t(1));
+	// Sans image : aucune différence (aucune surcoût pour les documents texte).
+	Document text;
+	NodeId tb = text.Body(text.Sections().front());
+	NodeId tp = text.CreateNode(NodeType::Paragraph, tb).Value();
+	(void)text.Set(text.CreateNode(NodeType::Text, tp).Value(), props::Text, "Texte");
+	CHECK(ExportPdf(text, Layout(text), jpeg).Value() == ExportPdf(text, Layout(text), lossless).Value());
 }
