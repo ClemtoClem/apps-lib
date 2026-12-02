@@ -1,0 +1,11 @@
+[layer]
+name = "scripting"
+version = "0.1.0"
+description = "Bindings of the library for the script language: importable native modules (files, JSON, SQL, archives, PDF, images, DSP, numeric arrays, GUI) and the standalone runtime"
+# modules = []              # liste explicite (défaut : sous-dossiers contenant module.toml)
+
+[dependencies]
+# Héritées par chaque module du layer.
+modules = []
+pkg_config = []
+system = []

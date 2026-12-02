@@ -66,6 +66,7 @@ const FunctionDef *Parser::Function(std::string name, bool body, bool async) {
 	def->name = std::move(name);
 	def->file = m_prog.file;
 	def->async = async;
+	def->line = Peek().line;
 	if (!Expect("("))
 		return nullptr;
 	if (!IsSym(")")) {
@@ -354,6 +355,7 @@ NodePtr Parser::Assignment() {
 			auto n = Make(NK::Assign);
 			++m_i;
 			n->text = std::string(op.substr(0, op.size() - 1)); // "" pour '=', sinon l'opérateur
+			n->op = OpOf(n->text);
 			NodePtr rhs = Assignment();
 			if (!rhs)
 				return nullptr;
@@ -377,6 +379,7 @@ NodePtr Parser::Binary(NodePtr (Parser::*next)(), std::initializer_list<std::str
 		auto n = Make(kind);
 		++m_i;
 		n->text = std::string(hit);
+		n->op = OpOf(n->text);
 		NodePtr r = (this->*next)();
 		if (!r)
 			return nullptr;
@@ -392,6 +395,7 @@ NodePtr Parser::NotExpr() {
 		auto n = Make(NK::Unary);
 		++m_i;
 		n->text = "not";
+		n->op = Op::Not;
 		NodePtr e = NotExpr();
 		if (!e)
 			return nullptr;
@@ -406,6 +410,7 @@ NodePtr Parser::UnaryExpr() {
 		auto n = Make(NK::Unary);
 		++m_i;
 		n->text = "-";
+		n->op = Op::Neg;
 		NodePtr e = UnaryExpr();
 		if (!e)
 			return nullptr;
@@ -430,6 +435,7 @@ NodePtr Parser::Power() {
 		auto n = Make(NK::Binary);
 		++m_i;
 		n->text = "^";
+		n->op = Op::Pow;
 		NodePtr exp = UnaryExpr(); // associatif à droite
 		if (!exp)
 			return nullptr;
@@ -501,12 +507,14 @@ NodePtr Parser::Primary() {
 	if (t.kind == T::Number) {
 		auto n = Make(NK::Number);
 		n->number = t.number;
+		n->constant = Value(t.number);
 		++m_i;
 		return n;
 	}
 	if (t.kind == T::String) {
 		auto n = Make(NK::String);
 		n->text = t.text;
+		n->constant = Value(n->text);
 		++m_i;
 		return n;
 	}

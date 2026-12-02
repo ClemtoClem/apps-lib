@@ -41,7 +41,17 @@ public:
 	/// Libère les cycles inaccessibles ; rend le nombre d'objets vidés.
 	std::size_t Collect();
 
+	/// Parcourt les objets suivis encore vivants (introspection : `symbols`, `inspect`).
+	template <typename F> void ForEachClosure(F &&f) const { ForEach(m_closures, f); }
+	template <typename F> void ForEachClass(F &&f) const { ForEach(m_classes, f); }
+	template <typename F> void ForEachInstance(F &&f) const { ForEach(m_instances, f); }
+
 private:
+	template <typename T, typename F> static void ForEach(const std::vector<std::weak_ptr<T>> &list, F &f) {
+		for (const std::weak_ptr<T> &w : list)
+			if (std::shared_ptr<T> p = w.lock())
+				f(p);
+	}
 	template <typename T>
 	void Add(std::vector<std::weak_ptr<T>> &list, const std::shared_ptr<T> &p) {
 		list.emplace_back(p);

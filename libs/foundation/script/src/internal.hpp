@@ -56,6 +56,23 @@ enum class NK : uint8_t {
 	Let, Block, If, While, DoWhile, For, Return, Break, Continue, ExprStmt, FnDecl, ClassDecl, InterfaceDecl, NamespaceDecl, EnumDecl, ImportStmt
 };
 
+/// Opérateur d'un nœud `Unary`, `Binary` ou `Assign` composé, résolu une fois à l'analyse
+/// (l'évaluation ne compare jamais de chaînes).
+enum class Op : uint8_t { None, Add, Sub, Mul, Div, Mod, Pow, Concat, Eq, Ne, Lt, Le, Gt, Ge, Is, As, Not, Neg };
+
+[[nodiscard]] inline Op OpOf(std::string_view s, bool unary = false) noexcept {
+	if (unary)
+		return s == "not" ? Op::Not : s == "-" ? Op::Neg : Op::None;
+	static constexpr std::pair<std::string_view, Op> kOps[] = {
+		{"+", Op::Add}, {"-", Op::Sub}, {"*", Op::Mul},	 {"/", Op::Div},	 {"%", Op::Mod}, {"^", Op::Pow}, {"..", Op::Concat}, {"==", Op::Eq},
+		{"!=", Op::Ne}, {"<", Op::Lt},	{"<=", Op::Le}, {">", Op::Gt}, {">=", Op::Ge}, {"is", Op::Is}, {"as", Op::As},
+	};
+	for (const auto &[text, op] : kOps)
+		if (text == s)
+			return op;
+	return Op::None;
+}
+
 struct Node;
 using NodePtr = std::unique_ptr<Node>;
 
@@ -67,6 +84,9 @@ struct Node {
 	uint32_t sym = 0;	  // symbole (identifiant)
 	bool flag = false;	  // Block : contient des `let` ; Assign : opérateur composé ; membre : `export`
 	uint8_t mod = 0;	  // modificateur d'un membre de classe : 1 = static, 2 = factory, 4 = override, 8 = async
+	Op op = Op::None;	  // Unary / Binary / Assign composé : opérateur résolu
+	Value constant;		  // Number / String : valeur construite une fois (aucune allocation à l'évaluation)
+	int8_t pure = -1;	  // expression sans effet de bord (-1 : pas encore calculé)
 	const FunctionDef *fn = nullptr;
 	std::vector<NodePtr> kids;
 	std::vector<std::string> keys; // MapLit
@@ -77,6 +97,7 @@ struct FunctionDef {
 	std::vector<uint32_t> params;
 	NodePtr body;
 	std::string file;
+	int line = 0;		///< ligne de la déclaration
 	bool async = false; ///< `async fn` : l'appel rend un objet future (tâche)
 };
 

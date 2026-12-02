@@ -1,0 +1,24 @@
+# Application graphique : un compteur (widgets du module `ui`) et un dessin animé (canvas).
+#   scriptx apps/scriptx/examples/compteur.script
+const gui = import "gui"
+
+let n = 0
+let t = 0.0
+
+fn setup() {
+    let label = ui.label("0", {anchor: "center", font_size: 48})
+    ui.button("+1", fn(b) {
+        n += 1
+        label.text = str(n)
+    }, {anchor: "bottom", offset: [0, -40]})
+}
+
+fn update(dt) { t += dt }
+
+fn draw(c) {
+    let r = 28 + 8 * sin(t * 3)
+    c.circle(c.width() / 2, c.height() / 4, r, "#e07a5f")
+    c.text(16, 16, "scriptx + gui", "#f4f1de", 18)
+}
+
+gui.run({title: "Compteur", width: 480, height: 320}, setup, update, draw)

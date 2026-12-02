@@ -97,23 +97,25 @@ private:
 	}
 
 	/// Énumère les références fortes d'un objet vers d'autres objets du graphe possible.
+	/// Genre d'objet suivi d'une valeur (listes, tables, fermetures, classes, instances) ;
+	/// faux pour les scalaires, textes, natives et futures (sans enfant suivi).
+	static bool TrackedKind(const Value &v, Kind &kind) noexcept {
+		switch (v.Type()) {
+		case ValueType::Array: kind = Kind::List; return true;
+		case ValueType::Table: kind = Kind::Map; return true;
+		case ValueType::Function: kind = Kind::Closure; return true;
+		case ValueType::Class: kind = Kind::Class; return true;
+		case ValueType::Object: kind = Kind::Instance; return true;
+		default: return false;
+		}
+	}
+
+	/// Énumère les références fortes d'un objet vers d'autres objets du graphe possible.
 	template <typename F>
 	static void ChildValue(const Value &v, F &f) {
-		std::visit(
-			[&]<typename T>(const T &x) {
-				constexpr Kind kNone = Kind::Env; // sentinelle : type sans enfant suivi
-				constexpr Kind kind = std::is_same_v<T, std::shared_ptr<List>>		 ? Kind::List
-									: std::is_same_v<T, std::shared_ptr<Map>>		 ? Kind::Map
-									: std::is_same_v<T, std::shared_ptr<Closure>>	 ? Kind::Closure
-									: std::is_same_v<T, std::shared_ptr<ClassDef>> ? Kind::Class
-									: std::is_same_v<T, std::shared_ptr<Instance>> ? Kind::Instance
-																				   : kNone;
-				if constexpr (kind != kNone) {
-					if (x)
-						f(kind, x);
-				}
-			},
-			v.Raw());
+		Kind kind;
+		if (TrackedKind(v, kind) && v.Object())
+			f(kind, std::const_pointer_cast<void>(v.Object()));
 	}
 
 	template <typename F>
@@ -183,14 +185,9 @@ private:
 
 	template <typename F>
 	void RefValue(const Value &v, F &f) {
-		std::visit(
-			[&]<typename T>(const T &x) {
-				if constexpr (std::is_same_v<T, std::shared_ptr<List>> || std::is_same_v<T, std::shared_ptr<Map>> ||
-							  std::is_same_v<T, std::shared_ptr<Closure>> || std::is_same_v<T, std::shared_ptr<ClassDef>> ||
-							  std::is_same_v<T, std::shared_ptr<Instance>>)
-					Ref(x.get(), f);
-			},
-			v.Raw());
+		Kind kind;
+		if (TrackedKind(v, kind))
+			Ref(v.Object().get(), f);
 	}
 
 	template <typename F>

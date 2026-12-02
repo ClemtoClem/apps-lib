@@ -62,6 +62,20 @@ Côté hôte, `Instantiate(cls, args, prepare)` prépare l'état natif avant `in
 `Class`, `Object` (instance), `Future` (promesse). Accès typé tolérant : `AsNumber(def)`,
 `AsInt`, `AsString`, `AsList`, `AsMap`, `Get(key)`.
 
+## Identité par adresse
+
+Les fonctions, méthodes, classes et objets s'affichent avec leur adresse mémoire, sur la
+largeur d'un pointeur (`FormatAddress`) : `<function 0xEFAB0458>` en 32 bits,
+`<method 0x00005A3C9E4B3C10>`, `<class 0x…>`, `<builtin 0x…>`, `<Vec 0x…>`. Une méthode liée
+(`obj.m`) porte l'adresse de la méthode de sa classe : elle reste la même d'un accès à l'autre.
+
+| Script                       | C++ (`Interpreter`)    | Rôle                                                    |
+|------------------------------|------------------------|---------------------------------------------------------|
+| `id(v)`                      | `Value::Identity()`    | adresse (nombre), nil pour un scalaire                  |
+| `inspect(v)`                 | `Inspect(v)`           | description : `kind`, `name`, `address`, `file`, `line`, `params`, `class`, `methods`, `value`… |
+| `inspect(0x…)`, `inspect("0x…")` | `FindAddress(a)`   | retrouve la fonction, méthode, classe ou objet vivant à cette adresse |
+| `symbols([sorte])`           | `Symbols(sorte)`       | liste des fonctions, méthodes et classes vivantes (`"all"` : natives comprises) |
+
 ## Tests
 
 ```sh

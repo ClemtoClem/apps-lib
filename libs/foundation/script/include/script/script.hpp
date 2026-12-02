@@ -28,6 +28,7 @@
  * comparaison de chaînes pour résoudre une variable), environnements chaînés,
  * aucune exception (erreurs positionnées via `Result`).
  */
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -65,70 +66,98 @@ struct Closure {
 	const FunctionDef *def = nullptr;
 	std::shared_ptr<Environment> env;
 	std::shared_ptr<const void> keepAlive; // maintient l'AST du fichier source en vie
+	std::weak_ptr<ClassDef> owner;		   ///< classe qui la déclare (méthode), vide pour une fonction
 };
 struct Native {
 	std::string name;
 	NativeFn fn;
+	/// Méthode liée (`obj.m`) : adresse stable de la méthode visée (fermeture de la classe ou
+	/// méthode native), et nom de sa classe. Nul pour une fonction native ordinaire.
+	const void *identity = nullptr;
+	std::string owner;
 };
+
+/// Adresse mémoire au format `0x` + chiffres hexadécimaux majuscules, sur la largeur d'un
+/// pointeur (8 chiffres en 32 bits, 16 en 64 bits) : `0xEFAB0458`.
+[[nodiscard]] std::string FormatAddress(const void *address);
 
 struct Future;
 
 enum class ValueType : uint8_t { Nil, Bool, Number, Text, Array, Table, Function, Builtin, Class, Object, Future };
 
+/// Valeur du langage : union étiquetée compacte (32 octets). Les scalaires (nil, booléen,
+/// nombre) se copient sans indirection ; les autres types partagent un objet par comptage de
+/// références (le texte est immuable, les listes, tables et instances sont partagées).
 class Value {
 public:
-	using Storage = std::variant<std::monostate, bool, double, std::string, std::shared_ptr<List>, std::shared_ptr<Map>,
-								 std::shared_ptr<Closure>, std::shared_ptr<Native>, std::shared_ptr<ClassDef>, std::shared_ptr<Instance>,
-								 std::shared_ptr<Future>>;
-
 	Value() noexcept = default;
 	Value(std::nullptr_t) noexcept {}
-	Value(bool b) noexcept : m_v(b) {}
-	Value(double d) noexcept : m_v(d) {}
-	Value(int i) noexcept : m_v(static_cast<double>(i)) {}
-	Value(int64_t i) noexcept : m_v(static_cast<double>(i)) {}
-	Value(float f) noexcept : m_v(static_cast<double>(f)) {}
-	Value(const char *s) : m_v(std::string(s ? s : "")) {}
-	Value(std::string s) noexcept : m_v(std::move(s)) {}
-	Value(std::string_view s) : m_v(std::string(s)) {}
-	Value(List l) : m_v(std::make_shared<List>(std::move(l))) {}
-	Value(Map m) : m_v(std::make_shared<Map>(std::move(m))) {}
-	Value(std::shared_ptr<List> l) noexcept : m_v(std::move(l)) {}
-	Value(std::shared_ptr<Map> m) noexcept : m_v(std::move(m)) {}
-	Value(std::shared_ptr<Closure> c) noexcept : m_v(std::move(c)) {}
-	Value(std::shared_ptr<Native> n) noexcept : m_v(std::move(n)) {}
-	Value(std::shared_ptr<ClassDef> c) noexcept : m_v(std::move(c)) {}
-	Value(std::shared_ptr<Instance> o) noexcept : m_v(std::move(o)) {}
-	Value(std::shared_ptr<Future> f) noexcept : m_v(std::move(f)) {}
+	Value(bool b) noexcept : m_type(ValueType::Bool) { m_scalar.b = b; }
+	Value(double d) noexcept : m_type(ValueType::Number) { m_scalar.d = d; }
+	Value(int i) noexcept : Value(static_cast<double>(i)) {}
+	Value(int64_t i) noexcept : Value(static_cast<double>(i)) {}
+	Value(float f) noexcept : Value(static_cast<double>(f)) {}
+	Value(const char *s) : Value(std::string(s ? s : "")) {}
+	Value(std::string s) : m_type(ValueType::Text), m_object(std::make_shared<const std::string>(std::move(s))) {}
+	Value(std::string_view s) : Value(std::string(s)) {}
+	Value(std::shared_ptr<const std::string> s) noexcept : m_type(s ? ValueType::Text : ValueType::Nil), m_object(std::move(s)) {}
+	Value(List l) : Value(std::make_shared<List>(std::move(l))) {}
+	Value(Map m) : Value(std::make_shared<Map>(std::move(m))) {}
+	Value(std::shared_ptr<List> l) noexcept : m_type(ValueType::Array), m_object(std::move(l)) {}
+	Value(std::shared_ptr<Map> m) noexcept : m_type(ValueType::Table), m_object(std::move(m)) {}
+	Value(std::shared_ptr<Closure> c) noexcept : m_type(ValueType::Function), m_object(std::move(c)) {}
+	Value(std::shared_ptr<Native> n) noexcept : m_type(ValueType::Builtin), m_object(std::move(n)) {}
+	Value(std::shared_ptr<ClassDef> c) noexcept : m_type(ValueType::Class), m_object(std::move(c)) {}
+	Value(std::shared_ptr<Instance> o) noexcept : m_type(ValueType::Object), m_object(std::move(o)) {}
+	Value(std::shared_ptr<Future> f) noexcept : m_type(ValueType::Future), m_object(std::move(f)) {}
 
 	[[nodiscard]] static Value MakeNative(std::string name, NativeFn fn) {
-		return Value(std::make_shared<Native>(Native{std::move(name), std::move(fn)}));
+		return Value(std::make_shared<Native>(Native{std::move(name), std::move(fn), nullptr, {}}));
 	}
 
-	[[nodiscard]] ValueType Type() const noexcept { return static_cast<ValueType>(m_v.index()); }
-	[[nodiscard]] bool IsNil() const noexcept { return m_v.index() == 0; }
-	[[nodiscard]] bool IsNumber() const noexcept { return m_v.index() == 2; }
-	[[nodiscard]] bool IsString() const noexcept { return m_v.index() == 3; }
-	[[nodiscard]] bool IsList() const noexcept { return m_v.index() == 4; }
-	[[nodiscard]] bool IsMap() const noexcept { return m_v.index() == 5; }
+	[[nodiscard]] ValueType Type() const noexcept { return m_type; }
+	/// Adresse qui identifie la valeur (fonction, méthode, classe, objet, liste, table…) ;
+	/// stable : une méthode liée (`obj.m`) rend l'adresse de la méthode de sa classe. Nulle
+	/// pour nil, les booléens, les nombres et le texte.
+	[[nodiscard]] const void *Identity() const noexcept;
+	[[nodiscard]] bool IsNil() const noexcept { return m_type == ValueType::Nil; }
+	[[nodiscard]] bool IsNumber() const noexcept { return m_type == ValueType::Number; }
+	[[nodiscard]] bool IsString() const noexcept { return m_type == ValueType::Text; }
+	[[nodiscard]] bool IsList() const noexcept { return m_type == ValueType::Array; }
+	[[nodiscard]] bool IsMap() const noexcept { return m_type == ValueType::Table; }
 	/// Fonction, fonction native ou classe (appeler une classe crée une instance).
-	[[nodiscard]] bool IsCallable() const noexcept { return m_v.index() >= 6 && m_v.index() <= 8; }
-	[[nodiscard]] bool IsClass() const noexcept { return m_v.index() == 8; }
-	[[nodiscard]] bool IsInstance() const noexcept { return m_v.index() == 9; }
-	[[nodiscard]] bool IsFuture() const noexcept { return m_v.index() == 10; }
-	[[nodiscard]] ClassDef *AsClass() const noexcept;
-	[[nodiscard]] Instance *AsInstance() const noexcept;
-	[[nodiscard]] std::shared_ptr<Instance> InstancePtr() const noexcept;
-	[[nodiscard]] Future *AsFuture() const noexcept;
-	[[nodiscard]] std::shared_ptr<Future> FuturePtr() const noexcept;
+	[[nodiscard]] bool IsCallable() const noexcept { return m_type >= ValueType::Function && m_type <= ValueType::Class; }
+	[[nodiscard]] bool IsClass() const noexcept { return m_type == ValueType::Class; }
+	[[nodiscard]] bool IsInstance() const noexcept { return m_type == ValueType::Object; }
+	[[nodiscard]] bool IsFuture() const noexcept { return m_type == ValueType::Future; }
+	[[nodiscard]] ClassDef *AsClass() const noexcept { return Ptr<ClassDef>(ValueType::Class); }
+	[[nodiscard]] Instance *AsInstance() const noexcept { return Ptr<Instance>(ValueType::Object); }
+	[[nodiscard]] Closure *AsClosure() const noexcept { return Ptr<Closure>(ValueType::Function); }
+	[[nodiscard]] Native *AsNative() const noexcept { return Ptr<Native>(ValueType::Builtin); }
+	[[nodiscard]] Future *AsFuture() const noexcept { return Ptr<Future>(ValueType::Future); }
+	[[nodiscard]] std::shared_ptr<Instance> InstancePtr() const noexcept { return Shared<Instance>(ValueType::Object); }
+	[[nodiscard]] std::shared_ptr<ClassDef> ClassPtr() const noexcept { return Shared<ClassDef>(ValueType::Class); }
+	[[nodiscard]] std::shared_ptr<Closure> ClosurePtr() const noexcept { return Shared<Closure>(ValueType::Function); }
+	[[nodiscard]] std::shared_ptr<Native> NativePtr() const noexcept { return Shared<Native>(ValueType::Builtin); }
+	[[nodiscard]] std::shared_ptr<Future> FuturePtr() const noexcept { return Shared<Future>(ValueType::Future); }
+	[[nodiscard]] std::shared_ptr<List> ListPtr() const noexcept { return Shared<List>(ValueType::Array); }
+	[[nodiscard]] std::shared_ptr<Map> MapPtr() const noexcept { return Shared<Map>(ValueType::Table); }
+	/// Objet partagé (texte, liste, table, fonction, classe, instance, future), nul pour un scalaire.
+	[[nodiscard]] const std::shared_ptr<const void> &Object() const noexcept { return m_object; }
 
-	[[nodiscard]] bool Truthy() const noexcept;
-	[[nodiscard]] double AsNumber(double def = 0.0) const noexcept;
+	[[nodiscard]] bool Truthy() const noexcept {
+		return m_type == ValueType::Bool ? m_scalar.b : m_type != ValueType::Nil; // 0 et "" sont vrais (comme Lua)
+	}
+	[[nodiscard]] double AsNumber(double def = 0.0) const noexcept {
+		return m_type == ValueType::Number ? m_scalar.d : SlowNumber(def);
+	}
 	[[nodiscard]] int AsInt(int def = 0) const noexcept { return static_cast<int>(AsNumber(def)); }
 	[[nodiscard]] bool AsBool() const noexcept { return Truthy(); }
-	[[nodiscard]] std::string_view AsString() const noexcept;
-	[[nodiscard]] List *AsList() const noexcept;
-	[[nodiscard]] Map *AsMap() const noexcept;
+	[[nodiscard]] std::string_view AsString() const noexcept {
+		return m_type == ValueType::Text ? std::string_view(*static_cast<const std::string *>(m_object.get())) : std::string_view();
+	}
+	[[nodiscard]] List *AsList() const noexcept { return Ptr<List>(ValueType::Array); }
+	[[nodiscard]] Map *AsMap() const noexcept { return Ptr<Map>(ValueType::Table); }
 	/// Membre d'une table (nil si absent).
 	[[nodiscard]] Value Get(std::string_view key) const;
 
@@ -137,10 +166,35 @@ public:
 	[[nodiscard]] std::string_view TypeName() const noexcept;
 	[[nodiscard]] bool Equals(const Value &o) const noexcept;
 
-	[[nodiscard]] const Storage &Raw() const noexcept { return m_v; }
+	/// Affectations rapides d'un scalaire (chemin chaud de l'interpréteur).
+	void SetNumber(double d) noexcept {
+		if (m_type > ValueType::Number)
+			m_object.reset();
+		m_type = ValueType::Number;
+		m_scalar.d = d;
+	}
+	void SetBool(bool b) noexcept {
+		if (m_type > ValueType::Number)
+			m_object.reset();
+		m_type = ValueType::Bool;
+		m_scalar.b = b;
+	}
 
 private:
-	Storage m_v;
+	template <typename T> [[nodiscard]] T *Ptr(ValueType t) const noexcept {
+		return m_type == t ? const_cast<T *>(static_cast<const T *>(m_object.get())) : nullptr;
+	}
+	template <typename T> [[nodiscard]] std::shared_ptr<T> Shared(ValueType t) const noexcept {
+		return m_type == t ? std::const_pointer_cast<T>(std::static_pointer_cast<const T>(m_object)) : nullptr;
+	}
+	[[nodiscard]] double SlowNumber(double def) const noexcept;
+
+	ValueType m_type = ValueType::Nil;
+	union Scalar {
+		bool b;
+		double d;
+	} m_scalar{.d = 0.0};
+	std::shared_ptr<const void> m_object;
 };
 
 /// Résultat différé d'une fonction `async` : l'appel rend un `future` ; la fonction
@@ -250,6 +304,16 @@ public:
 	[[nodiscard]] Value GetGlobal(std::string_view name) const;
 	/// Noms des variables globales définies (fonctions, modules…), pour la complétion.
 	[[nodiscard]] std::vector<std::string> GlobalNames() const;
+
+	/// Introspection par adresse : description d'une valeur sous forme de table
+	/// `{kind, name, address, id, file, line, params, class, methods, value…}` (`kind` :
+	/// "function", "method", "builtin", "class", "interface", "object"…) ; nil pour un scalaire.
+	[[nodiscard]] Value Inspect(const Value &v);
+	/// Retrouve ce qui vit à `address` (fonction, méthode, classe, objet) : sa description, ou nil.
+	[[nodiscard]] Value FindAddress(std::uintptr_t address);
+	/// Fonctions, méthodes et classes vivantes (descriptions triées par sorte puis par nom).
+	/// `kind` vide : tout sauf les fonctions natives ; "all" : tout ; sinon une seule sorte.
+	[[nodiscard]] std::vector<Value> Symbols(std::string_view kind = {});
 	/// Noms des paramètres d'une fermeture (vide pour une fonction native).
 	[[nodiscard]] std::vector<std::string> ParamNames(const Value &fn) const;
 	/// Appelle `fn` en liant ses paramètres par nom aux clés de la table `payload`
@@ -275,7 +339,14 @@ public:
 	/// Appelée après chaque instance créée (par le script ou l'hôte), son `init` passé : l'hôte peut
 	/// suivre les objets qu'un script fabrique (comportements attachés à la volée).
 	void SetInstanceHook(std::function<void(const Value &)> hook) { m_instanceHook = std::move(hook); }
-	/// Source d'un module (`import "nom"`) ; sans chargeur, `import` est sans effet.
+	/// Module natif (C++) importable : `const fs = import "fs"` ou `import "fs"`. `factory` construit
+	/// sa table (fonctions, constantes, classes) au premier import ; les imports suivants la
+	/// partagent. Prioritaire sur le chargeur de sources.
+	void RegisterNativeModule(std::string_view name, std::function<Value(Interpreter &)> factory);
+	/// Noms des modules natifs enregistrés (triés).
+	[[nodiscard]] std::vector<std::string> NativeModuleNames() const;
+	/// Source d'un module (`import "nom"`) ; sans chargeur, `import` d'un module non natif est sans
+	/// effet (instruction) ou une erreur (expression).
 	void SetModuleLoader(std::function<Result<std::string, std::string>(std::string_view name)> loader) { m_loader = std::move(loader); }
 	/// Crée/complète une table globale de fonctions (`world.get`, `game.say`…).
 	void RegisterModule(std::string_view name, std::vector<std::pair<std::string, NativeFn>> functions);
@@ -284,6 +355,11 @@ public:
 	void Print(std::string_view s) const;
 	/// Limite d'instructions par appel hôte (0 = illimité) : protège des boucles infinies.
 	void SetStepLimit(uint64_t steps) noexcept { m_stepLimit = steps; }
+	/// Demande l'arrêt de l'exécution en cours : elle échoue à la prochaine instruction comptée
+	/// (appel ou tour de boucle) avec `kInterruptedMessage`. Utilisable depuis un autre fil ou
+	/// un gestionnaire de signal (Ctrl+C) ; la demande est consommée par cet échec.
+	void Interrupt() noexcept { m_interrupted.store(true, std::memory_order_relaxed); }
+	static constexpr std::string_view kInterruptedMessage = "interrompu";
 	/// Libère les cycles de références devenus inaccessibles (fermetures locales, objets qui
 	/// se référencent…) ; rend le nombre d'objets libérés. Aussi fait automatiquement à
 	/// l'entrée de `Run` / `Call` / `Instantiate` après assez d'allocations, et à la
@@ -299,6 +375,7 @@ private:
 	std::function<Result<std::string, std::string>(std::string_view)> m_loader;
 	std::function<void(const Value &)> m_instanceHook;
 	uint64_t m_stepLimit = 50'000'000;
+	std::atomic<bool> m_interrupted{false};
 };
 
 /// Formatage `format("x = {}, y = {}", x, y)` utilisé par la bibliothèque standard.

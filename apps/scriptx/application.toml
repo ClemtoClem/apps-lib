@@ -1,0 +1,13 @@
+[application]
+name = "scriptx"
+version = "0.1.0"
+description = "Interpréteur du langage script : exécute des fichiers, des commandes isolées (-c), des projets complets, ou une console interactive"
+language = "c++"
+
+[dependencies]
+modules = ["foundation.core", "foundation.dataio", "foundation.script", "scripting.stdlib"]         # « layer.module », « module » ou « layer.* »
+pkg_config = []
+system = []
+
+[run]
+args = []            # arguments par défaut de « cpp-maker run »

@@ -441,3 +441,94 @@ TEST(Script, CycleCollectorSeesModuleTables) {
 	vm.CollectGarbage();
 	CHECK_EQ(vm.Run("a.tracks[0].a").Value().AsInt(), 1);
 }
+
+TEST(Script, NativeModules) {
+	script::Interpreter vm;
+	int built = 0;
+	vm.RegisterNativeModule("geo", [&built](script::Interpreter &) {
+		++built;
+		script::Map m;
+		m.emplace("PI2", script::Value(6.28));
+		m.emplace("Double", script::Value::MakeNative("geo.Double", [](script::Interpreter &, std::span<const script::Value> a) -> Result<script::Value, std::string> {
+			return Ok(script::Value(a.empty() ? 0.0 : a[0].AsNumber() * 2));
+		}));
+		return script::Value(std::move(m));
+	});
+	// Sans chargeur de sources : l'expression et l'instruction importent le module natif.
+	CHECK_EQ(vm.Run("const g = import \"geo\" ; g.Double(21)").Value().AsInt(), 42);
+	CHECK_EQ(vm.Run("import \"geo\" ; Double(PI2)").Value().AsNumber(), 12.56);
+	CHECK_EQ(built, 1); // table construite une seule fois
+	CHECK(!vm.Run("import \"inconnu\" ; 1").Value().IsNil()); // instruction sans chargeur : sans effet
+	CHECK(!vm.Run("const x = import \"inconnu\"").IsOk());
+	CHECK_EQ(vm.NativeModuleNames().size(), size_t(1));
+}
+
+TEST(Script, ValueRepresentation) {
+	// Union étiquetée : scalaires copiés sans partage, objets partagés, texte immuable.
+	script::Value a(3.5), b = a;
+	b.SetNumber(1);
+	CHECK_EQ(a.AsNumber(), 3.5);
+	script::Value s("abc"), t = s;
+	CHECK(s.Equals(t));
+	CHECK_EQ(t.AsString(), std::string_view("abc"));
+	script::Value l(script::List{script::Value(1), script::Value(2)});
+	script::Value l2 = l;
+	l2.AsList()->push_back(script::Value(3));
+	CHECK_EQ(l.AsList()->size(), size_t(3)); // liste partagée
+	s.SetBool(true); // un texte remplacé par un scalaire libère sa chaîne
+	CHECK(s.Truthy());
+	CHECK_EQ(t.AsString(), std::string_view("abc"));
+	CHECK(script::Value().IsNil() && !script::Value().Truthy());
+	CHECK_EQ(script::Value(std::string("7.5")).AsNumber(), 7.5);
+	CHECK_EQ(sizeof(script::Value), size_t(32));
+}
+
+TEST(Script, AddressIdentity) {
+	script::Interpreter vm;
+	auto run = [&](std::string_view src) { return vm.Run(src).Value(); };
+	(void)vm.Run("fn f(n) { return n * 2 }\n"
+				 "class Vec {\n  let x = 1\n  fn norme() { return this.x }\n  static fn zero() { return Vec() }\n}\n"
+				 "let v = Vec()\nlet w = Vec()\n");
+	// Affichage : sorte + adresse sur la largeur d'un pointeur (8 chiffres en 32 bits, 16 en 64 bits).
+	const std::string shown = run("str(f)").ToString();
+	const std::string address = script::FormatAddress(run("f").Identity());
+	CHECK_EQ(shown, "<function " + address + ">");
+	CHECK_EQ(address.size(), 2 + sizeof(void *) * 2);
+	CHECK(address.starts_with("0x"));
+	CHECK(run("str(Vec)").ToString().starts_with("<class 0x"));
+	CHECK(run("str(v.norme)").ToString().starts_with("<method 0x"));
+	CHECK(run("str(Vec.zero)").ToString().starts_with("<method 0x"));
+	CHECK(run("str(print)").ToString().starts_with("<builtin 0x"));
+	CHECK(run("str(v)").ToString().starts_with("<Vec 0x"));
+	CHECK(run("id(1)").IsNil());
+	CHECK(run("id(\"texte\")").IsNil());
+	// Identité stable : une méthode liée a l'adresse de la méthode de sa classe.
+	CHECK(run("id(v.norme) == id(v.norme) and id(v.norme) == id(w.norme)").Truthy());
+	CHECK(run("id(v) != id(w)").Truthy());
+	CHECK_EQ(run("inspect(id(f)).address").ToString(), address);
+
+	// Retrouver par adresse (nombre ou texte "0x…") : description et valeur utilisable.
+	CHECK_EQ(run("inspect(id(f)).name").ToString(), std::string("f"));
+	CHECK_EQ(run("inspect(id(f)).line").AsInt(), 1);
+	CHECK_EQ(run("inspect(id(f)).params[0]").ToString(), std::string("n"));
+	CHECK_EQ(run("inspect(id(f)).value(21)").AsInt(), 42);
+	CHECK_EQ(run(std::format("inspect(\"{}\").kind", address)).ToString(), std::string("function"));
+	CHECK_EQ(run("inspect(id(v.norme)).kind").ToString(), std::string("method"));
+	CHECK_EQ(run("inspect(v.norme).class").ToString(), std::string("Vec"));
+	CHECK_EQ(run("inspect(id(Vec)).methods[1]").ToString(), std::string("zero"));
+	CHECK_EQ(run("inspect(id(w)).kind").ToString(), std::string("object"));
+	CHECK(run("inspect(1)").IsNil()); // aucune entité à cette adresse
+	CHECK(!vm.Run("inspect(\"0xZZ\")").IsOk());
+
+	// Lister : fonctions, méthodes et classes vivantes (sans les natives par défaut).
+	std::vector<std::string> listed;
+	for (const script::Value &d : vm.Symbols())
+		listed.push_back(std::format("{}:{}", d.Get("kind").AsString(), d.Get("name").AsString()));
+	CHECK(std::ranges::find(listed, "function:f") != listed.end());
+	CHECK(std::ranges::find(listed, "class:Vec") != listed.end());
+	CHECK(std::ranges::find(listed, "method:norme") != listed.end());
+	CHECK(std::ranges::find(listed, "builtin:print") == listed.end());
+	CHECK_EQ(vm.Symbols("class").size(), size_t(1));
+	CHECK(run("len(symbols(\"builtin\")) > 10").Truthy());
+	CHECK_EQ(run("len(symbols(\"method\"))").AsInt(), 2);
+}

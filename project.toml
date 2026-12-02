@@ -17,7 +17,7 @@ out = "build/out"
 [layers]
 # Couches de la plus basse à la plus haute : un module ne peut dépendre que
 # de sa couche ou d'une couche inférieure.
-order = ["foundation", "platform", "engine", "graphics"]
+order = ["foundation", "platform", "engine", "graphics", "scripting"]
 
 [build]
 default_mode = "debug"      # release, debug, relwithdebinfo, minsize, asan, tsan, ubsan…

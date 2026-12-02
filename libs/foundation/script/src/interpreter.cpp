@@ -3,6 +3,8 @@
 #include "internal.hpp"
 
 #include <algorithm>
+#include <array>
+#include <new>
 #include <atomic>
 #include <charconv>
 #include <chrono>
@@ -120,22 +122,122 @@ struct AsyncTask {
 };
 } // namespace
 
+/// Variables globales indexées directement par symbole (les symboles sont des entiers denses) :
+/// lecture et écriture en O(1) sans hachage.
+class GlobalTable {
+public:
+	[[nodiscard]] Value *Find(uint32_t sym) noexcept { return sym < m_set.size() && m_set[sym] ? &m_values[sym] : nullptr; }
+	[[nodiscard]] const Value *Find(uint32_t sym) const noexcept { return sym < m_set.size() && m_set[sym] ? &m_values[sym] : nullptr; }
+	void InsertOrAssign(uint32_t sym, Value v) {
+		if (sym >= m_set.size()) {
+			const size_t n = std::max<size_t>(size_t(sym) + 1, m_set.size() * 2);
+			m_values.resize(n);
+			m_set.resize(n, 0);
+		}
+		if (!m_set[sym])
+			++m_count;
+		m_set[sym] = 1;
+		m_values[sym] = std::move(v);
+	}
+	void Clear() {
+		m_values.clear();
+		m_set.clear();
+		m_count = 0;
+	}
+	[[nodiscard]] size_t Size() const noexcept { return m_count; }
+	template <typename F> void ForEach(F &&f) const {
+		for (uint32_t i = 0; i < m_set.size(); ++i)
+			if (m_set[i])
+				f(i, m_values[i]);
+	}
+
+private:
+	std::vector<Value> m_values;
+	std::vector<uint8_t> m_set;
+	size_t m_count = 0;
+};
+
+/// Arguments d'un appel : sur la pile jusqu'à 6 (aucune allocation dans le cas courant) ; seules
+/// les valeurs utilisées sont construites.
+class ArgBuffer {
+public:
+	explicit ArgBuffer(size_t n) : m_n(n) {
+		if (n > kInline)
+			m_heap.resize(n);
+		else
+			for (size_t i = 0; i < n; ++i)
+				new (Inline() + i) Value();
+	}
+	~ArgBuffer() {
+		if (m_n <= kInline)
+			for (size_t i = 0; i < m_n; ++i)
+				Inline()[i].~Value();
+	}
+	ArgBuffer(const ArgBuffer &) = delete;
+	ArgBuffer &operator=(const ArgBuffer &) = delete;
+	[[nodiscard]] Value &operator[](size_t i) noexcept { return m_n > kInline ? m_heap[i] : Inline()[i]; }
+	[[nodiscard]] const Value &operator[](size_t i) const noexcept { return m_n > kInline ? m_heap[i] : Inline()[i]; }
+	[[nodiscard]] size_t size() const noexcept { return m_n; }
+	[[nodiscard]] bool empty() const noexcept { return m_n == 0; }
+	[[nodiscard]] std::span<const Value> Span() const noexcept {
+		return m_n > kInline ? std::span<const Value>(m_heap) : std::span<const Value>(Inline(), m_n);
+	}
+	operator std::span<const Value>() const noexcept { return Span(); }
+
+private:
+	static constexpr size_t kInline = 6;
+	[[nodiscard]] Value *Inline() noexcept { return std::launder(reinterpret_cast<Value *>(m_storage)); }
+	[[nodiscard]] const Value *Inline() const noexcept { return std::launder(reinterpret_cast<const Value *>(m_storage)); }
+	alignas(Value) std::byte m_storage[kInline * sizeof(Value)];
+	std::vector<Value> m_heap;
+	size_t m_n;
+};
+
 struct Interpreter::Impl {
 	Interpreter &self;
 	core::RobinMap<std::string, uint32_t, core::Hasher<std::string>> symbolIds;
 	std::vector<std::string> symbolNames;
-	core::RobinMap<uint32_t, Value> globals;
+	GlobalTable globals;
 	std::vector<std::shared_ptr<Program>> programs;
 	std::mt19937_64 rng{0x5eed};
 	std::map<std::string, Value, std::less<>> modules; ///< modules importés (nil : en cours de chargement)
+	std::map<std::string, std::function<Value(Interpreter &)>, std::less<>> nativeModules; ///< `import "fs"`…
 	std::vector<uint32_t> classOrder;				   ///< classes déclarées (ordre de `Classes()`)
 	Gil gil;   ///< un seul fil exécute du script à la fois (voir `Gil`)
 	Heap heap; ///< collecteur des cycles de références (voir `heap.hpp`)
+	/// Environnements libérés (ni capturés ni référencés) : réutilisés par les appels et les
+	/// blocs, sans allocation (leur capacité est conservée). Accès sous le GIL.
+	std::vector<EnvPtr> envPool;
+	uint32_t thisSym = 0, superSym = 0; ///< symboles `this` et `super` (internés une fois)
+
+	EnvPtr NewEnv(const EnvPtr &parent) {
+		EnvPtr e;
+		if (!envPool.empty()) {
+			e = std::move(envPool.back());
+			envPool.pop_back();
+		} else {
+			e = std::make_shared<Environment>();
+		}
+		e->parent = parent;
+		return e;
+	}
+	/// Rend un environnement au pool s'il n'est plus référencé ailleurs (aucune fermeture ne
+	/// l'a capturé).
+	void RecycleEnv(EnvPtr &e) {
+		if (e && e.use_count() == 1 && envPool.size() < 1024) {
+			e->vars.clear();
+			e->parent.reset();
+			envPool.push_back(std::move(e));
+		}
+	}
 	/// Fils `async` en cours. Déclaré en dernier : détruit (arrêt + jointure) en premier,
 	/// pendant que le reste de l'interpréteur est encore valide.
 	std::vector<AsyncTask> tasks;
 
-	explicit Impl(Interpreter &s) : self(s) {}
+	explicit Impl(Interpreter &s) : self(s) {
+		thisSym = Intern("this");
+		superSym = Intern("super");
+	}
 	~Impl() {
 		tasks.clear(); // arrête et joint les fils `async` avant de démonter le reste
 		GilLock lock(gil);
@@ -175,29 +277,102 @@ struct Interpreter::Impl {
 	// ── Évaluation ─────────────────────────────────────────────────────────
 	enum class Flow : uint8_t { Normal, Return, Break, Continue, Error };
 
-	/// Lit une variable : locale (portée) d'abord, puis globale (copie, verrou).
-	bool Lookup(uint32_t sym, const EnvPtr &env, Value &out) {
+	// Les évaluations tournent toujours sous le GIL (pris par l'API publique ou le fil `async`) :
+	// les accès aux variables ne reprennent pas le verrou.
+
+	/// Emplacement d'une variable : locale (portée) d'abord, puis globale ; nul si inconnue.
+	Value *Resolve(uint32_t sym, const EnvPtr &env) noexcept {
 		if (env)
-			if (Value *v = env->Find(sym)) {
-				out = *v;
-				return true;
-			}
-		GilLock lock(gil);
-		if (const Value *v = globals.Find(sym)) {
+			if (Value *v = env->Find(sym))
+				return v;
+		return globals.Find(sym);
+	}
+	/// Lit une variable (copie).
+	bool Lookup(uint32_t sym, const EnvPtr &env, Value &out) {
+		if (const Value *v = Resolve(sym, env)) {
 			out = *v;
 			return true;
 		}
 		return false;
 	}
-	/// Écrit une variable : locale (portée) ou globale (verrou).
+	/// Écrit une variable : locale (portée) ou globale.
 	void Store(uint32_t sym, const EnvPtr &env, Value v) {
-		if (env)
-			if (Value *slot = env->Find(sym)) {
-				*slot = std::move(v);
-				return;
-			}
-		GilLock lock(gil);
+		if (Value *slot = Resolve(sym, env)) {
+			*slot = std::move(v);
+			return;
+		}
 		globals.InsertOrAssign(sym, std::move(v));
+	}
+	/// Opérande sans effet de bord (constante ou variable) : lu sans copie. Nul s'il faut
+	/// l'évaluer (expression) ou si la variable est inconnue (l'évaluation signalera l'erreur).
+	const Value *Peek(const Node &n, const EnvPtr &env) noexcept {
+		switch (n.kind) {
+		case NK::Number:
+		case NK::String: return &n.constant;
+		case NK::Ident: return Resolve(n.sym, env);
+		default: return nullptr;
+		}
+	}
+	/// Opération binaire : opérandes simples lus en place, nombres sans détour.
+	bool EvalBinary(const Node &n, const EnvPtr &env, Value &out) {
+		const Node &l = *n.kids[0], &r = *n.kids[1];
+		Value lt, rt;
+		const bool rightSimple = r.kind == NK::Number || r.kind == NK::String || r.kind == NK::Ident;
+		const Value *a = rightSimple ? Peek(l, env) : nullptr; // sinon : la droite pourrait modifier la gauche
+		if (!a) {
+			if (!Eval(l, env, lt))
+				return false;
+			a = &lt;
+		}
+		const Value *b = Peek(r, env);
+		if (!b) {
+			if (!Eval(r, env, rt))
+				return false;
+			b = &rt;
+		}
+		if (a->IsNumber() && b->IsNumber() && NumberOp(n.op, a->AsNumber(), b->AsNumber(), out))
+			return true;
+		return Arith(n, n.op, *a, *b, out);
+	}
+	/// Expression sans effet de bord (constantes, variables, opérations, accès) : son évaluation
+	/// ne peut pas modifier une variable. Calculé une fois par nœud.
+	static bool Pure(const Node &n) noexcept {
+		if (n.pure < 0) {
+			bool p = n.kind == NK::Number || n.kind == NK::String || n.kind == NK::Ident || n.kind == NK::Nil || n.kind == NK::True ||
+					 n.kind == NK::False || n.kind == NK::Binary || n.kind == NK::Unary || n.kind == NK::And || n.kind == NK::Or;
+			for (size_t i = 0; p && i < n.kids.size(); ++i)
+				p = Pure(*n.kids[i]);
+			const_cast<Node &>(n).pure = p ? 1 : 0;
+		}
+		return n.pure > 0;
+	}
+	/// Appel `f(args)` : une fermeture est appelée directement ; si les arguments sont purs, la
+	/// fonction est lue en place (pas de copie de sa référence).
+	bool EvalCall(const Node &n, const EnvPtr &env, Value &out) {
+		Value held;
+		const Value *callee = Peek(*n.kids[0], env);
+		bool pureArgs = callee != nullptr;
+		for (size_t i = 1; pureArgs && i < n.kids.size(); ++i)
+			pureArgs = Pure(*n.kids[i]);
+		if (callee && !pureArgs) { // un argument pourrait réaffecter la variable de la fonction
+			held = *callee;
+			callee = &held;
+		} else if (!callee) {
+			if (!Eval(*n.kids[0], env, held))
+				return false;
+			callee = &held;
+		}
+		ArgBuffer args(n.kids.size() - 1);
+		for (size_t i = 1; i < n.kids.size(); ++i)
+			if (!Eval(*n.kids[i], env, args[i - 1]))
+				return false;
+		if (const Closure *c = callee->AsClosure(); c && !c->def->async)
+			return CallClosure(&n, *c, args, out, Value(), nullptr);
+		if (!callee->IsCallable() && n.kids[0]->kind == NK::Ident)
+			return Fail(&n, std::format("'{}' n'est pas une fonction", n.kids[0]->text));
+		if (callee != &held)
+			held = *callee;
+		return CallValue(&n, held, args, out);
 	}
 	/// Déclare / remplace une variable GLOBALE (verrou).
 	void SetGlobal(uint32_t sym, Value v) {
@@ -210,6 +385,10 @@ struct Interpreter::Impl {
 			return Fail(&n, "limite d'instructions dépassée (boucle infinie ?)");
 		if (t_exec.stop.stop_requested())
 			return Fail(&n, "tâche async interrompue (interpréteur détruit)");
+		if (self.m_interrupted.load(std::memory_order_relaxed)) [[unlikely]] {
+			self.m_interrupted.store(false, std::memory_order_relaxed);
+			return Fail(&n, std::string(Interpreter::kInterruptedMessage));
+		}
 		return true;
 	}
 
@@ -267,15 +446,36 @@ struct Interpreter::Impl {
 		return false;
 	}
 
-	bool Arith(const Node &n, std::string_view op, const Value &a, const Value &b, Value &out) {
-		if (op == "..") {
-			out = Value(a.ToString() + b.ToString());
-			return true;
+	/// Opération entre deux nombres (chemin rapide : ni allocation ni comparaison de chaînes).
+	static bool NumberOp(Op op, double x, double y, Value &out) noexcept {
+		switch (op) {
+		case Op::Add: out.SetNumber(x + y); return true;
+		case Op::Sub: out.SetNumber(x - y); return true;
+		case Op::Mul: out.SetNumber(x * y); return true;
+		case Op::Div: out.SetNumber(x / y); return true;
+		case Op::Mod: out.SetNumber(y == 0 ? 0.0 : x - std::floor(x / y) * y); return true;
+		case Op::Pow: out.SetNumber(std::pow(x, y)); return true;
+		case Op::Lt: out.SetBool(x < y); return true;
+		case Op::Le: out.SetBool(x <= y); return true;
+		case Op::Gt: out.SetBool(x > y); return true;
+		case Op::Ge: out.SetBool(x >= y); return true;
+		case Op::Eq: out.SetBool(x == y); return true;
+		case Op::Ne: out.SetBool(x != y); return true;
+		default: return false;
 		}
-		if (op == "is" || op == "as") { // test de type / transtypage contrôlé (classe ou interface)
-			const auto *cls = std::get_if<std::shared_ptr<ClassDef>>(&b.Raw());
+	}
+
+	bool Arith(const Node &n, Op op, const Value &a, const Value &b, Value &out) {
+		if (a.IsNumber() && b.IsNumber() && NumberOp(op, a.AsNumber(), b.AsNumber(), out))
+			return true;
+		switch (op) {
+		case Op::Concat: out = Value(a.ToString() + b.ToString()); return true;
+		case Op::Is:
+		case Op::As: { // test de type / transtypage contrôlé (classe ou interface)
+			const std::shared_ptr<ClassDef> clsHold = b.ClassPtr();
+			const auto *cls = clsHold ? &clsHold : nullptr;
 			const bool ok = cls && a.IsInstance() && a.AsInstance()->cls->Derives((*cls)->name);
-			if (op == "is") {
+			if (op == Op::Is) {
 				out = Value(ok);
 				return true;
 			}
@@ -284,40 +484,35 @@ struct Interpreter::Impl {
 			out = a;
 			return true;
 		}
-		if (op == "==" || op == "!=") {
-			bool eq = a.Equals(b);
-			out = Value(op == "==" ? eq : !eq);
-			return true;
-		}
-		if (op == "+" && (a.IsString() || b.IsString())) {
-			out = Value(a.ToString() + b.ToString());
-			return true;
-		}
-		if (op == "+" && a.IsList() && b.IsList()) {
-			List l = *a.AsList();
-			l.insert(l.end(), b.AsList()->begin(), b.AsList()->end());
-			out = Value(std::move(l));
-			return true;
-		}
-		if (a.IsString() && b.IsString() && (op == "<" || op == "<=" || op == ">" || op == ">=")) {
-			const int c = a.AsString().compare(b.AsString());
-			out = Value(op == "<" ? c < 0 : op == "<=" ? c <= 0 : op == ">" ? c > 0 : c >= 0);
-			return true;
+		case Op::Eq: out = Value(a.Equals(b)); return true;
+		case Op::Ne: out = Value(!a.Equals(b)); return true;
+		case Op::Add:
+			if (a.IsString() || b.IsString()) {
+				out = Value(a.ToString() + b.ToString());
+				return true;
+			}
+			if (a.IsList() && b.IsList()) {
+				List l = *a.AsList();
+				l.insert(l.end(), b.AsList()->begin(), b.AsList()->end());
+				out = Value(std::move(l));
+				return true;
+			}
+			break;
+		case Op::Lt:
+		case Op::Le:
+		case Op::Gt:
+		case Op::Ge:
+			if (a.IsString() && b.IsString()) {
+				const int c = a.AsString().compare(b.AsString());
+				out = Value(op == Op::Lt ? c < 0 : op == Op::Le ? c <= 0 : op == Op::Gt ? c > 0 : c >= 0);
+				return true;
+			}
+			break;
+		default: break;
 		}
 		if (!a.IsNumber() || !b.IsNumber())
-			return Fail(&n, std::format("opérateur '{}' impossible entre {} et {}", op, a.TypeName(), b.TypeName()));
-		const double x = a.AsNumber(), y = b.AsNumber();
-		switch (op[0]) {
-		case '+': out = Value(x + y); return true;
-		case '-': out = Value(x - y); return true;
-		case '*': out = Value(x * y); return true;
-		case '/': out = Value(x / y); return true;
-		case '%': out = Value(y == 0 ? 0.0 : x - std::floor(x / y) * y); return true;
-		case '^': out = Value(std::pow(x, y)); return true;
-		case '<': out = Value(op.size() == 1 ? x < y : x <= y); return true;
-		case '>': out = Value(op.size() == 1 ? x > y : x >= y); return true;
-		default: return Fail(&n, std::format("opérateur inconnu '{}'", op));
-		}
+			return Fail(&n, std::format("opérateur '{}' impossible entre {} et {}", n.text, a.TypeName(), b.TypeName()));
+		return Fail(&n, std::format("opérateur inconnu '{}'", n.text));
 	}
 
 	bool IndexGet(const Node &n, const Value &obj, const Value &key, Value &out) {
@@ -427,7 +622,8 @@ struct Interpreter::Impl {
 			out = std::move(r.Value());
 			return true;
 		}
-		const auto *clo = std::get_if<std::shared_ptr<Closure>>(&m.fn.Raw());
+		const std::shared_ptr<Closure> cloHold = m.fn.ClosurePtr();
+		const auto *clo = cloHold ? &cloHold : nullptr;
 		if (!clo)
 			return CallValue(at, m.fn, args, out);
 		return CallClosure(at, **clo, args, out, Value(inst), m.owner);
@@ -469,18 +665,19 @@ struct Interpreter::Impl {
 	}
 
 	bool CallValue(const Node *at, const Value &callee, std::span<const Value> args, Value &out) {
-		if (const auto *cls = std::get_if<std::shared_ptr<ClassDef>>(&callee.Raw()))
-			return Instantiate(at, *cls, args, nullptr, out);
-		if (const auto *nat = std::get_if<std::shared_ptr<Native>>(&callee.Raw())) {
-			auto r = (*nat)->fn(self, args);
+		if (callee.IsClass())
+			return Instantiate(at, callee.ClassPtr(), args, nullptr, out);
+		if (const Native *nat = callee.AsNative()) {
+			auto r = nat->fn(self, args);
 			if (t_exec.failed)
 				return false;
 			if (!r)
-				return Fail(at, std::format("{}: {}", (*nat)->name, r.Error()));
+				return Fail(at, std::format("{}: {}", nat->name, r.Error()));
 			out = std::move(r.Value());
 			return true;
 		}
-		const auto *clo = std::get_if<std::shared_ptr<Closure>>(&callee.Raw());
+		const std::shared_ptr<Closure> cloHold = callee.ClosurePtr();
+		const auto *clo = cloHold ? &cloHold : nullptr;
 		if (!clo)
 			return Fail(at, std::format("appel d'une valeur non appelable ({})", callee.TypeName()));
 		if ((*clo)->def->async) { // `async fn` : tourne sur un fil, rend un future
@@ -512,19 +709,21 @@ struct Interpreter::Impl {
 	bool CallClosure(const Node *at, const Closure &clo, std::span<const Value> args, Value &out, const Value &thisValue, const ClassDef *owner) {
 		if (t_exec.depth > 256)
 			return Fail(at, "récursion trop profonde");
+		if (at && !Step(*at)) // instructions comptées par appel et par tour de boucle
+			return false;
 		const FunctionDef &def = *clo.def;
-		auto env = std::make_shared<Environment>();
-		env->parent = clo.env;
+		EnvPtr env = NewEnv(clo.env);
 		env->vars.reserve(def.params.size() + 4);
 		if (thisValue.IsInstance()) {
-			env->vars.emplace_back(Intern("this"), thisValue);
-			env->vars.emplace_back(Intern("super"), owner && owner->parent ? Value(owner->parent) : Value());
+			env->vars.emplace_back(thisSym, thisValue);
+			env->vars.emplace_back(superSym, owner && owner->parent ? Value(owner->parent) : Value());
 		}
 		for (size_t p = 0; p < def.params.size(); ++p)
 			env->vars.emplace_back(def.params[p], p < args.size() ? args[p] : Value());
 		++t_exec.depth;
 		const Flow f = ExecBlockIn(*def.body, env);
 		--t_exec.depth;
+		RecycleEnv(env);
 		if (f == Flow::Error)
 			return false;
 		// Capture la valeur de retour dans un temporaire : `out` peut être la même
@@ -543,13 +742,17 @@ struct Interpreter::Impl {
 		case NK::Nil: out = Value(); return true;
 		case NK::True: out = Value(true); return true;
 		case NK::False: out = Value(false); return true;
-		case NK::Number: out = Value(n.number); return true;
-		case NK::String: out = Value(n.text); return true;
+		case NK::Number: out.SetNumber(n.number); return true;
+		case NK::String: out = n.constant; return true;
 		case NK::Ident: {
-			if (Lookup(n.sym, env, out))
+			if (const Value *v = Resolve(n.sym, env)) {
+				out = *v;
 				return true;
+			}
 			return Fail(&n, std::format("variable inconnue '{}'", n.text));
 		}
+		case NK::Binary: return EvalBinary(n, env, out);
+		case NK::Call: return EvalCall(n, env, out);
 		case NK::ListLit: {
 			List l;
 			l.reserve(n.kids.size());
@@ -598,20 +801,18 @@ struct Interpreter::Impl {
 };
 
 bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out) {
-	if (!Step(n))
-		return false;
 	switch (n.kind) {
 	case NK::Unary: {
 		Value v;
 		if (!Eval(*n.kids[0], env, v))
 			return false;
-		if (n.text == "not") {
-			out = Value(!v.Truthy());
+		if (n.op == Op::Not) {
+			out.SetBool(!v.Truthy());
 			return true;
 		}
 		if (!v.IsNumber())
 			return Fail(&n, std::format("'-' impossible sur {}", v.TypeName()));
-		out = Value(-v.AsNumber());
+		out.SetNumber(-v.AsNumber());
 		return true;
 	}
 	case NK::And:
@@ -629,7 +830,7 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 		Value a, b;
 		if (!Eval(*n.kids[0], env, a) || !Eval(*n.kids[1], env, b))
 			return false;
-		return Arith(n, n.text, a, b, out);
+		return Arith(n, n.op, a, b, out);
 	}
 	case NK::Index: {
 		Value obj, key;
@@ -680,13 +881,15 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 				out = Value(); // champ jamais affecté : nil
 				return true;
 			}
-			// Méthode détachée (`let f = this.m`) : `this` reste lié.
-			out = Value::MakeNative(n.text, [inst, m](Interpreter &vm, std::span<const Value> a) -> Result<Value, std::string> {
+			// Méthode détachée (`let f = this.m`) : `this` reste lié. Son identité est celle de la
+			// méthode de la classe (adresse stable d'un accès à l'autre).
+			auto bound = std::make_shared<Native>(Native{n.text, [inst, m](Interpreter &vm, std::span<const Value> a) -> Result<Value, std::string> {
 				Value r;
 				if (!vm.m_impl->CallMethod(nullptr, inst, m, a, r))
 					return Err(t_exec.error.message);
 				return Ok(std::move(r));
-			});
+			}, m.native ? static_cast<const void *>(m.native) : m.fn.Object().get(), m.owner ? m.owner->name : std::string()});
+			out = Value(std::move(bound));
 			return true;
 		}
 		if (n.text == "length" || n.text == "len" || n.text == "size") {
@@ -707,14 +910,10 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 		Value callee;
 		if (!Eval(*n.kids[0], env, callee))
 			return false;
-		std::vector<Value> args;
-		args.reserve(n.kids.size() - 1);
-		for (size_t i = 1; i < n.kids.size(); ++i) {
-			Value v;
-			if (!Eval(*n.kids[i], env, v))
+		ArgBuffer args(n.kids.size() - 1);
+		for (size_t i = 1; i < n.kids.size(); ++i)
+			if (!Eval(*n.kids[i], env, args[i - 1]))
 				return false;
-			args.push_back(std::move(v));
-		}
 		if (!callee.IsCallable() && n.kids[0]->kind == NK::Ident)
 			return Fail(&n, std::format("'{}' n'est pas une fonction", n.kids[0]->text));
 		return CallValue(&n, callee, args, out);
@@ -724,17 +923,13 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 		Value obj;
 		if (!Eval(*n.kids[0], env, obj))
 			return false;
-		std::vector<Value> args;
-		args.reserve(n.kids.size() - 1);
-		for (size_t i = 1; i < n.kids.size(); ++i) {
-			Value v;
-			if (!Eval(*n.kids[i], env, v))
+		ArgBuffer args(n.kids.size() - 1);
+		for (size_t i = 1; i < n.kids.size(); ++i)
+			if (!Eval(*n.kids[i], env, args[i - 1]))
 				return false;
-			args.push_back(std::move(v));
-		}
 		if (isSuper) { // méthode de la classe parente, sur la même instance
 			Value thisValue;
-			if (!Lookup(Intern("this"), env, thisValue) || !thisValue.IsInstance())
+			if (!Lookup(thisSym, env, thisValue) || !thisValue.IsInstance())
 				return Fail(&n, "super hors d'une méthode");
 			if (const ClassDef *parent = obj.AsClass())
 				if (const Found m = FindMethod(*parent, n.text); m.Ok())
@@ -801,7 +996,7 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 			if (!Eval(*n.kids[0], env, cur))
 				return false;
 			Value combined;
-			if (!Arith(n, n.text, cur, v, combined))
+			if (!Arith(n, n.op, cur, v, combined))
 				return false;
 			v = std::move(combined);
 		}
@@ -809,7 +1004,7 @@ bool Interpreter::Impl::EvalComplex(const Node &n, const EnvPtr &env, Value &out
 		return Assign(*n.kids[0], env, std::move(v));
 	}
 	case NK::Import: {
-		if (!self.m_loader)
+		if (!self.m_loader && !nativeModules.contains(n.text))
 			return Fail(&n, std::format("import \"{}\" : aucun chargeur de modules", n.text));
 		return Import(n, out);
 	}
@@ -833,6 +1028,17 @@ bool Interpreter::Impl::Import(const Node &n, Value &out) {
 		if (it->second.IsNil())
 			return Fail(&n, std::format("import circulaire de \"{}\"", n.text));
 		out = it->second;
+		return true;
+	}
+	if (const auto native = nativeModules.find(n.text); native != nativeModules.end()) {
+		modules.insert_or_assign(n.text, Value()); // en cours : détecte les imports circulaires
+		Value table = native->second(self);
+		if (t_exec.failed) {
+			modules.erase(n.text);
+			return false;
+		}
+		modules.insert_or_assign(n.text, table);
+		out = std::move(table);
 		return true;
 	}
 	auto source = self.m_loader(n.text);
@@ -919,7 +1125,8 @@ Interpreter::Impl::Flow Interpreter::Impl::Exec(const Node &n, const EnvPtr &env
 			Value b;
 			if (!Eval(*n.kids[k], env, b))
 				return Flow::Error;
-			const auto *base = std::get_if<std::shared_ptr<ClassDef>>(&b.Raw());
+			const std::shared_ptr<ClassDef> baseHold = b.ClassPtr();
+			const auto *base = baseHold ? &baseHold : nullptr;
 			if (!base) {
 				Fail(n.kids[k].get(), std::format("{} : '{}' n'est pas une classe", n.text, b.ToString()));
 				return Flow::Error;
@@ -936,7 +1143,8 @@ Interpreter::Impl::Flow Interpreter::Impl::Exec(const Node &n, const EnvPtr &env
 			Value b;
 			if (!Eval(*n.kids[k], env, b))
 				return Flow::Error;
-			const auto *iface = std::get_if<std::shared_ptr<ClassDef>>(&b.Raw());
+			const std::shared_ptr<ClassDef> ifaceHold = b.ClassPtr();
+			const auto *iface = ifaceHold ? &ifaceHold : nullptr;
 			if (!iface || !(*iface)->isInterface) {
 				Fail(n.kids[k].get(), std::format("{} : '{}' n'est pas une interface", n.text, b.ToString()));
 				return Flow::Error;
@@ -962,6 +1170,7 @@ Interpreter::Impl::Flow Interpreter::Impl::Exec(const Node &n, const EnvPtr &env
 				c->def = m.fn;
 				c->env = env;
 				c->keepAlive = t_exec.currentProgram;
+				c->owner = cls;
 				if (m.mod & 1 || m.mod & 2) // `static` / `factory` : membre de classe
 					cls->statics.insert_or_assign(m.fn->name, Value(std::move(c)));
 				else
@@ -1055,11 +1264,13 @@ Interpreter::Impl::Flow Interpreter::Impl::Exec(const Node &n, const EnvPtr &env
 		return Flow::Normal;
 	}
 	case NK::ImportStmt: {
-		if (!self.m_loader)
+		if (!self.m_loader && !nativeModules.contains(n.text))
 			return Flow::Normal; // compatibilité : les fichiers d'un mod partagent leur environnement
 		Value table;
 		if (!Import(n, table))
 			return Flow::Error;
+		if (!table.IsMap()) // module natif sans table : rien à verser dans la portée
+			return Flow::Normal;
 		for (const auto &[name, v] : *table.AsMap()) {
 			const uint32_t sym = Intern(name);
 			if (env)
@@ -1084,9 +1295,10 @@ Interpreter::Impl::Flow Interpreter::Impl::Exec(const Node &n, const EnvPtr &env
 	case NK::Block: {
 		if (!n.flag)
 			return ExecBlockIn(n, env);
-		auto scope = std::make_shared<Environment>();
-		scope->parent = env;
-		return ExecBlockIn(n, scope);
+		EnvPtr scope = NewEnv(env);
+		const Flow f = ExecBlockIn(n, scope);
+		RecycleEnv(scope);
+		return f;
 	}
 	case NK::If: {
 		Value c;
@@ -1335,6 +1547,208 @@ Result<Value, std::string> Need(std::span<const Value> a, size_t n, std::string_
 }
 } // namespace
 
+// ── Introspection : identité (adresse) des fonctions, méthodes et classes ─────────────────
+namespace {
+
+Value AddressNumber(const void *p) { return Value(static_cast<double>(reinterpret_cast<std::uintptr_t>(p))); }
+
+Map Header(std::string_view kind, std::string_view name, const void *address) {
+	Map m;
+	m.insert_or_assign("kind", Value(std::string(kind)));
+	m.insert_or_assign("name", Value(std::string(name)));
+	m.insert_or_assign("address", Value(FormatAddress(address)));
+	m.insert_or_assign("id", AddressNumber(address));
+	return m;
+}
+
+/// Méthode d'une classe native : pas de valeur de script propre, décrite par sa classe.
+Value DescribeNativeMethod(const ClassDef &cls, const std::string &name, const NativeMethod &method) {
+	Map m = Header("method", name, &method);
+	m.insert_or_assign("class", Value(cls.name));
+	m.insert_or_assign("native", Value(true));
+	return Value(std::move(m));
+}
+
+/// Tout ce qui est atteignable : objets suivis par le tas, globales et modules (un niveau).
+struct SymbolScan {
+	std::vector<Value> values;										   ///< fonctions, méthodes, classes (valeurs)
+	std::vector<std::pair<const void *, Value>> nativeMethods;		   ///< adresse → description
+	std::vector<const void *> seen;
+
+	bool First(const void *p) {
+		if (std::ranges::find(seen, p) != seen.end())
+			return false;
+		seen.push_back(p);
+		return true;
+	}
+	void Visit(const Value &v, int depth) {
+		switch (v.Type()) {
+		case ValueType::Function:
+		case ValueType::Builtin:
+			if (First(v.Identity()))
+				values.push_back(v);
+			break;
+		case ValueType::Class: {
+			if (!First(v.Identity()))
+				break;
+			values.push_back(v);
+			const ClassDef &c = *v.AsClass();
+			for (const auto &[name, m] : c.methods)
+				Visit(m, depth);
+			for (const auto &[name, s] : c.statics)
+				Visit(s, depth);
+			for (const auto &[name, nm] : c.nativeMethods)
+				if (First(&nm))
+					nativeMethods.emplace_back(&nm, DescribeNativeMethod(c, name, nm));
+			break;
+		}
+		case ValueType::Table:
+			if (depth < 2) // modules importés et tables de classes
+				for (const auto &[k, x] : *v.AsMap())
+					Visit(x, depth + 1);
+			break;
+		default: break;
+		}
+	}
+};
+
+} // namespace
+
+Value Interpreter::Inspect(const Value &v) {
+	GilLock lock(m_impl->gil);
+	Impl &i = *m_impl;
+	switch (v.Type()) {
+	case ValueType::Nil:
+	case ValueType::Bool:
+	case ValueType::Number:
+	case ValueType::Text: return Value();
+	case ValueType::Function: {
+		const Closure &c = *v.AsClosure();
+		const std::shared_ptr<ClassDef> owner = c.owner.lock();
+		Map m = Header(owner ? "method" : "function", c.def ? c.def->name : std::string(), v.Identity());
+		if (owner)
+			m.insert_or_assign("class", Value(owner->name));
+		if (c.def) {
+			m.insert_or_assign("file", Value(c.def->file));
+			m.insert_or_assign("line", Value(c.def->line));
+			List params;
+			for (const uint32_t p : c.def->params)
+				params.emplace_back(p < i.symbolNames.size() ? i.symbolNames[p] : std::string("?"));
+			m.insert_or_assign("params", Value(std::move(params)));
+			m.insert_or_assign("async", Value(c.def->async));
+		}
+		m.insert_or_assign("value", v);
+		return Value(std::move(m));
+	}
+	case ValueType::Builtin: {
+		const Native &n = *v.AsNative();
+		if (n.identity) { // méthode liée : décrit la méthode de la classe
+			if (Value found = FindAddress(reinterpret_cast<std::uintptr_t>(n.identity)); !found.IsNil())
+				return found;
+			Map m = Header("method", n.name, n.identity);
+			m.insert_or_assign("class", Value(n.owner));
+			return Value(std::move(m));
+		}
+		Map m = Header("builtin", n.name, v.Identity());
+		m.insert_or_assign("value", v);
+		return Value(std::move(m));
+	}
+	case ValueType::Class: {
+		const ClassDef &c = *v.AsClass();
+		Map m = Header(c.isInterface ? "interface" : "class", c.name, v.Identity());
+		if (c.parent)
+			m.insert_or_assign("parent", Value(c.parent->name));
+		std::vector<std::string> names;
+		for (const auto &[name, x] : c.methods)
+			names.push_back(name);
+		for (const auto &[name, x] : c.statics)
+			if (x.IsCallable())
+				names.push_back(name);
+		for (const auto &[name, x] : c.nativeMethods)
+			names.push_back(name);
+		std::ranges::sort(names);
+		names.erase(std::unique(names.begin(), names.end()), names.end());
+		List methods(names.begin(), names.end());
+		m.insert_or_assign("methods", Value(std::move(methods)));
+		m.insert_or_assign("native", Value(!c.nativeMethods.empty()));
+		m.insert_or_assign("value", v);
+		return Value(std::move(m));
+	}
+	case ValueType::Object: {
+		const Instance &o = *v.AsInstance();
+		Map m = Header("object", o.cls ? o.cls->name : std::string(), v.Identity());
+		List fields;
+		for (const auto &[name, x] : o.fields)
+			fields.emplace_back(name);
+		m.insert_or_assign("fields", Value(std::move(fields)));
+		m.insert_or_assign("value", v);
+		return Value(std::move(m));
+	}
+	default: {
+		Map m = Header(v.TypeName(), "", v.Identity());
+		m.insert_or_assign("value", v);
+		return Value(std::move(m));
+	}
+	}
+}
+
+Value Interpreter::FindAddress(std::uintptr_t address) {
+	GilLock lock(m_impl->gil);
+	Impl &i = *m_impl;
+	const void *target = reinterpret_cast<const void *>(address);
+	if (!target)
+		return Value();
+	Value hit;
+	i.heap.ForEachClosure([&](const std::shared_ptr<Closure> &c) {
+		if (hit.IsNil() && c.get() == target)
+			hit = Value(c);
+	});
+	i.heap.ForEachClass([&](const std::shared_ptr<ClassDef> &c) {
+		if (hit.IsNil() && c.get() == target)
+			hit = Value(c);
+	});
+	i.heap.ForEachInstance([&](const std::shared_ptr<Instance> &o) {
+		if (hit.IsNil() && o.get() == target)
+			hit = Value(o);
+	});
+	if (!hit.IsNil())
+		return Inspect(hit);
+	SymbolScan scan;
+	i.globals.ForEach([&](uint32_t, const Value &v) { scan.Visit(v, 0); });
+	for (const Value &v : scan.values)
+		if (v.Identity() == target)
+			return Inspect(v);
+	for (const auto &[p, d] : scan.nativeMethods)
+		if (p == target)
+			return d;
+	return Value();
+}
+
+std::vector<Value> Interpreter::Symbols(std::string_view kind) {
+	GilLock lock(m_impl->gil);
+	Impl &i = *m_impl;
+	SymbolScan scan;
+	i.heap.ForEachClass([&](const std::shared_ptr<ClassDef> &c) { scan.Visit(Value(c), 0); });
+	i.heap.ForEachClosure([&](const std::shared_ptr<Closure> &c) { scan.Visit(Value(c), 0); });
+	i.globals.ForEach([&](uint32_t, const Value &v) { scan.Visit(v, 0); });
+	std::vector<Value> out;
+	auto keep = [&](const Value &d) {
+		const std::string_view k = d.Get("kind").AsString();
+		if (kind == "all" || (kind.empty() ? k != "builtin" : k == kind))
+			out.push_back(d);
+	};
+	for (const Value &v : scan.values)
+		keep(Inspect(v));
+	for (const auto &[p, d] : scan.nativeMethods)
+		keep(d);
+	std::ranges::sort(out, [](const Value &a, const Value &b) {
+		const auto ka = std::tuple(a.Get("kind").AsString(), a.Get("class").AsString(), a.Get("name").AsString(), a.Get("id").AsNumber());
+		const auto kb = std::tuple(b.Get("kind").AsString(), b.Get("class").AsString(), b.Get("name").AsString(), b.Get("id").AsNumber());
+		return ka < kb;
+	});
+	return out;
+}
+
 Interpreter::Interpreter() : m_impl(std::make_unique<Impl>(*this)) {
 	using A = std::span<const Value>;
 	using R = Result<Value, std::string>;
@@ -1352,6 +1766,34 @@ Interpreter::Interpreter() : m_impl(std::make_unique<Impl>(*this)) {
 	RegisterFunction("num", [](Interpreter &, A a) -> R { return Ok(a.empty() ? Value() : Value(a[0].AsNumber())); });
 	RegisterFunction("bool", [](Interpreter &, A a) -> R { return Ok(Value(!a.empty() && a[0].Truthy())); });
 	RegisterFunction("type", [](Interpreter &, A a) -> R { return Ok(Value(a.empty() ? "nil" : a[0].TypeName())); });
+	// id(v) : adresse qui identifie une fonction, une méthode, une classe ou un objet (nil pour un scalaire).
+	RegisterFunction("id", [](Interpreter &, A a) -> R {
+		const void *p = a.empty() ? nullptr : a[0].Identity();
+		return Ok(p ? Value(static_cast<double>(reinterpret_cast<std::uintptr_t>(p))) : Value());
+	});
+	// inspect(valeur | adresse | "0x…") : description ; une adresse est cherchée parmi les objets vivants.
+	RegisterFunction("inspect", [](Interpreter &vm, A a) -> R {
+		if (a.empty())
+			return Ok(Value());
+		if (a[0].IsNumber())
+			return Ok(vm.FindAddress(static_cast<std::uintptr_t>(a[0].AsNumber())));
+		if (a[0].IsString()) {
+			std::string_view s = a[0].AsString();
+			if (s.starts_with("0x") || s.starts_with("0X"))
+				s.remove_prefix(2);
+			std::uintptr_t address = 0;
+			const auto [end, ec] = std::from_chars(s.data(), s.data() + s.size(), address, 16);
+			if (ec != std::errc() || end != s.data() + s.size())
+				return Err(std::format("inspect : adresse invalide « {} »", a[0].AsString()));
+			return Ok(vm.FindAddress(address));
+		}
+		return Ok(vm.Inspect(a[0]));
+	});
+	// symbols([sorte]) : fonctions, méthodes et classes vivantes ("all" : natives comprises).
+	RegisterFunction("symbols", [](Interpreter &vm, A a) -> R {
+		std::vector<Value> list = vm.Symbols(a.empty() || a[0].IsNil() ? std::string_view() : a[0].AsString());
+		return Ok(Value(List(std::make_move_iterator(list.begin()), std::make_move_iterator(list.end()))));
+	});
 	RegisterFunction("len", [](Interpreter &, A a) -> R {
 		if (a.empty()) return Ok(Value(0));
 		if (const List *l = a[0].AsList()) return Ok(Value(static_cast<double>(l->size())));
@@ -1543,9 +1985,11 @@ Result<Value, ScriptError> Interpreter::Run(std::string_view source, std::string
 	t_exec.steps = 0;
 	Value last;
 	for (const auto &st : prog->statements) {
-		if (st->kind == NK::ExprStmt) { // valeur de la dernière expression (console)
+		if (st->kind == NK::ExprStmt) { // valeur de la dernière expression (console) ; une affectation n'en rend pas
 			if (!i.Eval(*st->kids[0], nullptr, last))
 				break;
+			if (st->kids[0]->kind == NK::Assign)
+				last = Value();
 			continue;
 		}
 		last = Value();
@@ -1604,8 +2048,8 @@ Result<Value, ScriptError> Interpreter::Call(const Value &fn, std::span<const Va
 	}
 	Value out;
 	const Program *saved = t_exec.current;
-	if (const auto *clo = std::get_if<std::shared_ptr<Closure>>(&fn.Raw()))
-		t_exec.current = static_cast<const Program *>((*clo)->keepAlive.get());
+	if (const Closure *clo = fn.AsClosure())
+		t_exec.current = static_cast<const Program *>(clo->keepAlive.get());
 	const bool ok = i.CallValue(nullptr, fn, args, out);
 	t_exec.current = saved;
 	if (!ok && !nested) {
@@ -1635,9 +2079,10 @@ std::vector<std::string> Interpreter::GlobalNames() const {
 	GilLock lock(m_impl->gil);
 	std::vector<std::string> out;
 	out.reserve(m_impl->globals.Size());
-	for (const auto &e : m_impl->globals)
-		if (e.key < m_impl->symbolNames.size())
-			out.push_back(m_impl->symbolNames[e.key]);
+	m_impl->globals.ForEach([&](uint32_t key, const Value &) {
+		if (key < m_impl->symbolNames.size())
+			out.push_back(m_impl->symbolNames[key]);
+	});
 	std::ranges::sort(out);
 	return out;
 }
@@ -1645,8 +2090,8 @@ std::vector<std::string> Interpreter::GlobalNames() const {
 std::vector<std::string> Interpreter::ParamNames(const Value &fn) const {
 	GilLock lock(m_impl->gil);
 	std::vector<std::string> out;
-	if (const auto *c = std::get_if<std::shared_ptr<Closure>>(&fn.Raw()); c && *c && (*c)->def)
-		for (uint32_t sym : (*c)->def->params)
+	if (const Closure *c = fn.AsClosure(); c && c->def)
+		for (uint32_t sym : c->def->params)
 			out.push_back(sym < m_impl->symbolNames.size() ? m_impl->symbolNames[sym] : std::string());
 	return out;
 }
@@ -1698,7 +2143,8 @@ Result<Value, ScriptError> Interpreter::Instantiate(const Value &cls, std::span<
 	GilLock lock(m_impl->gil);
 	m_impl->MaybeCollect();
 	Impl &i = *m_impl;
-	const auto *def = std::get_if<std::shared_ptr<ClassDef>>(&cls.Raw());
+	const std::shared_ptr<ClassDef> defHold = cls.ClassPtr();
+	const auto *def = defHold ? &defHold : nullptr;
 	if (!def)
 		return Err(ScriptError{std::format("Instantiate : {} n'est pas une classe", cls.TypeName()), "", 0, 0});
 	const bool nested = t_exec.depth > 0;
@@ -1783,6 +2229,20 @@ std::size_t Interpreter::CollectGarbage() {
 	if (m_impl->gil.OwnedDepth() != 1) // appelé depuis une native : des évaluations sont en cours
 		return 0;
 	return m_impl->heap.Collect();
+}
+
+void Interpreter::RegisterNativeModule(std::string_view name, std::function<Value(Interpreter &)> factory) {
+	GilLock lock(m_impl->gil);
+	m_impl->nativeModules.insert_or_assign(std::string(name), std::move(factory));
+	m_impl->modules.erase(std::string(name)); // une redéfinition remplace l'ancienne table au prochain import
+}
+
+std::vector<std::string> Interpreter::NativeModuleNames() const {
+	GilLock lock(m_impl->gil);
+	std::vector<std::string> out;
+	for (const auto &[name, f] : m_impl->nativeModules)
+		out.push_back(name);
+	return out;
 }
 
 void Interpreter::RegisterFunction(std::string_view name, NativeFn fn) { SetGlobal(name, Value::MakeNative(std::string(name), std::move(fn))); }

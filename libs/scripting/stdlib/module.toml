@@ -1,0 +1,21 @@
+[module]
+name = "stdlib"
+version = "0.1.0"
+description = "Standard library of the script language: native modules imported by scripts (sys, fs, path, json, time, random, text, re, array, sql, archive, pdf, image, dsp, noise, process, gui)"
+type = "static"            # static | shared | header-only
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.math", "foundation.dataio", "foundation.script", "foundation.sql", "foundation.archive", "foundation.pdf", "foundation.jobs", "engine.audio", "platform.sdl3", "graphics.ui", "graphics.app"]         # « layer.module », « module » ou « layer.* »
+pkg_config = []
+system = []
+
+[tests]
+dirs = ["tests"]
