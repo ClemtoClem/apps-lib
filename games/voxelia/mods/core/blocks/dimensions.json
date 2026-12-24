@@ -1,0 +1,1686 @@
+// Blocs des dimensions (portails, terrains, minerais, autels, champs de
+// gravité, anomalies) et sables mouvants du monde ordinaire. Textures
+// composées depuis celles du pack (« a^colorize(r,g,b,part) »…).
+[
+	{
+		"id": "portal_inverted",
+		"displayName": "Portail inversé",
+		"description": "Portail : restez dedans pour partir vers une autre dimension.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(170,80,255,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "core:inverted",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_living",
+		"displayName": "Portail vivant",
+		"description": "Portail : restez dedans pour partir vers une autre dimension.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(60,220,110,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "core:living",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_fragmented",
+		"displayName": "Portail fragmenté",
+		"description": "Portail : restez dedans pour partir vers une autre dimension.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(240,200,90,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "core:fragmented",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_core",
+		"displayName": "Portail du Noyau",
+		"description": "Portail : restez dedans pour partir vers une autre dimension.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(255,110,30,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "core:core",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_void",
+		"displayName": "Portail du Néant",
+		"description": "Portail : restez dedans pour partir vers une autre dimension.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(40,40,60,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "core:void",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_return",
+		"displayName": "Portail de retour",
+		"description": "Portail : restez dedans pour partir vers là d'où vous venez.",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "core:nether_portal^frame(0,32)^resize(16,16)^colorize(200,230,255,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "@return",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "quicksand",
+		"displayName": "Sables mouvants",
+		"description": "Sable gorgé d'eau : on s'y enfonce.",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "core:sand^colorize(150,120,70,0.35)"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.6,
+			"tool": "shovel",
+			"drops": "core:sand"
+		},
+		"physics": {
+			"solid": false,
+			"sinking": 0.55
+		}
+	},
+	{
+		"id": "core:crystal_dirt",
+		"displayName": "Terre de crystale",
+		"description": "Terre pleine de petits cristaux.",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": "crystal_dirt.png"
+		},
+		"sounds": "core:dirt",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "core:inverted_soil",
+		"displayName": "Terre inversée",
+		"description": "Terre de la dimension Inversée.",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "crystal_dirt.png^colorize(90,50,120,0.5)"
+		},
+		"sounds": "core:dirt",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "inverted_grass",
+		"displayName": "Herbe inversée",
+		"description": "Herbe violette des îles inversées.",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:crystal_grass^colorize(150,80,230,0.55)",
+				"bottom": "crystal_dirt.png^colorize(90,50,120,0.5)",
+				"side": "(crystal_dirt.png^colorize(90,50,120,0.5))^(core:crystal_grass_side^colorize(150,80,230,0.5))"
+			}
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 1.2,
+			"tool": "shovel",
+			"drops": "core:inverted_soil"
+		}
+	},
+	{
+		"id": "inverted_stone",
+		"displayName": "Pierre inversée",
+		"description": "Roche des îles inversées.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:end_stone^colorize(120,80,170,0.55)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "inverted_debris",
+		"displayName": "Débris en apesanteur",
+		"description": "Débris qui flottent sans jamais tomber.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:end_stone^colorize(60,30,90,0.6)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "inverted_bricks",
+		"displayName": "Briques du Zénith",
+		"description": "Briques des ruines du Zénith.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:end_stone_bricks^colorize(130,90,200,0.4)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gravity_crystal_block",
+		"displayName": "Bloc de cristal gravitationnel",
+		"description": "Cristal qui semble tirer vers lui.",
+		"tags": [
+			"crystal"
+		],
+		"graphics": {
+			"texture": "core:crystal_block_purple",
+			"light": 9
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe",
+			"drops": "core:gravity_crystal"
+		}
+	},
+	{
+		"id": "gravity_crystal_ore",
+		"displayName": "Minerai de cristal gravitationnel",
+		"description": "Roche où poussent des cristaux de gravité.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:amethyst_ore^colorize(160,90,255,0.4)",
+			"light": 4
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:gravity_crystal"
+		}
+	},
+	{
+		"id": "inversion_crystal_ore",
+		"displayName": "Minerai de cristal d'inversion",
+		"description": "Roche où poussent des cristaux d'inversion.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:diamond_ore^colorize(230,80,255,0.6)",
+			"light": 6
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6,
+			"tool": "pickaxe",
+			"drops": "core:inversion_crystal"
+		}
+	},
+	{
+		"id": "inverted_flower",
+		"displayName": "Lys renversé",
+		"description": "Fleur qui pousse la tête en bas.",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:crystal_lily_flower_small",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "void_lily",
+		"displayName": "Lys stellaire",
+		"description": "Lys pâle comme une étoile.",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:allium^colorize(180,90,255,0.4)",
+			"material": "CUTOUT",
+			"light": 2
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "inverted_tall_grass",
+		"displayName": "Herbe flottante",
+		"description": "Herbe qui ondule sans vent.",
+		"tags": [
+			"plant",
+			"replaceable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:crystal_grass_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "gravity_field_up",
+		"displayName": "Courant ascendant",
+		"description": "Courant lumineux qui emporte vers le haut.",
+		"tags": [
+			"gravity",
+			"field"
+		],
+		"graphics": {
+			"texture": "core:floating_crystal_animated^frame(0,7)^colorize(170,110,255,0.65)^opacity(0.3)",
+			"material": "TRANSPARENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"replaceable": true,
+			"selectable": false
+		},
+		"physics": {
+			"solid": false,
+			"gravityField": -1
+		}
+	},
+	{
+		"id": "gravity_field_down",
+		"displayName": "Courant descendant",
+		"description": "Courant lumineux qui pousse vers le bas.",
+		"tags": [
+			"gravity",
+			"field"
+		],
+		"graphics": {
+			"texture": "core:floating_crystal_animated^frame(0,7)^colorize(110,230,160,0.65)^opacity(0.3)",
+			"material": "TRANSPARENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"replaceable": true,
+			"selectable": false
+		},
+		"physics": {
+			"solid": false,
+			"gravityField": 1
+		}
+	},
+	{
+		"id": "zenith_altar",
+		"displayName": "Autel du Zénith",
+		"description": "Autel : il faut un sceau pour réveiller le Gardien du Zénith.",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:end_portal_frame_top^colorize(170,90,255,0.5)",
+				"bottom": "core:end_stone",
+				"side": "core:end_portal_frame_side^colorize(170,90,255,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "core:zenith_guardian",
+			"key": "core:zenith_sigil"
+		}
+	},
+	{
+		"id": "living_moss",
+		"displayName": "Mousse vivante",
+		"description": "Mousse de la dimension Vivante.",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:moss_block",
+				"bottom": "core:dirt",
+				"side": "core:dirt^(core:moss_block^crop(0,0,16,5))"
+			}
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel",
+			"drops": "core:living_soil"
+		}
+	},
+	{
+		"id": "living_soil",
+		"displayName": "Humus primordial",
+		"description": "Terre riche où tout pousse.",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"texture": "core:dirt^colorize(70,50,40,0.4)"
+		},
+		"sounds": "core:dirt",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "living_mycelium",
+		"displayName": "Mycélium lumineux",
+		"description": "Sol lumineux des forêts de champignons.",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:mycelium_top^colorize(80,170,200,0.5)",
+				"bottom": "core:dirt",
+				"side": "core:mycelium_side^colorize(80,170,200,0.4)"
+			},
+			"light": 3
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel",
+			"drops": "core:living_soil"
+		}
+	},
+	{
+		"id": "primordial_log",
+		"displayName": "Bois primordial",
+		"description": "Bois des arbres géants.",
+		"tags": [
+			"logs",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:sequoia_tree_top",
+				"bottom": "core:sequoia_tree_top",
+				"side": "core:sequoia_tree_side^colorize(110,70,140,0.3)"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "primordial_planks",
+		"displayName": "Planches primordiales",
+		"description": "Planches taillées dans un arbre géant.",
+		"tags": [
+			"planks"
+		],
+		"graphics": {
+			"texture": "core:sequoia_wood"
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "primordial_leaves",
+		"displayName": "Feuillage primordial",
+		"description": "Feuilles des arbres géants.",
+		"tags": [
+			"leaves",
+			"living"
+		],
+		"graphics": {
+			"texture": "core:leaves_magic",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": {
+				"item": "core:glow_fern",
+				"chance": 0.05
+			}
+		}
+	},
+	{
+		"id": "primordial_sap_block",
+		"displayName": "Sève primordiale figée",
+		"description": "Sève durcie d'un arbre géant.",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "core:amber_block^colorize(255,190,60,0.4)",
+			"light": 10
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe",
+			"drops": "core:primordial_sap"
+		}
+	},
+	{
+		"id": "glow_fruit",
+		"displayName": "Fruit lumineux",
+		"description": "Fruit qui éclaire les branches.",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "core:glowstone^colorize(150,255,160,0.5)",
+			"light": 13
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"hardness": 0.4,
+			"drops": "core:glow_fruit_item"
+		}
+	},
+	{
+		"id": "root_heart",
+		"displayName": "Cœur des racines",
+		"description": "Cœur d'un arbre géant. Mieux vaut le respecter.",
+		"tags": [
+			"living",
+			"boss"
+		],
+		"graphics": {
+			"texture": "core:redstone_block^colorize(200,40,60,0.3)",
+			"light": 8
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 12,
+			"tool": "axe",
+			"drops": ""
+		}
+	},
+	{
+		"id": "glow_fern",
+		"displayName": "Fougère luisante",
+		"description": "Fougère qui luit.",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:koru",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "lumen_flower",
+		"displayName": "Fleur de lumen",
+		"description": "Fleur pleine de lumière.",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:glowflower",
+			"material": "CUTOUT",
+			"light": 11
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "spore_cap",
+		"displayName": "Champignon à spores",
+		"description": "Champignon à spores : marcher dessus a des effets surprenants.",
+		"tags": [
+			"plant",
+			"living",
+			"spores"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:red_mushroom^colorize(220,60,200,0.4)",
+			"material": "CUTOUT",
+			"light": 3
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "creeping_vine",
+		"displayName": "Liane rampante",
+		"description": "Liane qui envahit les constructions. On peut y grimper.",
+		"tags": [
+			"plant",
+			"living",
+			"climbable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:dense_vine_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "giant_mushroom_stem",
+		"displayName": "Pied de champignon géant",
+		"description": "Pied d'un champignon géant.",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "core:mushroom_stem"
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spore_cap_block",
+		"displayName": "Chapeau sporifère",
+		"description": "Chapeau d'un champignon géant.",
+		"tags": [
+			"living",
+			"spores"
+		],
+		"graphics": {
+			"texture": "core:red_mushroom_block^colorize(200,60,220,0.4)",
+			"light": 5
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "glow_mushroom",
+		"displayName": "Champignon luminescent",
+		"description": "Champignon lumineux.",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:glowshroom",
+			"material": "CUTOUT",
+			"light": 9
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "thorn_bush",
+		"displayName": "Buisson d’épines",
+		"description": "Buisson couvert d'épines.",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:bush_branch^colorize(120,60,40,0.3)",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"damagePerSecond": 1,
+			"damageCause": "thorns"
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "magmacobble_block",
+		"displayName": "Roche volcanique",
+		"description": "Roche volcanique de la préhistoire.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:magmacobble",
+			"light": 4
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "giant_fern",
+		"displayName": "Fougère arborescente",
+		"description": "Fougère grande comme un arbre.",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:large_fern_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "ruined_wall",
+		"displayName": "Mur en ruine",
+		"description": "Mur abîmé par le temps.",
+		"tags": [
+			"stone",
+			"ruined"
+		],
+		"graphics": {
+			"texture": "core:cracked_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "restored_wall",
+		"displayName": "Mur restauré",
+		"description": "Mur remis à neuf.",
+		"tags": [
+			"stone",
+			"restored"
+		],
+		"graphics": {
+			"texture": "core:chiseled_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "time_vault",
+		"displayName": "Coffre-fort temporel (présent)",
+		"description": "Coffre fermé dans le présent. La clé est dans le passé.",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:chest_top^colorize(120,200,230,0.3)",
+				"bottom": "core:chest_top",
+				"side": "core:chest_front^colorize(120,200,230,0.3)"
+			},
+			"light": 3
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "time_vault_past",
+		"displayName": "Coffre-fort temporel (passé)",
+		"description": "Le même coffre, dans le passé.",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:chest_top^colorize(240,200,90,0.4)",
+				"bottom": "core:chest_top",
+				"side": "core:chest_front^colorize(240,200,90,0.4)"
+			},
+			"light": 10
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "time_vault_open",
+		"displayName": "Coffre-fort temporel (ouvert)",
+		"description": "Coffre temporel ouvert.",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:chest_top^darken(0.4)",
+				"bottom": "core:chest_top",
+				"side": "core:chest_front^darken(0.4)"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "sealed_chest",
+		"displayName": "Coffre scellé",
+		"description": "Coffre scellé du futur.",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:chest_top^colorize(90,90,110,0.5)",
+				"bottom": "core:chest_top",
+				"side": "core:chest_front^colorize(90,90,110,0.5)"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "future_pavement",
+		"displayName": "Dalle du futur",
+		"description": "Dalle d'une ville du futur.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:light_gray_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "future_concrete",
+		"displayName": "Béton du futur",
+		"description": "Béton d'une ville du futur.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:gray_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "future_glass",
+		"displayName": "Verre du futur",
+		"description": "Vitre d'une ville du futur.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:cyan_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe",
+			"drops": ""
+		}
+	},
+	{
+		"id": "future_lamp",
+		"displayName": "Lampe du futur",
+		"description": "Lampe d'une ville du futur.",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "core:sea_lantern",
+			"light": 15
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_present",
+		"displayName": "Pierre temporelle (présent)",
+		"description": "Pierre qui change d'époque : ici, le présent.",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "core:quartz_block_lines^colorize(120,160,220,0.4)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_past",
+		"displayName": "Pierre temporelle (passé)",
+		"description": "Pierre qui change d'époque : ici, le passé.",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "core:quartz_block_lines^colorize(200,160,90,0.5)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_future",
+		"displayName": "Pierre temporelle (futur)",
+		"description": "Pierre qui change d'époque : ici, le futur.",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "core:quartz_block_lines^colorize(90,220,230,0.5)",
+			"light": 5
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "anomaly_fast",
+		"displayName": "Anomalie : temps accéléré",
+		"description": "Anomalie : le temps y va plus vite.",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "core:glass^colorize(255,220,80,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "speed",
+			"seconds": 6,
+			"level": 3
+		}
+	},
+	{
+		"id": "anomaly_slow",
+		"displayName": "Anomalie : temps ralenti",
+		"description": "Anomalie : le temps y va plus lentement.",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "core:glass^colorize(80,160,255,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "slowness",
+			"seconds": 6,
+			"level": 3
+		}
+	},
+	{
+		"id": "anomaly_frozen",
+		"displayName": "Anomalie : temps figé",
+		"description": "Anomalie : le temps y est arrêté.",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "core:glass^colorize(220,240,255,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "slowness",
+			"seconds": 6,
+			"level": 7
+		}
+	},
+	{
+		"id": "chrono_altar",
+		"displayName": "Autel chronophage",
+		"description": "Autel : il faut un sceau pour réveiller le Chronophage.",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:end_portal_frame_top^colorize(230,190,90,0.5)",
+				"bottom": "core:end_stone",
+				"side": "core:end_portal_frame_side^colorize(230,190,90,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "core:chronophage",
+			"key": "core:chrono_sigil"
+		}
+	},
+	{
+		"id": "time_crystal_ore",
+		"displayName": "Minerai de cristal temporel",
+		"description": "Roche où poussent des cristaux de temps.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:diamond_ore^colorize(240,200,90,0.6)",
+			"light": 5
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:time_fragment"
+		}
+	},
+	{
+		"id": "core_ash",
+		"displayName": "Cendre du noyau",
+		"description": "Cendre chaude du Noyau.",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "core:ash_block"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "core_basalt",
+		"displayName": "Basalte",
+		"description": "Basalte du Noyau.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:netherrack^colorize(40,30,30,0.6)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "core_stone",
+		"displayName": "Roche du noyau",
+		"description": "Roche du Noyau.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:netherrack^colorize(120,60,40,0.4)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ember_crystal",
+		"displayName": "Cristal de braise",
+		"description": "Cristal rouge qui éclaire.",
+		"tags": [
+			"crystal"
+		],
+		"graphics": {
+			"texture": "core:crystal_block_orange",
+			"light": 13
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "core:ember_shard"
+		}
+	},
+	{
+		"id": "magma_vent",
+		"displayName": "Évent de magma",
+		"description": "Évent d'où sort de la chaleur.",
+		"tags": [
+			"molten"
+		],
+		"graphics": {
+			"texture": "core:magma",
+			"light": 12
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe",
+			"damagePerSecond": 1.5,
+			"damageCause": "heat"
+		}
+	},
+	{
+		"id": "ancient_bronze",
+		"displayName": "Bronze antique",
+		"description": "Métal d'une civilisation disparue.",
+		"tags": [
+			"metal"
+		],
+		"graphics": {
+			"texture": "core:pyrite_block_forged"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ancient_machine_broken",
+		"displayName": "Machine antique (en panne)",
+		"description": "Machine en panne : elle attend un kit de réparation.",
+		"tags": [
+			"machine"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:piston_top",
+				"bottom": "core:piston_bottom",
+				"side": "core:observer_front^colorize(120,90,60,0.5)"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "ancient_machine",
+		"displayName": "Machine antique (en marche)",
+		"description": "Machine antique remise en marche.",
+		"tags": [
+			"machine"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:piston_top",
+				"bottom": "core:piston_bottom",
+				"side": "core:observer_front^colorize(255,170,60,0.3)"
+			},
+			"light": 15
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "core_altar",
+		"displayName": "Autel du Titan",
+		"description": "Autel : il faut un sceau pour réveiller le Titan.",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:end_portal_frame_top^colorize(255,90,30,0.5)",
+				"bottom": "core:end_stone",
+				"side": "core:end_portal_frame_side^colorize(255,90,30,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "core:magma_titan",
+			"key": "core:titan_sigil"
+		}
+	},
+	{
+		"id": "core_shadow_rock",
+		"displayName": "Roche d'ombre",
+		"description": "Roche qui avale la lumière.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:black_concrete^(core:stone^opacity(0.3))"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "shadow_moss",
+		"displayName": "Mousse d'ombre",
+		"description": "Mousse des cavernes sans lumière.",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "core:shadow_shroom",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "core_metal_floor",
+		"displayName": "Plancher des forges",
+		"description": "Plancher des anciennes forges.",
+		"tags": [
+			"metal"
+		],
+		"graphics": {
+			"texture": "core:iron_block^colorize(140,90,60,0.4)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "core_seal",
+		"displayName": "Sceau des forges",
+		"description": "Sceau qui ferme les forges.",
+		"tags": [
+			"seal"
+		],
+		"graphics": {
+			"texture": "core:pyriteblock_brick^colorize(200,80,40,0.4)",
+			"light": 2
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "solar_ore",
+		"displayName": "Minerai solaire",
+		"description": "Minerai brillant du Noyau.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:gold_ore^colorize(255,150,40,0.5)",
+			"light": 8
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6,
+			"tool": "pickaxe",
+			"drops": "core:raw_solar"
+		}
+	},
+	{
+		"id": "unstable_ore",
+		"displayName": "Minerai instable",
+		"description": "Minerai instable : prudence en le minant.",
+		"tags": [
+			"ore",
+			"unstable"
+		],
+		"graphics": {
+			"texture": "core:redstone_ore^colorize(255,60,30,0.5)",
+			"light": 6
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:unstable_shard"
+		}
+	},
+	{
+		"id": "ember_ore",
+		"displayName": "Minerai de braise",
+		"description": "Minerai de braise.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:coal_ore^colorize(255,120,40,0.5)",
+			"light": 5
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:ember_shard"
+		}
+	},
+	{
+		"id": "void_crumble",
+		"displayName": "Sol friable",
+		"description": "Sol friable : il s'effondre sous les pas.",
+		"tags": [
+			"terrain",
+			"crumbling"
+		],
+		"graphics": {
+			"texture": "core:black_concrete_powder^colorize(40,40,60,0.3)"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel",
+			"drops": ""
+		}
+	},
+	{
+		"id": "void_stone",
+		"displayName": "Pierre du Néant",
+		"description": "Pierre sombre du Néant.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:black_concrete^(core:end_stone^opacity(0.15))"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "monolith_stone",
+		"displayName": "Pierre de monolithe",
+		"description": "Pierre des monolithes.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:obsidian"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 30,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_runes",
+		"displayName": "Runes du Néant",
+		"description": "Signes que personne ne sait lire.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:blue_crying_obsidian",
+			"light": 5
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 30,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_beacon",
+		"displayName": "Fanal du Néant",
+		"description": "Fanal qui perce le noir du Néant.",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "core:beacon",
+			"light": 15
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_door",
+		"displayName": "Porte impossible",
+		"description": "Porte d'un bloc de large. Derrière, c'est bien plus grand.",
+		"tags": [
+			"door"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:obsidian",
+				"bottom": "core:obsidian",
+				"side": "core:door_umbran_lower^colorize(60,40,120,0.4)"
+			},
+			"light": 4
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "void_altar",
+		"displayName": "Autel de l'Effaceur",
+		"description": "Autel : il faut un sceau pour réveiller l'Effaceur.",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:end_portal_frame_top^colorize(80,80,140,0.5)",
+				"bottom": "core:end_stone",
+				"side": "core:end_portal_frame_side^colorize(80,80,140,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "core:eraser",
+			"key": "core:void_sigil"
+		}
+	},
+	{
+		"id": "void_shard_block",
+		"displayName": "Éclat de Néant",
+		"description": "Éclat du Néant.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:obsidian^colorize(70,60,110,0.3)"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "erased_ground",
+		"displayName": "Sol effacé",
+		"description": "Sol presque effacé du monde.",
+		"tags": [
+			"terrain",
+			"erased"
+		],
+		"graphics": {
+			"texture": "core:white_concrete^(core:end_stone^opacity(0.2))^grayscale()"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel",
+			"drops": ""
+		}
+	},
+	{
+		"id": "void_fragment_ore",
+		"displayName": "Minerai de Néant",
+		"description": "Roche contenant des fragments de Néant.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:diamond_ore^grayscale()^colorize(60,40,120,0.4)",
+			"light": 4
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 8,
+			"tool": "pickaxe",
+			"drops": "core:void_fragment"
+		}
+	}
+]

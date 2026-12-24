@@ -1,0 +1,247 @@
+# Labyrinthes des Backrooms : étages de cellules carrées, décrits dans world/generators.json.
+#
+# Étage k : sol en floor + k × (height + 1), plafond height blocs au-dessus. Chaque étage a son
+# propre tracé. Tout dépend de la position et de la graine.
+
+fn pick(value, fallback) {
+    if (value == nil) { return fallback }
+    return value
+}
+
+fn full(name, mod) {
+    if (name == nil or name.contains(":")) { return name }
+    return mod .. ":" .. name
+}
+
+# Valeur simple, ou {"setting": id, "fallback": …} : réglage du mod (0 : la valeur de repli).
+fn value_of(v) {
+    if (type(v) != "table" and type(v) != "map") { return v }
+    if (v.setting == nil) { return v }
+    let s = voxel.setting(v.setting)
+    if (s != nil and s > 0) { return math.floor(s) }
+    return value_of(v.fallback)
+}
+
+fn load(id) {
+    let mod = id.sub(0, id.index_of(":"))
+    let def = content.get("generator", id)
+    let maze = def.maze
+    let m = {id: id, base: maze.floor, height: maze.height, cell: maze.cell, door: maze.doorWidth, outer: full(maze.outer, mod),
+             step: maze.height + 1, levels: {}, floors: [], exit: maze.exit, stairs: maze.stairs}
+    for (l in def.levels) {
+        let level = {id: l.id, biome: full(l.biome, mod), every: pick(l.lightEvery, 4), dark: pick(l.darkChance, 0), half: pick(l.halfChance, 0),
+                     auto: pick(l.autoChance, 0), vent_chance: pick(l.ventChance, 0), walls: pick(l.wallChance, 0.5), open: l.open == true,
+                     hanging: l.lightHanging == true, water_chance: pick(l.waterChance, 0), wear: pick(l.wear, [])}
+        for (k in ["floor", "wall", "ceiling", "vent", "light", "lightOff", "lightHalf", "lightAuto", "pillar", "trim", "water"]) { level[k] = full(l[k], mod) }
+        m.levels[l.id] = level
+    }
+    let count = value_of(maze.floors.count)
+    for (k in range(0, count)) { push(m.floors, m.levels[maze.floors.levels[k % len(maze.floors.levels)]]) }
+    if (m.stairs != nil) { m.stairs = {fill: full(m.stairs.fill, mod), chance: m.stairs.chance} }
+    # Gaines d'ascenseur : une cellule entière, sur les étages qu'elles desservent.
+    m.shafts = []
+    let list = maze.elevators
+    if (list == nil and maze.elevator != nil) { list = [maze.elevator] }
+    if (list != nil) {
+        for (e in list) {
+            let first = 0
+            let last = count - 1
+            if (e.floors == "last") { first = last }
+            if (e.floors == "first") { last = 0 }
+            let b = {}
+            for (k in keys(e.blocks)) { b[k] = full(e.blocks[k], mod) }
+            push(m.shafts, {id: pick(e.id, "main"), cx: e.cell[0], cz: e.cell[1], first: first, last: last, pit: e.pit, overrun: e.overrun, blocks: b})
+        }
+    }
+    m.sign = full(maze.exit.sign, mod)
+    return m
+}
+
+# Hasard d'une cellule (stable) ; `what` : à quoi il sert.
+fn dice(cx, k, cz, what) { return gen.random(cx, k * 31 + what, cz, 5) }
+
+# Gaine qui occupe cette cellule à cet étage, ou nil.
+fn shaft_at(m, cx, cz, k) {
+    for (s in m.shafts) { if (s.cx == cx and s.cz == cz and k >= s.first and k <= s.last) { return s } }
+    return nil
+}
+
+# Cellule réservée : gaine, ou palier devant elle (au sud).
+fn reserved(m, cx, cz, k) { return shaft_at(m, cx, cz, k) != nil or shaft_at(m, cx, cz - 1, k) != nil }
+
+# Bas de la gaine (fosse comprise) et position du moteur, au-dessus du centre.
+fn shaft_span(m, s) {
+    let c = s.cx * m.cell + 3
+    return {x: c, z: s.cz * m.cell + 3, bottom: m.base + s.first * m.step - s.pit, y: m.base + s.last * m.step + s.overrun + 4}
+}
+
+# Gaine 7 × 7 : murs, vide, moteur ; à chaque étage, porte palière au sud, afficheur, sens et bouton.
+fn build_shaft(m, s) {
+    let p = shaft_span(m, s)
+    let b = s.blocks
+    gen.fill(p.x - 3, p.bottom, p.z - 3, p.x + 3, p.y, p.z + 3, b.wall)
+    gen.fill(p.x - 2, p.bottom + 1, p.z - 2, p.x + 2, p.y - 1, p.z + 2, "core:air")
+    gen.set(p.x, p.y, p.z, b.motor)
+    for (k in range(s.first, s.last + 1)) {
+        let y = m.base + k * m.step + 1
+        let z = p.z + 3
+        gen.set(p.x, y, z, b.door)
+        gen.set(p.x, y + 1, z, b.doorTop)
+        gen.set(p.x, y + 2, z, b.display)
+        gen.set(p.x + 1, y + 2, z, b.arrow)
+        gen.set(p.x - 1, y + 1, z, b.call)
+        gen.set(p.x - 1, y, z, b.frame)
+        gen.set(p.x + 1, y, z, b.frame)
+        gen.set(p.x + 1, y + 1, z, b.frame)
+        gen.set(p.x - 1, y + 2, z, b.frame)
+        # Palier dégagé devant la porte.
+        gen.fill(p.x - 2, y, z + 1, p.x + 2, y + 2, z + 4, "core:air")
+        gen.set(p.x, y + 3, z + 1, m.sign)
+    }
+}
+
+fn has_stairs(m, cx, cz, k) {
+    if (m.stairs == nil or k < 0 or k >= len(m.floors) - 1 or reserved(m, cx, cz, k) or (cx == 0 and cz == 0)) { return false }
+    # Au moins un escalier tout près de l'arrivée, à chaque étage.
+    if (cx == -1 and cz == 1 + k % 2) { return true }
+    return dice(cx, k, cz, 9) < m.stairs.chance
+}
+
+# Mur d'une cellule, à l'ouest (axis = 0) ou au nord (1), avec ou sans passage.
+fn wall(m, l, cx, cz, k, y0, y1, axis) {
+    if (l.open) { return nil }
+    let c = m.cell
+    let x = cx * c
+    let z = cz * c
+    let has = dice(cx, k, cz, 1 + axis) < l.walls
+    if (not has) { gen.fill(x, y0, z, x, y1, z, l.wall) ; return nil }        # un pilier d'angle
+    let x1 = x
+    let z1 = z
+    if (axis == 0) { z1 = z + c - 1 } else { x1 = x + c - 1 }
+    gen.fill(x, y0, z, x1, y1, z1, l.wall)
+    if (l.trim != nil) { gen.fill(x, y0, z, x1, y0, z1, l.trim) }
+    # Ouverture (trois murs sur quatre).
+    if (dice(cx, k, cz, 3 + axis) < 0.75) {
+        let at = 1 + math.floor(dice(cx, k, cz, 5 + axis) * (c - m.door - 1))
+        if (axis == 0) { gen.fill(x, y0, z + at, x, y0 + 2, z + at + m.door - 1, "core:air") }
+        else { gen.fill(x + at, y0, z, x + at + m.door - 1, y0 + 2, z, "core:air") }
+    }
+}
+
+fn room(m, l, cx, cz, k, y) {
+    let c = m.cell
+    let x = cx * c
+    let z = cz * c
+    let floor = y + 1
+    let top = y + m.height - 1
+    if (l.open and l.pillar != nil and (cx + cz) % 2 == 0) { gen.fill(x, floor, z, x + 1, top, z + 1, l.pillar) }
+    # Bassin.
+    if (l.water != nil and k == 0 and dice(cx, k, cz, 12) < l.water_chance and not reserved(m, cx, cz, k) and not (cx == 0 and cz == 0)) {
+        gen.fill(x + 2, y, z + 2, x + c - 2, y, z + c - 2, l.water)
+    }
+    if (l.vent != nil and dice(cx, k, cz, 13) < l.vent_chance) { gen.set(x + 3, y + m.height, z + 5, l.vent) }
+    # Lampes : une grille régulière, dans le plafond ou juste dessous.
+    let ly = y + m.height
+    if (l.hanging) { ly = top }
+    for (lx in range(x, x + c)) {
+        for (lz in range(z, z + c)) {
+            if ((lx - 3) % l.every != 0 or (lz - 3) % l.every != 0) { continue }     # milieu de la cellule
+            if (l.hanging and lx == x or l.hanging and lz == z) { continue }  # pas dans un mur
+            let r = gen.random(lx, k * 7 + 3, lz, 6)
+            let lamp = l.light
+            if (r < l.dark) { lamp = l.lightOff } else {
+                if (r < l.dark + l.half and l.lightHalf != nil) { lamp = l.lightHalf } else {
+                    if (r < l.dark + l.half + l.auto and l.lightAuto != nil) { lamp = l.lightAuto }
+                }
+            }
+            gen.set(lx, ly, lz, lamp)
+        }
+    }
+    # Escalier : une marche par bloc vers +x, trémie au-dessus.
+    if (has_stairs(m, cx, cz, k)) {
+        gen.fill(x + 1, y + m.height, z + 2, x + c - 1, y + m.step, z + 4, "core:air")
+        for (s in range(0, c - 1)) {
+            gen.fill(x + 1 + s, floor, z + 2, x + 1 + s, min(floor + s, y + m.step), z + 4, m.stairs.fill)
+        }
+        gen.fill(x + 1, floor, z, x + c - 1, top, z, l.wall)
+        gen.fill(x + c - 1, y + m.step, z + 2, x + c - 1, y + m.step, z + 4, l.floor)
+    }
+    # Rare porte EXIT : elle ramène à la surface.
+    if (not reserved(m, cx, cz, k) and not (cx == 0 and cz == 0) and dice(cx, k, cz, 20) < m.exit.chance * 4) {
+        gen.fill(x + 2, floor, z + 3, x + 4, top, z + 3, l.wall)
+        gen.fill(x + 3, floor, z + 3, x + 3, floor + 1, z + 3, "backrooms:passage_surface")
+        gen.set(x + 3, floor + 2, z + 4, m.sign)
+    }
+}
+
+fn generate(m, ox, oy, oz, size) {
+    let count = len(m.floors)
+    let bottom = m.base
+    let top = m.base + count * m.step
+    let x1 = ox + size - 1
+    let y1 = oy + size - 1
+    let z1 = oz + size - 1
+    if (oy > top + 12 or y1 < bottom - 8) { return nil }
+    # Le néant autour des étages : on ne passe pas.
+    if (oy < bottom) { gen.fill(ox, bottom - 8, oz, x1, bottom - 1, z1, m.outer) }
+    if (y1 >= top) { gen.fill(ox, top, oz, x1, top + 12, z1, m.outer) }
+    for (k in range(0, count)) {
+        let y = m.base + k * m.step
+        if (y > y1 or y + m.step <= oy) { continue }
+        let l = m.floors[k]
+        gen.fill(ox, y, oz, x1, y, z1, l.floor)
+        gen.fill(ox, y + m.height, oz, x1, y + m.height, z1, l.ceiling)
+        let cx0 = math.floor(ox / m.cell) - 1
+        let cx1 = math.floor(x1 / m.cell)
+        let cz0 = math.floor(oz / m.cell) - 1
+        let cz1 = math.floor(z1 / m.cell)
+        for (cx in range(cx0, cx1 + 1)) {
+            for (cz in range(cz0, cz1 + 1)) {
+                wall(m, l, cx, cz, k, y + 1, y + m.height - 1, 0)
+                wall(m, l, cx, cz, k, y + 1, y + m.height - 1, 1)
+            }
+        }
+        # Usure : taches, papier décollé, moquette humide (avant les pièces : les lampes restent).
+        gen.ores(l.wear)
+        for (cx in range(cx0, cx1 + 1)) { for (cz in range(cz0, cz1 + 1)) { room(m, l, cx, cz, k, y) } }
+    }
+    # Trémies des escaliers dans le sol de l'étage au-dessus : percées en dernier.
+    for (k in range(0, count - 1)) {
+        let y = m.base + k * m.step
+        if (y + m.step < oy or y + m.step > y1) { continue }
+        for (cx in range(math.floor(ox / m.cell) - 1, math.floor(x1 / m.cell) + 1)) {
+            for (cz in range(math.floor(oz / m.cell) - 1, math.floor(z1 / m.cell) + 1)) {
+                if (not has_stairs(m, cx, cz, k)) { continue }
+                let x = cx * m.cell
+                let z = cz * m.cell
+                gen.fill(x + 1, y + m.step, z + 2, x + m.cell - 2, y + m.step, z + 4, "core:air")
+            }
+        }
+    }
+    for (e in m.shafts) {
+        let p = shaft_span(m, e)
+        if (p.x + 3 >= ox and p.x - 3 <= x1 and p.z + 8 >= oz and p.z - 3 <= z1) { build_shaft(m, e) }
+    }
+}
+
+# Moteur de la gaine `shaft` (« » : la première) d'un générateur : {x, y, z, bottom}, ou nil.
+fn shaft_motor(id, shaft) {
+    if (content.get("generator", id) == nil) { return nil }
+    let m = load(id)
+    for (s in m.shafts) {
+        if (shaft == "" or s.id == shaft) { return shaft_span(m, s) }
+    }
+    return nil
+}
+
+fn register(id) {
+    let m = nil                                  # lu à la première utilisation (réglages du monde)
+    let get = fn() {
+        if (m == nil) { m = load(id) }
+        return m
+    }
+    voxel.generator(id, fn(ox, oy, oz, seed) { generate(get(), ox, oy, oz, gen.size()) }, {
+        spawn: fn(seed) { return [3, get().base + 2, 3] },
+        biome: fn(x, z, seed) { return get().floors[0].biome }
+    })
+}

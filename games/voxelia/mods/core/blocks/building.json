@@ -1,0 +1,2610 @@
+// Construction et décoration : briques, ateliers, laines, bétons, verres, tapis…
+[
+	{
+		"id": "glass",
+		"displayName": "Verre",
+		"description": "Vitre transparente.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "mirror",
+		"displayName": "Miroir",
+		"description": "Surface polie qui renvoie la lumière.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:mirror"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.5
+		}
+	},
+	{
+		"id": "bricks",
+		"displayName": "Briques",
+		"description": "Briques d'argile cuite, pour des murs solides.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:bricks"
+		},
+		"sounds": "core:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks",
+		"displayName": "Briques de pierre",
+		"description": "Pierre taillée en briques.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_stone_bricks",
+		"displayName": "Briques de pierre moussues",
+		"description": "Briques de pierre envahies par la mousse.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:mossy_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cracked_stone_bricks",
+		"displayName": "Briques de pierre fissurées",
+		"description": "Briques de pierre usées par le temps.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:cracked_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chiseled_stone_bricks",
+		"displayName": "Briques de pierre sculptées",
+		"description": "Briques de pierre décorées au ciseau.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:chiseled_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks",
+		"displayName": "Briques de boue",
+		"description": "Briques de boue séchée.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:mud_brick_block"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks",
+		"displayName": "Briques infernales",
+		"description": "Briques sombres, faites de roche infernale.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:nether_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_nether_bricks",
+		"displayName": "Briques infernales rouges",
+		"description": "Briques sombres teintées de rouge.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:red_nether_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks",
+		"displayName": "Briques de pierre de l'End",
+		"description": "Briques claires, taillées dans la pierre de l'End.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:end_stone_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_block",
+		"displayName": "Bloc de quartz",
+		"description": "Quartz blanc poli, pour les beaux bâtiments.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:quartz_block_top",
+				"bottom": "core:quartz_block_bottom",
+				"side": "core:quartz_block_side"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chiseled_quartz",
+		"displayName": "Quartz sculpté",
+		"description": "Quartz blanc décoré au ciseau.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:chiseled_quartz_block_top",
+				"side": "core:chiseled_quartz_block"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_pillar",
+		"displayName": "Pilier de quartz",
+		"description": "Colonne de quartz blanc.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:quartz_pillar_top",
+				"bottom": "core:quartz_pillar_top",
+				"side": "core:quartz_pillar"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "prismarine",
+		"displayName": "Prismarine",
+		"description": "Pierre bleu-vert des fonds marins.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:prismarine"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "prismarine_bricks",
+		"displayName": "Briques de prismarine",
+		"description": "Briques bleu-vert des temples sous-marins.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:prismarine_bricks"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "dark_prismarine",
+		"displayName": "Prismarine sombre",
+		"description": "Prismarine foncée.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:dark_prismarine"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "purpur_block",
+		"displayName": "Bloc de purpur",
+		"description": "Pierre violette venue de l'End.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "core:purpur_block"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "purpur_pillar",
+		"displayName": "Pilier de purpur",
+		"description": "Colonne de pierre violette.",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:purpur_pillar_top",
+				"side": "core:purpur_pillar"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "crafting_table",
+		"displayName": "Établi",
+		"description": "Établi en bois, couvert d'outils : clic droit pour fabriquer des objets.",
+		"tags": [
+			"station",
+			"workbench"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:crafting_table_top",
+				"bottom": "core:oak_planks",
+				"side": "core:crafting_table_side",
+				"north": "core:crafting_table_front"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "furnace",
+		"displayName": "Four",
+		"description": "Four en pierre : clic droit pour cuire des objets avec un combustible.",
+		"tags": [
+			"station",
+			"furnace"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:furnace_top",
+				"bottom": "core:furnace_top",
+				"side": "core:furnace_side",
+				"north": "core:furnace_front"
+			}
+		},
+		"furnace": {"title": "Four", "off": "core:furnace", "lit": "core:furnace_lit", "speed": 1},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "furnace_lit",
+		"displayName": "Four allumé",
+		"description": "Four allumé : il cuit ce qu'on y a mis.",
+		"tags": [
+			"station",
+			"furnace"
+		],
+		"item": false,
+		"graphics": {
+			"light": 13,
+			"textures": {
+				"top": "core:furnace_top",
+				"bottom": "core:furnace_top",
+				"side": "core:furnace_side",
+				"north": "core:furnace_front_on"
+			}
+		},
+		"furnace": {"title": "Four", "off": "core:furnace", "lit": "core:furnace_lit", "speed": 1},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe",
+			"drops": "core:furnace"
+		}
+	},
+	{
+		"id": "bookshelf",
+		"displayName": "Bibliothèque",
+		"description": "Étagère remplie de livres.",
+		"tags": [
+			"wood",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:oak_planks",
+				"side": "core:bookshelf"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe",
+			"drops": {
+				"item": "core:book",
+				"count": 3
+			}
+		}
+	},
+	{
+		"id": "tnt",
+		"displayName": "TNT",
+		"description": "Explosif. Éloignez-vous avant de l'allumer.",
+		"tags": [
+			"explosive"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:tnt_top",
+				"bottom": "core:tnt_bottom",
+				"side": "core:tnt_side"
+			}
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 0,
+			"explosion": {
+				"radius": 3,
+				"delay": 3
+			}
+		}
+	},
+	{
+		"id": "pumpkin",
+		"displayName": "Citrouille",
+		"description": "Grosse courge orange.",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:pumpkin_top",
+				"side": "core:pumpkin_side"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "carved_pumpkin",
+		"displayName": "Citrouille sculptée",
+		"description": "Citrouille taillée en visage.",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:pumpkin_top",
+				"side": "core:pumpkin_side",
+				"north": "core:carved_pumpkin"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jack_o_lantern",
+		"displayName": "Citrouille-lanterne",
+		"description": "Citrouille taillée qui éclaire.",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:pumpkin_top",
+				"side": "core:pumpkin_side",
+				"north": "core:jack_o_lantern"
+			},
+			"light": 15
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "melon",
+		"displayName": "Pastèque",
+		"description": "Fruit plein d'eau, à couper en tranches.",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:melon_top",
+				"side": "core:melon_side"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "axe",
+			"drops": {
+				"item": "core:melon_slice",
+				"count": 5
+			}
+		}
+	},
+	{
+		"id": "hay_block",
+		"displayName": "Botte de foin",
+		"description": "Paille serrée en botte.",
+		"tags": [
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:hay_block_top",
+				"side": "core:hay_block_side"
+			}
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 0.5
+		}
+	},
+	{
+		"id": "bone_block",
+		"displayName": "Bloc d'os",
+		"description": "Os compressés en bloc.",
+		"graphics": {
+			"textures": {
+				"top": "core:bone_block_top",
+				"side": "core:bone_block_side"
+			}
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sponge",
+		"displayName": "Éponge",
+		"description": "Éponge de mer.",
+		"graphics": {
+			"texture": "core:sponge"
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 0.6
+		}
+	},
+	{
+		"id": "slime_block",
+		"displayName": "Bloc de slime",
+		"description": "Bloc gluant.",
+		"tags": [
+			"bouncy"
+		],
+		"graphics": {
+			"texture": "core:slime_block",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:grass",
+		"gameplay": {
+			"hardness": 0
+		},
+		"physics": {
+			"bounciness": 0.85
+		}
+	},
+	{
+		"id": "honeycomb_block",
+		"displayName": "Bloc de rayon de miel",
+		"description": "Alvéoles de cire d'abeille.",
+		"graphics": {
+			"texture": "core:honeycomb_block"
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 0.6
+		}
+	},
+	{
+		"id": "note_block",
+		"displayName": "Bloc musical",
+		"description": "Caisse en bois musicale.",
+		"graphics": {
+			"texture": "core:note_block"
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jukebox",
+		"displayName": "Juke-box",
+		"description": "Meuble à musique, pour les disques.",
+		"graphics": {
+			"textures": {
+				"top": "core:jukebox_top",
+				"side": "core:jukebox_side"
+			}
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "redstone_lamp",
+		"displayName": "Lampe redstone",
+		"description": "Lampe de verre à lumière rouge.",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "core:redstone_lamp_on",
+			"light": 15
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3
+		}
+	},
+	{
+		"id": "beacon",
+		"displayName": "Balise",
+		"description": "Balise de verre qui brille au loin.",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "core:beacon",
+			"material": "TRANSLUCENT",
+			"light": 15
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 3
+		}
+	},
+	{
+		"id": "enchanting_table",
+		"displayName": "Table d'enchantement",
+		"description": "Table couverte de runes et de livres.",
+		"tags": [
+			"station",
+			"magic"
+		],
+		"size": {
+			"x": 1,
+			"y": 0.75,
+			"z": 1
+		},
+		"graphics": {
+			"textures": {
+				"top": "core:enchanting_table_top",
+				"bottom": "core:enchanting_table_bottom",
+				"side": "core:enchanting_table_side"
+			},
+			"light": 7
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "spawner",
+		"displayName": "Cage à monstres",
+		"description": "Cage où rôdent des monstres.",
+		"graphics": {
+			"texture": "core:spawner",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": ""
+		}
+	},
+	{
+		"id": "iron_bars",
+		"displayName": "Barreaux de fer",
+		"description": "Grille en fer : on voit au travers sans pouvoir passer.",
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.0625
+			]
+		],
+		"graphics": {
+			"texture": "core:iron_bars",
+			"material": "CUTOUT"
+		},
+		"sounds": "core:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cactus",
+		"displayName": "Cactus",
+		"description": "Plante du désert couverte d'épines.",
+		"tags": [
+			"plant"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.4375,
+				-0.5,
+				-0.4375,
+				0.4375,
+				0.5,
+				0.4375
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:cactus_top",
+				"bottom": "core:cactus_bottom",
+				"side": "core:cactus_side"
+			}
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"hardness": 0.4,
+			"damagePerSecond": 1
+		}
+	},
+	{
+		"id": "cake",
+		"displayName": "Gâteau",
+		"description": "Gâteau à la crème, à partager.",
+		"tags": [
+			"food"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.4375,
+				-0.5,
+				-0.4375,
+				0.4375,
+				0.0,
+				0.4375
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "core:cake_top",
+				"bottom": "core:cake_bottom",
+				"side": "core:cake_side"
+			}
+		},
+		"sounds": "core:plant",
+		"gameplay": {
+			"hardness": 0.5
+		}
+	},
+	{
+		"id": "hive",
+		"displayName": "Ruche",
+		"description": "Maison des abeilles.",
+		"graphics": {
+			"texture": "core:hive_block"
+		},
+		"sounds": "core:wood",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "white_wool",
+		"displayName": "Laine blanche",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:white_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "white_concrete",
+		"displayName": "Béton blanc",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:white_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_powder",
+		"displayName": "Poudre de béton blanche",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:white_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "white_glazed_terracotta",
+		"displayName": "Terre cuite émaillée blanche",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:white_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_stained_glass",
+		"displayName": "Verre blanc",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:white_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "white_carpet",
+		"displayName": "Tapis blanc",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_white"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "orange_wool",
+		"displayName": "Laine orange",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:orange_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "orange_concrete",
+		"displayName": "Béton orange",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:orange_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "orange_concrete_powder",
+		"displayName": "Poudre de béton orange",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:orange_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "orange_glazed_terracotta",
+		"displayName": "Terre cuite émaillée orange",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:orange_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "orange_stained_glass",
+		"displayName": "Verre orange",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:orange_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "orange_carpet",
+		"displayName": "Tapis orange",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_orange"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "magenta_wool",
+		"displayName": "Laine magenta",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:magenta_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "magenta_concrete",
+		"displayName": "Béton magenta",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:magenta_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "magenta_concrete_powder",
+		"displayName": "Poudre de béton magenta",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:magenta_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "magenta_glazed_terracotta",
+		"displayName": "Terre cuite émaillée magenta",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:magenta_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "magenta_stained_glass",
+		"displayName": "Verre magenta",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:magenta_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "magenta_carpet",
+		"displayName": "Tapis magenta",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_magenta"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "light_blue_wool",
+		"displayName": "Laine bleu clair",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:light_blue_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "light_blue_concrete",
+		"displayName": "Béton bleu clair",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:light_blue_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_blue_concrete_powder",
+		"displayName": "Poudre de béton bleu clair",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:light_blue_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "light_blue_glazed_terracotta",
+		"displayName": "Terre cuite émaillée bleu clair",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:light_blue_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_blue_stained_glass",
+		"displayName": "Verre bleu clair",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:light_blue_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "light_blue_carpet",
+		"displayName": "Tapis bleu clair",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_light_blue"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "yellow_wool",
+		"displayName": "Laine jaune",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:yellow_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "yellow_concrete",
+		"displayName": "Béton jaune",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:yellow_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "yellow_concrete_powder",
+		"displayName": "Poudre de béton jaune",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:yellow_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "yellow_glazed_terracotta",
+		"displayName": "Terre cuite émaillée jaune",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:yellow_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "yellow_stained_glass",
+		"displayName": "Verre jaune",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:yellow_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "yellow_carpet",
+		"displayName": "Tapis jaune",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_yellow"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "lime_wool",
+		"displayName": "Laine vert clair",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:lime_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "lime_concrete",
+		"displayName": "Béton vert clair",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:lime_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "lime_concrete_powder",
+		"displayName": "Poudre de béton vert clair",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:lime_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "lime_glazed_terracotta",
+		"displayName": "Terre cuite émaillée vert clair",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:lime_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "lime_stained_glass",
+		"displayName": "Verre vert clair",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:lime_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "lime_carpet",
+		"displayName": "Tapis vert clair",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_lime"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "pink_wool",
+		"displayName": "Laine rose",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:pink_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "pink_concrete",
+		"displayName": "Béton rose",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:pink_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pink_concrete_powder",
+		"displayName": "Poudre de béton rose",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:pink_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "pink_glazed_terracotta",
+		"displayName": "Terre cuite émaillée rose",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:pink_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pink_stained_glass",
+		"displayName": "Verre rose",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:pink_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "pink_carpet",
+		"displayName": "Tapis rose",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_pink"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "gray_wool",
+		"displayName": "Laine grise",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:gray_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "gray_concrete",
+		"displayName": "Béton gris",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:gray_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gray_concrete_powder",
+		"displayName": "Poudre de béton grise",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:gray_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "gray_glazed_terracotta",
+		"displayName": "Terre cuite émaillée grise",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:gray_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gray_stained_glass",
+		"displayName": "Verre gris",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:gray_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "gray_carpet",
+		"displayName": "Tapis gris",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_gray"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "light_gray_wool",
+		"displayName": "Laine gris clair",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:light_gray_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "light_gray_concrete",
+		"displayName": "Béton gris clair",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:light_gray_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_gray_concrete_powder",
+		"displayName": "Poudre de béton gris clair",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:light_gray_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "light_gray_glazed_terracotta",
+		"displayName": "Terre cuite émaillée gris clair",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:light_gray_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_gray_stained_glass",
+		"displayName": "Verre gris clair",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:light_gray_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "light_gray_carpet",
+		"displayName": "Tapis gris clair",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_silver"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "cyan_wool",
+		"displayName": "Laine cyan",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:cyan_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "cyan_concrete",
+		"displayName": "Béton cyan",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:cyan_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cyan_concrete_powder",
+		"displayName": "Poudre de béton cyan",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:cyan_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "cyan_glazed_terracotta",
+		"displayName": "Terre cuite émaillée cyan",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:cyan_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cyan_stained_glass",
+		"displayName": "Verre cyan",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:cyan_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "cyan_carpet",
+		"displayName": "Tapis cyan",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_cyan"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "purple_wool",
+		"displayName": "Laine violette",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:purple_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "purple_concrete",
+		"displayName": "Béton violet",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:purple_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "purple_concrete_powder",
+		"displayName": "Poudre de béton violette",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:purple_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "purple_glazed_terracotta",
+		"displayName": "Terre cuite émaillée violette",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:purple_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "purple_stained_glass",
+		"displayName": "Verre violet",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:purple_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "purple_carpet",
+		"displayName": "Tapis violet",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_purple"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "blue_wool",
+		"displayName": "Laine bleue",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:blue_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "blue_concrete",
+		"displayName": "Béton bleu",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:blue_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "blue_concrete_powder",
+		"displayName": "Poudre de béton bleue",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:blue_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "blue_glazed_terracotta",
+		"displayName": "Terre cuite émaillée bleue",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:blue_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "blue_stained_glass",
+		"displayName": "Verre bleu",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:blue_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "blue_carpet",
+		"displayName": "Tapis bleu",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_blue"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "brown_wool",
+		"displayName": "Laine marron",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:brown_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "brown_concrete",
+		"displayName": "Béton marron",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:brown_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "brown_concrete_powder",
+		"displayName": "Poudre de béton marron",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:brown_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "brown_glazed_terracotta",
+		"displayName": "Terre cuite émaillée marron",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:brown_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "brown_stained_glass",
+		"displayName": "Verre marron",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:brown_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "brown_carpet",
+		"displayName": "Tapis marron",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_brown"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "green_wool",
+		"displayName": "Laine verte",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:green_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "green_concrete",
+		"displayName": "Béton vert",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:green_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "green_concrete_powder",
+		"displayName": "Poudre de béton verte",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:green_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "green_glazed_terracotta",
+		"displayName": "Terre cuite émaillée verte",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:green_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "green_stained_glass",
+		"displayName": "Verre vert",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:green_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "green_carpet",
+		"displayName": "Tapis vert",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_green"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "red_wool",
+		"displayName": "Laine rouge",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:red_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "red_concrete",
+		"displayName": "Béton rouge",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:red_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_concrete_powder",
+		"displayName": "Poudre de béton rouge",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:red_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "red_glazed_terracotta",
+		"displayName": "Terre cuite émaillée rouge",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:red_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_stained_glass",
+		"displayName": "Verre rouge",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:red_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "red_carpet",
+		"displayName": "Tapis rouge",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_red"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	},
+	{
+		"id": "black_wool",
+		"displayName": "Laine noire",
+		"description": "Laine teinte, douce au toucher.",
+		"tags": [
+			"wool",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "core:black_wool"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "black_concrete",
+		"displayName": "Béton noir",
+		"description": "Béton teinté, lisse et solide.",
+		"tags": [
+			"concrete"
+		],
+		"graphics": {
+			"texture": "core:black_concrete"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "black_concrete_powder",
+		"displayName": "Poudre de béton noire",
+		"description": "Poudre de béton : elle tombe si rien ne la soutient.",
+		"tags": [
+			"concrete_powder"
+		],
+		"graphics": {
+			"texture": "core:black_concrete_powder"
+		},
+		"sounds": "core:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "black_glazed_terracotta",
+		"displayName": "Terre cuite émaillée noire",
+		"description": "Terre cuite émaillée, à motifs.",
+		"tags": [
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "core:black_glazed_terracotta"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "black_stained_glass",
+		"displayName": "Verre noir",
+		"description": "Verre teinté.",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "core:black_stained_glass",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "core:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": ""
+		}
+	},
+	{
+		"id": "black_carpet",
+		"displayName": "Tapis noir",
+		"description": "Tapis fin, à poser au sol.",
+		"tags": [
+			"carpet"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "core:carpet_black"
+		},
+		"sounds": "core:wool",
+		"gameplay": {
+			"hardness": 0.1
+		}
+	}
+]

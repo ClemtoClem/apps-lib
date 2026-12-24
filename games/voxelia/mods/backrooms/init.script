@@ -1,0 +1,161 @@
+# Mod « backrooms » : ambiance sonore de chaque niveau et messages.
+# La dimension (world/dimensions.json) reçoit les joueurs morts de suffocation
+# (« enterOnDeath ») ; chaque niveau est une dimension, reliée aux suivantes
+# par un passage d'ascenseur ; les portes sous un panneau EXIT ramènent parfois au
+# monde ordinaire. Les labyrinthes sont construits par lib/maze.script.
+#
+# L'ambiance d'un niveau tourne en boucle sur le canal « backrooms » : en
+# changeant de niveau, l'ancienne s'éteint en fondu pendant que la nouvelle
+# monte ; elle s'éteint aussi en quittant les backrooms.
+
+const maze = import "backrooms:maze"
+for (g in ["backrooms", "level_2", "level_4", "level_5", "level_37"]) { maze.register("backrooms:" .. g) }
+
+# Gaines des labyrinthes, pour le mod elevators (qui y met les cabines en service).
+EL_SHAFT_SOURCES.push(fn(dimension, shaft) {
+    if (not dimension.starts_with("backrooms:")) { return nil }
+    return maze.shaft_motor(dimension, shaft)
+})
+
+let level_sounds = {
+	level_lobby:    "backrooms:backrooms_amb_city",
+	level_hotel:    "backrooms:backrooms_amb_hotel",
+	level_hospital: "backrooms:backrooms_amb_hospital",
+	level_parking:  "backrooms:backrooms_amb_parking",
+	level_pool:     "backrooms:backrooms_amb_pool"
+}
+# Bruits de temps en temps : un seul à la fois (« channel »), remplacé en fondu par le suivant.
+let details = [
+	"backrooms:backrooms_creak",
+	"backrooms:backrooms_ligh_buzz",
+	"backrooms:backrooms_ventilation",
+	"backrooms:backrooms_ventilation_motor",
+	"backrooms:backrooms_drip"
+]
+let detail_fade = {channel: "backrooms_detail", fade_in: 1, fade_out: 2}
+
+let channel = "backrooms"
+let fade = {fade_in: 4, fade_out: 5}
+# De chaque joueur : biome dont l'ambiance joue, prochaine vérification, prochain bruit.
+let ambience_states = {}
+fn ambience_state(p) {
+	let name = entity.player_name(p)
+	if (ambience_states[name] == nil) { ambience_states[name] = {level: nil, check: 0, detail: 9} }
+	return ambience_states[name]
+}
+
+fn setting(id) { return math.floor(voxel.setting(id)) }
+fn number_of_floors_per_level() { return setting("number_of_floors_per_level") }
+
+fn is_backrooms(dim) { return dim != nil and dim.starts_with("backrooms:") }
+fn in_backrooms() { return is_backrooms(world.dimension()) }
+
+voxel.on("dimension_changed", fn(player, to, from) {
+	if (to == "backrooms:backrooms" and not is_backrooms(from)) {
+		game.say("Vous vous réveillez sur une moquette humide. Le néon grésille. Un ascenseur attend près d'ici ; on dit qu'il descend toujours plus loin.")
+	}
+	if (is_backrooms(to)) {
+		let a = ambience_state(player)
+		a.level = nil
+		a.check = 0
+	}
+	if (is_backrooms(from) and not is_backrooms(to)) {
+		game.say("Les portes se referment derrière vous. L'air est de nouveau respirable.")
+		game.stop_ambient(channel, fade.fade_out)
+		game.stop_ambient(detail_fade.channel, detail_fade.fade_out)
+		ambience_state(player).level = nil
+	}
+})
+
+voxel.system("backrooms_ambience", fn(dt) {
+	if (not in_backrooms()) { return nil }
+	let players = entity.players()
+	if (len(players) == 0) { return nil }
+	let p = entity.pos(players[0])
+	let a = ambience_state(players[0])
+	# Ambiance du niveau : changée seulement quand le niveau change.
+	a.check -= dt
+	if (a.check <= 0) {
+		a.check = 0.5
+		let biome = world.biome(p.x, p.z)
+		if (biome != a.level) {
+			a.level = biome
+			let sound = nil
+			if (biome != nil and biome.starts_with("backrooms:")) { sound = level_sounds[biome.sub(10)] }
+			if (sound != nil) {
+				game.ambient(sound, 0.6, {channel: channel, loop: true, fade_in: fade.fade_in, fade_out: fade.fade_out, music: true})
+			} else {
+				game.stop_ambient(channel, fade.fade_out)
+			}
+		}
+	}
+	a.detail -= dt
+	if (a.detail <= 0) {
+		a.detail = 20 + math.random() * 25
+		let sound = details[math.floor(math.random() * len(details))]
+		game.ambient(sound, 0.35, detail_fade)
+	}
+}, {each: "player"})
+
+voxel.on("portal_used", fn(player, to) {
+	if (in_backrooms()) {
+		let p = entity.pos(player)
+		game.sound("backrooms:backrooms_elevator_ding", p.x, p.y + 1, p.z)
+	}
+	return true
+})
+
+# ── Lampes à détecteur ──────────────────────────────────────────────────────
+# « sensor » d'un bloc : {near, radius, sound} l'allume à l'approche du joueur, {far, radius}
+# l'éteint quand il s'éloigne. Seuls les plafonds proches du joueur sont regardés.
+
+let sensors = {}
+for (b in content.list("block")) {
+    let def = content.get("block", b)
+    if (def != nil and def.sensor != nil) { sensors[b] = def.sensor }
+}
+let lit = []
+let sensor_clock = 0
+
+fn near(a, x, y, z, r) {
+    let dx = a.x - x
+    let dy = a.y - y
+    let dz = a.z - z
+    return dx * dx + dy * dy + dz * dz <= r * r
+}
+
+voxel.system("backrooms_sensors", fn(dt) {
+    if (not in_backrooms()) { return nil }
+    sensor_clock -= dt
+    if (sensor_clock > 0) { return nil }
+    sensor_clock = 0.4
+    let around = []
+    for (pl in entity.players()) { push(around, entity.pos(pl)) }
+    for (p in around) {
+        let x0 = math.floor(p.x)
+        let y0 = math.floor(p.y)
+        let z0 = math.floor(p.z)
+        for (y in range(y0, y0 + 6)) {
+            for (x in range(x0 - 6, x0 + 7)) {
+                for (z in range(z0 - 6, z0 + 7)) {
+                    let b = world.get(x, y, z)
+                    let s = sensors[b]
+                    if (s == nil or s.near == nil or not near(p, x + 0.5, y, z + 0.5, s.radius)) { continue }
+                    world.set(x, y, z, s.near, world.param(x, y, z))
+                    push(lit, [x, y, z])
+                    if (s.sound != nil) { game.sound(s.sound, x + 0.5, y, z + 0.5, 0.5) }
+                }
+            }
+        }
+    }
+    let still = []
+    for (c in lit) {
+        let s = sensors[world.get(c[0], c[1], c[2])]
+        if (s == nil or s.far == nil) { continue }
+        let someone = false
+        for (p in around) { if (near(p, c[0] + 0.5, c[1], c[2] + 0.5, s.radius)) { someone = true } }
+        if (someone) { push(still, c) ; continue }
+        world.set(c[0], c[1], c[2], s.far, world.param(c[0], c[1], c[2]))
+    }
+    lit = still
+})

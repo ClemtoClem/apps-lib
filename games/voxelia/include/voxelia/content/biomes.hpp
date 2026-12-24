@@ -1,0 +1,49 @@
+#pragma once
+/**
+ * @file biomes.hpp
+ * @brief Biomes nommés par les mods. Le générateur ne connaît que 8 grands milieux (plaines,
+ *        forêt, mer…) ; `world/biome_rules.json` les précise d'après le climat et l'altitude :
+ *
+ * ```json
+ * [{"on": "ocean", "biome": "core:frozen_ocean", "temperature": [null, -0.45]},
+ *  {"on": "ocean", "biome": "core:ocean"}]
+ * ```
+ * La première règle qui convient gagne ; celles d'un mod plus tardif sont lues d'abord.
+ * `temperature`, `humidity` : intervalle [au-dessus de, au-dessous de] (`null` : sans limite).
+ * `height` : [minimum, maximum] compris, en blocs au-dessus de la mer.
+ * Les noms affichés viennent de `world/biomes.json`.
+ */
+#include <limits>
+#include <map>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <voxel/voxel.hpp>
+
+namespace voxelia {
+
+struct BiomeRule {
+	voxel::TerrainBiome on = voxel::TerrainBiome::Plains;
+	std::string biome; // « core:swamp »
+	float temperature[2] = {-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
+	float humidity[2] = {-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
+	int height[2] = {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()};
+};
+
+class BiomeTable {
+public:
+	void Load(const voxel::ModManager &mods);
+	/// Biome d'une colonne du terrain ; vide si aucune règle ne convient.
+	[[nodiscard]] const std::string &Find(const voxel::ColumnSample &column, int seaLevel) const noexcept;
+	/// Nom affiché d'un biome (son identifiant s'il n'est pas décrit).
+	[[nodiscard]] std::string Label(std::string_view biome) const;
+	[[nodiscard]] bool Known(std::string_view biome) const { return m_labels.contains(biome); }
+	[[nodiscard]] const std::vector<BiomeRule> &Rules() const noexcept { return m_rules; }
+
+private:
+	std::vector<BiomeRule> m_rules;
+	std::map<std::string, std::string, std::less<>> m_labels;
+};
+
+} // namespace voxelia

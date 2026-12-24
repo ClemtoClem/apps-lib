@@ -1,0 +1,30 @@
+[module]
+name = "i18n"
+version = "1.0.0"
+description = "Internationalisation : traducteur clé → texte, catalogues JSON par langue, découverte automatique des dossiers i18n/lang et des langues disponibles"
+type = "static"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.dataio"]
+pkg_config = []
+system = []
+
+[flags]
+defines = []
+public_defines = []
+cflags = []
+cxxflags = []
+
+[tests]
+dirs = ["tests"]
+
+[review]
+status = "approved"
+date = "2026-12-22"

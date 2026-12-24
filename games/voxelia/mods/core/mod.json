@@ -1,0 +1,22 @@
+{
+    "id": "core",
+    "name": "Voxel — contenu de base",
+    "author": "voxelia",
+    "version": "1.0.0",
+    "description": "Blocs, objets, outils, créatures, recettes, biomes, structures et générateurs du jeu de démonstration. Tout est défini ici (JSON, images, sons, modèles, scripts) : aucun code C++ n'en dépend.",
+    "addedBlocks": ["fire"],
+    "generators": [
+        {
+            "id": "islands",
+            "name": "Îles flottantes",
+            "description": "Archipel suspendu dans le ciel (scripts/islands.script).",
+            "base": "empty"
+        },
+        {
+            "id": "biomes",
+            "name": "Biomes variés",
+            "description": "Le terrain normal, avec les arbres, les fleurs et le sol de chaque biome, et huit biomes rares (scripts/biomes.script).",
+            "base": "normal"
+        }
+    ]
+}

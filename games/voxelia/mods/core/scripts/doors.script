@@ -1,0 +1,88 @@
+# Doubles portes : deux portes pareilles, côte à côte et dans le même sens, s'ouvrent ensemble,
+# charnières à l'extérieur. La porte miroir d'un modèle est dans blocks/double_doors.json
+# (« door »: {"base": porte d'origine, "side": côté des charnières}).
+
+let door_mirrors = nil     # porte d'origine → {id, side}
+let door_bases = {}        # porte miroir → {id, side}
+let door_busy = false      # bascule de la seconde porte en cours
+
+fn doors_load() {
+    if (door_mirrors != nil) { return nil }
+    door_mirrors = {}
+    for (id in content.list("block", "door_mirror")) {
+        let d = content.get("block", id).door
+        let base = "core:" + d.base
+        door_mirrors[base] = {id: id, side: d.side}
+        door_bases[id] = {id: base, side: d.side}
+    }
+}
+
+# Décalage local (dx, 0) tourné selon l'orientation.
+fn door_turn(dx, orient) {
+    let o = orient % 4
+    if (o == 0) { return [dx, 0] }
+    if (o == 1) { return [0, dx] }
+    if (o == 2) { return [0 - dx, 0] }
+    return [0, 0 - dx]
+}
+
+fn door_to_mirror(x, y, z, block, orient) {
+    let m = door_mirrors[block].id
+    let top = content.get("block", m).parts[0].block
+    let turned = (orient + 2) % 4
+    world.set(x, y, z, m, turned)
+    world.set(x, y + 1, z, "core:" + top, turned)
+}
+
+voxel.on("block_placed", fn(x, y, z, block) {
+    doors_load()
+    if (door_mirrors[block] == nil or not features.enabled("core:double_doors")) { return true }
+    let o = world.param(x, y, z)
+    let side = door_mirrors[block].side
+    let free = door_turn(side, o)      # côté opposé aux charnières
+    # Voisine du côté des charnières : c'est la nouvelle porte qui change de côté.
+    let ax = x - free[0]
+    let az = z - free[1]
+    if (world.get(ax, y, az) == block and world.param(ax, y, az) == o) {
+        # … sauf si la voisine a déjà sa jumelle.
+        door_to_mirror(x, y, z, block, o)
+        return true
+    }
+    # Voisine de l'autre côté : c'est elle qui change, si elle n'a pas déjà sa jumelle.
+    let bx = x + free[0]
+    let bz = z + free[1]
+    if (world.get(bx, y, bz) == block and world.param(bx, y, bz) == o
+        and world.get(bx + free[0], y, bz + free[1]) != door_mirrors[block].id) {
+        door_to_mirror(bx, y, bz, block, o)
+    }
+    return true
+})
+
+voxel.on("block_toggled", fn(x, y, z, from, to) {
+    if (door_busy or not features.enabled("core:double_doors")) { return true }
+    doors_load()
+    let mirror = door_bases[from]
+    let base = door_mirrors[from]
+    if (mirror == nil and base == nil) { return true }
+    let side = nil
+    let twin = nil                     # état qu'a la jumelle avant de basculer
+    if (mirror != nil) {
+        side = mirror.side
+        twin = mirror.id
+    } else {
+        side = base.side
+        twin = base.id
+    }
+    # Orientation de la porte fermée : c'est elle qui dit où est la jumelle.
+    let o = world.param(x, y, z)
+    if (to.ends_with("_open")) { o = o + 4 - content.get("block", from).interact.turn }
+    let free = door_turn(side, o)
+    let tx = x + free[0]
+    let tz = z + free[1]
+    if (world.get(tx, y, tz) == twin) {
+        door_busy = true
+        world.toggle(tx, y, tz)
+        door_busy = false
+    }
+    return true
+})

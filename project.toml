@@ -1,0 +1,120 @@
+# Configuration du projet (cpp-maker 1.0.0).
+# Référence des clés : « cpp-maker config keys project » ; interface : « cpp-maker tui ».
+
+[project]
+name = "apps-lib"
+version = "0.1.0"
+description = "C++23 library to create applications and 2D/3D games"
+language = "c++"             # langage par défaut des nouvelles cibles : c | c++
+cxx_standard = "c++23"
+c_standard = "c17"
+
+[paths]
+layers = "libs"             # libs/<layer>/<module>/
+applications = ["apps", "games", "examples"]  # apps/, games/, examples/ et game/<application>/
+out = "build/out"
+
+[layers]
+# Couches de la plus basse à la plus haute : un module ne peut dépendre que
+# de sa couche ou d'une couche inférieure.
+order = ["foundation", "platform", "engine", "graphics", "scripting"]
+
+[build]
+default_mode = "debug"      # release, debug, relwithdebinfo, minsize, asan, tsan, ubsan…
+default_toolchain = "host"  # host, gcc, clang, ou [toolchains.<nom>]
+jobs = 0                    # 0 = nombre de cœurs - 1
+cxxflags = ["-fno-exceptions", "-Werror=unused-result"]
+warnings = [
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wformat=2",
+    "-Wshadow",
+    "-Wconversion",
+    "-Wsign-conversion",
+    "-Wdouble-promotion",
+    "-Wundef",
+    "-Wcast-align",
+    "-Wcast-qual",
+    "-Woverloaded-virtual",
+    "-Wnon-virtual-dtor"
+]
+
+[build.modes.release]
+flags = ["-O2"]
+defines = ["NDEBUG"]
+
+[build.modes.debug]
+flags = ["-O0", "-g3"]
+defines = ["DEBUG"]
+
+[build.modes.asan]
+base = "debug"
+sanitizer = "address"
+
+[toolchains.android-arm64]
+# NDK 28.2, API 24, arm64-v8a. Les chemins sont ceux de cette machine ;
+# tools/android/env.sh les recalcule pour les scripts.
+cc = "/home/clement/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+cxx = "/home/clement/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
+ar = "/home/clement/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+strip = "/home/clement/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+pkg_config = "tools/android/pkg-config"
+family = "clang"
+os = "android"
+target = "aarch64-linux-android24"
+sysroot = "/home/clement/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+ldflags = ["-Wl,--build-id=sha1"]
+
+[tests]
+framework = "builtin"       # builtin (#include <cpp-maker/test.hpp>) | gtest | none
+timeout = 300
+
+[tests.env]
+# Fuites des bibliothèques système (GTK, fontconfig, pango) ignorées ; celles du projet restent fatales.
+LSAN_OPTIONS = "suppressions={root}/tools/lsan.supp:print_suppressions=0"
+
+[package]
+formats = ["tar.gz"]        # tar.gz, tar.xz, zip, deb
+
+# Commandes personnalisées (cpp-maker cmd <nom> | cpp-maker cmd list).
+[commands.clean-data]
+command = "rm -rf ~/.local/share/apps-lib"
+description = "Supprime les données utilisateur (configs et sauvegardes) de toutes les applications"
+
+[commands.android-check]
+command = "tools/android/check.sh"
+description = "Vérifie adb, le NDK, le SDK, l'appareil et le préfixe SDL3 Android"
+
+[commands.android-sdl]
+command = "tools/android/build-sdl3.sh"
+description = "Compile SDL3 + image/ttf/mixer/net/shadercross pour Android arm64"
+
+[commands.android-build]
+command = "tools/android/build-game.sh"
+description = "Compile un jeu pour Android et produit un APK : cpp-maker cmd android-build -- <jeu>"
+
+[commands.android-install]
+command = "tools/android/install.sh"
+description = "Installe et lance l'APK sur le téléphone : cpp-maker cmd android-install -- <jeu|apk>"
+
+# Mode personnalisé :
+# [build.modes.profiling]
+# base = "relwithdebinfo"
+# flags = ["-fno-omit-frame-pointer"]
+
+# Toolchain croisée :
+# [toolchains.armhf]
+# prefix = "arm-linux-gnueabihf-"
+
+# Déploiement (cpp-maker deploy rpi) :
+# [deploy.rpi]
+# method = "rsync"
+# host = "raspberrypi.local"
+# user = "pi"
+# path = "/home/pi/{name}"
+# toolchain = "armhf"
+
+[commands.i18n-check]
+command = "python3 tools/check_i18n.py"
+description = "Vérifie les catalogues i18n/lang des applications (clés, langues, placeholders)"

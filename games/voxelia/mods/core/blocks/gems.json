@@ -1,0 +1,482 @@
+[
+	{
+		"schemaVersion": 1,
+		"id": "gold_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai d'or",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:gold_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:gold_ingot"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "gold_block",
+		"sounds": "core:metal",
+		"displayName": "Bloc d'or",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:gold_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "diamond_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de diamant",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:diamond_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:diamond"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "diamond_block",
+		"sounds": "core:stone",
+		"displayName": "Bloc de diamant",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:diamond_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "emerald_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai d'émeraude",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:emerald_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:emerald"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "emerald_block",
+		"sounds": "core:stone",
+		"displayName": "Bloc d'émeraude",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:emerald_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "lapis_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de lapis",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:lapis_ore"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "core:lapis"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "lapis_block",
+		"sounds": "core:stone",
+		"displayName": "Bloc de lapis",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:lapis_block"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "redstone_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de redstone",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:redstone_ore",
+			"light": 7
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "core:redstone"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "redstone_block",
+		"sounds": "core:stone",
+		"displayName": "Bloc de redstone",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:redstone_block"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amethyst_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai d'améthyste",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:amethyst_ore"
+		},
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe",
+			"drops": "core:amethyst"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amethyst_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc d'améthyste",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:amethyst_block"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "ruby_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de rubis",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:ruby_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:ruby"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "ruby_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de rubis",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:ruby_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sapphire_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de saphir",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:sapphire_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:sapphire"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sapphire_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de saphir",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:sapphire_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "topaz_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de topaze",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:topaz_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:topaz"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "topaz_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de topaze",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:topaz_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amber_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai d'ambre",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:amber_ore"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "core:amber"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amber_block",
+		"sounds": "core:wood",
+		"displayName": "Bloc d'ambre",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:amber_block"
+		},
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "peridot_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de péridot",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:peridot_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:peridot"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "peridot_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de péridot",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:peridot_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "tanzanite_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de tanzanite",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:tanzanite_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:tanzanite"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "tanzanite_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de tanzanite",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:tanzanite_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "malachite_ore",
+		"sounds": "core:stone",
+		"displayName": "Minerai de malachite",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:malachite_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "core:malachite"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "malachite_block",
+		"sounds": "core:glass",
+		"displayName": "Bloc de malachite",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:malachite_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "iron_block",
+		"sounds": "core:metal",
+		"displayName": "Bloc de fer",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:iron_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "coal_block",
+		"sounds": "core:stone",
+		"displayName": "Bloc de charbon",
+		"description": "Bloc compact, pour décorer ou stocker.",
+		"graphics": {
+			"texture": "core:coal_block"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "glowstone",
+		"sounds": "core:glass",
+		"displayName": "Pierre lumineuse",
+		"description": "Pierre qui éclaire autant que le jour.",
+		"graphics": {
+			"texture": "core:glowstone",
+			"light": 15
+		},
+		"gameplay": {
+			"hardness": 0.5
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sea_lantern",
+		"sounds": "core:glass",
+		"displayName": "Lanterne des mers",
+		"description": "Lanterne des fonds marins.",
+		"graphics": {
+			"texture": "core:sea_lantern",
+			"light": 15
+		},
+		"gameplay": {
+			"hardness": 0.4
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "magma",
+		"sounds": "core:stone",
+		"displayName": "Bloc de",
+		"description": "Roche brûlante, encore à moitié fondue."
+	}
+]

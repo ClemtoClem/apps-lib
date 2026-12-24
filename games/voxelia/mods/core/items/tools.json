@@ -1,0 +1,529 @@
+// Outils et armes (cinq matériaux), arc, cisailles, briquet…
+[
+ {
+  "type": "tool",
+  "id": "wooden_pickaxe",
+  "displayName": "Pioche en bois",
+  "description": "Pioche : pour la pierre et les minerais. Dégâts : 2.",
+  "icon": "core:items/wooden_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_axe",
+  "displayName": "Hache en bois",
+  "description": "Hache : pour le bois. Dégâts : 4.",
+  "icon": "core:items/wooden_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 4,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_shovel",
+  "displayName": "Pelle en bois",
+  "description": "Pelle : pour la terre et le sable. Dégâts : 2.",
+  "icon": "core:items/wooden_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_hoe",
+  "displayName": "Houe en bois",
+  "description": "Houe : pour labourer la terre. Dégâts : 1.",
+  "icon": "core:items/wooden_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 1,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_sword",
+  "displayName": "Épée en bois",
+  "description": "Épée : pour se défendre. Dégâts : 5.",
+  "icon": "core:items/wooden_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 60,
+   "damage": 5,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_pickaxe",
+  "displayName": "Pioche en pierre",
+  "description": "Pioche : pour la pierre et les minerais. Dégâts : 3.",
+  "icon": "core:items/stone_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 3,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_axe",
+  "displayName": "Hache en pierre",
+  "description": "Hache : pour le bois. Dégâts : 5.",
+  "icon": "core:items/stone_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 5,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_shovel",
+  "displayName": "Pelle en pierre",
+  "description": "Pelle : pour la terre et le sable. Dégâts : 3.",
+  "icon": "core:items/stone_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 3,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_hoe",
+  "displayName": "Houe en pierre",
+  "description": "Houe : pour labourer la terre. Dégâts : 2.",
+  "icon": "core:items/stone_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 2,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_sword",
+  "displayName": "Épée en pierre",
+  "description": "Épée : pour se défendre. Dégâts : 6.",
+  "icon": "core:items/stone_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 132,
+   "damage": 6,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_pickaxe",
+  "displayName": "Pioche en fer",
+  "description": "Pioche : pour la pierre et les minerais. Dégâts : 4.",
+  "icon": "core:items/iron_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 4,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_axe",
+  "displayName": "Hache en fer",
+  "description": "Hache : pour le bois. Dégâts : 6.",
+  "icon": "core:items/iron_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 6,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_shovel",
+  "displayName": "Pelle en fer",
+  "description": "Pelle : pour la terre et le sable. Dégâts : 4.",
+  "icon": "core:items/iron_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 4,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_hoe",
+  "displayName": "Houe en fer",
+  "description": "Houe : pour labourer la terre. Dégâts : 3.",
+  "icon": "core:items/iron_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 3,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_sword",
+  "displayName": "Épée en fer",
+  "description": "Épée : pour se défendre. Dégâts : 7.",
+  "icon": "core:items/iron_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 251,
+   "damage": 7,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_pickaxe",
+  "displayName": "Pioche en or",
+  "description": "Pioche : pour la pierre et les minerais. Dégâts : 2.",
+  "icon": "core:items/golden_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_axe",
+  "displayName": "Hache en or",
+  "description": "Hache : pour le bois. Dégâts : 4.",
+  "icon": "core:items/golden_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 4,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_shovel",
+  "displayName": "Pelle en or",
+  "description": "Pelle : pour la terre et le sable. Dégâts : 2.",
+  "icon": "core:items/golden_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 8,
+   "durability": 33,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_hoe",
+  "displayName": "Houe en or",
+  "description": "Houe : pour labourer la terre. Dégâts : 1.",
+  "icon": "core:items/golden_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 1,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_sword",
+  "displayName": "Épée en or",
+  "description": "Épée : pour se défendre. Dégâts : 5.",
+  "icon": "core:items/golden_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 33,
+   "damage": 5,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_pickaxe",
+  "displayName": "Pioche en diamant",
+  "description": "Pioche : pour la pierre et les minerais. Dégâts : 5.",
+  "icon": "core:items/diamond_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 5,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_axe",
+  "displayName": "Hache en diamant",
+  "description": "Hache : pour le bois. Dégâts : 7.",
+  "icon": "core:items/diamond_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 7,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_shovel",
+  "displayName": "Pelle en diamant",
+  "description": "Pelle : pour la terre et le sable. Dégâts : 5.",
+  "icon": "core:items/diamond_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 5,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_hoe",
+  "displayName": "Houe en diamant",
+  "description": "Houe : pour labourer la terre. Dégâts : 4.",
+  "icon": "core:items/diamond_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 4,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_sword",
+  "displayName": "Épée en diamant",
+  "description": "Épée : pour se défendre. Dégâts : 8.",
+  "icon": "core:items/diamond_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 1562,
+   "damage": 8,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "bow",
+  "displayName": "Arc",
+  "description": "Arc : clic droit pour tirer une flèche.",
+  "icon": "core:items/bow",
+  "tags": [
+   "weapons"
+  ],
+  "tool": {
+   "kind": "bow",
+   "durability": 385,
+   "damage": 1
+  },
+  "onUse": "use_bow"
+ },
+ {
+  "type": "tool",
+  "id": "shears",
+  "displayName": "Cisailles",
+  "description": "Cisailles pour les feuilles et la laine.",
+  "icon": "core:items/shears",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "shears",
+   "speed": 6,
+   "durability": 238
+  }
+ },
+ {
+  "type": "tool",
+  "id": "flint_and_steel",
+  "displayName": "Briquet",
+  "description": "Briquet : il allume le feu.",
+  "icon": "core:items/flint_and_steel",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "igniter",
+   "durability": 64
+  },
+  "onUse": "use_flint_and_steel"
+ },
+ {
+  "type": "tool",
+  "id": "fishing_rod",
+  "displayName": "Canne à pêche",
+  "description": "Canne à pêche.",
+  "icon": "core:items/fishing_rod",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "rod",
+   "durability": 64
+  },
+  "onUse": "use_fishing_rod"
+ },
+ {
+  "type": "tool",
+  "id": "trident",
+  "displayName": "Trident",
+  "description": "Trident des noyés.",
+  "icon": "core:items/trident",
+  "tags": [
+   "weapons"
+  ],
+  "tool": {
+   "kind": "sword",
+   "durability": 250,
+   "damage": 9
+  }
+ }
+]

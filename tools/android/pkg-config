@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# pkg-config restreint au préfixe Android (utilisé par la toolchain cpp-maker).
+# Sans ce filtre, cpp-maker lirait les .pc de l'hôte et lierait des bibliothèques Linux.
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+
+export PKG_CONFIG_LIBDIR="$ANDROID_PREFIX/lib/pkgconfig${ANDROID_PREFIX:+:$ANDROID_PREFIX/share/pkgconfig}"
+export PKG_CONFIG_PATH=""
+export PKG_CONFIG_SYSROOT_DIR=""
+exec pkg-config "$@"

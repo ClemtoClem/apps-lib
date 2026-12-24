@@ -1,0 +1,916 @@
+// Roches et minerais de la géologie (croûte → manteau → noyau).
+// Textures issues du pack MinecraftMineralogy (x128), copiées et renommées
+// dans textures/blocks/. Les minerais métalliques proviennent de BaseMetals / ModernMetals.
+[
+	{
+		"id": "limestone",
+		"displayName": "Calcaire",
+		"description": "Roche faite de coquillages écrasés.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:limestone"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chalk",
+		"displayName": "Craie",
+		"description": "Roche blanche et tendre, qui laisse une trace.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:chalk"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chert",
+		"displayName": "Silex",
+		"description": "Roche dure à grain très fin.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:chert"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "conglomerate",
+		"displayName": "Poudingue",
+		"description": "Galets soudés ensemble.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:conglomerate"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "dolomite",
+		"displayName": "Dolomie",
+		"description": "Roche claire, proche du calcaire.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:dolomite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "shale",
+		"displayName": "Schiste argileux",
+		"description": "Boue durcie en fines couches.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:shale"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "siltstone",
+		"displayName": "Siltite",
+		"description": "Limon durci en roche.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:siltstone"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gypsum",
+		"displayName": "Gypse",
+		"description": "Roche tendre qui sert à faire du plâtre.",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "core:gypsum"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gneiss",
+		"displayName": "Gneiss",
+		"description": "Roche rayée, transformée par la chaleur.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:gneiss"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble",
+		"displayName": "Marbre",
+		"description": "Calcaire transformé : la pierre des statues.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:marble"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "slate",
+		"displayName": "Ardoise",
+		"description": "Roche qui se fend en plaques, pour les toits.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:slate"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "schist",
+		"displayName": "Schiste",
+		"description": "Roche brillante en feuillets.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:schist"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "phyllite",
+		"displayName": "Phyllite",
+		"description": "Roche soyeuse, entre l'ardoise et le schiste.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:phyllite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "hornfels",
+		"displayName": "Cornéenne",
+		"description": "Roche cuite au contact du magma.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:hornfels"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartzite",
+		"displayName": "Quartzite",
+		"description": "Grès transformé, très dur.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:quartzite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "novaculite",
+		"displayName": "Novaculite",
+		"description": "Roche si fine qu'elle aiguise les lames.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:novaculite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "basalt",
+		"displayName": "Basalte",
+		"description": "Lave noire refroidie vite.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:basalt"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gabbro",
+		"displayName": "Gabbro",
+		"description": "Roche sombre, formée en profondeur.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:gabbro"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "peridotite",
+		"displayName": "Péridotite",
+		"description": "Roche verte venue du manteau.",
+		"tags": [
+			"stone",
+			"ultramafic"
+		],
+		"graphics": {
+			"texture": "core:peridotite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 7.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diabase",
+		"displayName": "Diabase",
+		"description": "Roche sombre des filons volcaniques.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:diabase"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "dolerite",
+		"displayName": "Dolérite",
+		"description": "Roche sombre à petits cristaux.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:dolerite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "amphibolite",
+		"displayName": "Amphibolite",
+		"description": "Roche noire et luisante.",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "core:amphibolite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "rhyolite",
+		"displayName": "Rhyolite",
+		"description": "Lave claire et épaisse.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:rhyolite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "scoria",
+		"displayName": "Scories",
+		"description": "Lave pleine de trous.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:scoria"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tuff",
+		"displayName": "Tuf",
+		"description": "Cendre volcanique durcie.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:tuff"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "basaltic_glass",
+		"displayName": "Verre basaltique",
+		"description": "Lave figée en verre noir.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:basaltic_glass"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pegmatite",
+		"displayName": "Pegmatite",
+		"description": "Roche à très gros cristaux.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:pegmatite"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pumice",
+		"displayName": "Ponce",
+		"description": "Pierre si légère qu'elle flotte.",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "core:pumice"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "salt",
+		"displayName": "Sel gemme",
+		"description": "Sel laissé par une mer disparue.",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "core:salt"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "copper_ore",
+		"displayName": "Minerai de cuivre",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:copper_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tin_ore",
+		"displayName": "Minerai d'étain",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:tin_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "lead_ore",
+		"displayName": "Minerai de plomb",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:lead_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "silver_ore",
+		"displayName": "Minerai d'argent",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:silver_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nickel_ore",
+		"displayName": "Minerai de nickel",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:nickel_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "zinc_ore",
+		"displayName": "Minerai de zinc",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:zinc_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "platinum_ore",
+		"displayName": "Minerai de platine",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:platinum_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mercury_ore",
+		"displayName": "Minerai de mercure",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:mercury_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "aluminum_ore",
+		"displayName": "Minerai d'aluminium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:aluminum_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "titanium_ore",
+		"displayName": "Minerai de titane",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:titanium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tungsten_ore",
+		"displayName": "Minerai de tungstène",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:tungsten_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chromium_ore",
+		"displayName": "Minerai de chrome",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:chromium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "uranium_ore",
+		"displayName": "Minerai d'uranium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:uranium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "manganese_ore",
+		"displayName": "Minerai de manganèse",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:manganese_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "magnesium_ore",
+		"displayName": "Minerai de magnésium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:magnesium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "zirconium_ore",
+		"displayName": "Minerai de zirconium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:zirconium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tantalum_ore",
+		"displayName": "Minerai de tantale",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:tantalum_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "osmium_ore",
+		"displayName": "Minerai d'osmium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:osmium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cadmium_ore",
+		"displayName": "Minerai de cadmium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:cadmium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "iridium_ore",
+		"displayName": "Minerai d'iridium",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:iridium_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "rutile_ore",
+		"displayName": "Minerai de rutile",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:rutile_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sulfur_ore",
+		"displayName": "Minerai de soufre",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:sulfur_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nitrate_ore",
+		"displayName": "Minerai de nitrate",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:nitrate_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "phosphorous_ore",
+		"displayName": "Minerai de phosphore",
+		"description": "Minerai : à miner avec une pioche.",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "core:phosphorous_ore"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "amethyst",
+		"displayName": "Cristal d'améthyste",
+		"description": "Cristaux violets.",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "core:amethyst_block"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz",
+		"displayName": "Cristal de quartz",
+		"description": "Cristaux clairs et durs.",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "core:quartz"
+		},
+		"sounds": "core:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	}
+]

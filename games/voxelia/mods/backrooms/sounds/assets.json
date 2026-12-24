@@ -1,0 +1,13 @@
+[
+	{"type": "sound", "id": "backrooms_amb_city", "path": "sounds/backrooms_amb_city.ogg"},
+	{"type": "sound", "id": "backrooms_amb_hospital", "path": "sounds/backrooms_amb_hospital.ogg"},
+	{"type": "sound", "id": "backrooms_amb_hotel", "path": "sounds/backrooms_amb_hotel.ogg"},
+	{"type": "sound", "id": "backrooms_amb_parking", "path": "sounds/backrooms_amb_parking.ogg"},
+	{"type": "sound", "id": "backrooms_amb_pool", "path": "sounds/backrooms_amb_pool.ogg"},
+	{"type": "sound", "id": "backrooms_creak", "path": "sounds/backrooms_creak.ogg"},
+	{"type": "sound", "id": "backrooms_drip", "path": "sounds/backrooms_drip.ogg"},
+	{"type": "sound", "id": "backrooms_elevator_ding", "path": "sounds/backrooms_elevator_ding.ogg"},
+	{"type": "sound", "id": "backrooms_ligh_buzz", "path": "sounds/backrooms_ligh_buzz.ogg"},
+	{"type": "sound", "id": "backrooms_ventilation", "path": "sounds/backrooms_ventilation.ogg"},
+	{"type": "sound", "id": "backrooms_ventilation_motor", "path": "sounds/backrooms_ventilation_motor.ogg"}
+]

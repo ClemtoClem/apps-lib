@@ -1,0 +1,213 @@
+# Règles de survie du mod core.
+#
+# Le moteur ne fournit que des mécanismes (player.hunger / set_hunger, player.air,
+# entity.damage, entity.effect, player.set_modifiers, évènements player_landed, item_use…).
+# Chaque règle ci-dessous est une FONCTIONNALITÉ déclarée dans features/gameplay.json :
+# le joueur l'active, la désactive et la règle par monde (/feature, Studio), et un autre
+# mod peut la remplacer en la désactivant puis en écrivant la sienne.
+
+const taglib = import "core:tags" # mods/core/lib/tags.script
+
+fn on(id) { return features.enabled(id) }
+fn param(id, key, def) { return features.param(id, key, def) }
+
+# ── Effets de statut : modificateurs de déplacement (chaque pas, même en créatif) ──
+fn apply_modifiers(p) {
+    let m = {speed: 1, jump: 1, mining: 1, gravity: 1}
+    if (on("core:status_effects")) {
+        m.speed = math.max(0.1, 1 + 0.2 * entity.has_effect(p, "speed") - 0.15 * entity.has_effect(p, "slowness"))
+        m.jump = 1 + 0.12 * entity.has_effect(p, "jump_boost")
+        m.mining = math.max(0.05, (1 + 0.2 * entity.has_effect(p, "haste")) * math.pow(0.3, entity.has_effect(p, "mining_fatigue")))
+        if (entity.has_effect(p, "slow_falling") > 0) { m.gravity = 0.25 }
+        if (entity.has_effect(p, "levitation") > 0) { m.gravity = -0.35 * entity.has_effect(p, "levitation") }
+    }
+    if (entity.prop(p, "climbing") == true) { m.gravity = 0 }          # climbing.script
+    player.set_modifiers(m)
+}
+
+# Action des effets, une fois par seconde (niveau = intensité).
+fn apply_effects(p) {
+    if (not on("core:status_effects")) { return nil }
+    let regen = entity.has_effect(p, "regeneration")
+    if (regen > 0) { player.heal(0.4 * regen) }
+    let poison = entity.has_effect(p, "poison")
+    if (poison > 0) {
+        let dmg = 0.5 * poison
+        if (param("core:status_effects", "poisonCanKill", false) or player.health() - dmg >= 1) { player.damage(dmg, "magic") }
+    }
+    let wither = entity.has_effect(p, "wither")
+    if (wither > 0) { player.damage(0.5 * wither, "magic") }
+    let hunger = entity.has_effect(p, "hunger")
+    if (hunger > 0) { player.set_saturation(0); player.set_hunger(player.hunger() - 0.1 * hunger) }
+    let sat = entity.has_effect(p, "saturation")
+    if (sat > 0) { player.set_hunger(player.hunger() + sat) }
+    let heal = entity.has_effect(p, "instant_health")
+    if (heal > 0) { player.heal(4 * heal); entity.clear_effect(p, "instant_health") }
+    let harm = entity.has_effect(p, "instant_damage")
+    if (harm > 0) { player.damage(6 * harm, "magic"); entity.clear_effect(p, "instant_damage") }
+}
+
+# ── Faim, régénération, noyade, brûlures (20 Hz) ──────────────────────────
+# Chaque joueur a ses propres minuteries.
+let survival_clocks = {}
+fn clocks_of(p) {
+    let name = entity.player_name(p)
+    if (survival_clocks[name] == nil) { survival_clocks[name] = {second: 0, starve: 0, regen: 0, heat: 0, eat: 0} }
+    return survival_clocks[name]
+}
+
+fn hot_at(x, y, z) {
+    let b = world.block_info(math.floor(x), math.floor(y), math.floor(z))
+    if (taglib.list_has(b.tags, "hot") or taglib.list_has(b.tags, "fire")) { return true }
+    return b.name.contains("lava") or b.name.ends_with(":fire")
+}
+
+voxel.system("core_survival", fn(dt) {
+    let players = entity.players()
+    if (len(players) == 0) { return nil }
+    let p = players[0]          # un joueur à la fois (« each » plus bas)
+    let c = clocks_of(p)
+    apply_modifiers(p)
+    c.eat = math.max(0, c.eat - dt)
+    if (player.dead() or player.creative()) { return nil }
+    let body = entity.body(p)
+    if (body == nil) { return nil }
+    c.second += dt
+    let tick = c.second >= 1
+    if (tick) { c.second -= 1 }
+
+    # Faim : la saturation d'abord, puis la faim ; à zéro, famine.
+    if (on("core:hunger")) {
+        if (tick and not body.flying) {
+            let loss = param("core:hunger", "decay", 0.04)
+            let v = entity.velocity(p)
+            if (v != nil and math.sqrt(v.x * v.x + v.z * v.z) > 5.5) { loss = loss * param("core:hunger", "sprintFactor", 3) }
+            let s = player.saturation()
+            if (s > 0) { player.set_saturation(s - loss) } else { player.set_hunger(player.hunger() - loss) }
+        }
+        if (player.hunger() <= 0) {
+            c.starve += dt
+            if (c.starve >= param("core:hunger", "starveInterval", 4)) {
+                c.starve = 0
+                player.damage(param("core:hunger", "starveDamage", 1), "starve")
+            }
+        } else { c.starve = 0 }
+    }
+
+    # Régénération naturelle (rassasié).
+    if (on("core:natural_regen") and player.hunger() >= param("core:natural_regen", "minHunger", 18) and player.health() < entity.max_health(p)) {
+        c.regen += dt
+        if (c.regen >= param("core:natural_regen", "interval", 4)) {
+            c.regen = 0
+            player.heal(param("core:natural_regen", "heal", 1))
+            let cost = param("core:natural_regen", "cost", 0.75)
+            let s = player.saturation()
+            if (s >= cost) { player.set_saturation(s - cost) } else { player.set_hunger(player.hunger() - cost) }
+        }
+    } else { c.regen = 0 }
+
+    # Noyade : l'air baisse la tête sous un liquide, remonte à l'air libre.
+    if (on("core:drowning")) {
+        if (tick) {
+            if (body.head_in_liquid and entity.has_effect(p, "water_breathing") == 0) {
+                player.set_air(player.air() - param("core:drowning", "airLoss", 1))
+                if (player.air() <= 0) { player.damage(param("core:drowning", "damage", 2), "drown") }
+            } else {
+                player.set_air(player.air() + param("core:drowning", "recovery", 2))
+            }
+        }
+    } else { player.set_air(10) }
+
+    # Asphyxie : la tête dans un bloc plein.
+    if (tick and on("core:suffocation")) {
+        let pos = entity.pos(p)
+        let head = world.block_info(math.floor(pos.x), math.floor(pos.y + body.half.y * 0.7), math.floor(pos.z))
+        if (head.solid and not head.liquid and world.opaque(math.floor(pos.x), math.floor(pos.y + body.half.y * 0.7), math.floor(pos.z))) {
+            player.damage(param("core:suffocation", "damage", 2), "suffocation")
+        }
+    }
+
+    # Brûlures : lave, feu.
+    if (on("core:lava_damage")) {
+        let pos = entity.pos(p)
+        if (hot_at(pos.x, pos.y - body.half.y * 0.6, pos.z) or hot_at(pos.x, pos.y + 0.2, pos.z)) {
+            c.heat -= dt
+            if (c.heat <= 0) {
+                c.heat = param("core:lava_damage", "interval", 0.5)
+                if (entity.has_effect(p, "fire_resistance") == 0) { player.damage(param("core:lava_damage", "damage", 2), "lava") }
+            }
+        } else { c.heat = 0 }
+    }
+
+    if (tick) { apply_effects(p) }
+}, {each: "player"})
+
+# ── Dégâts de chute ───────────────────────────────────────────────────────
+voxel.on("player_landed", fn(actor, fall, block) {
+    if (not on("core:fall_damage") or player.creative()) { return true }
+    if (entity.has_effect(actor, "slow_falling") > 0) { return true }
+    let climbed = entity.prop(actor, "climbed_at")                     # descente d'une échelle : pas une chute
+    if (climbed != nil and game.tick() - climbed < 15) { return true }
+    let safe = param("core:fall_damage", "safeHeight", 3) + entity.has_effect(actor, "jump_boost")
+    let dmg = math.floor((fall - safe) * param("core:fall_damage", "perBlock", 1))
+    if (dmg < 1) { return true }
+    let info = content.get("block", block)
+    let soft = block.contains("slime") or block.contains("hay") or block.contains("wool")
+    if (info != nil and info.tags != nil and taglib.list_has(info.tags, "soft")) { soft = true }
+    if (soft) { dmg = math.floor(dmg * param("core:fall_damage", "softFactor", 0.2)) }
+    if (dmg >= 1) { player.damage(dmg, "fall") }
+    return true
+})
+
+# ── Alimentation : clic droit avec un aliment ─────────────────────────────
+voxel.on("item_use", fn(actor, item) {
+    if (not on("core:eating")) { return true }
+    let def = content.get("item", item)
+    if (def == nil or def.food == nil) { return true }
+    if (clocks_of(actor).eat > 0) { return false }
+    if (player.hunger() >= 20 and def.alwaysEdible != true and not player.creative()) { return true }
+    if (not player.creative()) {
+        if (entity.take(actor, item, 1) < 1) { return true }
+    }
+    clocks_of(actor).eat = param("core:eating", "cooldown", 0.6)
+    let factor = param("core:eating", "foodFactor", 1)
+    player.set_hunger(player.hunger() + def.food * factor)
+    if (def.saturation != nil) { player.set_saturation(math.min(player.hunger(), player.saturation() + def.saturation * factor)) }
+    if (def.effects != nil) {
+        for (fx in def.effects) {
+            let chance = fx.chance
+            if (chance == nil or math.random() <= chance) {
+                let seconds = fx.seconds
+                if (seconds == nil) { seconds = 5 }
+                let level = fx.level
+                if (level == nil) { level = 1 }
+                entity.effect(actor, fx.id, seconds, level)
+            }
+        }
+    }
+    let p = entity.pos(actor)
+    game.sound("eat", p.x, p.y, p.z, 0.8)
+    return false     # pris en charge : pas d'action par défaut
+})
+
+# ── Lit : point de réapparition ───────────────────────────────────────────
+voxel.on("player_sleep", fn(x, y, z) {
+    if (on("core:bed_spawn")) {
+        player.set_spawn(x + 0.5, y + 1.6, z + 0.5)
+        game.say("Point de réapparition fixé.")
+    }
+    return true
+})
+
+# ── Expérience des minerais ───────────────────────────────────────────────
+voxel.on("block_broken", fn(block, actor) {
+    if (not on("core:experience") or not param("core:experience", "miningXp", true) or player.creative()) { return true }
+    let def = content.get("block", block)
+    if (def != nil and def.tags != nil and taglib.list_has(def.tags, "ore")) { player.add_xp(1 + math.floor(math.random() * 3)) }
+    return true
+})
+
+voxel.on("player_level_up", fn(level) {
+    game.say(format("Niveau {} atteint !", level))
+    return true
+})

@@ -1,0 +1,106 @@
+# Feu (fonctionnalité core:fire_spread, réglable par monde) : le moteur ne fournit que les
+# ticks de blocs (aléatoires et programmés : voxel.block_tick, world.schedule_tick) ; la
+# combustion, la propagation et l'extinction sont décidées ici. L'âge d'un feu est rangé dans le paramètre de son bloc.
+
+let NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+let flammable_cache = {}
+let flammable_tags = ""
+
+fn fire_on() { return features.enabled("core:fire_spread") }
+fn fire_param(key, fallback) { return features.param("core:fire_spread", key, fallback) }
+
+# Bloc inflammable : une de ses étiquettes figure dans le réglage « flammable ».
+fn flammable(block) {
+    if (block == "core:air" or block == "core:fire") { return false }
+    let tags = fire_param("flammable", "")
+    if (tags != flammable_tags) {
+        flammable_cache = {}
+        flammable_tags = tags
+    }
+    if (has(flammable_cache, block)) { return flammable_cache[block] }
+    let ok = false
+    let def = content.get("block", block)
+    if (def != nil and def.tags != nil) {
+        for (wanted in tags.split(",")) {
+            let w = trim(wanted)
+            for (t in def.tags) { if (t == w) { ok = true } }
+        }
+    }
+    flammable_cache[block] = ok
+    return ok
+}
+
+fn is_water(block) { return block.contains("water") }
+
+fn near_flammable(x, y, z) {
+    for (d in NEIGHBOURS) {
+        if (flammable(world.get(x + d[0], y + d[1], z + d[2]))) { return true }
+    }
+    return false
+}
+
+# Pose un feu neuf et programme son prochain tick (le feu se consume à son rythme).
+fn place_fire(x, y, z) {
+    world.set(x, y, z, "core:fire", 0)
+    world.schedule_tick(x, y, z, 0.6 + math.random() * 0.8)
+}
+
+# Allume (x, y, z) si la case est libre et touche un combustible ou repose sur un sol.
+fn ignite(x, y, z) {
+    if (world.get(x, y, z) != "core:air") { return false }
+    if (not near_flammable(x, y, z) and not world.block_info(x, y - 1, z).solid) { return false }
+    place_fire(x, y, z)
+    return true
+}
+
+voxel.block_tick("core:fire", fn(x, y, z) {
+    if (not fire_on()) { return nil }
+    # L'eau éteint.
+    for (d in NEIGHBOURS) {
+        if (is_water(world.get(x + d[0], y + d[1], z + d[2]))) {
+            world.set(x, y, z, "core:air")
+            game.sound("extinguish", x + 0.5, y + 0.5, z + 0.5, 0.6)
+            return nil
+        }
+    }
+    let fuel = near_flammable(x, y, z)
+    # Consumer les voisins (la TNT s'allume).
+    for (d in NEIGHBOURS) {
+        let nx = x + d[0]
+        let ny = y + d[1]
+        let nz = z + d[2]
+        let b = world.get(nx, ny, nz)
+        if (b == "core:tnt") {
+            ignite_tnt(nx, ny, nz)
+        } else if (flammable(b) and math.random() < fire_param("burn", 0.2)) {
+            place_fire(nx, ny, nz)
+        }
+    }
+    # Propagation : une case voisine au hasard, plutôt vers le haut (la chaleur monte).
+    if (math.random() < fire_param("spread", 0.35)) {
+        let tx = x + math.floor(math.random() * 3) - 1
+        let ty = y + math.floor(math.random() * 4) - 1
+        let tz = z + math.floor(math.random() * 3) - 1
+        if (near_flammable(tx, ty, tz)) { ignite(tx, ty, tz) }
+    }
+    # Âge : sans combustible, le feu s'éteint vite ; sinon après « lifetime » ticks.
+    let age = world.param(x, y, z) + 1
+    let limit = fire_param("lifetime", 6)
+    if (not fuel) { limit = 2 }
+    if (age > limit + math.floor(math.random() * 3)) {
+        world.set(x, y, z, "core:air")
+        return nil
+    }
+    world.set(x, y, z, "core:fire", age)
+    world.schedule_tick(x, y, z, 0.8 + math.random() * 1.2)
+})
+
+# La lave enflamme les blocs inflammables proches (au-dessus surtout).
+voxel.block_tick("core:lava", fn(x, y, z) {
+    if (not fire_on() or not fire_param("lavaIgnites", true)) { return nil }
+    if (math.random() > 0.3) { return nil }
+    let tx = x + math.floor(math.random() * 5) - 2
+    let ty = y + 1 + math.floor(math.random() * 2)
+    let tz = z + math.floor(math.random() * 5) - 2
+    if (near_flammable(tx, ty, tz)) { ignite(tx, ty, tz) }
+})

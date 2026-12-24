@@ -1,0 +1,9 @@
+// Images nommées : panneaux des lampes et couleurs unies.
+[
+	{"type": "texture", "id": "lamp_panel_on", "path": "textures/backrooms_ceil_lamp_on.png"},
+	{"type": "texture", "id": "lamp_panel_off", "path": "textures/backrooms_ceil_lamp_off.png"},
+	{"type": "texture", "id": "lamp_panel_half", "path": "textures/backrooms_ceil_lamp_middle_off.png"},
+	{"type": "texture", "id": "lamp_housing", "procedural": {"color": [214, 210, 198]}},
+	{"type": "texture", "id": "parking_lamp_housing", "procedural": {"color": [190, 190, 184]}},
+	{"type": "texture", "id": "exit_housing", "procedural": {"color": [226, 222, 206]}}
+]

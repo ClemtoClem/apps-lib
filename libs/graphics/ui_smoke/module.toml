@@ -1,0 +1,24 @@
+[module]
+name = "ui_smoke"
+version = "0.1.0"
+description = "Smoke test Android de graphics.app + graphics.ui : thème casual, texte, bouton tactile et ui::Viewport (DPI, orientation, safe-area)."
+type = "shared"
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = []
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "platform.sdl3", "graphics.ui", "graphics.app"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = []
+
+[review]
+status = "requested"

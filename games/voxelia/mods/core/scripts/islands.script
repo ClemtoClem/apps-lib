@@ -1,0 +1,61 @@
+# Générateur de terrain écrit en script : des îles flottantes (core:islands).
+# Déclaré dans mod.json (« generators ») : proposé à la création d'un monde, ou en ligne de
+# commande : voxelia --new --world iles --generator core:islands
+#
+# Le moteur appelle la fonction pour chaque chunk neuf (32 × 32 × 32 blocs, origine ox, oy, oz) ;
+# `gen.set` hors du chunk est ignoré. Tout dépend de la position et de la graine (gen.noise,
+# gen.random) : un chunk régénéré est identique.
+
+const ISLAND_BOTTOM = 40
+const ISLAND_TOP = 120
+
+# Densité d'île en (x, z) : > 0 dans une île, plus grande au centre.
+fn density(x, z) {
+    return gen.fbm(x, z, 0.012, 3, 1) - 0.18
+}
+
+# Altitude du sommet de l'île en (x, z) (plateaux à des hauteurs variées).
+fn top_of(x, z) {
+    return 78 + math.floor(gen.noise(x, z, 0.006, 2) * 22 + gen.noise(x, z, 0.05, 3) * 3)
+}
+
+voxel.generator("islands", fn(ox, oy, oz, seed) {
+    let size = gen.size()
+    if (oy + size < ISLAND_BOTTOM or oy > ISLAND_TOP) { return nil }
+    for (lx in range(0, size)) {
+        for (lz in range(0, size)) {
+            let x = ox + lx
+            let z = oz + lz
+            let d = density(x, z)
+            if (d > 0) {
+                let top = top_of(x, z)
+                # Dessous en pointe : plus l'île est dense, plus elle est épaisse.
+                let bottom = top - 2 - math.floor(d * 90)
+                let y0 = max(bottom, oy)
+                let y1 = min(top, oy + size - 1)
+                if (y0 <= y1) {
+                    gen.fill(x, y0, z, x, y1, z, "core:stone")
+                    # Terre sous l'herbe, seulement pour la partie qui tombe dans ce chunk.
+                    let d0 = max(top - 3, y0)
+                    let d1 = min(top - 1, y1)
+                    if (d0 <= d1) { gen.fill(x, d0, z, x, d1, z, "core:dirt") }
+                    gen.set(x, top, z, "core:grass")
+                }
+                if (gen.random(x, top, z) < 0.012) { gen.set(x, top + 1, z, "core:flower_red") }
+            }
+        }
+    }
+}, {
+    # Apparition : la terre ferme la plus proche de l'origine (spirale de 8 en 8 blocs).
+    spawn: fn(seed) {
+        for (r in range(0, 64)) {
+            for (k in range(0, 8 * r + 1)) {
+                let a = k / (8 * r + 1) * 6.2832
+                let x = math.floor(math.cos(a) * r * 8)
+                let z = math.floor(math.sin(a) * r * 8)
+                if (density(x, z) > 0.05) { return [x, top_of(x, z) + 2, z] }
+            }
+        }
+        return [0, 100, 0]
+    }
+})

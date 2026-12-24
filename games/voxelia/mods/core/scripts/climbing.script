@@ -1,0 +1,43 @@
+# Grimper : échelles et lianes (blocs à l'étiquette « climbable »).
+#
+# Avancer ou sauter : on monte. Accroupi : on reste en place. Sinon on descend doucement. La gravité
+# est coupée dans survival.script tant que « climbing » est posé ; une descente n'est pas une chute.
+
+const taglib = import "core:tags"
+
+let climbable = {}         # bloc → vrai / faux (cache)
+
+fn can_climb(b) {
+    if (climbable[b] == nil) { climbable[b] = taglib.block_has(b, "climbable") }
+    return climbable[b]
+}
+
+voxel.system("climbing", fn(dt) {
+    for (p in entity.players()) {
+        let body = entity.body(p)
+        let pos = entity.pos(p)
+        let x = math.floor(pos.x)
+        let z = math.floor(pos.z)
+        let on = features.enabled("core:climbing") and not body.flying
+                 and (can_climb(world.get(x, math.floor(pos.y - body.half.y + 0.1), z)) or can_climb(world.get(x, math.floor(pos.y), z)))
+        let was = entity.prop(p, "climbing")
+        if (not on) {
+            if (was == true) {
+                # Arrivé en haut : petit élan pour passer le rebord.
+                let v = entity.velocity(p)
+                if (v.y > 1) { entity.set_velocity(p, v.x, 4.5, v.z) }
+                entity.set_prop(p, "climbing", false)
+            }
+            continue
+        }
+        if (was != true) { entity.set_prop(p, "climbing", true) }
+        entity.set_prop(p, "climbed_at", game.tick())
+        let speed = features.param("core:climbing", "speed", 3)
+        let keys_down = player.input()
+        let vy = 0 - speed * 0.6
+        if (keys_down.sneak) { vy = 0 }
+        if (keys_down.jump or keys_down.forward > 0) { vy = speed }
+        let v = entity.velocity(p)
+        entity.set_velocity(p, v.x, vy, v.z)
+    }
+}, {each: "player"})

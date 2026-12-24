@@ -1,0 +1,24 @@
+[module]
+name = "voxel_ui"
+version = "1.0.0"
+description = "Widget Viewport3D : scène voxel (chunks + entités) dans une zone de l'interface. Séparé de graphics.ui pour que l'UI 2D ne dépende pas d'engine.voxel (notamment sur Android)."
+type = "static"
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["graphics.ui", "engine.voxel"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = []
+
+[review]
+status = "requested"

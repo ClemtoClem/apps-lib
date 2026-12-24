@@ -1,0 +1,18 @@
+# Générateurs des dimensions du mod core : décrits dans world/dimension_generators.json,
+# construits par lib/worldgen.script.
+const worldgen = import "core:worldgen"
+
+for (name in ["inverted", "living", "fragmented", "core", "void"]) { worldgen.register("core:" .. name) }
+
+# /dimension [nom] : voyager (triche) ; sans nom, la liste.
+voxel.command("dimension", "/dimension [nom]", "Te fait changer de dimension (sans nom : la liste).", {roles: "creative", cheat: true}, fn(sender, args) {
+    if (len(args) == 0) {
+        let names = ""
+        for (d in content.list("dimension")) { names = names .. " " .. d }
+        return "dimensions :" .. names
+    }
+    let id = args[0]
+    if (not id.contains(":")) { id = "core:" .. id }
+    if (player.travel(id)) { return "voyage vers " .. id }
+    return "dimension inconnue : " .. id
+})

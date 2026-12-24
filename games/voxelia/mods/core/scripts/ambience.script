@@ -1,0 +1,83 @@
+# Ambiances sonores et musique (sons de assets/sounds, voir sounds/assets.json).
+# Toutes les quelques secondes, un son d'ambiance choisi selon le lieu du
+# joueur : grotte (sous la surface), biome, nuit ; de temps en temps, un
+# morceau de musique.
+#
+# Canaux « ambience » et « music » : jamais deux musiques (ni deux
+# ambiances) l'une sur l'autre — la suivante remplace la précédente en fondu
+# enchaîné, et la playlist du jeu se tait pendant la musique du mod (« music: true »). Seulement dans les dimensions du mod core : les autres (backrooms…)
+# ont leurs propres ambiances, et les nôtres s'y éteignent en fondu.
+
+# Minuteries de chaque joueur (chacun entend les sons du lieu où il se trouve) ; « silenced » :
+# ambiances éteintes hors des dimensions du mod.
+let ambience_clocks = {}
+fn ambience_clock(p) {
+    let name = entity.player_name(p)
+    if (ambience_clocks[name] == nil) { ambience_clocks[name] = {ambience: 5, music: 30, silenced: false} }
+    return ambience_clocks[name]
+}
+let music = {channel: "music", fade_in: 4, fade_out: 3, music: true}
+let ambience = {channel: "ambience", fade_in: 2, fade_out: 3}
+
+fn between(range) {
+    return range[0] + math.random() * (range[1] - range[0])
+}
+
+fn night() {
+    let t = game.time()
+    return t > 0.78 or t < 0.22
+}
+
+fn ambience_for(p) {
+    let surface = world.surface(math.floor(p.x), math.floor(p.z))
+    if (surface != nil and p.y < surface - 6) {
+        if (math.random() < 0.3) { return "amb_wind_cave" }
+        return "amb_cave"
+    }
+    let biome = world.biome(p.x, p.z)
+    if (biome == "core:tundra") {
+        if (math.random() < 0.3) { return "amb_ice_cracking" }
+        return "amb_snow_storm"
+    }
+    if (biome == "core:swamp") { return "amb_swamp" }
+    if (biome == "core:desert" and not night()) { return "amb_hot_stone" }
+    if (night()) {
+        if (math.random() < 0.2) { return "amb_owl" }
+        return "amb_crickets"
+    }
+    return nil
+}
+
+voxel.system("ambience", fn(dt) {
+    let config = content.config("ambience")
+    let players = entity.players()
+    if (len(players) == 0) { return nil }
+    let c = ambience_clock(players[0])
+    c.ambience -= dt
+    c.music -= dt
+    # Fonctionnalités core:ambience / core:music (désactivables et réglables par monde).
+    if (not features.enabled("core:ambience") or not world.dimension().starts_with("core:")) {
+        if (not c.silenced) {
+            game.stop_ambient(music.channel, music.fade_out)
+            game.stop_ambient(ambience.channel, ambience.fade_out)
+            c.silenced = true
+        }
+        return nil
+    }
+    c.silenced = false
+    let p = entity.pos(players[0])
+    if (c.ambience <= 0) {
+        c.ambience = between(config.interval)
+        let sound = ambience_for(p)
+        if (sound != nil) { game.ambient(sound, features.param("core:ambience", "volume", 1), ambience) }
+    }
+    if (c.music <= 0 and features.enabled("core:music")) {
+        c.music = between(config.musicInterval)
+        let surface = world.surface(math.floor(p.x), math.floor(p.z))
+        if (surface != nil and p.y < surface - 6) {
+            game.ambient("music_cave", 1, music)
+        } else {
+            game.ambient("music_day", 1, music)
+        }
+    }
+}, {each: "player"})

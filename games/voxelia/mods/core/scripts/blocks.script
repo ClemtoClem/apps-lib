@@ -1,0 +1,58 @@
+# Casse des blocs : éclats, butin au sol, petits éclats pendant le minage.
+#
+# Le moteur ne fait que casser le bloc et prévenir (block_hit, block_broken). Tout ce qui
+# suit est une règle du mod, réglable par monde (Fonctionnalités) :
+#   core:break_particles  nombre, taille, vitesse et durée des éclats
+#   core:block_drops      le bloc tombe en petit cube à ramasser (ou va droit dans l'inventaire)
+# Un autre mod peut désactiver ces fonctionnalités et écrire les siennes.
+
+fn drop_rule(key, fallback) { return features.param("core:block_drops", key, fallback) }
+fn chip_rule(key, fallback) { return features.param("core:break_particles", key, fallback) }
+
+# Butin d'un bloc : « drops » de sa définition (objet, {item, count, chance} ou liste), sinon
+# le bloc lui-même ; « no_drop » : rien.
+fn loot_of(block, item) {
+    let def = content.get("block", block)
+    if (def == nil) { return [[item, 1]] }
+    if (def.tags != nil) { for (t in def.tags) { if (t == "no_drop") { return [] } } }
+    let rule = nil
+    if (def.gameplay != nil) { rule = def.gameplay.drops }
+    if (rule == nil) { return [[item, 1]] }
+    let list = rule
+    if (type(rule) != "list") { list = [rule] }
+    let out = []
+    for (r in list) {
+        if (type(r) == "string") { push(out, [r, 1]) }
+        else if (type(r) == "list") { push(out, [r[0], r[1]]) }
+        else {
+            let chance = r.chance
+            if (chance == nil) { chance = 1 }
+            let count = r.count
+            if (count == nil) { count = 1 }
+            if (math.random() < chance) { push(out, [r.item, count]) }
+        }
+    }
+    return out
+}
+
+# Coups : quelques miettes à chaque coup porté au bloc.
+voxel.on("block_hit", fn(x, y, z, block) {
+    if (not features.enabled("core:break_particles")) { return true }
+    world.particles(x, y, z, block, {count: chip_rule("hitCount", 4), speed: chip_rule("speed", 1.6) * 0.8,
+                                     size: chip_rule("size", 0.11) * 0.8, life: chip_rule("life", 0.8) * 0.7})
+    return true
+})
+
+voxel.on("block_broken", fn(x, y, z, block, item, actor) {
+    if (features.enabled("core:break_particles")) {
+        world.particles(x, y, z, block, {count: chip_rule("count", 36), speed: chip_rule("speed", 1.6),
+                                         size: chip_rule("size", 0.11), life: chip_rule("life", 0.8)})
+    }
+    if (not features.enabled("core:block_drops")) { return true }
+    if (player.creative() and not drop_rule("creative", false)) { return true }
+    for (l in loot_of(block, item)) {
+        if (drop_rule("toInventory", false)) { player.give(l[0], l[1]) }
+        else { world.drop(l[0], l[1], x + 0.5, y + 0.4, z + 0.5) }
+    }
+    return true
+})

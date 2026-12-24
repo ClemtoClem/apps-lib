@@ -1,0 +1,16 @@
+# cpp-maker
+/build/
+/dist/
+/.cpp-maker.busy
+/.cpp-maker-trash/
+/compile_commands.json
+/.backups/
+/.vscode/
+/.claude/
+node_modules*/
+out*/
+
+/assets/roms/
+
+# Python
+__pycache__/

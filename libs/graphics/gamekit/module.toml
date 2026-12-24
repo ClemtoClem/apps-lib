@@ -1,0 +1,25 @@
+[module]
+name = "gamekit"
+version = "0.1.0"
+description = "Shared game kit for ports: virtual-currency wallet, reward timers and daily limits, internal shop, atomic JSON save, JSON data packs, bounded scene stack"
+type = "static"            # static | shared | header-only
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.math", "foundation.dataio", "platform.sdl3", "graphics.ui", "graphics.app"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = ["tests"]
+
+[review]
+status = "requested"
+date = "2026-12-05"

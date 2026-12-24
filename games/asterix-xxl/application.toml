@@ -1,0 +1,16 @@
+[application]
+name = "asterix-xxl"
+version = "1.0.0"
+description = "Astérix & Obélix XXL — remake 3D (12 niveaux, histoire extraite de la ROM par REA, SDL3, physique, modèles OBJ)"
+language = "c++"
+
+[dependencies]
+modules = ["foundation.core", "foundation.math", "foundation.i18n", "engine.physics", "platform.sdl3", "graphics.ui", "graphics.app"]
+pkg_config = []
+system = []
+
+[run]
+args = []            # arguments par défaut de « cpp-maker run »
+
+[review]
+status = "requested"

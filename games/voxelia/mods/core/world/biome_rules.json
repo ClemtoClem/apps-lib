@@ -1,0 +1,27 @@
+// Quel biome pour quel climat : la première règle qui convient gagne.
+// « on » : milieu du générateur ; temperature et humidity : [au-dessus de, au-dessous de] ;
+// height : [minimum, maximum] en blocs au-dessus de la mer.
+[
+	{"on": "ocean", "biome": "core:frozen_ocean", "temperature": [null, -0.45]},
+	{"on": "ocean", "biome": "core:ocean"},
+	{"on": "beach", "biome": "core:beach"},
+	{"on": "snow", "biome": "core:snowy_beach", "height": [null, 1]},
+	{"on": "snow", "biome": "core:ice_spikes", "humidity": [null, -0.35]},
+	{"on": "snow", "biome": "core:tundra"},
+	{"on": "taiga", "biome": "core:snowy_taiga", "temperature": [null, -0.55]},
+	{"on": "taiga", "biome": "core:taiga"},
+	{"on": "mountains", "biome": "core:snowy_mountains", "temperature": [null, -0.2]},
+	{"on": "mountains", "biome": "core:mountains"},
+	{"on": "desert", "biome": "core:badlands", "temperature": [0.6, null], "humidity": [null, -0.4]},
+	{"on": "desert", "biome": "core:desert"},
+	{"on": "forest", "biome": "core:mangrove_swamp", "height": [null, 4], "humidity": [0.35, null], "temperature": [0.3, null]},
+	{"on": "forest", "biome": "core:swamp", "height": [null, 4], "humidity": [0.35, null]},
+	{"on": "forest", "biome": "core:jungle", "temperature": [0.35, null], "humidity": [0.45, null]},
+	{"on": "forest", "biome": "core:birch_forest", "temperature": [null, -0.1]},
+	{"on": "forest", "biome": "core:dark_forest", "humidity": [0.4, null]},
+	{"on": "forest", "biome": "core:forest"},
+	{"on": "plains", "biome": "core:swamp", "height": [null, 3], "humidity": [0.25, null]},
+	{"on": "plains", "biome": "core:savanna", "temperature": [0.35, null], "humidity": [null, 0.1]},
+	{"on": "plains", "biome": "core:meadow", "height": [91, null]},
+	{"on": "plains", "biome": "core:plains"}
+]

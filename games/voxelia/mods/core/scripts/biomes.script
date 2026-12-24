@@ -1,0 +1,131 @@
+# « Biomes variés » (core:biomes) : complète le terrain du moteur (base « normal »).
+#
+# Le moteur fait le relief, la mer et les cavernes. Ce script y met ce que décrit
+# world/biomes.json : le sol, les arbres et les fleurs de chaque biome. Il ajoute aussi les biomes
+# rares, absents des règles de climat : un bruit lent les place à l'intérieur d'un biome ordinaire.
+#
+# Choisi à la création d'un monde ; les autres mondes ne changent pas.
+
+const worldgen = import "core:worldgen"
+
+# Biome ordinaire → biomes rares : [biome, bruit minimal, bruit maximal, graine du bruit].
+const RARE = {
+    "core:forest": [["core:flower_forest", 0.3, 2, 501], ["core:autumn_forest", 0.3, 2, 502]],
+    "core:birch_forest": [["core:autumn_forest", 0.25, 2, 502]],
+    "core:dark_forest": [["core:enchanted_forest", 0.25, 2, 503]],
+    "core:jungle": [["core:bamboo_jungle", 0.2, 2, 504]],
+    "core:taiga": [["core:redwood_forest", 0.25, 2, 505]],
+    "core:desert": [["core:volcanic", 0.4, 2, 506]],
+    "core:savanna": [["core:wasteland", 0.3, 2, 507]],
+    "core:plains": [["core:mushroom_island", 0.55, 2, 508], ["core:wasteland", 0.5, 2, 507]]
+}
+
+# Blocs du moteur à remplacer par le sol du biome, et ses arbres (remplacés par ceux du biome).
+const GROUND = {"core:grass": true, "core:sand": true, "core:snowy_grass": true}
+const TREES = ["core:oak_log", "core:oak_leaves", "core:spruce_log", "core:spruce_leaves", "core:cactus"]
+
+let biomes = {}
+fn biome_of(id) {
+    if (biomes[id] == nil) { biomes[id] = worldgen.load_biome(id, "core") }
+    return biomes[id]
+}
+
+# Climat d'une colonne. `asking` : world.climate interroge aussi ce générateur pour le nom du
+# biome ; on lui répond alors « rien », et il donne celui des règles de climat.
+let asking = false
+fn climate(x, z) {
+    asking = true
+    let c = world.climate(x, z)
+    asking = false
+    return c
+}
+
+fn rare_of(id, x, z) {
+    let list = RARE[id]
+    if (list == nil) { return id }
+    for (r in list) {
+        let n = gen.fbm(x, z, 0.0022, 2, r[3])
+        if (n > r[1] and n < r[2]) { return r[0] }
+    }
+    return id
+}
+
+fn generate(ox, oy, oz, size) {
+    # Morceaux loin du sol (grottes profondes, plein ciel) : rien à faire.
+    let low = 100000
+    let high = -100000
+    let seen = {}
+    let cells = {}                      # (x, z) → colonne déjà demandée
+    let column = fn(x, z) {
+        let k = x * 100003 + z
+        let c = cells[k]
+        if (c == nil) {
+            let w = climate(x, z)
+            c = {height: w.height, biome: rare_of(w.biome, x, z)}
+            cells[k] = c
+        }
+        return c
+    }
+    # Tous les 4 blocs, et 8 autour : un arbre né chez le voisin doit être vu ici aussi.
+    for (gx in range(-8, size + 9, 4)) {
+        for (gz in range(-8, size + 9, 4)) {
+            let c = column(ox + gx, oz + gz)
+            low = min(low, c.height)
+            high = max(high, c.height)
+            seen[c.biome] = true
+        }
+    }
+    if (oy + size < low - 24 or oy > high + 48) { return nil }
+
+    # Les arbres du moteur laissent la place à ceux des biomes.
+    let clear = []
+    for (t in TREES) { push(clear, {block: "core:air", "in": t, chance: 1}) }
+    gen.ores(clear)
+
+    # Sol.
+    let custom = false
+    for (id in keys(seen)) {
+        let b = biome_of(id)
+        if (b.surface != nil and GROUND[b.surface] == nil) { custom = true }
+    }
+    if (custom and oy <= high + 12 and oy + size >= low - 12) {
+        for (lx in range(0, size)) {
+            for (lz in range(0, size)) {
+                let x = ox + lx
+                let z = oz + lz
+                let c = column(x, z)
+                if (c.height < oy or c.height >= oy + size) { continue }
+                let b = biome_of(c.biome)
+                if (b.surface == nil or GROUND[gen.get(x, c.height, z)] == nil) { continue }
+                let top = b.surface
+                if (c.height < 0) { top = b.underwater }
+                gen.set(x, c.height, z, top)
+                for (k in range(1, b.depth + 1)) {
+                    let under = gen.get(x, c.height - k, z)
+                    if (under == "core:dirt" or under == "core:sand") { gen.set(x, c.height - k, z, b.subsurface) }
+                }
+            }
+        }
+    }
+
+    # Arbres, fleurs, rochers, maisons : ceux des biomes présents ici.
+    let list = []
+    for (id in keys(seen)) { push(list, biome_of(id)) }
+    let here = {biomes: list, sea: 0,
+                pick: fn(x, z) { return biome_of(column(x, z).biome) },
+                ground: fn(x, z) {
+                    let h = column(x, z).height
+                    # Une caverne peut avoir percé le sol : on ne plante pas dans le vide.
+                    let top = gen.get(x, h, z)
+                    if (top == "core:air" or top == "core:water") { return nil }
+                    return h
+                }}
+    worldgen.decorate(here, ox, oy, oz, size)
+}
+
+voxel.generator("biomes", fn(ox, oy, oz, seed) { generate(ox, oy, oz, gen.size()) }, {
+    biome: fn(x, z, seed) {
+        if (asking) { return nil }
+        return rare_of(climate(x, z).biome, x, z)
+    }
+})

@@ -1,0 +1,114 @@
+# Portails : un bloc dont la définition porte « portal » mène dans une autre dimension.
+#
+#   "portal": {"dimension": "core:inverted", "delay": 1.2}     # secondes à attendre dedans
+#   "portal": {"dimension": "@return", …}                      # là d'où l'on vient
+#   "portal": {"dimension": "@main", …}                        # le monde ordinaire
+#
+# À la première arrivée, un portail de retour est bâti (« arrival » de la dimension).
+
+# De chaque joueur : « inside » (temps passé dans le portail) et « locked » (il faut sortir du portail
+# avant d'en reprendre un).
+let portal_states = {}
+fn portal_state(e) {
+    let name = entity.player_name(e)
+    if (portal_states[name] == nil) { portal_states[name] = {inside: 0, locked: false} }
+    return portal_states[name]
+}
+let journey = nil          # d'où l'on part : {dim, x, y, z}
+
+fn portal_at(x, y, z) {
+    let def = content.get("block", world.get(x, y, z))
+    if (def == nil) { return nil }
+    return def.portal
+}
+
+# Départ vers `target` ; le point de départ est gardé pour le retour.
+fn leave_for(e, target) {
+    let p = entity.pos(e)
+    if (target == "@return") {
+        let back = world.data("return_to")
+        if (back != nil) { return player.travel(back.dim, back.x, back.y, back.z) }
+        return player.travel(world.default_dimension())
+    }
+    if (target == "@main") { return player.travel(world.default_dimension()) }
+    journey = {dim: world.dimension(), x: p.x, y: p.y + 0.2, z: p.z}
+    if (player.travel(target)) { return true }
+    journey = nil
+    return false
+}
+
+voxel.system("portals", fn(dt) {
+    for (e in entity.players()) {
+        let p = entity.pos(e)
+        let s = portal_state(e)
+        let portal = portal_at(math.floor(p.x), math.floor(p.y), math.floor(p.z))
+        if (portal == nil) { portal = portal_at(math.floor(p.x), math.floor(p.y - 0.8), math.floor(p.z)) }
+        if (portal == nil) { s.inside = 0 ; s.locked = false ; return nil }
+        if (s.locked) { return nil }
+        if (s.inside == 0) { game.sound("teleport", p.x, p.y, p.z) }
+        s.inside += dt
+        if (s.inside < portal.delay) { return nil }
+        s.inside = 0
+        s.locked = true
+        voxel.emit("portal_used", {player: e, to: portal.dimension})
+        if (not leave_for(e, portal.dimension)) { game.say("Le portail reste inerte.") }
+    }
+}, {each: "player"})
+
+# Cadre et portail de retour à côté du point d'arrivée.
+fn build_return(e, arrival) {
+    let p = entity.pos(e)
+    let x = math.floor(p.x) + 3
+    let y = math.floor(p.y - 0.9)
+    let z = math.floor(p.z)
+    for (dx in range(-1, 3)) {
+        for (dy in range(0, 5)) {
+            let edge = dx == -1 or dx == 2 or dy == 0 or dy == 4
+            if (edge) { world.set(x + dx, y + dy - 1, z, arrival.frame) } else { world.set(x + dx, y + dy - 1, z, arrival.portal) }
+        }
+    }
+    # De quoi marcher jusqu'au portail.
+    for (dx in range(-4, 3)) {
+        for (dz in range(-1, 2)) {
+            if (world.get(x + dx, y - 1, z + dz) == "core:air") { world.set(x + dx, y - 1, z + dz, arrival.frame) }
+        }
+    }
+}
+
+voxel.on("dimension_changed", fn(player, to, from) {
+    portal_states[entity.player_name(player)] = {inside: 0, locked: true}
+    if (journey != nil) {
+        world.set_data("return_to", journey)
+        journey = nil
+    }
+    let def = content.get("dimension", to)
+    if (def != nil and def.arrival != nil and world.data("portal_built") == nil) {
+        world.set_data("portal_built", true)
+        let mod = to.sub(0, to.index_of(":"))
+        build_return(player, {portal: mod .. ":" .. def.arrival.portal, frame: mod .. ":" .. def.arrival.frame})
+    }
+})
+
+# ── Mourir ailleurs ─────────────────────────────────────────────────────────
+# Une dimension dont « enterOnDeath » contient la cause de la mort accueille le joueur.
+
+let afterlife = nil
+
+voxel.on("entity_died", fn(e, kind, cause) {
+    if (kind != "voxel:player" and kind != "core:player") { return true }
+    for (d in content.list("dimension")) {
+        let def = content.get("dimension", d)
+        if (def.enterOnDeath == nil or d == world.dimension()) { continue }
+        for (c in def.enterOnDeath) { if (c == cause) { afterlife = d } }
+    }
+    return true
+})
+
+voxel.on("player_respawn", fn(player_id) {
+    if (afterlife == nil) { return true }
+    let to = afterlife
+    afterlife = nil
+    journey = nil
+    player.travel(to)
+    return true
+})

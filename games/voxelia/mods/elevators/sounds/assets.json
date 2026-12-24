@@ -1,0 +1,11 @@
+[
+	{"type": "sound", "id": "elevator_backrooms_chime", "path": "sounds/elevator_backrooms_chime.wav"},
+	{"type": "sound", "id": "elevator_backrooms_motor_loop", "path": "sounds/elevator_backrooms_motor_loop.wav"},
+	{"type": "sound", "id": "elevator_cable_creak", "path": "sounds/elevator_cable_creak.wav"},
+	{"type": "sound", "id": "elevator_cable_creak_2", "path": "sounds/elevator_cable_creak_2.wav"},
+	{"type": "sound", "id": "elevator_chime", "path": "sounds/elevator_chime.wav"},
+	{"type": "sound", "id": "elevator_display_tick", "path": "sounds/elevator_display_tick.wav"},
+	{"type": "sound", "id": "elevator_door_lock", "path": "sounds/elevator_door_lock.wav"},
+	{"type": "sound", "id": "elevator_motor_loop", "path": "sounds/elevator_motor_loop.wav"},
+	{"type": "sound", "id": "elevator_stop", "path": "sounds/elevator_stop.wav"}
+]

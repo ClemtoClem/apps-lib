@@ -1,0 +1,944 @@
+// Matériaux, minerais, teintures et objets divers.
+[
+ {
+  "type": "item",
+  "id": "stick",
+  "burnTime": 5,
+  "displayName": "Bâton",
+  "description": "Petit bâton, pour les outils et les torches.",
+  "icon": "core:items/stick",
+  "tags": [
+   "sticks",
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "coal",
+  "burnTime": 80,
+  "displayName": "Charbon",
+  "description": "Combustible noir.",
+  "icon": "core:items/coal",
+  "tags": [
+   "fuel",
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "charcoal",
+  "burnTime": 80,
+  "displayName": "Charbon de bois",
+  "description": "Combustible fait avec du bois brûlé.",
+  "icon": "core:items/charcoal",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "iron_ingot",
+  "displayName": "Lingot de fer",
+  "description": "Métal solide, pour les outils et les armures.",
+  "icon": "core:items/iron_ingot",
+  "tags": [
+   "minerals",
+   "ingots"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gold_ingot",
+  "displayName": "Lingot d'or",
+  "description": "Métal précieux.",
+  "icon": "core:items/gold_ingot",
+  "tags": [
+   "minerals",
+   "ingots"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "iron_nugget",
+  "displayName": "Pépite de fer",
+  "description": "Petit morceau de fer.",
+  "icon": "core:items/iron_nugget",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gold_nugget",
+  "displayName": "Pépite d'or",
+  "description": "Petit morceau d'or.",
+  "icon": "core:items/gold_nugget",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "diamond",
+  "displayName": "Diamant",
+  "description": "Pierre précieuse, la plus dure de toutes.",
+  "icon": "core:items/diamond",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "emerald",
+  "displayName": "Émeraude",
+  "description": "Pierre verte : la monnaie des villageois.",
+  "icon": "core:items/emerald",
+  "tags": [
+   "minerals",
+   "gems",
+   "currency"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "lapis",
+  "displayName": "Lapis-lazuli",
+  "description": "Pierre bleue, utile comme couleur.",
+  "icon": "core:items/lapis_lazuli",
+  "tags": [
+   "minerals",
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "redstone",
+  "displayName": "Poudre de redstone",
+  "description": "Poudre rouge et brillante.",
+  "icon": "core:items/redstone",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "quartz",
+  "displayName": "Quartz",
+  "description": "Cristaux clairs et durs.",
+  "icon": "core:items/quartz",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "flint",
+  "displayName": "Silex",
+  "description": "Pierre coupante, qui fait des étincelles.",
+  "icon": "core:items/flint"
+ },
+ {
+  "type": "item",
+  "id": "clay_ball",
+  "displayName": "Motte d'argile",
+  "description": "Argile à modeler ou à cuire.",
+  "icon": "core:items/clay_ball"
+ },
+ {
+  "type": "item",
+  "id": "brick",
+  "displayName": "Brique",
+  "description": "Brique d'argile cuite.",
+  "icon": "core:items/brick"
+ },
+ {
+  "type": "item",
+  "id": "nether_brick_item",
+  "displayName": "Brique infernale",
+  "description": "Brique sombre de roche infernale.",
+  "icon": "core:items/nether_brick"
+ },
+ {
+  "type": "item",
+  "id": "glowstone_dust",
+  "displayName": "Poudre lumineuse",
+  "description": "Poudre qui luit.",
+  "icon": "core:items/glowstone_dust"
+ },
+ {
+  "type": "item",
+  "id": "paper",
+  "displayName": "Papier",
+  "description": "Feuille de papier.",
+  "icon": "core:items/paper"
+ },
+ {
+  "type": "item",
+  "id": "book",
+  "displayName": "Livre",
+  "description": "Livre relié.",
+  "icon": "core:items/book"
+ },
+ {
+  "type": "item",
+  "id": "sugar",
+  "displayName": "Sucre",
+  "description": "Sucre tiré de la canne.",
+  "icon": "core:items/sugar"
+ },
+ {
+  "type": "item",
+  "id": "sugar_cane_item",
+  "displayName": "Canne à sucre",
+  "description": "Canne à sucre coupée.",
+  "icon": "core:items/sugar_cane",
+  "places": "core:sugar_cane"
+ },
+ {
+  "type": "item",
+  "id": "wheat",
+  "displayName": "Blé",
+  "description": "Épis mûrs : on en fait du pain.",
+  "icon": "core:items/wheat",
+  "tags": [
+   "crops"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "wheat_seeds",
+  "displayName": "Graines de blé",
+  "description": "Graines à semer dans une terre labourée.",
+  "icon": "core:items/wheat_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "core:wheat_0"
+ },
+ {
+  "type": "item",
+  "id": "beetroot_seeds",
+  "displayName": "Graines de betterave",
+  "description": "Graines à semer dans une terre labourée.",
+  "icon": "core:items/beetroot_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "core:beetroots_0"
+ },
+ {
+  "type": "item",
+  "id": "turnip_seeds",
+  "displayName": "Graines de navet",
+  "description": "Graines à semer dans une terre labourée.",
+  "icon": "core:items/turnip_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "core:turnips_0"
+ },
+ {
+  "type": "item",
+  "id": "melon_seeds",
+  "displayName": "Graines de pastèque",
+  "description": "Graines à semer dans une terre labourée.",
+  "icon": "core:items/melon_seeds",
+  "tags": [
+   "seeds"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "pumpkin_seeds",
+  "displayName": "Graines de citrouille",
+  "description": "Graines à semer dans une terre labourée.",
+  "icon": "core:items/pumpkin_seeds",
+  "tags": [
+   "seeds"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "string",
+  "displayName": "Ficelle",
+  "description": "Fil solide.",
+  "icon": "core:items/string"
+ },
+ {
+  "type": "item",
+  "id": "feather",
+  "displayName": "Plume",
+  "description": "Plume légère, pour les flèches.",
+  "icon": "core:items/feather"
+ },
+ {
+  "type": "item",
+  "id": "leather",
+  "displayName": "Cuir",
+  "description": "Peau tannée, pour les armures légères.",
+  "icon": "core:items/leather"
+ },
+ {
+  "type": "item",
+  "id": "rabbit_hide",
+  "displayName": "Peau de lapin",
+  "description": "Petite peau de lapin.",
+  "icon": "core:items/rabbit_hide"
+ },
+ {
+  "type": "item",
+  "id": "rabbit_foot",
+  "displayName": "Patte de lapin",
+  "description": "Porte-bonheur, dit-on.",
+  "icon": "core:items/rabbit_foot"
+ },
+ {
+  "type": "item",
+  "id": "bone",
+  "displayName": "Os",
+  "description": "Os de squelette.",
+  "icon": "core:items/bone"
+ },
+ {
+  "type": "item",
+  "id": "bone_meal",
+  "displayName": "Poudre d'os",
+  "description": "Engrais fait d'os broyés.",
+  "icon": "core:items/bone_meal",
+  "tags": [
+   "fertilizer"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gunpowder",
+  "displayName": "Poudre à canon",
+  "description": "Poudre explosive.",
+  "icon": "core:items/gunpowder"
+ },
+ {
+  "type": "item",
+  "id": "slime_ball",
+  "displayName": "Boule de slime",
+  "description": "Boule gluante.",
+  "icon": "core:items/slime_ball"
+ },
+ {
+  "type": "item",
+  "id": "ender_pearl",
+  "displayName": "Perle de l'Ender",
+  "description": "Perle mystérieuse des Endermen.",
+  "icon": "core:items/ender_pearl"
+ },
+ {
+  "type": "item",
+  "id": "ender_eye",
+  "displayName": "Œil de l'Ender",
+  "description": "Œil qui semble vous regarder.",
+  "icon": "core:items/ender_eye"
+ },
+ {
+  "type": "item",
+  "id": "blaze_rod",
+  "burnTime": 120,
+  "displayName": "Bâton de Blaze",
+  "description": "Bâton encore chaud.",
+  "icon": "core:items/blaze_rod",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "ghast_tear",
+  "displayName": "Larme de Ghast",
+  "description": "Larme très rare.",
+  "icon": "core:items/ghast_tear"
+ },
+ {
+  "type": "item",
+  "id": "ghost_essence",
+  "displayName": "Essence spectrale",
+  "description": "Ce qui reste d'un fantôme.",
+  "icon": "core:items/soul"
+ },
+ {
+  "type": "item",
+  "id": "egg",
+  "displayName": "Œuf",
+  "description": "Œuf de poule.",
+  "icon": "core:items/egg"
+ },
+ {
+  "type": "item",
+  "id": "snowball",
+  "displayName": "Boule de neige",
+  "description": "Boule de neige.",
+  "icon": "core:items/snowball"
+ },
+ {
+  "type": "item",
+  "id": "ink_sac",
+  "displayName": "Poche d'encre",
+  "description": "Poche d'encre de poulpe.",
+  "icon": "core:items/ink_sac"
+ },
+ {
+  "type": "item",
+  "id": "scute",
+  "displayName": "Écaille",
+  "description": "Écaille de tortue.",
+  "icon": "core:items/scute"
+ },
+ {
+  "type": "item",
+  "id": "honeycomb",
+  "displayName": "Rayon de miel",
+  "description": "Cire d'abeille.",
+  "icon": "core:items/honeycomb"
+ },
+ {
+  "type": "item",
+  "id": "nautilus_shell",
+  "displayName": "Coquille de nautile",
+  "description": "Coquille en spirale.",
+  "icon": "core:items/nautilus_shell"
+ },
+ {
+  "type": "item",
+  "id": "heart_of_the_sea",
+  "displayName": "Cœur de la mer",
+  "description": "Trésor des profondeurs.",
+  "icon": "core:items/heart_of_the_sea"
+ },
+ {
+  "type": "item",
+  "id": "nether_star",
+  "displayName": "Étoile du Nether",
+  "description": "Étoile d'une puissance rare.",
+  "icon": "core:items/nether_star"
+ },
+ {
+  "type": "item",
+  "id": "prismarine_shard",
+  "displayName": "Éclat de prismarine",
+  "description": "Éclat bleu-vert des temples marins.",
+  "icon": "core:items/prismarine_shard"
+ },
+ {
+  "type": "item",
+  "id": "prismarine_crystals",
+  "displayName": "Cristaux de prismarine",
+  "description": "Cristaux marins qui luisent.",
+  "icon": "core:items/prismarine_crystals"
+ },
+ {
+  "type": "item",
+  "id": "phantom_membrane",
+  "displayName": "Membrane de Phantom",
+  "description": "Membrane fine et résistante.",
+  "icon": "core:items/phantom_membrane"
+ },
+ {
+  "type": "item",
+  "id": "shulker_shell",
+  "displayName": "Carapace de Shulker",
+  "description": "Carapace très dure.",
+  "icon": "core:items/shulker_shell"
+ },
+ {
+  "type": "item",
+  "id": "pixie_dust",
+  "displayName": "Poussière de fée",
+  "description": "Poussière scintillante.",
+  "icon": "core:items/pixie_dust"
+ },
+ {
+  "type": "item",
+  "id": "crystal_shard",
+  "displayName": "Éclat de cristal",
+  "description": "Éclat de cristal.",
+  "icon": "core:items/crystal_shard"
+ },
+ {
+  "type": "item",
+  "id": "biome_essence",
+  "displayName": "Essence de biome",
+  "description": "Essence qui contient l'âme d'un lieu.",
+  "icon": "core:items/biome_essence"
+ },
+ {
+  "type": "item",
+  "id": "pinecone",
+  "burnTime": 5,
+  "displayName": "Pomme de pin",
+  "description": "Pomme de pin.",
+  "icon": "core:items/pinecone",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "arrow",
+  "displayName": "Flèche",
+  "description": "Flèche : il faut un arc pour la tirer.",
+  "icon": "core:items/arrow",
+  "tags": [
+   "ammo"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "spectral_arrow",
+  "displayName": "Flèche spectrale",
+  "description": "Flèche lumineuse.",
+  "icon": "core:items/spectral_arrow",
+  "tags": [
+   "ammo"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "music_disc",
+  "displayName": "Disque",
+  "description": "Disque de musique.",
+  "icon": "core:items/music_disc_cat"
+ },
+ {
+  "type": "item",
+  "id": "name_tag",
+  "displayName": "Étiquette",
+  "description": "Étiquette pour donner un nom.",
+  "icon": "core:items/name_tag"
+ },
+ {
+  "type": "item",
+  "id": "saddle",
+  "displayName": "Selle",
+  "description": "Selle de monte.",
+  "icon": "core:items/saddle"
+ },
+ {
+  "type": "item",
+  "id": "lead",
+  "displayName": "Laisse",
+  "description": "Laisse pour animal.",
+  "icon": "core:items/lead"
+ },
+ {
+  "type": "item",
+  "id": "totem",
+  "displayName": "Totem d'immortalité",
+  "description": "Petit totem doré.",
+  "icon": "core:items/totem_of_undying"
+ },
+ {
+  "type": "item",
+  "id": "map",
+  "displayName": "Carte",
+  "description": "Carte du monde.",
+  "icon": "core:items/map"
+ },
+ {
+  "type": "item",
+  "id": "compass",
+  "displayName": "Boussole",
+  "description": "Boussole.",
+  "icon": "core:items/compass_00",
+  "tags": [
+   "tools"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "clock",
+  "displayName": "Horloge",
+  "description": "Horloge de poche.",
+  "icon": "core:items/clock_00",
+  "tags": [
+   "tools"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "bucket",
+  "displayName": "Seau",
+  "icon": "core:items/bucket",
+  "liquids": {
+   "core:water": "core:water_bucket",
+   "core:lava": "core:lava_bucket"
+  },
+  "description": "Clic droit sur une source d'eau ou de lave pour la recueillir."
+ },
+ {
+  "type": "item",
+  "id": "water_bucket",
+  "displayName": "Seau d'eau",
+  "description": "Seau plein d'eau : clic droit pour le vider.",
+  "icon": "core:items/water_bucket",
+  "places": "core:water",
+  "emptiesTo": "core:bucket",
+  "maxStack": 1
+ },
+ {
+  "type": "item",
+  "id": "lava_bucket",
+  "burnTime": 1000,
+  "displayName": "Seau de lave",
+  "description": "Seau plein de lave : clic droit pour le vider.",
+  "icon": "core:items/lava_bucket",
+  "tags": [
+   "fuel"
+  ],
+  "places": "core:lava",
+  "emptiesTo": "core:bucket",
+  "maxStack": 1
+ },
+ {
+  "type": "item",
+  "id": "milk_bucket",
+  "displayName": "Seau de lait",
+  "description": "Seau de lait.",
+  "icon": "core:items/milk_bucket",
+  "food": 1,
+  "alwaysEdible": true
+ },
+ {
+  "type": "item",
+  "id": "bowl",
+  "displayName": "Bol",
+  "description": "Bol en bois.",
+  "icon": "core:items/bowl"
+ },
+ {
+  "type": "item",
+  "id": "glass_bottle",
+  "displayName": "Fiole",
+  "description": "Fiole vide.",
+  "icon": "core:items/glass_bottle"
+ },
+ {
+  "type": "item",
+  "id": "potion_regeneration",
+  "displayName": "Potion de régénération",
+  "description": "Potion qui soigne peu à peu.",
+  "icon": "core:items/potion",
+  "food": 0.5,
+  "alwaysEdible": true,
+  "effects": [
+   {
+    "id": "regeneration",
+    "seconds": 45,
+    "level": 1
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "potion_speed",
+  "displayName": "Potion de rapidité",
+  "description": "Potion qui fait courir plus vite.",
+  "icon": "core:items/splash_potion",
+  "food": 0.5,
+  "alwaysEdible": true,
+  "effects": [
+   {
+    "id": "speed",
+    "seconds": 120,
+    "level": 1
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "experience_bottle",
+  "displayName": "Fiole d'expérience",
+  "description": "Fiole pleine d'expérience.",
+  "icon": "core:items/experience_bottle",
+  "onUse": "use_xp_bottle"
+ },
+ {
+  "type": "item",
+  "id": "magic_wand",
+  "displayName": "Baguette magique",
+  "description": "Baguette aux pouvoirs inconnus.",
+  "icon": "core:items/blaze_rod",
+  "tags": [
+   "tools"
+  ],
+  "onUse": "use_magic_wand"
+ },
+ {
+  "type": "item",
+  "id": "magic_seed",
+  "displayName": "Graine magique",
+  "description": "Graine étrange.",
+  "icon": "core:items/biome_essence",
+  "onUse": "use_magic_seed"
+ },
+ {
+  "type": "item",
+  "id": "book_of_knowledge",
+  "displayName": "Livre du savoir",
+  "description": "Livre ancien.",
+  "icon": "core:items/knowledge_book",
+  "onUse": "use_knowledge_book"
+ },
+ {
+  "type": "item",
+  "id": "jar",
+  "displayName": "Bocal",
+  "description": "Bocal en verre.",
+  "icon": "core:items/jar_empty"
+ },
+ {
+  "type": "item",
+  "id": "amber",
+  "displayName": "Ambre",
+  "description": "Résine fossile dorée.",
+  "icon": "core:items/amber",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "amethyst",
+  "displayName": "Améthyste",
+  "description": "Cristaux violets.",
+  "icon": "core:items/amethyst",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "malachite",
+  "displayName": "Malachite",
+  "description": "Pierre verte rayée.",
+  "icon": "core:items/malachite",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "peridot",
+  "displayName": "Péridot",
+  "description": "Pierre vert clair.",
+  "icon": "core:items/peridot",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "ruby",
+  "displayName": "Rubis",
+  "description": "Pierre rouge.",
+  "icon": "core:items/ruby",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "sapphire",
+  "displayName": "Saphir",
+  "description": "Pierre bleue.",
+  "icon": "core:items/sapphire",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "tanzanite",
+  "displayName": "Tanzanite",
+  "description": "Pierre bleu-violet.",
+  "icon": "core:items/tanzanite",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "topaz",
+  "displayName": "Topaze",
+  "description": "Pierre jaune.",
+  "icon": "core:items/topaz",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "white_dye",
+  "displayName": "Teinture blanche",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/white_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "orange_dye",
+  "displayName": "Teinture orange",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/orange_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "magenta_dye",
+  "displayName": "Teinture magenta",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/magenta_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "light_blue_dye",
+  "displayName": "Teinture bleu clair",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/light_blue_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "yellow_dye",
+  "displayName": "Teinture jaune",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/dandelion_yellow",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "lime_dye",
+  "displayName": "Teinture vert clair",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/lime_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "pink_dye",
+  "displayName": "Teinture rose",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/pink_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gray_dye",
+  "displayName": "Teinture grise",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/gray_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "light_gray_dye",
+  "displayName": "Teinture gris clair",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/light_gray_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "cyan_dye",
+  "displayName": "Teinture cyan",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/cyan_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "purple_dye",
+  "displayName": "Teinture violette",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/purple_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "blue_dye",
+  "displayName": "Teinture bleue",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/blue_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "brown_dye",
+  "displayName": "Teinture marron",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/brown_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "green_dye",
+  "displayName": "Teinture verte",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/cactus_green",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "red_dye",
+  "displayName": "Teinture rouge",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/rose_red",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "black_dye",
+  "displayName": "Teinture noire",
+  "description": "Colorant, pour teindre la laine et d'autres blocs.",
+  "icon": "core:items/black_dye",
+  "tags": [
+   "dyes"
+  ]
+ }
+]
