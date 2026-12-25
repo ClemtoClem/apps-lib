@@ -83,6 +83,14 @@ struct Behavior {
 	bool triggerOnce = false;
 	bool destructible = false; ///< se brise en débris (VFX) sous un choc assez fort
 	float breakSpeed = 8.f;	   ///< vitesse d'impact (m/s) qui brise le groupe destructible
+	/// Émetteur de particules (VFX) : flamme, fumée, étincelles, poussière — prévisualisé et joué.
+	bool particles = false;
+	float particleRate = 12.f;	 ///< particules émises par seconde
+	float particleSpeed = 1.6f;	 ///< vitesse initiale (m/s)
+	float particleSpread = 0.45f; ///< demi-angle du cône d'émission (radians)
+	float particleLife = 1.2f;	 ///< durée de vie (s)
+	float particleSize = 0.08f;	 ///< taille (m)
+	modeling::Color particleColor{1.f, 0.62f, 0.15f, 1.f};
 	ScriptParams params; ///< paramètres du script réglés pour ce groupe (sinon valeur par défaut)
 
 	[[nodiscard]] bool operator==(const Behavior &) const = default;
@@ -101,6 +109,12 @@ struct EnvironmentSettings {
 	modeling::Color fog{0.725f, 0.804f, 0.878f, 1.f};
 	float fogDensity = 0.f;	   ///< 0 : sans brouillard
 	float exposure = 1.05f;
+	/// Audio d'environnement : son en boucle (fichier de assets/sounds) et réverbération.
+	String ambientSound;
+	float ambientVolume = 0.6f;
+	float reverbMix = 0.f;	  ///< 0 : sans réverbération
+	float reverbRoom = 0.5f;  ///< taille de la pièce (0..1)
+	float reverbDamping = 0.5f; ///< amortissement des aigus (0..1)
 	[[nodiscard]] bool operator==(const EnvironmentSettings &) const = default;
 };
 
@@ -136,6 +150,8 @@ struct Entity {
 	/// reste celle du monde ; déplacer un parent (`SetTransform`) emporte ses descendants.
 	EntityId parent = 0;
 	String type = "Node3D"; ///< type de nœud (Node3D, MeshInstance, Light, Camera, SpawnPoint…)
+	/// LOD : au-delà de cette distance à la caméra (mètres), le maillage est simplifié ; 0 : désactivé.
+	float lodDistance = 0.f;
 };
 
 /// Définition de composant : la géométrie vit dans ses instances (identiques), enregistrée une fois.
@@ -221,6 +237,7 @@ public:
 
 	// ── Matériaux, balises, scènes ───────────────────────────────────────
 	[[nodiscard]] const std::vector<modeling::Material> &Materials() const noexcept { return m_materials; }
+	[[nodiscard]] std::vector<modeling::Material> &Materials() noexcept { return m_materials; }
 	uint32_t AddMaterial(String name, modeling::Color color);
 	void SetMaterialColor(uint32_t index, modeling::Color color);
 	/// Remplace un matériau de la palette (couleur, rendu, nom) dans tous les modèles.

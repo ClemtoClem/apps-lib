@@ -31,6 +31,7 @@ enum class ToServer : uint8_t {
 enum class ToClient : uint8_t {
 	Welcome = 1, Accepted, Refused, Say, Reply, Chunk, ChunkDrop, Blocks, Entities, State, Inventory, Teleport, Velocity, Sound, Ambient, StopAmbient, Particles, OpenUi,
 	CloseUi, Highlight, Swing, Gesture, PostEffect, Time, Players, Ping, Kick, Commands, ConsoleLine, Stats, Assembly, AssemblyCell,
+	Weather,
 };
 
 class Writer {

@@ -54,6 +54,11 @@ struct PlayerInput {
 /// Vue de la caméra du joueur.
 enum class CameraMode : uint8_t { FirstPerson, ThirdBack, ThirdFront, ThirdSide, Count };
 
+/// Météo du monde (inspirée de ClassiCube : pluie / neige et ciel nuageux).
+enum class WeatherKind : uint8_t { Clear = 0, Rain = 1, Snow = 2, Count = 3 };
+[[nodiscard]] const char *WeatherId(WeatherKind w) noexcept;
+[[nodiscard]] std::optional<WeatherKind> ParseWeather(std::string_view id) noexcept;
+
 struct GameOptions {
 	bool scripts = true;	 // exécuter les mods (faux : fond animé du menu)
 	bool persistent = true;	 // sauvegarder à la fermeture
@@ -260,6 +265,11 @@ public:
 	[[nodiscard]] WorldSettings &WorldInfo() noexcept { return m_worldSettings; }
 	[[nodiscard]] const fs::path &WorldDir() const noexcept { return m_worldDir; }
 	[[nodiscard]] float TimeOfDay() const noexcept { return m_timeOfDay; }
+	/// Météo en cours, intensité lissée (0..1) et numéro de révision (synchronisation réseau).
+	[[nodiscard]] WeatherKind CurrentWeather() const noexcept { return m_weather; }
+	[[nodiscard]] float WeatherIntensity() const noexcept { return m_weatherIntensity; }
+	[[nodiscard]] uint32_t WeatherRevision() const noexcept { return m_weatherRevision; }
+	void SetWeather(WeatherKind kind, float seconds = 0.f);
 	/// Bascule le bloc racine (porte, lampe) vers son autre état : orientation gardée, parties
 	/// remplacées, mouvement des battants. Faux si le bloc ne bascule pas.
 	bool ToggleBlock(const math::IVec3 &root);
@@ -536,6 +546,7 @@ private:
 	void EnsureIconAtlas(sdl3::Canvas &c);
 	void UpdateAvatar(const PlayerInput &in, float dt);
 	void UpdateSwimming(const PlayerInput &in, float dt, math::FVector3 &v, voxel::Body &b);
+	void UpdateWeather(float dt);
 	void RefreshAvatarTexture();
 	/// (Re)charge le rig édité de l'avatar (`<core>/models/player_avatar.json`) si modifié.
 	void EnsureAvatarRig();
@@ -611,6 +622,10 @@ private:
 	math::FVector3 m_eye{};		 // œil du joueur (visée), quelle que soit la caméra
 	float m_playerGravity = 1.f; // sens de la gravité du joueur (−1 : vers le haut)
 	float m_timeOfDay = 0.3f;
+	WeatherKind m_weather = WeatherKind::Clear;
+	float m_weatherIntensity = 0.f;
+	float m_weatherTimer = 120.f; // secondes avant le prochain changement automatique
+	uint32_t m_weatherRevision = 0;
 	float m_tickAccumulator = 0;
 	bool m_paused = false;
 	std::optional<voxel::Camera> m_cameraOverride;

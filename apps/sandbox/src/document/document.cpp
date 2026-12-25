@@ -164,6 +164,19 @@ dataio::NodePtr BehaviorJson(const Behavior &b) {
 		o->Set("destructible", dataio::Node::MakeBool(true));
 		o->Set("breakSpeed", dataio::Node::MakeFloat(b.breakSpeed));
 	}
+	if (b.particles) {
+		o->Set("particles", dataio::Node::MakeBool(true));
+		o->Set("particleRate", dataio::Node::MakeFloat(b.particleRate));
+		o->Set("particleSpeed", dataio::Node::MakeFloat(b.particleSpeed));
+		o->Set("particleSpread", dataio::Node::MakeFloat(b.particleSpread));
+		o->Set("particleLife", dataio::Node::MakeFloat(b.particleLife));
+		o->Set("particleSize", dataio::Node::MakeFloat(b.particleSize));
+		dataio::NodePtr pc = dataio::Node::MakeArray();
+		pc->Push(dataio::Node::MakeFloat(b.particleColor.r));
+		pc->Push(dataio::Node::MakeFloat(b.particleColor.g));
+		pc->Push(dataio::Node::MakeFloat(b.particleColor.b));
+		o->Set("particleColor", std::move(pc));
+	}
 	if (!b.params.empty())
 		o->Set("params", ParamsJson(b.params));
 	if (!b.scriptFile.IsEmpty())
@@ -200,6 +213,14 @@ Behavior JsonBehavior(const dataio::NodePtr &j) {
 	b.triggerOnce = (*j)["triggerOnce"]->AsBool(false);
 	b.destructible = (*j)["destructible"]->AsBool(false);
 	b.breakSpeed = (*j)["breakSpeed"]->AsFloat(8.f);
+	b.particles = (*j)["particles"]->AsBool(false);
+	b.particleRate = (*j)["particleRate"]->AsFloat(12.f);
+	b.particleSpeed = (*j)["particleSpeed"]->AsFloat(1.6f);
+	b.particleSpread = (*j)["particleSpread"]->AsFloat(0.45f);
+	b.particleLife = (*j)["particleLife"]->AsFloat(1.2f);
+	b.particleSize = (*j)["particleSize"]->AsFloat(0.08f);
+	if (const dataio::NodePtr c = (*j)["particleColor"]; c->IsArray() && c->Size() == 3)
+		b.particleColor = {(*c)[0]->AsFloat(), (*c)[1]->AsFloat(), (*c)[2]->AsFloat(), 1.f};
 	b.params = JsonParams((*j)["params"]);
 	return b;
 }
@@ -436,6 +457,7 @@ EntityId Document::Duplicate(EntityId id, const math::FVector3 &offset) {
 	added.component = copy.component; // copie d'une instance : nouvelle instance du composant
 	added.parent = copy.parent;
 	added.type = copy.type;
+	added.lodDistance = copy.lodDistance;
 	const EntityId newId = added.id;
 	for (const EntityId child : children) // sous-arbre copié, mêmes noms
 		if (const EntityId c = Duplicate(child, offset)) {
@@ -636,6 +658,8 @@ String Document::ToJson() const {
 			o->Set("model", ModelJson(e.model));
 		if (e.behavior != Behavior{})
 			o->Set("behavior", BehaviorJson(e.behavior));
+		if (e.lodDistance > 0.f)
+			o->Set("lodDistance", dataio::Node::MakeFloat(e.lodDistance));
 		entities->Push(std::move(o));
 	}
 	doc->Set("entities", std::move(entities));
@@ -679,6 +703,12 @@ String Document::ToJson() const {
 		env->Set("fog", ColorJson(e.fog));
 		env->Set("fogDensity", dataio::Node::MakeFloat(e.fogDensity));
 		env->Set("exposure", dataio::Node::MakeFloat(e.exposure));
+		if (!e.ambientSound.IsEmpty())
+			env->Set("ambientSound", dataio::Node::MakeString(std::string(e.ambientSound)));
+		env->Set("ambientVolume", dataio::Node::MakeFloat(e.ambientVolume));
+		env->Set("reverbMix", dataio::Node::MakeFloat(e.reverbMix));
+		env->Set("reverbRoom", dataio::Node::MakeFloat(e.reverbRoom));
+		env->Set("reverbDamping", dataio::Node::MakeFloat(e.reverbDamping));
 		doc->Set("environment", std::move(env));
 	}
 	if (!m_overlay.items.empty() || !m_overlay.tilemap.Empty()) {
@@ -801,6 +831,7 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 		added.component = definition != definitions.end() ? component : 0;
 		if (const std::string_view type = (*e)["type"]->AsString(); !type.empty())
 			added.type = String(type);
+		added.lodDistance = (*e)["lodDistance"]->AsFloat(0.f);
 		savedIds.emplace_back((*e)["id"]->AsInt(), added.id);
 		savedParents.emplace_back(added.id, (*e)["parent"]->AsInt());
 	}
@@ -832,6 +863,11 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 		e.fog = JsonColor((*g)["fog"], e.fog);
 		e.fogDensity = (*g)["fogDensity"]->AsFloat(e.fogDensity);
 		e.exposure = (*g)["exposure"]->AsFloat(e.exposure);
+		e.ambientSound = String((*g)["ambientSound"]->AsString());
+		e.ambientVolume = (*g)["ambientVolume"]->AsFloat(e.ambientVolume);
+		e.reverbMix = (*g)["reverbMix"]->AsFloat(e.reverbMix);
+		e.reverbRoom = (*g)["reverbRoom"]->AsFloat(e.reverbRoom);
+		e.reverbDamping = (*g)["reverbDamping"]->AsFloat(e.reverbDamping);
 	}
 	if (const dataio::NodePtr &o = (*j)["overlay"]; o->IsObject()) {
 		static constexpr std::string_view kShapes[] = {"rect", "circle", "line", "text", "image"};

@@ -441,6 +441,9 @@ void Server::Step(double dt) {
 		Writer w;
 		w.F32(m_game->TimeOfDay()).Bool(m_game->WorldInfo().dayCycle).I32(m_game->WorldInfo().dayLengthMinutes);
 		Broadcast(ToClient::Time, w);
+		Writer ww;
+		ww.U8(uint8_t(m_game->CurrentWeather())).F32(0.f);
+		Broadcast(ToClient::Weather, ww);
 	}
 	FlushConsole();
 	if (now >= m_nextStats) {

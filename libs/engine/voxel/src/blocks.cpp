@@ -189,6 +189,14 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 		// Blocs soumis à la gravité (sable, gravier).
 		if (const dataio::NodePtr sim = j->Get("simulation"); sim && (*(*sim)["falling"])["enabled"]->AsBool(false))
 			def.falling = true;
+		// Surface : adhérence / glissance (glace) et multiplicateur de vitesse (ClassiCube-like).
+		if (const dataio::NodePtr phys = j->Get("physics"); phys && phys->IsObject()) {
+			const dataio::NodePtr surf = phys->Get("surface");
+			if (surf && surf->IsObject()) {
+				def.surfaceSlipperiness = std::clamp((*surf)["slipperiness"]->AsFloat(0.f), 0.f, 1.f);
+				def.surfaceSpeed = std::clamp((*surf)["speed"]->AsFloat(1.f), 0.1f, 4.f);
+			}
+		}
 		// Explosions : résistance aux explosions et blocs explosifs (TNT).
 		def.blastResistance = (*gp)["blastResistance"]->AsFloat(std::max(0.f, def.hardness));
 		if (const dataio::NodePtr ex = gp->Get("explosion"); ex && ex->IsObject()) {

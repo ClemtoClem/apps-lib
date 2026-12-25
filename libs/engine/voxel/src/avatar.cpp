@@ -452,7 +452,7 @@ FVector3 AvatarHandAnchor() noexcept { return {0.f, -0.58f, 0.f}; }
 // Œil à l'avant du visage (la caméra est « sur le visage »).
 FVector3 AvatarEye(const AvatarPose &pose) noexcept { return AvatarTransform(pose, AvatarPart::Head, {0.f, 0.32f, -0.18f}); }
 
-AvatarBox AvatarHeldBox(bool rightHand, bool flatItem, const std::array<float, 4> &side, const std::array<float, 4> &top) {
+AvatarBox AvatarHeldBox(bool rightHand, bool flatItem, const std::array<float, 4> &side, const std::array<float, 4> &top, float scale, float shiftY) {
 	AvatarBox b;
 	b.part = rightHand ? AvatarPart::ArmRight : AvatarPart::ArmLeft;
 	if (flatItem) { // plaque tenue comme un outil, dans le plan de la main
@@ -467,6 +467,12 @@ AvatarBox AvatarHeldBox(bool rightHand, bool flatItem, const std::array<float, 4
 		b.min = {-0.09f, -0.72f, -0.24f};
 		b.max = {0.09f, -0.54f, -0.06f};
 		b.uv = {side, side, top, top, side, side};
+	}
+	// Mise à l'échelle autour de la main (ancre -0.58) et avancée dans le bras.
+	constexpr float kAnchor = -0.58f;
+	if (scale != 1.f || shiftY != 0.f) {
+		b.min = (b.min - FVector3{0.f, kAnchor, 0.f}) * scale + FVector3{0.f, kAnchor + shiftY, 0.f};
+		b.max = (b.max - FVector3{0.f, kAnchor, 0.f}) * scale + FVector3{0.f, kAnchor + shiftY, 0.f};
 	}
 	return b;
 }

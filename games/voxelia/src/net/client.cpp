@@ -331,6 +331,14 @@ void Client::Handle(const Frame &f) {
 		m_game->WorldInfo().dayLengthMinutes = std::max(1, length);
 		break;
 	}
+	case ToClient::Weather: {
+		const uint8_t kind = r.U8();
+		const float seconds = r.F32();
+		if (!r.Ok())
+			break;
+		m_game->SetWeather(kind < uint8_t(WeatherKind::Count) ? WeatherKind(kind) : WeatherKind::Clear, seconds);
+		break;
+	}
 	case ToClient::Players: {
 		m_players.clear();
 		const uint32_t n = r.U32();

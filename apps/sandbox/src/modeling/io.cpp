@@ -142,6 +142,20 @@ NodePtr ToJson(const Model &source) {
 			o->Set("layer", Node::MakeInt(f.layer));
 		if (f.bake != 1.f)
 			o->Set("bake", Node::MakeFloat(double(f.bake)));
+		if (f.uvOffset.x != 0.f || f.uvOffset.y != 0.f) {
+			NodePtr uv = Node::MakeArray();
+			uv->Push(Node::MakeFloat(double(f.uvOffset.x)));
+			uv->Push(Node::MakeFloat(double(f.uvOffset.y)));
+			o->Set("uvOffset", std::move(uv));
+		}
+		if (f.uvScale.x != 1.f || f.uvScale.y != 1.f) {
+			NodePtr uv = Node::MakeArray();
+			uv->Push(Node::MakeFloat(double(f.uvScale.x)));
+			uv->Push(Node::MakeFloat(double(f.uvScale.y)));
+			o->Set("uvScale", std::move(uv));
+		}
+		if (f.uvRotation != 0.f)
+			o->Set("uvRotation", Node::MakeFloat(double(f.uvRotation)));
 		faces->Push(o);
 	}
 	root->Set("faces", faces);
@@ -228,6 +242,11 @@ Result<Model, String> FromJson(const NodePtr &root, const std::vector<Material> 
 			face.material = material < 0 || size_t(material) >= model.Materials().size() ? INVALID_ID : uint32_t(material);
 			face.layer = uint32_t(Int(f->Get("layer"), 0));
 			face.bake = float(Number(f->Get("bake"), 1.0));
+			if (const NodePtr uv = f->Get("uvOffset"); uv && uv->IsArray() && uv->GetSize() >= 2)
+				face.uvOffset = {float(Number(uv->At(0))), float(Number(uv->At(1)))};
+			if (const NodePtr uv = f->Get("uvScale"); uv && uv->IsArray() && uv->GetSize() >= 2)
+				face.uvScale = {float(Number(uv->At(0))), float(Number(uv->At(1)))};
+			face.uvRotation = float(Number(f->Get("uvRotation"), 0.0));
 			if (face.outer.size() < 3)
 				continue;
 			model.Faces().push_back(std::move(face));

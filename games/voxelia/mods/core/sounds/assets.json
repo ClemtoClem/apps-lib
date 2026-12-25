@@ -638,6 +638,15 @@
   },
   {
     "type": "sound",
+    "id": "amb_rain",
+    "paths": [
+      "sounds/Environment/water_babbling_loop.wav"
+    ],
+    "volume": 0.4,
+    "pitchVariation": 0.1
+  },
+  {
+    "type": "sound",
     "id": "amb_swamp",
     "paths": [
       "sounds/default/ambience_swamp.1.ogg",

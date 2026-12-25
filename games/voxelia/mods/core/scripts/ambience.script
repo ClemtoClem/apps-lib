@@ -34,6 +34,13 @@ fn ambience_for(p) {
         if (math.random() < 0.3) { return "amb_wind_cave" }
         return "amb_cave"
     }
+    # Météo (core:weather) : pluie ou neige remplace les ambiances de surface.
+    let weather = world.weather()
+    if (weather == "rain") { return "amb_rain" }
+    if (weather == "snow") {
+        if (math.random() < 0.3) { return "amb_ice_cracking" }
+        return "amb_snow_storm"
+    }
     let biome = world.biome(p.x, p.z)
     if (biome == "core:tundra") {
         if (math.random() < 0.3) { return "amb_ice_cracking" }

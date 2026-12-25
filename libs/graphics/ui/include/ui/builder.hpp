@@ -103,6 +103,7 @@ inline constexpr const char *settingrow = "settingrow"; ///< ligne de réglage (
 inline constexpr const char *section = "section"; ///< en-tête de section (icône + titre en capitales + filet), comme `Context::Section`
 inline constexpr const char *toolgroup = "toolgroup"; ///< groupe d'outils d'un ruban (outils en ligne, légende dessous, filet à droite)
 inline constexpr const char *joystick = "joystick"; ///< joystick virtuel (axe 2D normalisé, conversion 3D optionnelle)
+inline constexpr const char *spinner = "spinner"; ///< indicateur de chargement animé (arc tournant)
 } // namespace wt
 
 // ============================================================================
@@ -350,6 +351,7 @@ struct Node {
 
 	// ── Navigation (onglets, menus) ──────────────────────────────────────────
 	std::vector<std::string> tabs;        ///< libellés des onglets (TabBar / TabWidget)
+	std::vector<char32_t> tabIcons;       ///< icônes des onglets (0 : aucune ; TabBar / TabWidget)
 	std::vector<Menu> menus;              ///< menus déroulants (MenuBar) / items du menu contextuel (menus[0])
 	int openMenu = -1;                    ///< menu déroulant ouvert (MenuBar, -1 = aucun)
 	int openSubMenu = -1;                 ///< item du menu ouvert dont le sous-menu est ouvert (-1 = aucun)
@@ -514,6 +516,8 @@ public:
 	Widget &SetSwatch(Color color);
 	/// Remplace l'info-bulle (texte simple).
 	Widget &SetTooltip(std::string text);
+	/// Change la couleur du texte (retour immédiat, sans reconstruire l'arbre).
+	Widget &SetColor(Color color);
 	/// Position absolue dans le parent (left, top, largeur, hauteur), modifiable à chaque image
 	/// (calque au-dessus d'une fenêtre surgissante…).
 	Widget &Place(const sdl3::FRect &r);
@@ -710,9 +714,9 @@ public:
 
 	// ── Titre / tooltip / fermeture ──────────────────────────────────────────
 	/// Titre d'un Modal, d'un Panel ou d'un Expander : texte affiché dans l'en-tête.
-	WidgetBuilder &Title(std::string text);
+	WidgetBuilder &Title(std::string_view text);
 	/// Tooltip affichée au survol du widget (un `Label` multi-lignes par défaut).
-	WidgetBuilder &Tooltip(std::string text);
+	WidgetBuilder &Tooltip(std::string_view text);
 	/// Tooltip dont le contenu est un widget arbitraire (affiché au premier plan
 	/// à la position de la souris).
 	WidgetBuilder &Tooltip(WidgetBuilder content);
@@ -727,7 +731,7 @@ public:
 
 	// ── Données des widgets ──────────────────────────────────────────────────
 	/// Texte grisé d'un champ vide (LineEdit/TextArea/ComboBox).
-	WidgetBuilder &Placeholder(std::string text);
+	WidgetBuilder &Placeholder(std::string_view text);
 	/// Règles de coloration d'un CodeEditor.
 	WidgetBuilder &Syntax(std::shared_ptr<const SyntaxRules> rules);
 	/// Ligne signalée en erreur d'un CodeEditor (0 : aucune).
@@ -767,9 +771,9 @@ public:
 	/// dessous les reçoivent ; ses enfants restent interactifs.
 	WidgetBuilder &PassThrough(bool on = true);
 	/// Sous-titre d'un MenuButton (texte grisé sous le titre).
-	WidgetBuilder &Subtitle(std::string text);
+	WidgetBuilder &Subtitle(std::string_view text);
 	/// Lien d'un RichTextLabel cliquable.
-	WidgetBuilder &Url(std::string url);
+	WidgetBuilder &Url(std::string_view url);
 	/// État initial déplié d'un Expander / ouvert d'un ComboBox.
 	WidgetBuilder &Open(bool on = true);
 	/// Passe un Separator / Splitter en orientation verticale.
@@ -802,6 +806,9 @@ public:
 	WidgetBuilder &Tabs(std::initializer_list<std::string_view> tabs);
 	/// Libellés calculés (traduits…).
 	WidgetBuilder &Tabs(std::vector<std::string> tabs);
+	/// Icônes des onglets d'un TabBar / TabWidget (une par onglet, 0 : aucune).
+	WidgetBuilder &TabIcons(std::vector<char32_t> icons);
+	WidgetBuilder &TabIcons(std::initializer_list<char32_t> icons);
 	/// Menus déroulants d'une MenuBar (titre + items, avec raccourcis et actions).
 	WidgetBuilder &Menus(std::vector<Menu> menus);
 	/// Menu contextuel : s'ouvre au clic droit sur le widget (ou sur un descendant
@@ -862,6 +869,8 @@ private:
 [[nodiscard]] WidgetBuilder Slider(float min, float max);
 /// Joystick virtuel : sortie 2D normalisée (x droite, y haut) et conversion 3D optionnelle.
 [[nodiscard]] WidgetBuilder Joystick();
+/// Indicateur de chargement animé (arc tournant). Taille par défaut 28×28.
+[[nodiscard]] WidgetBuilder Spinner();
 /// Case à cocher. Lier avec `.Bind(état)`.
 [[nodiscard]] WidgetBuilder Checkbox(std::string_view label);
 /// Barre de progression (fraction 0..1, à mettre à jour via `.Bind(v)`).
@@ -885,6 +894,8 @@ private:
 /// Sélecteur de couleur (teinte, saturation, valeur et transparence) — enroule
 /// `Context::ColorPicker` dans une feuille `Custom` ; `color` est lue/écrite.
 [[nodiscard]] WidgetBuilder ColorPicker(Color &color, float height = 170.f);
+/// Idem avec un identifiant d'état distinct (plusieurs sélecteurs dans un même arbre).
+[[nodiscard]] WidgetBuilder ColorPicker(std::string_view id, Color &color, float height = 170.f);
 /// Sélecteur de date — enroule `Context::DatePicker` dans une feuille `Custom`.
 [[nodiscard]] WidgetBuilder DatePicker(Date &date);
 

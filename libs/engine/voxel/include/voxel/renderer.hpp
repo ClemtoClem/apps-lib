@@ -98,6 +98,15 @@ inline constexpr int kTextureMipLevels = 8;
 
 struct SceneParams {
 	math::FVector4 skyColor{0.55f, 0.74f, 0.95f, 1.f};
+	// Ciel (dégradé + soleil/lune/étoiles/nuages) ; `skyColor` reste la couleur de brume/effacement.
+	math::FVector4 skyHorizonColor{0.55f, 0.74f, 0.95f, 1.f};
+	math::FVector4 skyZenithColor{0.25f, 0.50f, 0.90f, 1.f};
+	math::FVector4 skyGroundColor{0.32f, 0.42f, 0.58f, 1.f};
+	math::FVector4 sunDirection{0.35f, 0.85f, 0.25f, 0.f}; // normalisée par le shader
+	math::FVector4 sunColor{1.f, 0.95f, 0.80f, 1.f};		// rgb + intensité
+	math::FVector4 moonColor{0.78f, 0.85f, 1.f, 0.f};		// rgb + intensité
+	math::FVector4 cloudParams{-1.f, 0.f, 1.f, 0.015f};		// x = couche (-1 : aucun), y = couverture, z = échelle, w = vitesse
+	float starIntensity = 0.f;
 	float fogStart = 120.f;
 	float fogEnd = 240.f;
 	float daylight = 1.f;
@@ -209,6 +218,7 @@ private:
 	sdl3::GpuGraphicsPipeline m_opaque, m_translucent, m_boxes, m_lines, m_detail;
 	sdl3::GpuGraphicsPipeline m_model;				   // modèle texturé (skin du joueur)
 	sdl3::GpuGraphicsPipeline m_post;				   // post-traitement plein écran
+	sdl3::GpuGraphicsPipeline m_sky;				   // ciel procédural (avant les chunks)
 	sdl3::GpuBuffer m_quadIndices, m_cubeVertices, m_lineVertices, m_instances;
 	uint32_t m_instanceCapacity = 0;
 	sdl3::GpuBuffer m_sceneVertices; // modèles puis formes mobiles de l'image

@@ -87,12 +87,20 @@ private:
 				   const DisplayOptions &options);
 	void DrawSelection(Editor &editor);
 	void DrawAxes();
+	void DrawGrid(const Editor &editor);
 	void DrawPreview(const Editor &editor);
 	[[nodiscard]] sdl3::Material MaterialFor(const Document &doc, uint32_t index, float opacity) const;
 
 	std::unique_ptr<sdl3::Renderer3D> m_r3d;
 	sdl3::RenderTarget3D m_target;
 	std::unordered_map<EntityId, Cache> m_cache;
+	std::unordered_map<EntityId, Cache> m_lodCache; ///< maillages simplifiés (LOD) par groupe
+	struct LodModel {
+		modeling::Model model;
+		uint64_t sourceRevision = 0;
+		float cell = 0.f;
+	};
+	std::unordered_map<EntityId, LodModel> m_lodModels;
 	uint64_t m_docRevision = 0;
 	sdl3::MeshId m_selectionMesh = 0;
 	uint64_t m_selectionKey = 0;

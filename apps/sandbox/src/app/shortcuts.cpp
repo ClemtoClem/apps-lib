@@ -201,7 +201,7 @@ std::string SandboxApp::ShortcutLabel(std::string_view action) const {
 
 void SandboxApp::HandleKeyboard() {
 	ui::Context &u = Ui();
-	if (u.WantsKeyboard() || u.MenuOpen())
+	if (u.WantsKeyboard() || u.MenuOpen() || (m_ui && m_ui->HasKeyboardFocus()))
 		return;
 	if (ui::Widget menu = m_ui->Find("menu"); menu && menu->openMenu >= 0)
 		return;
@@ -235,7 +235,7 @@ void SandboxApp::HandleShortcutCapture() {
 	if (m_shortcutCapture.empty())
 		return;
 	ui::Context &u = Ui();
-	if (u.HasFocus("##shortcut-search"))
+	if (m_ui && m_ui->HasFocus("shortcut.search"))
 		return; // l'utilisateur tape dans le champ de recherche, pas une nouvelle combinaison
 	if (u.KeycodePressed(SDLK_ESCAPE)) { // Échap annule la capture
 		m_shortcutCapture.clear();
@@ -260,59 +260,49 @@ void SandboxApp::HandleShortcutCapture() {
 	}
 }
 
-void SandboxApp::DrawShortcutsModal(const sdl3::FRect &area) {
-	ui::Context &u = Ui();
-	sdl3::Canvas &c = Canvas();
+ui::WidgetBuilder SandboxApp::BuildShortcutsModal() {
 	const ui::Theme &th = Theme();
-	c.FillRect(area, sdl3::Rgba(0, 0, 0, 150));
-
-	const float w = std::min(area.w * 0.85f, 780.f);
-	const float h = std::min(area.h * 0.85f, 620.f);
-	const sdl3::FRect p{area.x + (area.w - w) * 0.5f, area.y + (area.h - h) * 0.5f, w, h};
-	c.FillRoundRect(p, 12.f, th.panel);
-	c.StrokeRoundRect(p, 12.f, th.panelBorder);
-
-	// Titre et fermeture.
-	c.Text(p.x + 16.f, p.y + 10.f, "Raccourcis clavier", th.text, 18.f, sdl3::CanvasFont::Bold);
-	c.Text(p.x + 16.f, p.y + 32.f, "Cliquez « Modifier » puis appuyez sur la nouvelle combinaison ; Échap annule.", th.textDim, 12.f);
-	if (u.IconButton({p.Right() - 34.f, p.y + 8.f, 24.f, 24.f}, ui::icons::Codepoint(ui::icons::MaterialIcons::CLOSE), "Fermer"))
-		m_showShortcuts = false;
-
-	// Recherche.
-	u.TextInputAt({p.x + 16.f, p.y + 52.f, p.w - 32.f, 28.f}, "##shortcut-search", m_shortcutFilter, nullptr, "Rechercher une action…");
-
-	// Liste (filtrée, insensible à la casse sur l'action et la combinaison).
-	const sdl3::FRect list{p.x + 12.f, p.y + 88.f, p.w - 24.f, p.h - 88.f - 50.f};
-	u.BeginScroll("##shortcut-list", list, {.axes = ui::ScrollAxes::Vertical});
+	ui::WidgetBuilder modal = ui::Modal().Id("modal.shortcuts").Title(ui::Tr("sandbox.keyboard.shortcuts"))
+								  .Width(780.f).Height(620.f).OnClose([this] { m_showShortcuts = false; });
+	modal.Child(ui::Label(ui::Tr("sandbox.shortcuts.help")).Color(th.textDim).FontSize(12.f).Ellipsis());
+	modal.Child(ui::LineEdit().Id("shortcut.search").Bind(m_shortcutFilter).Height(30.f)
+					.Placeholder(ui::Tr("sandbox.search.action.placeholder")));
+	ui::WidgetBuilder list = ui::Column().Gap(2.f);
 	for (const ui::KeyMap::Binding &b : m_keys.Bindings()) {
 		const std::string chord = b.chord.ToString();
 		if (!m_shortcutFilter.empty() && !ContainsIgnoreCase(b.action, m_shortcutFilter) && !ContainsIgnoreCase(chord, m_shortcutFilter))
 			continue;
-		const sdl3::FRect r = u.Next(30);
 		const bool capturing = m_shortcutCapture == b.action;
-		c.Text(r.x, r.y + 6.f, b.action, capturing ? th.accent : th.text, 14.f);
-		c.Text(r.x + 280.f, r.y + 7.f, capturing ? "Appuyez sur une touche…" : chord.c_str(), capturing ? th.warning : th.textDim, 13.f);
+		const std::string action = b.action;
+		ui::WidgetBuilder row = ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Height(32.f);
+		row.Child(ui::Label(action).Grow().Ellipsis().FontSize(13.f).Color(capturing ? th.accent : th.text));
 		if (capturing) {
-			if (u.ButtonAt({r.Right() - 80.f, r.y + 2.f, 72.f, 26.f}, "Annuler"))
-				m_shortcutCapture.clear();
+			row.Child(ui::Label(ui::Tr("sandbox.press.a.key")).Color(th.warning).FontSize(12.5f).Width(160.f).Ellipsis());
+			row.Child(ui::Button(ui::Tr("sandbox.cancel")).Width(90.f).Height(26.f).OnClick([this] { m_shortcutCapture.clear(); }));
 		} else {
-			if (u.ButtonAt({r.Right() - 168.f, r.y + 2.f, 76.f, 26.f}, "Modifier"))
-				m_shortcutCapture = b.action;
-			if (u.ButtonAt({r.Right() - 84.f, r.y + 2.f, 76.f, 26.f}, "Défaut", b.chord != b.defaultChord)) {
-				m_keys.Reset(b.action);
+			row.Child(ui::Label(chord).Color(th.textDim).FontSize(12.5f).Width(130.f).Ellipsis());
+			row.Child(ui::Button(ui::Tr("sandbox.modify")).Width(86.f).Height(26.f).OnClick([this, action] {
+				if (m_ui)
+					m_ui->ClearFocus();
+				m_shortcutCapture = action;
+			}));
+			row.Child(ui::Button(ui::Tr("sandbox.default")).Width(86.f).Height(26.f).Disabled(b.chord == b.defaultChord).OnClick([this, action] {
+				m_keys.Reset(action);
 				SaveSettings();
-			}
+			}));
 		}
+		list.Child(std::move(row));
 	}
-	u.EndScroll();
-
-	// Pied.
-	if (u.ButtonAt({p.x + 16.f, p.Bottom() - 42.f, 160.f, 30.f}, "Tout réinitialiser")) {
+	modal.Child(ui::Scroll().Grow().Child(std::move(list)));
+	ui::WidgetBuilder foot = ui::Row().Gap(8.f);
+	foot.Child(ui::Button(ui::Tr("sandbox.reset.all")).Width(170.f).OnClick([this] {
 		m_keys.ResetAll();
 		SaveSettings();
-	}
-	if (u.ButtonAt({p.Right() - 96.f, p.Bottom() - 42.f, 80.f, 30.f}, "Fermer"))
-		m_showShortcuts = false;
+	}));
+	foot.Child(ui::Spacer());
+	foot.Child(ui::Button(ui::Tr("sandbox.close")).Width(90.f).OnClick([this] { m_showShortcuts = false; }));
+	modal.Child(std::move(foot));
+	return modal;
 }
 
 } // namespace sandbox

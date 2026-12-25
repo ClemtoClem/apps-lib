@@ -661,8 +661,11 @@ void HandleEvents(App &app) {
 	p.crouch = key(SDL_SCANCODE_LSHIFT) && app.game && !app.game->Flying();
 	p.sprint = key(SDL_SCANCODE_LCTRL) || key(SDL_SCANCODE_RCTRL) || (p.moveZ > 0.f && app.sprintLatch);
 	const sdl3::MouseState mouse = sdl3::mouse::State();
-	p.primary = active && app.mouseCaptured && mouse.Left();
-	p.secondary = active && app.mouseCaptured && mouse.Right();
+	// Les évènements simulés (--click) passent par la file SDL sans toucher l'état souris global.
+	const bool eventLeft = app.Events()[sdl3::MouseButton::Left].IsPressed();
+	const bool eventRight = app.Events()[sdl3::MouseButton::Right].IsPressed();
+	p.primary = active && app.mouseCaptured && (mouse.Left() || eventLeft);
+	p.secondary = active && app.mouseCaptured && (mouse.Right() || eventRight);
 	p.pickBlock = active && app.mouseCaptured && app.Events()[sdl3::MouseButton::Middle].IsJustPressed();
 	p.use = key(SDL_SCANCODE_E);
 	if (app.opt.noInput) { // captures automatisées : le joueur n'obéit qu'aux commandes (--exec)
@@ -672,6 +675,9 @@ void HandleEvents(App &app) {
 		p.pickBlock = oneShots.pickBlock;
 		p.drop = oneShots.drop;
 		p.dropStack = oneShots.dropStack;
+		p.primary = oneShots.primary;
+		p.secondary = oneShots.secondary;
+		p.use = oneShots.use;
 		const std::string &h = app.opt.hold; // --hold : touches maintenues par l'essai automatique
 		if (!h.empty() && app.screen == Screen::Playing) {
 			const auto held = [&h](std::string_view action) { return h.find(action) != std::string::npos; };

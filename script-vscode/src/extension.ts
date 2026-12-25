@@ -3,9 +3,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { parse, ParseResult } from './lang/parser';
 import { analyze, AnalyzerResult, buildScopeAt, lookup, Sym } from './lang/analyzer';
+import { analyzeShader, ShaderStage } from './lang/shader';
 
 const LANGUAGE = 'script';
 const MODULE_EXT = '.script';
+const SHADER_STAGES: Record<string, ShaderStage> = { frag: 'frag', vert: 'vert' };
 
 // ═════════════════════════════════════════════════════════════════════
 // Caches
@@ -170,7 +172,8 @@ function guessTypeFromSym(sym: Sym | undefined, an: AnalyzerResult): string | un
 
 export function activate(ctx: vscode.ExtensionContext) {
     const diags = vscode.languages.createDiagnosticCollection(LANGUAGE);
-    ctx.subscriptions.push(diags);
+    const shaderDiags = vscode.languages.createDiagnosticCollection('glsl');
+    ctx.subscriptions.push(diags, shaderDiags);
 
     const reanalyze = (doc: vscode.TextDocument) => {
         if (doc.languageId !== LANGUAGE) return;
@@ -191,21 +194,50 @@ export function activate(ctx: vscode.ExtensionContext) {
         diags.set(doc.uri, items);
     };
 
-    vscode.workspace.textDocuments.forEach(reanalyze);
+    const reanalyzeShader = (doc: vscode.TextDocument) => {
+        const stage = SHADER_STAGES[doc.languageId];
+        if (!stage) return;
+        const src = doc.getText();
+        const dir = path.dirname(doc.uri.fsPath);
+        const items = analyzeShader(src, stage, {
+            includeExists: (spec: string) => {
+                try { return fs.existsSync(path.resolve(dir, spec)); } catch { return false; }
+            }
+        }).map(d => {
+            const start = new vscode.Position(Math.max(0, d.line - 1), Math.max(0, d.col - 1));
+            const end = doc.positionAt(Math.max(0, Math.min(d.endOffset, src.length)));
+            const r = new vscode.Diagnostic(
+                new vscode.Range(start, end.isBefore(start) ? start : end),
+                d.message,
+                d.severity === 'error' ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning
+            );
+            r.source = 'glsl';
+            return r;
+        });
+        shaderDiags.set(doc.uri, items);
+    };
+
+    vscode.workspace.textDocuments.forEach(doc => { reanalyze(doc); reanalyzeShader(doc); });
 
     // Édits : invalide le cache du module + re-diagnostique (debounced).
     const timers = new Map<string, NodeJS.Timeout>();
     ctx.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e => {
-        if (e.document.languageId !== LANGUAGE) return;
-        invalidateModule(e.document.uri);
+        const isScript = e.document.languageId === LANGUAGE;
+        const isShader = e.document.languageId in SHADER_STAGES;
+        if (!isScript && !isShader) return;
+        if (isScript) invalidateModule(e.document.uri);
         const key = e.document.uri.toString();
         if (timers.has(key)) clearTimeout(timers.get(key)!);
-        timers.set(key, setTimeout(() => { reanalyze(e.document); timers.delete(key); }, 200));
+        timers.set(key, setTimeout(() => {
+            if (isScript) reanalyze(e.document); else reanalyzeShader(e.document);
+            timers.delete(key);
+        }, 200));
     }));
 
-    ctx.subscriptions.push(vscode.workspace.onDidOpenTextDocument(reanalyze));
+    ctx.subscriptions.push(vscode.workspace.onDidOpenTextDocument(doc => { reanalyze(doc); reanalyzeShader(doc); }));
     ctx.subscriptions.push(vscode.workspace.onDidCloseTextDocument(d => {
         diags.delete(d.uri);
+        shaderDiags.delete(d.uri);
         invalidateModule(d.uri);
     }));
 

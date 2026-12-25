@@ -68,7 +68,7 @@ ligne et gardent leur indentation ; la souris sélectionne (double clic : un mot
 | Ctrl+C (sans sélection), Ctrl+L, Ctrl+D | annuler la ligne, vider l'écran, fermer |
 | Entrée dans un bloc ouvert, Maj+Entrée | nouvelle ligne, indentée toute seule |
 
-**Commandes** : `/help`, `/tp x y z`, `/time t`, `/save`, `/stats`,
+**Commandes** : `/help`, `/tp x y z`, `/time t`, `/weather [clear|rain|snow] [s]`, `/look lacet tangage`, `/save`, `/stats`,
 `/spawn type n`, `/near rayon type`, `/chunks rayon` (recherche par index de Morton dans la base,
 sans charger), `/events n`, `/sql REQUÊTE` (base du monde), les commandes des mods, ou du code
 Script.

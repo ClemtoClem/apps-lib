@@ -166,6 +166,8 @@ public:
 	[[nodiscard]] const physics::World &Physics() const noexcept { return m_physics; }
 	/// Débris VFX de la partie (groupes destructibles brisés) ; l'affichage les projette à l'écran.
 	[[nodiscard]] const Particles &Debris() const noexcept { return m_debris; }
+	/// Particules émises par les groupes « émetteur de particules » (flamme, fumée, étincelles…).
+	[[nodiscard]] const Particles &Emitted() const noexcept { return m_emitted; }
 	[[nodiscard]] size_t ScriptCount() const noexcept { return m_scripts.size(); }
 	/// Classe de script instanciée pour un groupe (0 : la scène) ; vide si script sans classe.
 	[[nodiscard]] std::string ClassOf(EntityId id) const;
@@ -238,6 +240,8 @@ private:
 		bool runtime = false;   ///< créé à l'exécution (`scene.spawn`), retirable
 		std::string tag;        ///< étiquette (`scene.find_tag`)
 		int voice = 0;
+		float emitAccum = 0.f;  ///< accumulateur d'émission de particules
+		uint64_t emitSeed = 0;  ///< graine croissante des rafales
 	};
 	[[nodiscard]] Actor *Find(EntityId id);
 	[[nodiscard]] const Actor *Find(EntityId id) const;
@@ -265,6 +269,8 @@ private:
 	SoundSystem *m_sound = nullptr;
 	physics::BodyId m_player = -1;
 	Particles m_debris; ///< VFX : débris des groupes destructibles brisés
+	Particles m_emitted; ///< VFX : particules des émetteurs de la scène
+	int m_ambientVoice = 0; ///< voix du son d'ambiance (0 : aucune)
 	float m_yaw = 0.f, m_pitch = 0.f;
 	std::optional<sdl3::Camera3D> m_freeCamera; ///< caméra libre posée par un script
 	math::FVector3 m_spawn;

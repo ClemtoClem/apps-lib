@@ -19,6 +19,7 @@
 
 #include "sandbox/document/document.hpp"
 #include "sandbox/modeling/inference.hpp"
+#include "sandbox/modeling/operations.hpp"
 #include "sandbox/modeling/tools.hpp"
 
 namespace sandbox {
@@ -183,6 +184,21 @@ public:
 	bool ProxySelection();
 	/// Duplique la sélection `count` fois en rangée (axe 0 X, 1 Y, 2 Z ; espacement = taille + marge).
 	bool ArraySelection(int count, int axis = 0);
+	/// Duplique la sélection `count` fois en cercle autour de son centre (axe 0 X, 1 Y, 2 Z).
+	bool RadialArraySelection(int count, int axis = 1);
+	/// Symétrie par rapport au plan perpendiculaire à `axis` passant par le centre de la sélection.
+	/// `keepOriginal` : duplique la géométrie en miroir au lieu de la transformer sur place.
+	bool MirrorSelection(int axis, bool keepOriginal = false);
+	/// Opération booléenne entre les deux groupes sélectionnés (le premier garde son identité).
+	bool BooleanSelection(modeling::BooleanOp op);
+	/// Loft entre les deux faces sélectionnées (même nombre de sommets) : faces latérales.
+	bool LoftSelection();
+	/// Cuit l'occlusion ambiante dans les faces (rayons dans l'hémisphère de chaque face).
+	bool BakeOcclusion(int samples = 12, float radius = 2.f);
+	/// Édition UV : ajuste la projection UV des faces sélectionnées pour remplir [0,1]².
+	void FitUvSelection();
+	/// Édition UV : réinitialise la transformée UV des faces sélectionnées.
+	void ResetUvSelection();
 	/// Fusionne les faces coplanaires du modèle actif et des groupes sélectionnés
 	/// (réduction du nombre de faces, nettoyage des arêtes diagonales) ; un pas d'annulation.
 	bool SimplifySelection();

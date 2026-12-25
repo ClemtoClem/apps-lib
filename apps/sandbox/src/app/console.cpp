@@ -1,10 +1,9 @@
 // Console du sandbox (comme la Sortie de Godot ou l'Output Log d'Unreal) : messages des scripts
 // pendant la visite, résultats de « Vérifier » ; une erreur de script cliquée ouvre son script
-// à la ligne fautive.
+// à la ligne fautive. Panneau construit via le factory builder (retenu), mis à jour par Patch.
 #include <format>
 
 #include "sandbox/app/sandbox_app.hpp"
-#include "ui_style.hpp"
 
 namespace sandbox {
 
@@ -63,55 +62,41 @@ void SandboxApp::OpenScriptAt(EntityId source, int line, const std::string &mess
 	ShowPanel("script");
 }
 
-void SandboxApp::DrawConsole() {
-	ui::Context &u = Ui();
-	const ui::Theme &th = u.Style();
+ui::WidgetBuilder SandboxApp::BuildConsolePanelWidget() {
+	const ui::Theme &th = Theme();
 	size_t errors = 0;
 	for (const game::GameMessage &m : m_log)
 		errors += m.error ? 1u : 0u;
-	u.Row({1.f, 1.f, 1.f}, 28.f);
-	u.Label(std::format("{} message{} · {} erreur{}", m_log.size(), m_log.size() > 1 ? "s" : "", errors, errors > 1 ? "s" : ""), th.textDim, 12.f);
-	u.Checkbox("Erreurs seules", m_logErrorsOnly);
-	if (u.Button("Effacer", !m_log.empty()))
-		m_log.clear();
-	if (m_log.empty()) {
-		u.Wrapped("Les messages des scripts (print, game.say), leurs erreurs et les résultats de « Vérifier » s'affichent ici.", th.textDim, 12.f);
-		return;
-	}
-	SyncConsolePanel();
-	if (!m_consoleUi)
-		BuildConsolePanel();
-	m_consoleUi->Present(u.Dt(), u.Remaining()); // journal retenu (factory builder)
-}
-
-void SandboxApp::BuildConsolePanel() {
-	const ui::Theme &th = Theme();
-	m_consoleBuilt = m_log.size();
-	m_consoleUi = std::make_unique<ui::Ui>(Canvas(), Events());
-	m_consoleUi->SetImmediateContext(&Ui());
-	m_consoleUi->SetTheme(Theme());
-	m_consoleUi->Sheet(ui::StyleSheet::Parse(kUiCss, "sandbox-ui"));
-	ui::WidgetBuilder col = ui::Column().Gap(1);
+	ui::WidgetBuilder col = ui::Column().Gap(3);
+	col.Child(ui::Section(ui::Tr("sandbox.console"), ui::icons::Codepoint(ui::icons::MaterialIcons::TERMINAL)));
+	col.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
+		ui::Label(ui::TrF("sandbox.console.summary", m_log.size(), m_log.size() > 1 ? "s" : "", errors, errors > 1 ? "s" : "")).Color(th.textDim).FontSize(12.f).Grow().Ellipsis(),
+		ui::Checkbox(ui::Tr("sandbox.errors.only")).Bind(m_logErrorsOnly),
+		ui::Button(ui::Tr("sandbox.clear")).Disabled(m_log.empty()).Height(26.f).OnClick([this] { m_log.clear(); }),
+	}));
+	bool any = false;
+	ui::WidgetBuilder list = ui::Column().Gap(1);
 	for (size_t i = 0; i < m_log.size(); ++i) {
 		const game::GameMessage &m = m_log[i];
 		if (m_logErrorsOnly && !m.error)
 			continue;
+		any = true;
 		const sdl3::Color ink = m.error ? th.danger : m.script ? th.text : th.textDim;
 		const std::string line = m.time > 0.0 ? std::format("{:6.2f} s  {}", m.time, m.text) : std::string(m.text.c_str());
-		if (m.script && m.line > 0) { // erreur positionnée : cliquable
-			col.Child(ui::Selectable(line + std::format("   · ligne {} ›", m.line)).OnClick([this, i] {
-				OpenScriptAt(m_log[i].source, m_log[i].line, m_log[i].text);
-			}).Color(ink));
+		if (m.script && m.line > 0) {
+			list.Child(ui::Selectable(line + std::format("   · ligne {} ›", m.line)).Color(ink).OnClick([this, i] {
+				if (i < m_log.size())
+					OpenScriptAt(m_log[i].source, m_log[i].line, m_log[i].text);
+			}));
 		} else {
-			col.Child(ui::Text(line).Color(ink).Ellipsis());
+			list.Child(ui::Text(line).Color(ink).Ellipsis().FontSize(12.5f));
 		}
 	}
-	m_consoleUi->Root(ui::Scroll().Child(std::move(col)));
-}
-
-void SandboxApp::SyncConsolePanel() {
-	if (m_consoleUi && m_consoleBuilt != m_log.size())
-		BuildConsolePanel();
+	if (!any)
+		col.Child(ui::Label(ui::Tr("sandbox.console.empty")).WordWrap().Color(th.textDim).FontSize(12.f));
+	else
+		col.Child(std::move(list));
+	return col;
 }
 
 } // namespace sandbox

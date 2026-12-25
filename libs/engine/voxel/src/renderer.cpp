@@ -65,6 +65,20 @@ struct ModelUniform {
 	math::FVector4 tint;
 };
 
+struct SkyUniform {
+	math::FVector4 horizonColor;
+	math::FVector4 zenithColor;
+	math::FVector4 groundColor;
+	math::FVector4 sunDirTime;
+	math::FVector4 sunColor;
+	math::FVector4 moonColor;
+	math::FVector4 cloudParams;
+	math::FVector4 camInfo; // tan(fov/2), aspect, étoiles, lumière du jour
+	math::FVector4 camForward;
+	math::FVector4 camRight;
+	math::FVector4 camUp;
+};
+
 struct CubeVertex {
 	float x, y, z, nx, ny, nz;
 };
@@ -123,7 +137,9 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 	auto modelFs = MakeShader(m_device, k_model_frag, sizeof k_model_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
 	auto postVs = MakeShader(m_device, k_post_vert, sizeof k_post_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
 	auto postFs = MakeShader(m_device, k_post_frag, sizeof k_post_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
-	if (!voxelVs || !voxelFs || !detailVs || !boxVs || !boxFs || !modelVs || !modelFs || !postVs || !postFs) {
+	auto skyVs = MakeShader(m_device, k_sky_vert, sizeof k_sky_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
+	auto skyFs = MakeShader(m_device, k_sky_frag, sizeof k_sky_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+	if (!voxelVs || !voxelFs || !detailVs || !boxVs || !boxFs || !modelVs || !modelFs || !postVs || !postFs || !skyVs || !skyFs) {
 		core::log::Error("shaders SPIR-V : {}", SDL_GetError());
 		return false;
 	}
@@ -281,6 +297,26 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 			return false;
 		}
 		m_model = std::move(model.Value());
+	}
+
+	// ── Pipeline du ciel (triangle plein écran, sans profondeur) ────────
+	{
+		SDL_GPUGraphicsPipelineCreateInfo spi = pi;
+		spi.vertex_shader = skyVs.Get();
+		spi.fragment_shader = skyFs.Get();
+		spi.vertex_input_state.num_vertex_buffers = 0;
+		spi.vertex_input_state.num_vertex_attributes = 0;
+		spi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+		spi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+		spi.depth_stencil_state.enable_depth_test = false;
+		spi.depth_stencil_state.enable_depth_write = false;
+		spi.target_info.color_target_descriptions = &color;
+		auto sky = device.CreateGraphicsPipeline(spi);
+		if (!sky) {
+			core::log::Error("pipeline ciel : {}", SDL_GetError());
+			return false;
+		}
+		m_sky = std::move(sky.Value());
 	}
 
 	// ── Pipeline de post-traitement (triangle plein écran) ───────────────
@@ -698,6 +734,35 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 				++m_stats.chunksDrawn;
 			}
 	};
+	// Ciel : dégradé, soleil/lune, étoiles et nuages avant les chunks (profondeur non écrite).
+	{
+		SkyUniform sky{};
+		sky.horizonColor = params.skyHorizonColor;
+		sky.zenithColor = params.skyZenithColor;
+		sky.groundColor = params.skyGroundColor;
+		sky.sunDirTime = {params.sunDirection.x, params.sunDirection.y, params.sunDirection.z, params.time};
+		sky.sunColor = params.sunColor;
+		sky.moonColor = params.moonColor;
+		sky.cloudParams = params.cloudParams;
+		const float tanHalf = std::tan(std::clamp(camera.fovY, 0.1f, 3.0f) * 0.5f);
+		const math::FVector3 fwd = camera.Forward();
+		const math::FVector3 flatRight{std::cos(camera.yaw), 0.f, std::sin(camera.yaw)};
+		// Base orthogonale exacte de la caméra (comme View()) : indispensable pour que le soleil
+		// reste rond et que le plan des nuages suive le regard en tangage.
+		const math::FVector3 hintUp = camera.roll == 0.f ? math::FVector3{0.f, 1.f, 0.f}
+														 : flatRight.Cross(fwd) * std::cos(camera.roll) - flatRight * std::sin(camera.roll);
+		const math::FVector3 right = fwd.Cross(hintUp).Normalized();
+		const math::FVector3 up = right.Cross(fwd);
+		sky.camInfo = {tanHalf, aspect, params.starIntensity, params.daylight};
+		sky.camForward = {fwd.x, fwd.y, fwd.z, 0.f};
+		sky.camRight = {right.x, right.y, right.z, 0.f};
+		sky.camUp = {up.x, up.y, up.z, 0.f};
+		SDL_BindGPUGraphicsPipeline(pass, m_sky.Get());
+		SDL_BindGPUFragmentSamplers(pass, 0, &texBinding, 1);
+		cmd.PushFragmentUniformData(0, sky);
+		SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+		++m_stats.drawCalls;
+	}
 	drawChunks(false);
 	// Formes détaillées (nodebox, maillages) : même texture-tableau, découpe alpha.
 	{

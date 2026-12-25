@@ -147,6 +147,10 @@ struct BlockDef {
 	// ── Réflectance ──────────────────────────────────────────────────────
 	float reflectivity = 0.f; // 0 mat, 1 miroir (métaux, verre, glace)
 
+	// ── Surface (physique du joueur et des créatures) ─────────────────────
+	float surfaceSlipperiness = 0.f; // 0 : adhérence normale, 1 : glisse parfaitement
+	float surfaceSpeed = 1.f;        // multiplicateur de vitesse de marche sur ce bloc (1 : normal)
+
 	[[nodiscard]] bool HasShape() const noexcept { return !boxes.empty() || !mesh.empty(); }
 
 	[[nodiscard]] bool IsOpaque() const noexcept { return material == Material::Opaque && boxes.empty() && mesh.empty(); }

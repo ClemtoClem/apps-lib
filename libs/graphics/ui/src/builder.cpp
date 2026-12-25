@@ -250,11 +250,11 @@ WidgetBuilder &WidgetBuilder::Cursor(std::string path, int hotX, int hotY) {
 	return *this;
 }
 
-WidgetBuilder &WidgetBuilder::Title(std::string text) {
-	m_node->text = std::move(text);
+WidgetBuilder &WidgetBuilder::Title(std::string_view text) {
+	m_node->text = std::string(text);
 	return *this;
 }
-WidgetBuilder &WidgetBuilder::Tooltip(std::string text) {
+WidgetBuilder &WidgetBuilder::Tooltip(std::string_view text) {
 	m_node->tooltip = Label(text).Build();
 	return *this;
 }
@@ -294,8 +294,8 @@ WidgetBuilder &WidgetBuilder::CloseTooltip(std::string text) {
 	return *this;
 }
 
-WidgetBuilder &WidgetBuilder::Placeholder(std::string text) {
-	m_node->placeholder = std::move(text);
+WidgetBuilder &WidgetBuilder::Placeholder(std::string_view text) {
+	m_node->placeholder = std::string(text);
 	return *this;
 }
 WidgetBuilder &WidgetBuilder::Password(bool on) {
@@ -376,12 +376,12 @@ WidgetBuilder &WidgetBuilder::PassThrough(bool on) {
 	m_node->passThrough = on;
 	return *this;
 }
-WidgetBuilder &WidgetBuilder::Subtitle(std::string text) {
-	m_node->placeholder = std::move(text);
+WidgetBuilder &WidgetBuilder::Subtitle(std::string_view text) {
+	m_node->placeholder = std::string(text);
 	return *this;
 }
-WidgetBuilder &WidgetBuilder::Url(std::string url) {
-	m_node->url = std::move(url);
+WidgetBuilder &WidgetBuilder::Url(std::string_view url) {
+	m_node->url = std::string(url);
 	return *this;
 }
 WidgetBuilder &WidgetBuilder::Open(bool on) {
@@ -444,6 +444,14 @@ WidgetBuilder &WidgetBuilder::Tabs(std::initializer_list<std::string_view> tabs)
 }
 WidgetBuilder &WidgetBuilder::Tabs(std::vector<std::string> tabs) {
 	m_node->tabs = std::move(tabs);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::TabIcons(std::vector<char32_t> icons) {
+	m_node->tabIcons = std::move(icons);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::TabIcons(std::initializer_list<char32_t> icons) {
+	m_node->tabIcons.assign(icons.begin(), icons.end());
 	return *this;
 }
 WidgetBuilder &WidgetBuilder::Menus(std::vector<Menu> menus) {
@@ -589,6 +597,12 @@ Widget &Widget::Place(const sdl3::FRect &r) {
 	}
 	return *this;
 }
+Widget &Widget::SetColor(sdl3::Color color) {
+	if (m_node)
+		m_node->style.color = color;
+	return *this;
+}
+
 Widget &Widget::SetTooltip(std::string text) {
 	if (m_node) {
 		if (m_node->tooltip && (m_node->tooltip->type == wt::label || m_node->tooltip->type == wt::text))
@@ -630,6 +644,7 @@ WidgetBuilder Slider(float min, float max) {
 	return b;
 }
 WidgetBuilder Joystick() { return WidgetBuilder(wt::joystick); }
+WidgetBuilder Spinner() { return WidgetBuilder(wt::spinner).Width(28.f).Height(28.f); }
 WidgetBuilder Checkbox(std::string_view label) {
 	WidgetBuilder b(wt::checkbox);
 	b.Spec().text = std::string(label);
@@ -906,9 +921,11 @@ WidgetBuilder Custom(std::function<void(Context &)> draw) {
 	return b;
 }
 
-WidgetBuilder ColorPicker(Color &color, float height) {
+WidgetBuilder ColorPicker(Color &color, float height) { return ColorPicker("color-picker", color, height); }
+WidgetBuilder ColorPicker(std::string_view id, Color &color, float height) {
 	WidgetBuilder b("custom");
-	b.Spec().customImmediate = [&color, height](Context &ctx) { ctx.ColorPicker("color-picker", color, height); };
+	b.Spec().id = std::string(id);
+	b.Spec().customImmediate = [&color, height, key = std::string(id)](Context &ctx) { ctx.ColorPicker(key, color, height); };
 	return b;
 }
 

@@ -138,6 +138,17 @@ tableau complet est dans le [README](README.md).
 
 ## 2.4 Éclairage et rendu
 
+- **Ciel vivant** (`sky.vert`/`sky.frag`) : dégradé jour/nuit, teintes chaudes à l'aube et au
+  crépuscule, soleil et halo, lune, étoiles procédurales et nuages défilants (couche
+  `environment/clouds`), grisés par la météo.
+- **Météo** (`core:weather`, réglable par monde) : pluie ou neige autour du joueur (quads
+  texturés, densité et fondu lissé), changements automatiques selon le biome (neige dans les
+  biomes froids, pluie ailleurs, rien dans les déserts), commandes `/weather [clear|rain|snow]
+  [secondes]` et API `world.weather()`, `world.set_weather(kind, secondes)`, synchronisation
+  serveur/client (`ToClient::Weather`) et ambiances sonores de pluie/neige.
+- **Physique de surface** : `physics.surface.slipperiness` (glisse du joueur et freinage des
+  créatures, ex. glace bleue) et `physics.surface.speed` (multiplicateur de vitesse de marche),
+  exposés par `world.block_info`.
 - **Lumières typées** (jusqu'à 16) : ponctuelle, spot (cône), directionnelle ; couleur,
   intensité, portée.
 - **Réflectance** : nombre de rebonds configurable (métaux, verre, glace brillants).
@@ -276,7 +287,8 @@ le menu du jeu ».
 # 4. Programmer des mods
 
 Un mod est un dossier de `games/voxelia/mods/`. Mods fournis : `core` (jeu de base),
-`elevators` (ascenseurs), `backrooms`, `edit`.
+`faune` (cerf, sanglier, chouette, naturaliste et viandes), `elevators` (ascenseurs),
+`backrooms`, `edit`.
 
 | Fichier | Rôle |
 |---|---|

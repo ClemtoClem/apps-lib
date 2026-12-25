@@ -1,7 +1,7 @@
 {
     "name": "script-lang",
     "displayName": "Script Language",
-    "description": "Coloration, diagnostics, complétion et navigation pour le langage Script.",
+    "description": "Coloration, diagnostics, complétion et navigation pour le langage Script, et coloration + diagnostics GLSL pour les shaders .frag/.vert.",
     "version": "0.1.0",
     "publisher": "local",
     "engines": {
@@ -12,7 +12,9 @@
         "Linters"
     ],
     "activationEvents": [
-        "onLanguage:script"
+        "onLanguage:script",
+        "onLanguage:frag",
+        "onLanguage:vert"
     ],
     "main": "./out/extension.js",
     "contributes": {
@@ -27,6 +29,30 @@
                     ".script"
                 ],
                 "configuration": "./language-configuration.json"
+            },
+            {
+                "id": "frag",
+                "aliases": [
+                    "GLSL Fragment",
+                    "Fragment Shader",
+                    "frag"
+                ],
+                "extensions": [
+                    ".frag"
+                ],
+                "configuration": "./language-configuration.json"
+            },
+            {
+                "id": "vert",
+                "aliases": [
+                    "GLSL Vertex",
+                    "Vertex Shader",
+                    "vert"
+                ],
+                "extensions": [
+                    ".vert"
+                ],
+                "configuration": "./language-configuration.json"
             }
         ],
         "grammars": [
@@ -34,6 +60,16 @@
                 "language": "script",
                 "scopeName": "source.script",
                 "path": "./syntaxes/script.tmLanguage.json"
+            },
+            {
+                "language": "frag",
+                "scopeName": "source.glsl.frag",
+                "path": "./syntaxes/frag.tmLanguage.json"
+            },
+            {
+                "language": "vert",
+                "scopeName": "source.glsl.vert",
+                "path": "./syntaxes/vert.tmLanguage.json"
             }
         ]
     },
@@ -41,13 +77,13 @@
         "compile": "tsc -p .",
         "watch": "tsc -watch -p .",
         "deploy": "npm run compile && node deploy.js",
-        "vscode:prepublish": "npm run compile"
+        "vscode:prepublish": "npm run compile",
+        "test": "node tests/shader.test.js"
     },
     "devDependencies": {
         "@types/node": "^20.0.0",
         "@types/vscode": "^1.75.0",
         "typescript": "^5.9.3"
     },
-    "dependencies": {
-    }
+    "dependencies": {}
 }

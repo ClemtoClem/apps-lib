@@ -124,6 +124,25 @@ const char *AvatarAnimName(voxel::AvatarState s) {
 }
 } // namespace
 
+const char *WeatherId(WeatherKind w) noexcept {
+	switch (w) {
+	case WeatherKind::Clear: return "clear";
+	case WeatherKind::Rain: return "rain";
+	case WeatherKind::Snow: return "snow";
+	default: return "clear";
+	}
+}
+
+std::optional<WeatherKind> ParseWeather(std::string_view id) noexcept {
+	if (id == "clear" || id == "soleil" || id == "sunny" || id == "beau")
+		return WeatherKind::Clear;
+	if (id == "rain" || id == "pluie" || id == "rainy")
+		return WeatherKind::Rain;
+	if (id == "snow" || id == "neige" || id == "snowy")
+		return WeatherKind::Snow;
+	return std::nullopt;
+}
+
 Game::Game(Content &content, Settings &settings, const ModSettingsStore &modSettings, jobs::ThreadPool &pool, voxel::Renderer *renderer,
 		   ui::Context &ui)
 	: m_content(content), m_settings(settings), m_modSettings(modSettings), m_pool(pool), m_renderer(renderer), m_ui(ui) {
@@ -204,6 +223,9 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 	if (!m_options.headless)
 		RefreshAvatarTexture();
 	m_timeOfDay = std::strtof(m_world->Storage().GetMeta("time", std::to_string(world.startTime)).c_str(), nullptr);
+	m_weather = ParseWeather(m_world->Storage().GetMeta("weather", "clear")).value_or(WeatherKind::Clear);
+	m_weatherTimer = std::max(5.f, std::strtof(m_world->Storage().GetMeta("weatherTimer", "120").c_str(), nullptr));
+	m_weatherIntensity = m_weather == WeatherKind::Clear ? 0.f : 1.f;
 	if (m_options.cinematic) {
 		m_flying = true;
 		m_pitch = -0.32f;
@@ -220,6 +242,66 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 		Say(std::format("Monde « {} » — graine {}", m_worldSettings.name, m_world->Config().seed), m_ui.Style().accent);
 	}
 	return true;
+}
+
+void Game::SetWeather(WeatherKind kind, float seconds) {
+	if (kind == WeatherKind::Count)
+		kind = WeatherKind::Clear;
+	if (seconds <= 0.f)
+		seconds = kind == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("core:weather", "interval", 240)) * 0.6f)
+											 : std::max(15.f, float(m_content.features.Number("core:weather", "duration", 120)));
+	const bool changed = kind != m_weather;
+	m_weather = kind;
+	m_weatherTimer = seconds;
+	++m_weatherRevision;
+	if (changed && m_world) {
+		if (m_players.empty())
+			Emit("weather_changed", script::Value(script::Map{{"weather", script::Value(WeatherId(kind))}, {"duration", script::Value(double(seconds))}}));
+		Log(std::format("météo : {} ({} s)", WeatherId(kind), int(seconds)));
+	}
+}
+
+void Game::UpdateWeather(float dt) {
+	if (!m_world)
+		return;
+	if (!FeatureOn("core:weather", true)) {
+		if (m_weather != WeatherKind::Clear || m_weatherIntensity > 0.01f) {
+			m_weather = WeatherKind::Clear;
+			m_weatherTimer = 60.f;
+			++m_weatherRevision;
+			if (m_players.empty())
+				Emit("weather_changed", script::Value(script::Map{{"weather", script::Value("clear")}, {"duration", script::Value(0.0)}}));
+		}
+		return;
+	}
+	if (m_dimension.id != MainDimension()) { // les autres dimensions ont leur propre ambiance
+		if (m_weather != WeatherKind::Clear) {
+			m_weather = WeatherKind::Clear;
+			++m_weatherRevision;
+		}
+		return;
+	}
+	m_weatherTimer -= dt;
+	if (m_weatherTimer > 0.f)
+		return;
+	// Choix automatique : neige dans les biomes froids, pluie ailleurs, rien dans les déserts.
+	const math::FVector3 focus = m_ecs.Get<voxel::Transform>(m_player) ? m_ecs.Get<voxel::Transform>(m_player)->position : m_camera.position;
+	const std::string biome = BiomeAt(math::FastFloor(focus.x), math::FastFloor(focus.z));
+	const bool cold = biome.find("snow") != std::string::npos || biome.find("tundra") != std::string::npos || biome.find("taiga") != std::string::npos ||
+					  biome.find("ice") != std::string::npos || biome.find("frozen") != std::string::npos || biome.find("mountain") != std::string::npos;
+	const bool dry = biome.find("desert") != std::string::npos || biome.find("badlands") != std::string::npos || biome.find("savanna") != std::string::npos ||
+					 biome.find("wasteland") != std::string::npos || biome.find("volcanic") != std::string::npos;
+	const uint64_t seed = m_world->Config().seed ^ (uint64_t(m_tickCount) * 0x9E3779B97F4A7C15ull);
+	const float r = math::Hash01(int32_t(seed), int32_t(seed >> 32), 0, 0x51A7u);
+	const float rainChance = std::clamp(float(m_content.features.Number("core:weather", "rainChance", 0.45)), 0.f, 1.f);
+	const float snowChance = std::clamp(float(m_content.features.Number("core:weather", "snowChance", 0.55)), 0.f, 1.f);
+	WeatherKind next = WeatherKind::Clear;
+	if (cold ? r < snowChance : (!dry && r < rainChance))
+		next = cold ? WeatherKind::Snow : WeatherKind::Rain;
+	const float base = next == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("core:weather", "interval", 240)) * 0.6f)
+												  : std::max(15.f, float(m_content.features.Number("core:weather", "duration", 120)));
+	const float duration = base * (0.75f + 0.5f * math::Hash01(int32_t(seed >> 17), 7, 3, 0xBEEFu));
+	SetWeather(next, duration);
 }
 
 void Game::ApplySettings() {
@@ -465,6 +547,7 @@ void Game::Update(const PlayerInput &in, float dt) {
 	if (Remote())
 		UpdatePuppets(dt);
 	UpdateAmbients(dt);
+	m_weatherIntensity += ((m_weather == WeatherKind::Clear ? 0.f : 1.f) - m_weatherIntensity) * std::min(1.f, dt * 1.4f);
 	// Pause (Studio) : aucun tick sauf les pas demandés ; le streaming continue.
 	const bool stepping = m_paused && m_stepRequests > 0;
 	float simDt = dt;
@@ -522,6 +605,7 @@ void Game::FixedTick(float dt) {
 	}
 	if (Remote()) // le serveur fait vivre le monde ; ici, seulement l'heure entre deux messages
 		return;
+	UpdateWeather(dt);
 	// Survie : seulement le décompte des effets et la mort — la faim, l'air, la régénération
 	// et les dégâts de l'environnement sont des règles des mods (core/scripts/survival.script).
 	UpdateVitals(dt);
@@ -601,8 +685,18 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 		}
 	} else {
 		(void)SetCrouch(in.crouch || m_crouchLock);
-		const float speed = (m_crouching ? 1.6f : (in.sprint ? 7.f : 4.3f)) * m_movement.speed * m_speedScale;
-		const float accel = b->onGround ? 12.f : 3.f;
+		// Bloc sous les pieds : glace (glisse, freine moins) et multiplicateur de vitesse.
+		float slip = 0.f, speedFactor = 1.f;
+		const int fx = math::FastFloor(t->position.x), fy = math::FastFloor(t->position.y - b->halfExtents.y - 0.12f), fz = math::FastFloor(t->position.z);
+		if (b->onGround && m_world->IsLoaded(fx, fy, fz)) {
+			const voxel::BlockDef &under = m_content.blocks.Get(m_world->GetBlock(fx, fy, fz));
+			slip = under.surfaceSlipperiness;
+			speedFactor = under.surfaceSpeed;
+		}
+		const float speed = (m_crouching ? 1.6f : (in.sprint ? 7.f : 4.3f)) * m_movement.speed * m_speedScale * speedFactor;
+		const bool pushing = std::fabs(wish.x) + std::fabs(wish.z) > 0.01f;
+		// Sur la glace on garde son élan (freinage très faible) mais l'accélération reste contrôlée.
+		const float accel = b->onGround ? (pushing ? math::Lerp(12.f, 3.2f, slip) : math::Lerp(12.f, 0.8f, slip)) : 3.f;
 		v->value.x += (wish.x * speed - v->value.x) * std::min(1.f, accel * dt);
 		v->value.z += (wish.z * speed - v->value.z) * std::min(1.f, accel * dt);
 		// Gravité : effets × dimension × sens (−1 : le joueur marche au plafond).
@@ -871,7 +965,7 @@ void Game::Interact(const PlayerInput &input, float dt) {
 		const math::FAABB player{t->position - body->halfExtents, t->position + body->halfExtents};
 		const math::FAABB cell{q.ToFloat(), q.ToFloat() + math::FVector3(1.f)};
 		m_breakCooldown = 0.18f;
-		if (m_content.blocks.IsSolid(SelectedBlock()) && player.Intersects(cell) && !m_flying)
+		if (m_content.blocks.IsSolid(SelectedBlock()) && player.Intersects(cell))
 			return;
 		const voxel::BlockId id = SelectedBlock();
 		if (PlaceBlock(q, id)) {
@@ -1905,7 +1999,8 @@ void Game::BuildAvatar(std::vector<voxel::ModelVertex> &out) {
 		if (s.Empty())
 			return;
 		const std::array<float, 4> side{64.f, row, 80.f, row + 16.f}, top{80.f, row, 96.f, row + 16.f};
-		extras.push_back(voxel::AvatarHeldBox(rightHand, !IsBlockItem(s.id), side, top));
+		// En vue subjective, l'objet est un peu plus petit et avancé pour ne pas masquer l'écran.
+		extras.push_back(voxel::AvatarHeldBox(rightHand, !IsBlockItem(s.id), side, top, firstPerson ? 0.56f : 1.f, firstPerson ? -0.14f : 0.f));
 	};
 	heldBox(Held(true), true, 0.f);
 	heldBox(m_offhand, false, 16.f);
@@ -2057,6 +2152,8 @@ void Game::Save() {
 		m_world->Storage().SetMeta("player", std::format("{},{},{},{},{},{}", t->position.x, t->position.y, t->position.z, m_yaw, m_pitch,
 														 m_flying ? 1 : 0));
 	m_world->Storage().SetMeta("time", std::to_string(m_timeOfDay));
+	m_world->Storage().SetMeta("weather", WeatherId(m_weather));
+	m_world->Storage().SetMeta("weatherTimer", std::to_string(m_weatherTimer));
 	SaveVitals();
 	if (!m_options.headless) {
 		std::string inv;
@@ -2346,6 +2443,57 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			voxel::AppendShell(layer, lo, lo + math::FVector3{float(size), 0.1f, float(size)}, 0.f, m_sceneDetail, 2);
 		});
 	}
+	// Météo : gouttes de pluie / flocons en quads texturés autour de la caméra (culling sous toit).
+	{
+		const float skyVis = std::clamp(SkyLightNear(eye) * 1.4f, 0.f, 1.f);
+		const float strength = m_weatherIntensity * skyVis;
+		if (strength > 0.02f && !m_options.preview && m_weather != WeatherKind::Clear && m_content.weatherRainLayer != 0xFFFF &&
+			m_content.weatherSnowLayer != 0xFFFF) {
+			const bool rain = m_weather == WeatherKind::Rain;
+			const uint16_t layer = rain ? m_content.weatherRainLayer : m_content.weatherSnowLayer;
+			const float density = std::clamp(float(m_content.features.Number("core:weather", "density", 1)), 0.2f, 3.f);
+			const int count = std::clamp(int((rain ? 760.f : 420.f) * strength * density), 1, 1100);
+			const float radius = rain ? 12.f : 10.f;
+			const float fall = rain ? 22.f : 3.2f;
+			const float span = rain ? 18.f : 12.f;
+			const math::FVector3 forward = m_camera.Forward();
+			const math::FVector3 right{std::cos(m_camera.yaw), 0.f, std::sin(m_camera.yaw)};
+			const math::FVector3 camUp = right.Cross(forward).Normalized();
+			const math::FVector3 worldUp{0.f, 1.f, 0.f};
+			const uint16_t faceLight = uint16_t(2 | ((0 | (15 << 4)) << 8)); // face +, ciel plein, sans lumière de bloc
+			const float clock = m_entityAnimTime;
+			const int seed = int((m_world->Config().seed >> 7) & 0x7fffffff);
+			for (int i = 0; i < count; ++i) {
+				const float hx = math::Hash01(i, 17, seed, 0x12345u);
+				const float hz = math::Hash01(i, 31, seed, 0x6789Au);
+				const float hy = math::Hash01(i, 47, seed, 0xBCDEFu);
+				float x = eye.x + (hx * 2.f - 1.f) * radius, z = eye.z + (hz * 2.f - 1.f) * radius;
+				const int gx = math::FastFloor(x), gz = math::FastFloor(z);
+				float ground = eye.y - 10.f;
+				if (m_world->IsLoaded(gx, math::FastFloor(eye.y), gz))
+					ground = float(m_world->SurfaceHeight(gx, gz)) + 0.05f;
+				const float t = std::fmod(hy * span - clock * fall, span);
+				float y = ground + (t < 0.f ? t + span : t);
+				if (y > eye.y + 10.f)
+					continue;
+				if (!rain) {
+					x += std::sin(clock * 0.9f + hy * 21.f) * 0.22f;
+					z += std::cos(clock * 0.7f + hx * 19.f) * 0.22f;
+				}
+				if ((math::FVector3{x, y, z} - eye).LengthSq() > radius * radius * 2.2f)
+					continue;
+				const float hw = rain ? 0.44f : 0.22f, hh = rain ? 0.52f : 0.22f;
+				const math::FVector3 rv = right * hw, uv = (rain ? worldUp : camUp) * hh;
+				auto push = [&](const math::FVector3 &p, float u, float v2) {
+					m_sceneDetail.push_back({p.x, p.y, p.z, u, v2, layer, faceLight});
+				};
+				push({x - rv.x - uv.x, y - rv.y - uv.y, z - rv.z - uv.z}, 0.f, 1.f);
+				push({x + rv.x - uv.x, y + rv.y - uv.y, z + rv.z - uv.z}, 1.f, 1.f);
+				push({x + rv.x + uv.x, y + rv.y + uv.y, z + rv.z + uv.z}, 1.f, 0.f);
+				push({x - rv.x + uv.x, y - rv.y + uv.y, z - rv.z + uv.z}, 0.f, 0.f);
+			}
+		}
+	}
 	// Particules et fissures du bloc en cours de minage.
 	{
 		const math::FVector3 forward = m_camera.Forward();
@@ -2420,20 +2568,66 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 
 void Game::Render(app::Application &ctx) {
 	DIAG_ZONE("Game::Render");
-	const float sun = std::sin((m_timeOfDay - 0.25f) * math::TAU) * 0.5f + 0.5f; // 0 minuit, 1 midi
+	const float sunAngle = (m_timeOfDay - 0.25f) * math::TAU;
+	const float sunH = std::sin(sunAngle); // −1 minuit, 1 midi
+	const float sun = sunH * 0.5f + 0.5f;
 	const float daylight = std::clamp(0.18f + sun * 1.1f, 0.18f, 1.f);
+	const float weatherI = m_weatherIntensity;
+	const bool raining = m_weather == WeatherKind::Rain, snowing = m_weather == WeatherKind::Snow;
+	const float overcast = weatherI * (raining ? 1.f : snowing ? 0.9f : 0.f);
+	const float weatherDay = 1.f - (raining ? 0.30f : snowing ? 0.18f : 0.f) * weatherI;
+	const auto mix4 = [](math::FVector4 a, math::FVector4 b, float t) {
+		return math::FVector4{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 1.f};
+	};
+	const auto sstep = [](float a, float b, float x) {
+		const float t = std::clamp((x - a) / std::max(b - a, 1e-5f), 0.f, 1.f);
+		return t * t * (3.f - 2.f * t);
+	};
 	voxel::SceneParams params;
-	params.daylight = std::clamp(daylight * m_settings.brightness, 0.05f, 1.6f);
-	params.skyColor = {math::Lerp(0.02f, 0.55f, sun), math::Lerp(0.03f, 0.74f, sun), math::Lerp(0.08f, 0.95f, sun), 1.f};
+	params.daylight = std::clamp(daylight * weatherDay * m_settings.brightness, 0.05f, 1.6f);
+	// Ciel : nuit → jour, teinte chaude à l'aube/au crépuscule, gris sous la météo.
+	const float day = sstep(-0.12f, 0.28f, sunH);
+	const float twilight = (1.f - sstep(0.f, 0.34f, std::fabs(sunH))) * std::clamp(day * 1.2f, 0.f, 1.f);
+	math::FVector4 horizon = mix4({0.035f, 0.045f, 0.095f, 1.f}, {0.58f, 0.76f, 0.97f, 1.f}, day);
+	math::FVector4 zenith = mix4({0.008f, 0.012f, 0.035f, 1.f}, {0.20f, 0.44f, 0.88f, 1.f}, day);
+	horizon = mix4(horizon, {0.98f, 0.55f, 0.34f, 1.f}, twilight * 0.55f);
+	zenith = mix4(zenith, {0.34f, 0.30f, 0.58f, 1.f}, twilight * 0.28f);
+	math::FVector4 ground = mix4({0.05f, 0.07f, 0.12f, 1.f}, {0.34f, 0.43f, 0.58f, 1.f}, day);
+	if (overcast > 0.001f) {
+		const math::FVector4 oh = mix4({0.08f, 0.10f, 0.14f, 1.f}, {0.50f, 0.54f, 0.60f, 1.f}, day);
+		const math::FVector4 oz = mix4({0.04f, 0.05f, 0.08f, 1.f}, {0.28f, 0.32f, 0.40f, 1.f}, day);
+		horizon = mix4(horizon, oh, overcast * 0.80f);
+		zenith = mix4(zenith, oz, overcast * 0.85f);
+		ground = mix4(ground, {0.20f, 0.23f, 0.28f, 1.f}, overcast * 0.6f);
+	}
+	params.skyHorizonColor = horizon;
+	params.skyZenithColor = zenith;
+	params.skyGroundColor = ground;
+	params.skyColor = horizon;
+	math::FVector3 sunDir{std::cos(sunAngle) * 0.78f, sunH, 0.32f};
+	if (sunDir.LengthSq() > 1e-6f)
+		sunDir = sunDir.Normalized();
+	params.sunDirection = {sunDir.x, sunDir.y, sunDir.z, 0.f};
+	const float sunVisible = std::clamp((sunH + 0.06f) / 0.24f, 0.f, 1.f) * (1.f - 0.85f * overcast);
+	params.sunColor = mix4({1.f, 0.60f, 0.32f, 1.f}, {1.f, 0.95f, 0.82f, 1.f}, sstep(0.05f, 0.35f, sunH));
+	params.sunColor.w = sunVisible;
+	const float night = 1.f - day;
+	params.moonColor = {0.78f, 0.85f, 1.f, std::clamp(night * 1.2f, 0.f, 1.f) * (1.f - 0.75f * overcast)};
+	params.starIntensity = sstep(0.35f, 0.9f, night) * (1.f - 0.85f * overcast);
+	const float cloudLayer = m_content.skyCloudLayer == 0xFFFF ? -1.f : float(m_content.skyCloudLayer);
+	params.cloudParams = {cloudLayer, std::clamp(0.50f + 0.50f * overcast, 0.f, 1.f), 2.2f, 0.015f};
 	if (m_dimension.sky) {
 		const math::FVector3 c = m_dimension.fog.value_or(*m_dimension.sky);
+		params.skyHorizonColor = {c.x, c.y, c.z, 1.f};
+		params.skyZenithColor = {m_dimension.sky->x, m_dimension.sky->y, m_dimension.sky->z, 1.f};
+		params.skyGroundColor = {c.x * 0.55f, c.y * 0.55f, c.z * 0.55f, 1.f};
 		params.skyColor = {c.x, c.y, c.z, 1.f};
 	}
 	if (!m_dimension.skyLight)
 		params.daylight = 0.f;
 	params.minLight = std::max(m_dimension.minLight, 0.045f);
-	params.fogEnd = float(m_world->Config().viewDistance) * voxel::kChunkSize;
-	params.fogStart = params.fogEnd * std::clamp(m_settings.fogStart, 0.05f, 0.98f);
+	params.fogEnd = float(m_world->Config().viewDistance) * voxel::kChunkSize * (1.f - (raining ? 0.35f : snowing ? 0.28f : 0.f) * weatherI);
+	params.fogStart = params.fogEnd * std::clamp(m_settings.fogStart * (1.f - 0.15f * weatherI), 0.05f, 0.98f);
 	params.lodInterval = std::max(m_settings.textureLodInterval, 1.f);
 	params.reflectionBounces = std::max(m_settings.reflectionBounces, 0.f);
 	// Le personnage ne voit pas à travers les blocs opaques : la tête dans un bloc

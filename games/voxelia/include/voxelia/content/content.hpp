@@ -112,6 +112,8 @@ struct Content {
 	uint32_t layerCount = 0;
 	std::vector<voxel::Renderer::LayerAnimation> layerAnimations; // par couche (textures animées)
 	std::array<uint16_t, 10> crackLayers{};						 // fissures du minage
+	// Couches d'environnement (ciel et météo) ; 0xFFFF : texture absente.
+	uint16_t skyCloudLayer = 0xFFFF, weatherRainLayer = 0xFFFF, weatherSnowLayer = 0xFFFF;
 	std::vector<std::string> missingNames;						 // textures introuvables
 	std::vector<voxel::BlockId> hotbarCandidates;
 	std::vector<Recipe> recipes; // recettes de fabrication

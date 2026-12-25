@@ -166,7 +166,11 @@ MeshData BuildMesh(const Model &model, const BuildOptions &options) {
 			mesh.positions.push_back(p);
 			mesh.normals.push_back(anySmooth ? cornerNormal(f, corner[i]) : face.normal);
 			const V2 q = plane.Project(p);
-			mesh.uvs.push_back({q.x / scale, q.y / scale});
+			// Édition UV : échelle, rotation puis décalage de la projection planaire de la face.
+			const V2 scaled{q.x * face.uvScale.x, q.y * face.uvScale.y};
+			const float cs = std::cos(face.uvRotation), sn = std::sin(face.uvRotation);
+			const V2 rotated{scaled.x * cs - scaled.y * sn, scaled.x * sn + scaled.y * cs};
+			mesh.uvs.push_back({(rotated.x + face.uvOffset.x) / scale, (rotated.y + face.uvOffset.y) / scale});
 			mesh.colors.push_back(faceColor(q));
 		}
 		// Le sens des triangles suit la normale de la face.

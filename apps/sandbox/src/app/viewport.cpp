@@ -153,6 +153,24 @@ void Viewport::DrawSelection(Editor &editor) {
 		}
 }
 
+void Viewport::DrawGrid(const Editor &editor) {
+	const float step = editor.inference.gridStep;
+	if (step < 0.02f)
+		return;
+	const math::FVector3 c = editor.camera.Target();
+	const int cx = int(std::lround(c.x / step)), cz = int(std::lround(c.z / step));
+	const int half = 24;
+	const float x0 = float(cx - half) * step, x1 = float(cx + half) * step;
+	const float z0 = float(cz - half) * step, z1 = float(cz + half) * step;
+	const float y = 0.f;
+	for (int i = -half; i <= half; ++i) {
+		const float x = float(cx + i) * step, z = float(cz + i) * step;
+		const bool majorX = (cx + i) % 5 == 0, majorZ = (cz + i) % 5 == 0;
+		m_r3d->Line({x, y, z0}, {x, y, z1}, majorX ? 86 : 70, majorX ? 90 : 74, majorX ? 98 : 82);
+		m_r3d->Line({x0, y, z}, {x1, y, z}, majorZ ? 86 : 70, majorZ ? 90 : 74, majorZ ? 98 : 82);
+	}
+}
+
 void Viewport::DrawAxes() {
 	static constexpr struct {
 		math::FVector3 dir;
@@ -199,13 +217,44 @@ void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int hei
 		} else
 			++it;
 	}
+	for (auto it = m_lodCache.begin(); it != m_lodCache.end();) {
+		if (!doc.Find(it->first)) {
+			for (const Part &p : it->second.parts)
+				m_r3d->Release(p.mesh);
+			m_lodModels.erase(it->first);
+			it = m_lodCache.erase(it);
+		} else
+			++it;
+	}
+	// LOD : au-delà de `lodDistance`, le maillage du groupe est remplacé par une version
+	// décimée (agrégation de sommets) mise en cache.
+	const math::FVector3 eye = game ? game->Camera().position : editor.camera.Camera().position;
+	const auto modelFor = [&](const Entity &e) -> const modeling::Model * {
+		if (e.lodDistance <= 0.f)
+			return &e.model;
+		const math::FAABB b = doc.WorldBounds(e);
+		const float dist = b.min.x <= b.max.x ? (eye - b.Center()).Length() : (eye - math::FVector3{e.transform.m[3][0], e.transform.m[3][1], e.transform.m[3][2]}).Length();
+		if (dist <= e.lodDistance)
+			return &e.model;
+		const float extent = e.model.Bounds().min.x <= e.model.Bounds().max.x ? e.model.Bounds().Extent().Length() : 1.f;
+		const float cell = std::max(0.05f, extent * 0.12f);
+		LodModel &lod = m_lodModels[e.id];
+		if (lod.sourceRevision != e.model.Revision() || lod.cell != cell || lod.model.FaceCount() == 0) {
+			lod.model = modeling::Decimate(e.model, cell);
+			lod.sourceRevision = e.model.Revision();
+			lod.cell = cell;
+		}
+		return &lod.model;
+	};
 	if (game) { // partie : état de la session, ni sélection ni aides
 		DisplayOptions play = options;
 		play.xray = false;
 		DrawModel(editor, doc.Root(), m_cache[kRootId], math::FMatrix4::Identity(), false, 1.f, play);
 		for (const Entity &e : doc.Entities())
-			if (doc.IsVisible(e) && game->IsVisible(e.id))
-				DrawModel(editor, e.model, m_cache[e.id], game->TransformOf(e.id), false, 1.f, play);
+			if (doc.IsVisible(e) && game->IsVisible(e.id)) {
+				const modeling::Model *m = modelFor(e);
+				DrawModel(editor, *m, m == &e.model ? m_cache[e.id] : m_lodCache[e.id], game->TransformOf(e.id), false, 1.f, play);
+			}
 	}
 	const bool inGroup = editor.Context() != kRootId;
 	const float faded = 0.3f, base = options.xray ? 0.5f : 1.f;
@@ -219,9 +268,11 @@ void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int hei
 		const bool moving = offset && std::ranges::find(editor.SelectedEntities(), e.id) != editor.SelectedEntities().end();
 		const math::FMatrix4 m = moving ? math::FMatrix4::Translation(*offset) * e.transform : e.transform;
 		const bool inside = active || doc.IsAncestor(editor.Context(), e.id); // descendants du groupe ouvert : nets
-		DrawModel(editor, e.model, m_cache[e.id], m, active, inGroup && !inside ? faded : base, options);
+		const modeling::Model *lodModel = modelFor(e);
+		DrawModel(editor, *lodModel, lodModel == &e.model ? m_cache[e.id] : m_lodCache[e.id], m, active, inGroup && !inside ? faded : base, options);
 	}
 	if (!game) {
+		DrawGrid(editor);
 		DrawSelection(editor);
 		if (options.axes)
 			DrawAxes();

@@ -27,49 +27,6 @@ using modeling::ToolKind;
 
 double Now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
-struct ToolButton {
-	ToolKind kind;
-	char32_t glyph;
-};
-
-/// Barre d'outils : groupes séparés (sélection, dessin, modification, transformation, mesure).
-constexpr std::array<std::array<ToolButton, 4>, 5> kToolGroups = {{
-	{{{ToolKind::SELECT, icon::Select}, {ToolKind::ERASER, ui::icons::Codepoint(ui::icons::MaterialIcons::CLEANING_SERVICES)}, {ToolKind::PAINT, ui::icons::Codepoint(ui::icons::MaterialIcons::FORMAT_COLOR_FILL)}, {ToolKind::SELECT, 0}}},
-	{{{ToolKind::LINE, ui::icons::Codepoint(ui::icons::MaterialIcons::EDIT)}, {ToolKind::RECTANGLE, icon::Rectangle}, {ToolKind::CIRCLE, icon::Circle}, {ToolKind::POLYGON, icon::Polygon}}},
-	{{{ToolKind::PUSH_PULL, icon::PushPull}, {ToolKind::FOLLOW_ME, icon::FollowMe}, {ToolKind::OFFSET, icon::Offset}, {ToolKind::SELECT, 0}}},
-	{{{ToolKind::MOVE, ui::icons::Codepoint(ui::icons::MaterialIcons::OPEN_WITH)}, {ToolKind::ROTATE, ui::icons::Codepoint(ui::icons::MaterialIcons::ROTATE_RIGHT)}, {ToolKind::SCALE, icon::Scale}, {ToolKind::SELECT, 0}}},
-	{{{ToolKind::TAPE, ui::icons::Codepoint(ui::icons::MaterialIcons::STRAIGHTEN)}, {ToolKind::SELECT, 0}, {ToolKind::SELECT, 0}, {ToolKind::SELECT, 0}}},
-}};
-
-std::string ToolTip(ToolKind k) {
-	const char key = modeling::ToolShortcut(k);
-	const std::string name(ui::Tr(modeling::ToolName(k)));
-	if (key == ' ')
-		return ui::TrArg("sandbox.space", name);
-	return key ? std::format("{} ({})", name, char(std::toupper(static_cast<unsigned char>(key)))) : name;
-}
-
-/// Nom du fichier d'icône SVG (SketchUp) d'un outil, sans l'extension.
-const char *ToolIconName(ToolKind k) {
-	switch (k) {
-	case ToolKind::SELECT: return "select";
-	case ToolKind::LINE: return "line";
-	case ToolKind::RECTANGLE: return "rectangle";
-	case ToolKind::CIRCLE: return "circle";
-	case ToolKind::POLYGON: return "polygon";
-	case ToolKind::PUSH_PULL: return "push_pull";
-	case ToolKind::OFFSET: return "offset";
-	case ToolKind::FOLLOW_ME: return "follow_me";
-	case ToolKind::MOVE: return "move";
-	case ToolKind::ROTATE: return "rotate";
-	case ToolKind::SCALE: return "scale";
-	case ToolKind::ERASER: return "eraser";
-	case ToolKind::PAINT: return "paint";
-	case ToolKind::TAPE: return "tape";
-	}
-	return "select";
-}
-
 /// Axes du gizmo de déplacement : X rouge, Y bleu (vertical), Z vert.
 struct GizmoAxis {
 	math::FVector3 dir;
@@ -157,8 +114,6 @@ void SandboxApp::ApplyLanguage(std::string_view code) {
 	m_language = std::string(code);
 	SaveSettings();
 	BuildInterface(); // menus, onglets : textes reconstruits dans la nouvelle langue
-	if (m_inspectorUi)
-		m_inspectorUi->Invalidate();
 }
 
 void SandboxApp::OnUpdate(double) {
@@ -258,138 +213,61 @@ void SandboxApp::OnRender(const sdl3::FRect &area, double) {
 		if (isWork(work))
 			m_workspace = std::string(work);
 	}
-	SyncMenuChecks();
-	SyncVisibility();
-	UpdateToolCursor(); // curseur (crayon/flèche) posé avant le rendu de l'interface
-	m_ui->SetBlocked(m_showShortcuts || m_showCatalog); // l'interface retenue est gelée derrière le modal
-	m_ui->Present(FrameSeconds(), area);
-	m_ui->SetBlocked(false);
-	if (m_loading.load())
-		DrawLoadingOverlay(area); // spinner pendant l'ouverture / la création d'un projet
-	if (m_showShortcuts)
-		DrawShortcutsModal(area);
-	if (m_showCatalog)
-		DrawCatalogModal(area);
-}
-
-// ── Barre d'outils ───────────────────────────────────────────────────────────
-
-void SandboxApp::DrawToolbar(const sdl3::FRect &bar) {
-	ui::Context &u = Ui();
-	sdl3::Canvas &c = Canvas();
-	const ui::Theme &th = u.Style();
-	c.Line(bar.x, bar.Bottom() - 0.5f, bar.Right(), bar.Bottom() - 0.5f, th.panelBorder);
-	const float size = bar.h - 8.f;
-	float x = bar.x + 8.f;
-	const float y = bar.y + 4.f;
-	const auto separator = [&] {
-		x += 5.f;
-		c.Line(x, bar.y + 9.f, x, bar.Bottom() - 9.f, th.panelBorder);
-		x += 6.f;
-	};
-	const auto button = [&](char32_t glyph, const std::string &tip, bool active, bool enabled = true) {
-		const sdl3::FRect r{x, y, size, size};
-		x += size + 2.f;
-		if (active)
-			c.FillRoundRect(r, th.radius, sdl3::WithAlpha(th.accent, 70));
-		return u.IconButton(r, glyph, ui::Tr(tip), enabled, active ? th.accent : sdl3::Color{0, 0, 0, 0});
-	};
-	// Bouton à icône SVG (SketchUp) : texture blanche teintée, survol et info-bulle.
-	const auto iconButton = [&](std::string_view icon, const std::string &tip, bool active, bool enabled = true) {
-		const sdl3::FRect r{x, y, size, size};
-		x += size + 2.f;
-		if (active)
-			c.FillRoundRect(r, th.radius, sdl3::WithAlpha(th.accent, 70));
-		u.PushId(icon);
-		const auto it = enabled ? u.Interact(u.MakeId("tool"), r) : ui::Context::Interaction{};
-		u.PopId();
-		if (it.hovered || it.held)
-			c.FillRoundRect(r, th.radius, it.held ? th.widgetActive : th.widgetHover);
-		const sdl3::Color tint = !enabled ? sdl3::WithAlpha(th.textDim, 90) : (active ? th.accent : (it.hovered ? th.text : th.textDim));
-		if (sdl3::Texture *tex = ToolIcon(icon)) {
-			const float pad = 5.f;
-			c.Image(*tex, {r.x + pad, r.y + pad, r.w - 2.f * pad, r.h - 2.f * pad}, tint);
+	m_homeVisible = m_home;
+	if (m_home)
+		m_homeInfo = ui::TrF("sandbox.will.create.project.scenes.main.scene.and.scripts", m_newName, m_newFolder, m_newName);
+	// Présence des modales / du chargement : l'arbre racine est reconstruit uniquement à ce moment.
+	const bool loadingNow = m_loading.load();
+	const std::string modalSig = std::string(m_showShortcuts ? "s" : "") + (m_showCatalog ? "c" : "") + (loadingNow ? "l" : "");
+	if (modalSig != m_modalKeyData) {
+		m_modalKeyData = modalSig;
+		BuildInterface();
+	}
+	if (m_dockDirty) {
+		m_dockDirty = false;
+		if (m_ui->Find("dock"))
+			(void)m_ui->Patch("dock", MakeDock());
+	}
+	// Accueil : contenu reconstruit quand les projets récents changent.
+	std::string homeSig;
+	if (m_home) {
+		homeSig = std::to_string(m_recent.size());
+		for (const std::string &r : m_recent)
+			homeSig += "|" + r;
+	}
+	if (m_home && homeSig != m_homeKeyData) {
+		m_homeKeyData = homeSig;
+		(void)m_ui->Patch("homeBody", ui::Scroll().Id("homeBody").Grow().BindVisible(m_homeVisible).Padding(12.f).Child(BuildHomePanel()));
+	}
+	// Modales : mise à jour ciblée quand leur contenu change (filtre, sélection, capture…).
+	if (m_showCatalog) {
+		const size_t hash = std::hash<std::string>{}(m_catalogFilter) ^ (size_t(m_catalogSelected) * size_t(1099511628211ull));
+		if (hash != m_catalogPatchKey) {
+			m_catalogPatchKey = hash;
+			(void)m_ui->Patch("modal.catalog", BuildCatalogModal());
 		}
-		if (it.hovered && !tip.empty())
-			u.Tooltip(ui::Tr(tip));
-		return it.leftClicked;
-	};
-	if (button(icon::NewFile, "sandbox.new.ctrl.n", false))
-		NewDocument();
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::FOLDER), "sandbox.open.ctrl.o", false))
-		OpenDocument();
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::SAVE), "sandbox.save.ctrl.s", false))
-		SaveDocument(false);
-	separator();
-	if (m_workspace == "script" && !m_game) { // outils de l'onglet actif
-		DrawScriptTools(x, y, size);
-		separator();
-		if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW), "sandbox.play.walkthrough.f5", false))
-			StartGame();
-		separator();
-	} else if (m_workspace == "overlay" && !m_game) {
-		DrawOverlayTools(x, y, size);
-		separator();
-		if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW), "sandbox.play.walkthrough.f5", false))
-			StartGame();
-		separator();
 	} else {
-	for (const auto &group : kToolGroups) {
-		for (const ToolButton &b : group)
-			if (b.glyph && iconButton(ToolIconName(b.kind), ToolTip(b.kind), m_editor.ToolKind() == b.kind && m_navTool == Nav::None)) {
-				m_editor.SetTool(b.kind);
-				m_navTool = Nav::None;
-			}
-		separator();
+		m_catalogPatchKey = size_t(-1);
 	}
-	// Visite : joue le modèle à la première personne (F5), Échap revient à l'édition.
-	if (button(m_game ? ui::icons::Codepoint(ui::icons::MaterialIcons::STOP) : ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW),
-			   m_game ? "sandbox.stop.walkthrough.esc" : "sandbox.play.walkthrough.f5", m_game != nullptr))
-		m_game ? StopGame() : StartGame();
-	separator();
-	if (iconButton("orbit", "sandbox.orbit.o.or.drag.with.the.mouse.wheel", m_navTool == Nav::Orbit))
-		m_navTool = m_navTool == Nav::Orbit ? Nav::None : Nav::Orbit;
-	if (iconButton("pan", "sandbox.pan.h.or.shift.wheel.drag", m_navTool == Nav::Pan))
-		m_navTool = m_navTool == Nav::Pan ? Nav::None : Nav::Pan;
-	if (iconButton("zoom_extents", "sandbox.zoom.extents.shift.z", false))
-		m_editor.camera.ZoomExtents(m_editor.Doc().Bounds(), m_viewport.Aspect());
-	separator();
-	// Vues normalisées et projection.
-	static constexpr std::array<std::pair<std::string_view, StandardView>, 4> kViews = {
-		{{"sandbox.iso", StandardView::Iso}, {"sandbox.top", StandardView::Top}, {"sandbox.front", StandardView::Front}, {"sandbox.right", StandardView::Right}}};
-	for (const auto &[source, v] : kViews) {
-		const std::string_view label = ui::Tr(source);
-		const float w = c.MeasureText(label, 13.f) + 18.f;
-		if (u.ButtonAt({x, y + 2.f, w, size - 4.f}, label))
-			SetView(v);
-		x += w + 3.f;
+	if (m_showShortcuts) {
+		const size_t hash = std::hash<std::string>{}(m_shortcutFilter) ^ std::hash<std::string>{}(m_shortcutCapture) ^ 0x9e3779b9ull;
+		if (hash != m_shortcutPatchKey) {
+			m_shortcutPatchKey = hash;
+			(void)m_ui->Patch("modal.shortcuts", BuildShortcutsModal());
+		}
+	} else {
+		m_shortcutPatchKey = size_t(-1);
 	}
-	const bool ortho = m_editor.camera.Orthographic();
-	const std::string_view projection = ui::Tr(ortho ? "sandbox.parallel" : "sandbox.perspective");
-	const float pw = c.MeasureText(projection, th.fontSize) + 22.f;
-	if (u.ButtonAt({x, y + 2.f, pw, size - 4.f}, projection, true, ortho))
-		m_editor.camera.SetOrthographic(!ortho);
-	x += pw + 6.f;
-	separator();
-	if (button(icon::Group, "sandbox.group.ctrl.g", false, !m_editor.Selection().IsEmpty() && m_editor.Context() == kRootId))
-		(void)m_editor.GroupSelection();
-	if (button(icon::Explode, "sandbox.explode.group", false, !m_editor.SelectedEntities().empty()))
-		(void)m_editor.ExplodeSelection();
-	separator();
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::WB_SUNNY), "sandbox.shadows", m_display.shadows))
-		m_display.shadows = !m_display.shadows;
-	if (button(icon::XRay, "sandbox.x.ray", m_display.xray))
-		m_display.xray = !m_display.xray;
-	separator();
-	}
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::UNDO), m_editor.Undos().CanUndo() ? ui::TrArg("sandbox.undo.ctrl.z", m_editor.Undos().UndoLabel().c_str()) : "sandbox.undo",
-			   false, m_editor.Undos().CanUndo()))
-		(void)m_editor.Undo();
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::REDO), "sandbox.redo.ctrl.y", false, m_editor.Undos().CanRedo()))
-		(void)m_editor.Redo();
-	separator();
-	if (button(ui::icons::Codepoint(ui::icons::MaterialIcons::HELP_OUTLINE), "sandbox.tools.and.features.catalogue", false))
-		m_showCatalog = true;
+	SyncBehaviorEdits();
+	UpdatePanels();
+	SyncVisibility();
+	SyncToolbar();
+	UpdateStatusText();
+	SyncMenuChecks();
+	m_viewportSheet = m_ui->Find("panel.viewport");
+	UpdateToolCursor(); // curseur (crayon/flèche) posé avant le rendu de l'interface
+	m_ui->Present(FrameSeconds(), area);
+	SyncScriptText(); // éditions du CodeEditor / champs de script repoussées vers le document
 }
 
 // ── Icônes SVG des outils (SketchUp) et curseur ──────────────────────────────
@@ -434,49 +312,6 @@ void SandboxApp::UpdateToolCursor() {
 	} else {
 		m_viewportSheet->cursorImage = nullptr;
 	}
-}
-
-// ── Barre d'état ─────────────────────────────────────────────────────────────
-
-void SandboxApp::DrawStatus(const sdl3::FRect &bar) {
-	sdl3::Canvas &c = Canvas();
-	const ui::Theme &th = Theme();
-	c.FillRect(bar, th.title);
-	c.Line(bar.x, bar.y + 0.5f, bar.Right(), bar.y + 0.5f, th.panelBorder);
-	const modeling::ToolPreview p = m_editor.Preview();
-	// Mesures (VCB) : saisie en cours, sinon valeur courante de l'outil.
-	const sdl3::FRect box{bar.Right() - 220.f, bar.y + 3.f, 212.f, bar.h - 6.f};
-	const bool typing = !m_editor.MeasureInput().IsEmpty();
-	const std::string_view measures = ui::Tr("sandbox.measurements");
-	c.Text(box.x - 10.f - c.MeasureText(measures, 13.f), bar.y + 6.f, measures, th.textDim, 13.f);
-	c.FillRoundRect(box, 4.f, th.widget);
-	c.StrokeRoundRect(box, 4.f, typing ? th.accent : th.panelBorder);
-	std::string value = typing ? std::string(m_editor.MeasureInput()) + "▏" : std::string(p.measure);
-	const bool prompt = value.empty() && m_editor.ToolKind() != ToolKind::SELECT && m_navTool == Nav::None;
-	if (prompt) // l'outil attend une cote : on peut la taper directement, sans cliquer ici
-		value = ui::Tr(m_editor.ToolKind() == ToolKind::RECTANGLE ? "sandbox.type.width.height" : "sandbox.type.a.dimension");
-	c.Text(box.x + 8.f, box.y + 3.f, c.Ellipsize(value, box.w - 16.f, 13.f), typing ? th.text : prompt ? sdl3::WithAlpha(th.textDim, 140) : th.textDim, 13.f);
-	// Outil et consigne (ou dernier message).
-	if (m_game) { // visite : état de la partie à la place de l'outil
-		c.Icon({bar.x + 6.f, bar.y + 2.f, 22.f, bar.h - 4.f}, icon::Play, th.accent, 16.f);
-		c.Text(bar.x + 30.f, bar.y + 6.f, ui::Tr("sandbox.visit"), th.text, 13.f, sdl3::CanvasFont::Bold);
-		const game::GameSession &g = *m_game;
-		const math::FVector3 feet = g.PlayerFeet();
-		c.Text(bar.x + 92.f, bar.y + 6.f,
-			   std::format("{:.0f} s · position {:.1f} ; {:.1f} ; {:.1f} · {} script(s) · Échap : retour à l'édition (le document est intact)", g.Time(),
-						   feet.x + 0.f, std::abs(feet.y) < 0.05f ? 0.f : feet.y, feet.z + 0.f, g.ScriptCount()),
-			   th.textDim, 13.f);
-		return;
-	}
-	const std::string tool(ui::Tr(m_navTool == Nav::Orbit ? std::string_view("sandbox.orbit") : m_navTool == Nav::Pan ? std::string_view("sandbox.pan") : std::string_view(modeling::ToolName(m_editor.ToolKind()))));
-	const char *iconName = m_navTool == Nav::Orbit ? "orbit" : m_navTool == Nav::Pan ? "pan" : ToolIconName(m_editor.ToolKind());
-	if (sdl3::Texture *tex = ToolIcon(iconName))
-		c.Image(*tex, {bar.x + 8.f, bar.y + 5.f, 18.f, 18.f}, th.accent);
-	c.Text(bar.x + 30.f, bar.y + 6.f, tool, th.text, 13.f, sdl3::CanvasFont::Bold);
-	const float tx = bar.x + 40.f + c.MeasureText(tool, 13.f, sdl3::CanvasFont::Bold);
-	const bool error = m_editor.StatusIsError();
-	const std::string message = !m_editor.Status().IsEmpty() ? std::string(m_editor.Status()) : std::string(ui::Tr(std::string_view(p.hint)));
-	c.Text(tx, bar.y + 6.f, c.Ellipsize(message, box.x - 30.f - c.MeasureText(measures, 13.f) - tx, 13.f), error ? th.danger : th.textDim, 13.f);
 }
 
 // ── Vue 3D : souris ──────────────────────────────────────────────────────────
@@ -1198,17 +1033,13 @@ void SandboxApp::PollLoad() {
 	ApplyOutcome(std::move(*result));
 }
 
-void SandboxApp::DrawLoadingOverlay(const sdl3::FRect &area) {
-	ui::Context &u = Ui();
-	sdl3::Canvas &c = Canvas();
-	const ui::Theme &th = Theme();
-	c.FillRect(area, sdl3::Rgba(0, 0, 0, 120)); // assombrit l'arrière-plan pendant le chargement
-	const float w = 280.f, h = 92.f;
-	const sdl3::FRect box{area.x + (area.w - w) * 0.5f, area.y + (area.h - h) * 0.5f, w, h};
-	c.FillRoundRect(box, 10.f, th.panel);
-	c.StrokeRoundRect(box, 10.f, th.panelBorder);
-	u.Spinner({box.x + 22.f, box.y + 16.f, 40.f, 40.f}, 40.f, th.accent);
-	c.TextCentered({box.x + 70.f, box.y + 6.f, box.w - 78.f, box.h - 12.f}, m_loadingLabel, th.text, 14.f);
+ui::WidgetBuilder SandboxApp::BuildLoadingOverlay() {
+	ui::WidgetBuilder modal = ui::Modal().Id("modal.loading").Title("").CloseButton(false).Width(300.f).Height(110.f);
+	modal.Child(ui::Row().Gap(14.f).AlignItems(ui::Align::Center).Grow().Children({
+		ui::Spinner().Width(40.f).Height(40.f),
+		ui::Label(m_loadingLabel).Grow().WordWrap().FontSize(14.f),
+	}));
+	return modal;
 }
 
 game::GameSession::ModuleLoader SandboxApp::ModuleLoader() const {

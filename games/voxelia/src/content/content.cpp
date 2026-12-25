@@ -278,6 +278,19 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 			names.push_back(name);
 		crackLayers[size_t(k)] = *slot;
 	}
+	// Textures d'environnement (ciel et météo) : déclarées par la configuration du mod.
+	auto envSlot = [&](const char *key, const char *fallback) -> uint16_t {
+		std::string name(mods.Config()->At(key)->AsString());
+		if (name.empty())
+			name = fallback;
+		auto [slot, inserted] = layerOf.TryEmplace(name, uint16_t(names.size()));
+		if (inserted)
+			names.push_back(name);
+		return *slot;
+	};
+	const uint16_t cloudSlot = envSlot("sky.clouds", "core:environment/clouds");
+	const uint16_t rainSlot = envSlot("sky.rain", "core:environment/rain");
+	const uint16_t snowSlot = envSlot("sky.snow", "core:environment/snow");
 	// 2) Rastérisation parallèle (images de mods parfois énormes : bandes animées).
 	std::vector<LayerImages> images(names.size());
 	std::atomic<size_t> missing{0};
@@ -292,6 +305,60 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 	});
 	std::erase_if(missingNames, [](const std::string &n) { return n.empty(); });
 	missingTextures = missing.load();
+	// Pluie / neige : le shader de détail découpe l'alpha à 0,5 et échantillonne le premier carré 64×64.
+	// On y dessine une goutte / un flocon net et opaque (les planches d'origine sont trop ténues et
+	// disparaîtraient dans les mipmaps à distance).
+	auto paintWeather = [&](uint16_t slot, bool rain) {
+		if (images[slot].frames.empty())
+			return;
+		sdl3::Surface &img = images[slot].frames[0];
+		uint8_t *px = img.Pixels();
+		if (!px)
+			return;
+		const int w = std::min(64, img.GetWidth()), h = std::min(64, img.GetHeight());
+		for (int y = 0; y < h; ++y) {
+			uint8_t *row = px + size_t(y) * size_t(img.Pitch());
+			for (int x = 0; x < w; ++x) {
+				uint8_t *c = row + size_t(x) * 4;
+				c[0] = rain ? 228 : 252;
+				c[1] = rain ? 240 : 253;
+				c[2] = 255;
+				c[3] = 0;
+			}
+		}
+		auto put = [&](int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+			if (x < 0 || y < 0 || x >= w || y >= h)
+				return;
+			uint8_t *c = px + size_t(y) * size_t(img.Pitch()) + size_t(x) * 4;
+			c[0] = r;
+			c[1] = g;
+			c[2] = b;
+			c[3] = a;
+		};
+		if (rain) { // longue traînée verticale effilée
+			for (int y = 0; y < h; ++y) {
+				const float cy = (float(y) + 0.5f) / float(h);
+				const float taper = std::sin(cy * math::PI);
+				const int half = std::max(2, int(2.2f + 3.2f * taper));
+				for (int x = 32 - half; x <= 31 + half; ++x) {
+					const bool core = std::abs(x - 31) <= 2;
+					put(x, y, core ? 255 : 230, core ? 255 : 244, 255, core ? 255 : 225);
+				}
+			}
+		} else { // flocon rond doux
+			const float cx = 31.5f, cy = 31.5f;
+			for (int y = 0; y < h; ++y)
+				for (int x = 0; x < w; ++x) {
+					const float d = std::hypot(float(x) - cx, float(y) - cy);
+					if (d <= 13.f)
+						put(x, y, 255, 255, 255, 255);
+					else if (d <= 20.f)
+						put(x, y, 245, 250, 255, uint8_t(255.f * (1.f - (d - 13.f) / 7.f)));
+				}
+		}
+	};
+	paintWeather(rainSlot, true);
+	paintWeather(snowSlot, false);
 	// Une texture animée occupe plusieurs couches consécutives (le shader choisit l'image).
 	constexpr size_t kMaxLayers = 2048; // minimum garanti par les cartes graphiques
 	size_t total = names.size() + items.size();
@@ -320,6 +387,10 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 	for (size_t id = 1; id < blocks.Count(); ++id)
 		for (uint16_t &l : blocks.Mutable(voxel::BlockId(id)).layers)
 			l = first[l];
+	auto firstOf = [&](uint16_t slot) { return slot < names.size() ? first[slot] : uint16_t(0xFFFF); };
+	skyCloudLayer = firstOf(cloudSlot);
+	weatherRainLayer = firstOf(rainSlot);
+	weatherSnowLayer = firstOf(snowSlot);
 
 	AppendItemLayers();
 	// 3) Tables de maillage et barre d'outils par défaut (blocs pleins courants).

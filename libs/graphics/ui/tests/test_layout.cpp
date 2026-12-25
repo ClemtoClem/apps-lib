@@ -2374,3 +2374,45 @@ TEST(Retained_TabKeyDeliveredToFocusedListener) {
 	f.canvas.End();
 	CHECK_EQ(ui.Find("field")->text, std::string("x"));
 }
+
+TEST(Retained_ToggleCheckboxCallbacksAndFocusHelpers) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	int toggles = 0, checks = 0;
+	bool bound = false;
+	f.Present(ui, ui::Column().Gap(6.f).Children({
+					  ui::ToggleButton("T").Id("toggle").OnClick([&] { ++toggles; }),
+					  ui::Checkbox("C").Id("check").Bind(bound).OnClick([&] { ++checks; }),
+					  ui::Spinner().Id("spin"),
+					  ui::LineEdit().Id("field"),
+				  }));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+	};
+	const auto click = [&](std::string_view id) {
+		const sdl3::FRect b = ui.Find(id).Bounds();
+		const float cx = b.x + b.w * 0.5f, cy = b.y + b.h * 0.5f;
+		Mouse(f, cx, cy, SDL_BUTTON_LEFT, true);
+		frame();
+		Mouse(f, cx, cy, SDL_BUTTON_LEFT, false);
+		frame();
+	};
+	click("toggle");
+	CHECK_EQ(toggles, 1);
+	click("check");
+	CHECK_EQ(checks, 1);
+	CHECK(bound); // la case liée est basculée avant le rappel
+	CHECK(ui.LastRenderStats().rendered > 0);
+	// Focus clavier retenu : exposé, testable et effaçable.
+	CHECK(!ui.HasKeyboardFocus());
+	CHECK(ui.Focus("field"));
+	CHECK(ui.HasKeyboardFocus());
+	CHECK(ui.HasFocus("field"));
+	ui.ClearFocus();
+	CHECK(!ui.HasKeyboardFocus());
+	CHECK(!ui.HasFocus("field"));
+}

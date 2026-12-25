@@ -774,13 +774,24 @@ GameSession::GameSession(const Document &doc, const math::FVector3 &eye, const m
 	m_pitch = std::clamp(std::asin(std::clamp(dir.y, -1.f, 1.f)), -0.4f, 0.4f);
 	const math::FAABB bounds = doc.Bounds();
 	m_floor = (bounds.min.y <= bounds.max.y ? bounds.min.y : 0.f) - 30.f;
+	// Audio d'environnement : réverbération et son d'ambiance en boucle.
+	const EnvironmentSettings &env = doc.Environment();
+	if (m_sound) {
+		if (env.reverbMix > 0.f)
+			m_sound->SetReverb(env.reverbMix, env.reverbRoom, env.reverbDamping);
+		if (!env.ambientSound.IsEmpty())
+			m_ambientVoice = m_sound->Play(std::string(env.ambientSound), env.ambientVolume, true);
+	}
 }
 
 GameSession::~GameSession() {
-	if (m_sound)
+	if (m_sound) {
 		for (const Actor &a : m_actors)
 			if (a.voice)
 				m_sound->Stop(a.voice);
+		if (m_ambientVoice)
+			m_sound->Stop(m_ambientVoice);
+	}
 }
 
 GameSession::Actor *GameSession::Find(EntityId id) {
@@ -1332,6 +1343,24 @@ void GameSession::Update(float dt, const GameInput &input) {
 	m_drawn = std::move(m_drawing); // les dessins de ce pas remplacent ceux du précédent
 	m_physics.Step(dt, {0.f, -m_settings.gravity, 0.f});
 	m_debris.Step(dt, {0.f, -m_settings.gravity, 0.f}); // VFX : débris des groupes brisés
+	// VFX : émetteurs de particules des groupes visibles (émission continue taux × dt).
+	for (Actor &a : m_actors) {
+		if (!a.behavior.particles || !a.visible || a.behavior.particleRate <= 0.f)
+			continue;
+		a.emitAccum += dt * a.behavior.particleRate;
+		const int count = std::min(int(a.emitAccum), 128);
+		if (count <= 0)
+			continue;
+		a.emitAccum -= float(count);
+		const math::FAABB box = WorldBox(a);
+		const math::FVector3 origin = box.min.x <= box.max.x ? box.Center() : math::FVector3{a.transform.m[3][0], a.transform.m[3][1], a.transform.m[3][2]};
+		m_emitted.Burst(origin, count, a.behavior.particleSpeed, a.behavior.particleSpread, {0.f, 1.f, 0.f}, a.behavior.particleLife,
+						a.behavior.particleSize,
+						math::Color{uint8_t(std::clamp(a.behavior.particleColor.r, 0.f, 1.f) * 255.f), uint8_t(std::clamp(a.behavior.particleColor.g, 0.f, 1.f) * 255.f),
+									uint8_t(std::clamp(a.behavior.particleColor.b, 0.f, 1.f) * 255.f), 255},
+						++a.emitSeed);
+	}
+	m_emitted.Step(dt, {0.f, -2.5f, 0.f});
 	// Les groupes dynamiques suivent leur corps.
 	for (Actor &a : m_actors)
 		if (a.body >= 0 && a.behavior.body == BodyKind::Dynamic) {

@@ -483,6 +483,18 @@ void ScriptHost::BindApi() {
 							  float(o.Get("size").AsNumber(0.11)), float(o.Get("life").AsNumber(0.8)));
 			 return Ok(Value());
 		 }},
+		// world.weather() : météo en cours (« clear », « rain », « snow »).
+		{"weather", [&g](script::Interpreter &, Args) -> R { return Ok(Value(WeatherId(g.CurrentWeather()))); }},
+		// world.weather_intensity() : intensité lissée 0..1 (fondu pluie/neige).
+		{"weather_intensity", [&g](script::Interpreter &, Args) -> R { return Ok(Value(double(g.WeatherIntensity()))); }},
+		// world.set_weather("clear"|"rain"|"snow" [, secondes]) : change la météo (0 : durée automatique).
+		{"set_weather", [&g](script::Interpreter &, Args a) -> R {
+			 const auto kind = ParseWeather(Arg(a, 0).AsString());
+			 if (!kind)
+				 return Err(std::format("météo inconnue : {}", Arg(a, 0).AsString()));
+			 g.SetWeather(*kind, float(Arg(a, 1).AsNumber(0.0)));
+			 return Ok(Value());
+		 }},
 		// world.load(x0, y0, z0, x1, y1, z1) : vrai si la zone est chargée (le streaming suit le joueur).
 		{"load", [&g](script::Interpreter &, Args a) -> R {
 			 return Ok(Value(g.World().IsLoaded(IntArg(a, 0), IntArg(a, 1), IntArg(a, 2)) && g.World().IsLoaded(IntArg(a, 3), IntArg(a, 4), IntArg(a, 5))));
@@ -495,7 +507,9 @@ void ScriptHost::BindApi() {
 			 for (const std::string &t : d.tags)
 				 tags.emplace_back(t);
 			 return Ok(Value(script::Map{{"name", Value(d.name)}, {"solid", Value(d.solid)}, {"liquid", Value(d.IsLiquid())},
-										 {"light", Value(double(d.light))}, {"hardness", Value(d.hardness)}, {"tags", Value(std::move(tags))}}));
+										 {"light", Value(double(d.light))}, {"hardness", Value(d.hardness)},
+										 {"slipperiness", Value(double(d.surfaceSlipperiness))}, {"speed", Value(double(d.surfaceSpeed))},
+										 {"tags", Value(std::move(tags))}}));
 		 }},
 		// world.opaque(x, y, z) : bloc plein qui cache la vue.
 		{"opaque", [&g](script::Interpreter &, Args a) -> R { return Ok(Value(g.GetContent().blocks.IsOpaque(g.World().GetBlock(IntArg(a, 0), IntArg(a, 1), IntArg(a, 2))))); }},

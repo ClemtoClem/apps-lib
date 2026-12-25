@@ -131,6 +131,30 @@ std::string Time(Ctx &c) {
 	return show();
 }
 
+std::string WeatherCommand(Ctx &c) {
+	Game &g = c.game;
+	if (c.args.empty())
+		return std::format("météo : {} (intensité {:.0f} %)", WeatherId(g.CurrentWeather()), double(g.WeatherIntensity()) * 100.0);
+	const auto kind = ParseWeather(c.Arg(0));
+	if (!kind)
+		return "météo inconnue : clear, rain, snow";
+	if (!g.Rights().Allowed("settime", c.role))
+		return "tu ne peux pas changer la météo";
+	const float seconds = c.args.size() > 1 ? std::max(0.f, float(c.Number(1, 0))) : 0.f;
+	g.SetWeather(*kind, seconds);
+	return std::format("météo : {} ({} s)", WeatherId(*kind),
+					   int(seconds > 0.f ? seconds : (*kind == WeatherKind::Clear ? 0.f : float(g.GetContent().features.Number("core:weather", "duration", 120)))));
+}
+
+std::string LookCommand(Ctx &c) {
+	if (c.args.empty())
+		return Usage(c);
+	const float yaw = float(c.Number(0, 0)) * math::DEG2RAD;
+	const float pitch = float(c.Number(1, 0)) * math::DEG2RAD;
+	c.game.SetLook(yaw, pitch);
+	return std::format("regard : lacet {:.0f}°, tangage {:.0f}°", double(c.Number(0, 0)), double(c.Number(1, 0)));
+}
+
 std::string Where(Ctx &c) {
 	const math::FVector3 p = c.Position();
 	return std::format("position : {}   biome : {}   dimension : {}", Coords(p), c.game.BiomeAt(math::FastFloor(p.x), math::FastFloor(p.z)), c.game.CurrentDimension().id);
@@ -239,12 +263,14 @@ void AddGeneral(std::vector<CommandDef> &out) {
 			 return s;
 		 }},
 		{"pos", "coords where position", "/pos", "Donne ta position, le biome et la dimension.", G, kEveryone, false, false, Where},
+		{"look", "regard", "/look lacet tangage", "Oriente le regard en degrés (0 0 : horizon ; 80 : vers le haut).", G, kEveryone, false, false, LookCommand},
 		{"time", "heure", "/time [jour | midi | nuit | 14:30 | 0.5]", "Donne l'heure, ou la change.", G, kEveryone, false, false, Time},
 		{"settime", "", "/settime heure", "Change l'heure (droit aussi demandé par /time).", "Monde", kBuilders, true, false,
 		 [](Ctx &c) {
 			 c.args.insert(c.args.begin(), "set");
 			 return Time(c);
 		 }},
+		{"weather", "meteo", "/weather [clear | rain | snow] [secondes]", "Affiche la météo ou la change (pluie, neige, éclaircie).", "Monde", kBuilders, true, false, WeatherCommand},
 		{"mods", "", "/mods", "Liste les mods actifs.", G, kEveryone, false, false, Mods},
 		{"version", "about ver", "/version", "Donne la version du jeu.", G, kEveryone, false, false, [](Ctx &) { return std::format("Voxelia {}", kVersion); }},
 		{"seed", "", "/seed", "Donne la graine du monde.", G, kBuilders, false, false, [](Ctx &c) { return std::format("graine : {}", c.game.World().Config().seed); }},

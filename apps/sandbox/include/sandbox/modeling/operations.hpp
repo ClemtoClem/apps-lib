@@ -57,6 +57,29 @@ struct RevolveOptions {
 Result<std::vector<FaceId>, String> Revolve(Model &model, const Vec3 &origin, const Vec3 &axis,
 											const std::vector<math::FVector2> &profile, const RevolveOptions &options = {});
 
+/// Opérations booléennes de maillage (CSG sur les faces triangulées des deux solides fermés).
+enum class BooleanOp : uint8_t { Union, Subtract, Intersect };
+
+/// Combine `a` et `b` (transformation `bTransform` appliquée à `b`), rend un modèle éditable
+/// aux faces coplanaires fusionnées. Les matériaux de `a` sont conservés (ceux de `b` s'il
+/// partagent la même palette). Les solides doivent être fermés pour un résultat propre.
+[[nodiscard]] Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op,
+											const math::FMatrix4 &bTransform = math::FMatrix4::Identity());
+
+/// Loft entre deux faces de même nombre de sommets : crée les faces latérales qui les relient
+/// (les deux faces restent comme bouchons). Rend les nouvelles faces latérales.
+[[nodiscard]] Result<std::vector<FaceId>, String> Loft(Model &model, FaceId a, FaceId b);
+
+/// Cuit une occlusion ambiante approchée dans `bake` : pour chaque face, des rayons tirés dans
+/// son hémisphère sont bloqués par la géométrie proche (rayon `radius`) et assombrissent la
+/// face (facteur `1 - strength * fractionBloquée`). Rend le nombre de faces assombries.
+size_t BakeAmbientOcclusion(Model &model, float radius = 2.f, float strength = 0.8f, int samples = 12);
+
+/// Simplification de niveau de détail (LOD) par agrégation de sommets : chaque sommet est
+/// ramené au centre de la cellule `cellSize` de la grille, les triangles dégénérés disparaissent
+/// puis les faces coplanaires sont fusionnées. Les matériaux sont conservés.
+[[nodiscard]] Model Decimate(const Model &model, float cellSize);
+
 /// Ordonne des arêtes formant une chaîne (sans embranchement) en un chemin
 /// de points, commençant par l'extrémité la plus proche de `near` (pour
 /// Suivez-moi). Un chemin fermé se termine par son premier point.

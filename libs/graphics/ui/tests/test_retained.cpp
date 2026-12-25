@@ -190,6 +190,32 @@ TEST(Retained_NewWidgets) {
 
 // ── Catalogue P3 : pilule, titre, variantes sémantiques, désactivation ───────
 
+TEST(Retained_SpinnerTabIconsAndColorPickerIds) {
+	// Spinner retenu : type dédié, taille par défaut 28×28.
+	auto spinner = ui::Spinner().Build();
+	CHECK_EQ(spinner->type, std::string("spinner"));
+	CHECK(spinner->style.width.has_value() && *spinner->style.width == ui::Length::Px(28.f));
+	CHECK(spinner->style.height.has_value() && *spinner->style.height == ui::Length::Px(28.f));
+	// Icônes d'onglets (TabBar / TabWidget).
+	auto tabs = ui::TabWidget().Tabs({"A", "B", "C"}).TabIcons({char32_t(0xE88A), 0, char32_t(0xE88B)}).Build();
+	CHECK_EQ(tabs->tabIcons.size(), 3u);
+	CHECK(tabs->tabIcons[0] == char32_t(0xE88A));
+	CHECK(tabs->tabIcons[1] == 0);
+	// Plusieurs sélecteurs de couleur dans un même arbre : identifiants distincts portés par
+	// les feuilles `Custom` (aucune collision d'état immédiat).
+	sdl3::Color a{255, 0, 0, 255}, b{0, 255, 0, 255};
+	auto pickers = ui::Column().Children({ui::ColorPicker("color.a", a, 100.f), ui::ColorPicker("color.b", b, 100.f)}).Build();
+	REQUIRE_EQ(pickers->children.size(), 2u);
+	CHECK_EQ(pickers->children[0]->id, std::string("color.a"));
+	CHECK_EQ(pickers->children[1]->id, std::string("color.b"));
+	CHECK(pickers->children[0]->customImmediate != nullptr);
+	// Titres / placeholders / infobulles acceptent une vue de chaîne sans copie forcée.
+	auto field = ui::LineEdit().Placeholder(std::string_view("Saisir")).Tooltip(std::string_view("Aide")).Build();
+	CHECK_EQ(field->placeholder, std::string("Saisir"));
+	REQUIRE(field->tooltip != nullptr);
+	CHECK_EQ(field->tooltip->text, std::string("Aide"));
+}
+
 TEST(Retained_BadgeSemanticsAndDisabled) {
 	auto badge = ui::Badge("Bêta", sdl3::Color{255, 120, 0, 255}).Build();
 	CHECK_EQ(badge->type, std::string("badge"));

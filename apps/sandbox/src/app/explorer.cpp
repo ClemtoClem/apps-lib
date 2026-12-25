@@ -115,39 +115,40 @@ bool SandboxApp::SaveOpenFile() {
 	return true;
 }
 
-void SandboxApp::DrawExplorer(const sdl3::FRect &area) {
-	ui::Context &u = Ui();
-	sdl3::Canvas &c = Canvas();
-	const ui::Theme &th = u.Style();
+ui::WidgetBuilder SandboxApp::BuildExplorerPanel() {
 	Editor &ed = m_editor;
+	const ui::Theme &th = Theme();
 	std::error_code ec;
 	const fs::path root = ExplorerRoot();
 	if (m_explorerDir.empty() || !fs::is_directory(m_explorerDir, ec) || fs::relative(m_explorerDir, root, ec).string().starts_with(".."))
 		m_explorerDir = root.string();
-	c.FillRect(area, th.panel);
-	// ── Arbre des dossiers ──
-	const float treeW = std::clamp(area.w * 0.22f, 160.f, 280.f);
-	const sdl3::FRect tree{area.x, area.y, treeW, area.h};
-	c.FillRect(tree, th.background);
-	u.BeginScroll("explorer-tree", {tree.x + 4.f, tree.y + 4.f, tree.w - 8.f, tree.h - 8.f}, {.axes = ui::ScrollAxes::Vertical});
-	const auto folder = [&](auto &&self, const fs::path &dir, int depth) -> void {
-		const sdl3::FRect r = u.Next(24.f);
-		u.PushId(dir.string());
-		const auto it = u.Interact(u.MakeId("dir"), r);
-		u.PopId();
-		const bool on = dir.string() == m_explorerDir, open = m_explorerOpen.contains(dir.string()) || depth == 0;
-		if (on || it.hovered)
-			c.FillRoundRect(r, 4.f, on ? sdl3::WithAlpha(th.accent, 70) : th.widgetHover);
-		const float x = r.x + 4.f + float(depth) * 14.f;
-		c.Icon({x, r.y + 2.f, 20.f, 20.f}, ui::icons::Codepoint(open ? MaterialIcons::FOLDER_OPEN : MaterialIcons::FOLDER), th.accent, 16.f);
-		c.Text(x + 22.f, r.y + 4.f, c.Ellipsize(depth == 0 ? (m_project ? std::string(m_project->name) : dir.filename().string()) : dir.filename().string(),
-												 r.Right() - x - 26.f, 12.5f),
-			   on ? th.text : th.textDim, 12.5f);
-		if (it.leftClicked) {
-			m_explorerDir = dir.string();
-			if (depth > 0 && !m_explorerOpen.erase(dir.string()))
-				m_explorerOpen.insert(dir.string());
-		}
+	ui::WidgetBuilder col = ui::Column().Gap(4);
+	col.Child(ui::Section(ui::Tr("sandbox.files"), ui::icons::Codepoint(MaterialIcons::FOLDER)));
+	ui::WidgetBuilder body = ui::Row().Gap(8).Grow();
+	// ── Arbre des dossiers (colonne gauche) ──
+	ui::WidgetBuilder tree = ui::Column().Gap(1).Width(210.f);
+	std::function<void(const fs::path &, int)> folder = [&](const fs::path &dir, int depth) {
+		const bool on = dir.string() == m_explorerDir;
+		const bool open = m_explorerOpen.contains(dir.string()) || depth == 0;
+		const std::string label = depth == 0 ? (m_project ? std::string(m_project->name) : dir.filename().string()) : dir.filename().string();
+		tree.Child(ui::Row().Gap(4).AlignItems(ui::Align::Center).Padding(math::Sides{4.f + float(depth) * 12.f, 2.f, 4.f, 2.f})
+					   .Background(on ? sdl3::WithAlpha(th.accent, 60) : th.widget)
+					   .Children({
+						   ui::ToolButton(ui::icons::Codepoint(open ? MaterialIcons::FOLDER_OPEN : MaterialIcons::FOLDER)).Width(20.f).Height(20.f)
+							   .Icon(ui::icons::Codepoint(open ? MaterialIcons::FOLDER_OPEN : MaterialIcons::FOLDER))
+							   .OnClick([this, dir] {
+								   m_explorerDir = dir.string();
+								   if (!m_explorerOpen.erase(dir.string()))
+									   m_explorerOpen.insert(dir.string());
+								   m_explorerSel.clear();
+							   }),
+						   ui::Selectable(label).Grow().Selected(on).FontSize(12.f).OnClick([this, dir] {
+							   m_explorerDir = dir.string();
+							   if (!m_explorerOpen.erase(dir.string()))
+								   m_explorerOpen.insert(dir.string());
+							   m_explorerSel.clear();
+						   }),
+					   }));
 		if (!open)
 			return;
 		std::vector<fs::path> children;
@@ -156,34 +157,23 @@ void SandboxApp::DrawExplorer(const sdl3::FRect &area) {
 				children.push_back(entry.path());
 		std::ranges::sort(children);
 		for (const fs::path &child : children)
-			self(self, child, depth + 1);
+			folder(child, depth + 1);
 	};
-	folder(folder, root, 0);
-	u.EndScroll();
-	c.Line(tree.Right() - 0.5f, tree.y, tree.Right() - 0.5f, tree.Bottom(), th.panelBorder);
-	// ── Fichiers du dossier choisi, en vignettes ──
-	const sdl3::FRect files{tree.Right() + 8.f, area.y + 38.f, area.Right() - tree.Right() - 16.f, area.h - 42.f};
+	folder(root, 0);
+	body.Child(ui::Scroll().Width(214.f).Grow().Child(std::move(tree)));
+	// ── Fichiers du dossier courant (droite) ──
 	std::vector<fs::path> entries;
 	for (const auto &entry : fs::directory_iterator(m_explorerDir, ec))
 		if (!entry.path().filename().string().starts_with("."))
 			entries.push_back(entry.path());
 	std::ranges::sort(entries, [&](const fs::path &a, const fs::path &b) {
 		const bool da = fs::is_directory(a, ec), db = fs::is_directory(b, ec);
-		return da != db ? da : a.filename() < b.filename(); // dossiers d'abord
+		return da != db ? da : a.filename() < b.filename();
 	});
-	// Barre : chemin, actions du fichier sélectionné.
 	const fs::path selected = m_explorerSel;
 	const FileKind kind = m_explorerSel.empty() ? FileKind::Other : KindOf(selected);
-	const std::string where = fs::relative(m_explorerDir, root, ec).generic_string();
-	c.Text(files.x, area.y + 10.f, c.Ellipsize(where == "." ? std::string("/") : "/" + where, 220.f, 12.f), th.textDim, 12.f);
-	float bx = files.Right();
-	const auto action = [&](std::string_view labelText, bool enabled = true) {
-		const float w = c.MeasureText(labelText, th.fontSize) + 22.f;
-		bx -= w + 6.f;
-		return u.ButtonAt({bx, area.y + 4.f, w, 28.f}, labelText, enabled);
-	};
 	Entity *target = ed.SelectedEntities().size() == 1 ? ed.Doc().Find(ed.SelectedEntities().front()) : nullptr;
-	const auto open = [&](const fs::path &p, FileKind k) { // action principale (double-clic)
+	const auto open = [&](const fs::path &p, FileKind k) {
 		switch (k) {
 		case FileKind::Project:
 		case FileKind::Scene: Load(p.string()); break;
@@ -193,7 +183,7 @@ void SandboxApp::DrawExplorer(const sdl3::FRect &area) {
 			const math::FVector3 t = ed.camera.Target();
 			ed.Checkpoint("Insérer un objet");
 			if (auto r = ed.Doc().InsertObject(p, {t.x, 0.f, t.z}); r.IsError())
-				u.Notify(std::string(r.Error()), th.danger, 5.f);
+				Ui().Notify(std::string(r.Error()), Theme().danger, 5.f);
 			else {
 				ed.ClearSelection();
 				ed.SelectEntity(r.Value());
@@ -203,82 +193,110 @@ void SandboxApp::DrawExplorer(const sdl3::FRect &area) {
 		case FileKind::Model: {
 			const math::FVector3 t = ed.camera.Target();
 			if (auto r = ed.ImportModel(String(p.string()), {t.x, 0.f, t.z}, m_importScale); r.IsError())
-				u.Notify(std::string(r.Error()), th.danger, 5.f);
+				Ui().Notify(std::string(r.Error()), Theme().danger, 5.f);
 			break;
 		}
 		default: break;
 		}
 	};
+	ui::WidgetBuilder right = ui::Column().Grow().Gap(4);
+	const std::string where = fs::relative(m_explorerDir, root, ec).generic_string();
+	ui::WidgetBuilder head = ui::Row().Gap(6).AlignItems(ui::Align::Center);
+	head.Child(ui::Label(where == "." ? "/" : "/" + where).Color(th.textDim).FontSize(12.f).Grow().Ellipsis());
+	head.Child(ui::LineEdit().Id("explorer.filter").Bind(m_explorerFilter).Placeholder(ui::Tr("sandbox.filter.files")).Width(140.f).Height(26.f));
 	if (!m_explorerSel.empty()) {
-		c.Text(files.x + 230.f, area.y + 10.f, c.Ellipsize(selected.filename().string(), std::max(80.f, files.w - 700.f), 12.5f), th.text, 12.5f);
-		if ((kind == FileKind::Project || kind == FileKind::Scene) && action("Ouvrir"))
-			open(selected, kind);
-		if (IsText(kind) && action("Éditer"))
-			OpenFileInEditor(selected.string());
-		if (kind == FileKind::Object && action("Insérer"))
-			open(selected, kind);
-		if (kind == FileKind::Model && action("Importer"))
-			open(selected, kind);
+		if (kind == FileKind::Project || kind == FileKind::Scene)
+			head.Child(ui::Button(ui::Tr("sandbox.open.3")).FontSize(11.f).Height(24.f).OnClick([open, selected, kind] { open(selected, kind); }));
+		if (IsText(kind))
+			head.Child(ui::Button(ui::Tr("sandbox.edit")).FontSize(11.f).Height(24.f).OnClick([this, selected] { OpenFileInEditor(selected.string()); }));
+		if (kind == FileKind::Object)
+			head.Child(ui::Button(ui::Tr("sandbox.insert")).FontSize(11.f).Height(24.f).OnClick([open, selected, kind] { open(selected, kind); }));
+		if (kind == FileKind::Model)
+			head.Child(ui::Button(ui::Tr("sandbox.import")).FontSize(11.f).Height(24.f).OnClick([open, selected, kind] { open(selected, kind); }));
 		const fs::path scene = m_path.empty() ? fs::path() : fs::path(m_path).parent_path();
-		if (kind == FileKind::Script && action("Attribuer au groupe", target != nullptr) && target) {
-			ed.Checkpoint("Attribuer un script");
-			target = ed.Doc().Find(ed.SelectedEntities().front());
-			std::ifstream in(selected, std::ios::binary);
-			std::stringstream text;
-			text << in.rdbuf();
-			target->behavior.scriptFile = String(fs::relative(selected, scene, ec).generic_string());
-			target->behavior.script = String(text.str());
-		}
-		if (kind == FileKind::Sound && action("Attribuer au groupe", target != nullptr) && target) {
-			ed.Checkpoint("Attribuer un son");
-			ed.Doc().Find(ed.SelectedEntities().front())->behavior.sound = String(selected.filename().string());
-		}
+		if (kind == FileKind::Script && target)
+			head.Child(ui::Button(ui::Tr("sandbox.assign.to.group")).FontSize(11.f).Height(24.f).OnClick([this, selected, scene] {
+				Editor &e = m_editor;
+				if (e.SelectedEntities().size() != 1)
+					return;
+				Entity *t = e.Doc().Find(e.SelectedEntities().front());
+				if (!t)
+					return;
+				e.Checkpoint("Attribuer un script");
+				t = e.Doc().Find(t->id);
+				std::ifstream in(selected, std::ios::binary);
+				std::stringstream text;
+				text << in.rdbuf();
+				std::error_code ec2;
+				t->behavior.scriptFile = String(fs::relative(selected, scene, ec2).generic_string());
+				t->behavior.script = String(text.str());
+				e.Doc().Touch();
+			}));
+		if (kind == FileKind::Sound && target)
+			head.Child(ui::Button(ui::Tr("sandbox.assign.to.group")).FontSize(11.f).Height(24.f).OnClick([this, selected] {
+				Editor &e = m_editor;
+				if (e.SelectedEntities().size() != 1)
+					return;
+				Entity *t = e.Doc().Find(e.SelectedEntities().front());
+				if (!t)
+					return;
+				e.Checkpoint("Attribuer un son");
+				e.Doc().Find(e.SelectedEntities().front())->behavior.sound = String(selected.filename().string());
+				e.Doc().Touch();
+			}));
 		if (kind == FileKind::Image) {
 			Item2D *image = ed.Doc().Overlay().Find(m_item2D);
-			if (action("Attribuer à l'image 2D", image && image->shape == Shape2D::Image) && image) {
-				ed.Change("Image (2D)", false);
-				ed.Doc().Overlay().Find(m_item2D)->image = String(fs::relative(selected, scene, ec).generic_string());
-			}
+			head.Child(ui::Button(ui::Tr("sandbox.assign.to.2d.image")).FontSize(11.f).Height(24.f).Disabled(!(image && image->shape == Shape2D::Image))
+						   .OnClick([this, selected, scene] {
+							   Editor &e = m_editor;
+							   Item2D *it = e.Doc().Overlay().Find(m_item2D);
+							   if (!it || it->shape != Shape2D::Image)
+								   return;
+							   e.Change("Image (2D)", false);
+							   std::error_code ec2;
+							   it->image = String(fs::relative(selected, scene, ec2).generic_string());
+						   }));
 		}
 	}
-	u.BeginScroll("explorer-files", files, {.axes = ui::ScrollAxes::Vertical});
-	constexpr float kTileW = 104.f, kTileH = 86.f, kGap = 6.f;
-	const int perRow = std::max(1, int((files.w - 14.f + kGap) / (kTileW + kGap))); // barre de défilement déduite
-	std::string goInto;
-	for (size_t i = 0; i < entries.size(); i += size_t(perRow)) {
-		const sdl3::FRect line = u.Next(kTileH);
-		for (size_t k = i; k < std::min(entries.size(), i + size_t(perRow)); ++k) {
-			const fs::path &p = entries[k];
-			const bool isDir = fs::is_directory(p, ec);
-			const FileKind fk = isDir ? FileKind::Folder : KindOf(p);
-			const sdl3::FRect cell{line.x + float(k - i) * (kTileW + kGap), line.y, kTileW, kTileH};
-			u.PushId(p.string());
-			const auto it = u.Interact(u.MakeId("file"), cell);
-			u.PopId();
-			const bool on = p.string() == m_explorerSel;
-			if (on || it.hovered)
-				c.FillRoundRect(cell, 6.f, on ? sdl3::WithAlpha(th.accent, 70) : th.widgetHover);
-			c.Icon({cell.x, cell.y + 6.f, cell.w, 40.f}, IconOf(fk), fk == FileKind::Other ? th.textDim : th.accent, 34.f);
-			c.TextCentered({cell.x + 2.f, cell.y + 52.f, cell.w - 4.f, 16.f}, c.Ellipsize(p.stem().string(), cell.w - 6.f, 11.5f), th.text, 11.5f);
-			c.TextCentered({cell.x + 2.f, cell.y + 68.f, cell.w - 4.f, 14.f}, isDir ? std::string("dossier") : p.extension().string(), th.textDim, 10.f);
-			if (it.leftClicked)
-				m_explorerSel = isDir ? std::string() : p.string();
-			if (it.doubleClicked) {
-				if (isDir)
-					goInto = p.string();
-				else
-					open(p, fk);
-			}
-		}
+	right.Child(std::move(head));
+	ui::WidgetBuilder flow = ui::Flow().Gap(6.f);
+	size_t shown = 0;
+	for (const fs::path &p : entries) {
+		const bool isDir = fs::is_directory(p, ec);
+		const FileKind fk = isDir ? FileKind::Folder : KindOf(p);
+		const std::string stem = p.stem().string();
+		if (!m_explorerFilter.empty() && stem.find(m_explorerFilter) == std::string::npos)
+			continue;
+		++shown;
+		const bool on = p.string() == m_explorerSel;
+		ui::WidgetBuilder tile = ui::Column().Width(104.f).Height(78.f).Gap(1.f).AlignItems(ui::Align::Center).Padding(4.f)
+									 .Background(on ? sdl3::WithAlpha(th.accent, 60) : th.widget).BorderRadius(math::Corners(6.f));
+		tile.Child(ui::Selectable(stem).Icon(IconOf(fk)).Grow().Selected(on).FontSize(11.5f).Tooltip(p.filename().string())
+					   .OnClick([this, p, isDir] {
+						   m_explorerSel = isDir ? std::string() : p.string();
+						   if (isDir)
+							   m_explorerDir = p.string();
+					   }));
+		tile.Child(ui::Button(isDir ? std::string(ui::Tr("sandbox.folder.lower")) : std::string(p.extension().string())).FontSize(10.f).Height(20.f)
+					   .OnClick([this, p, isDir, fk, open] {
+						   if (isDir) {
+							   m_explorerOpen.insert(p.string());
+							   m_explorerDir = p.string();
+							   m_explorerSel.clear();
+						   } else {
+							   m_explorerSel = p.string();
+							   open(p, fk);
+						   }
+					   }));
+		flow.Child(std::move(tile));
 	}
-	if (entries.empty())
-		u.Wrapped("Dossier vide.", th.textDim, 12.f);
-	u.EndScroll();
-	if (!goInto.empty()) {
-		m_explorerOpen.insert(goInto);
-		m_explorerDir = goInto;
-		m_explorerSel.clear();
-	}
+	if (shown == 0)
+		right.Child(ui::Label(ui::Tr("sandbox.empty.folder")).Color(th.textDim).FontSize(12.f));
+	else
+		right.Child(std::move(flow));
+	body.Child(std::move(right));
+	col.Child(std::move(body));
+	return col;
 }
 
 } // namespace sandbox

@@ -376,6 +376,20 @@
  },
  {
   "type": "feature",
+  "id": "weather",
+  "name": "Météo",
+  "category": "Monde",
+  "description": "(engine) Ciel vivant (soleil, lune, étoiles, nuages) et météo : pluie ou neige autour du joueur, changements automatiques selon le biome, /weather et world.set_weather.",
+  "params": {
+   "interval": {"value": 240, "min": 30, "max": 1800, "step": 10, "label": "Intervalle entre deux changements (s)"},
+   "duration": {"value": 120, "min": 15, "max": 900, "step": 5, "label": "Durée d'une pluie ou neige (s)"},
+   "rainChance": {"value": 0.45, "min": 0, "max": 1, "step": 0.05, "label": "Probabilité de pluie"},
+   "snowChance": {"value": 0.55, "min": 0, "max": 1, "step": 0.05, "label": "Probabilité de neige (biomes froids)"},
+   "density": {"value": 1.0, "min": 0.2, "max": 3.0, "step": 0.1, "label": "Densité des gouttes / flocons"}
+  }
+ },
+ {
+  "type": "feature",
   "id": "ambience",
   "name": "Ambiances sonores",
   "category": "Ambiance",

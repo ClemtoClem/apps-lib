@@ -289,6 +289,8 @@
 		// Ciel : carte de nuages (textures/environment/clouds.png) et leur altitude.
 		"sky": {
 			"clouds": "core:environment/clouds",
+			"rain": "core:environment/rain",
+			"snow": "core:environment/snow",
 			"cloudHeight": 128,
 			"cloudSize": 384
 		},

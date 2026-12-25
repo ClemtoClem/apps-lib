@@ -28,6 +28,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <map>
 #include <unordered_map>
 
 #include <app/app.hpp>
@@ -142,16 +143,26 @@ private:
 	[[nodiscard]] ui::WidgetBuilder MakeWorkspaceBar();
 	[[nodiscard]] ui::WidgetBuilder MakeToolbar();
 	[[nodiscard]] ui::WidgetBuilder MakeStatusBar();
-	/// Dock : onglets déplaçables entre régions, régions repliables et redimensionnables.
-	void DrawDock(ui::Context &u, const sdl3::FRect &area);
-	/// Contenu d'un panneau du dock dans `r`.
-	void DrawPanel(ui::Context &u, std::string_view id, const sdl3::FRect &r);
-	void DrawToolbar(const sdl3::FRect &bar);
+	/// Dock statique construit par le factory builder : Splitter + barres d'onglets + panneau actif.
+	[[nodiscard]] ui::WidgetBuilder MakeDock();
+	/// Contenu d'un panneau du dock (builder), enveloppé selon le type (défilant, canevas...).
+	[[nodiscard]] ui::WidgetBuilder MakePanel(std::string_view id);
+	/// Met à jour les panneaux dont les données ont changé (Patch ciblé par identifiant).
+	void UpdatePanels();
+	/// Signature des données affichées par un panneau (clé de reconstruction ciblée).
+	[[nodiscard]] uint64_t PanelKey(std::string_view id);
+	/// Demande la reconstruction de l'arbre du dock (changement d'onglet, d'espace…).
+	void RequestDockRebuild() { m_dockDirty = true; }
+	/// Déplace un onglet vers une autre région du dock (glisser-déposer de l'en-tête).
+	void MoveDockTab(std::string_view id, ui::DockLayout::Side to);
+	/// Met à jour l'état visuel de la barre d'outils (outil actif, activation, visibilité).
+	void SyncToolbar();
+	/// Prépare les textes liés de la barre d'état avant le rendu.
+	void UpdateStatusText();
 	/// Icône SVG d'un outil/forme (SketchUp), rastérisée puis mise en cache. nullptr si absente.
 	sdl3::Texture *ToolIcon(std::string_view name);
 	/// Curseur de la souris selon l'outil actif (crayon pour les outils, flèche pour la sélection).
 	void UpdateToolCursor();
-	void DrawStatus(const sdl3::FRect &bar);
 	void DrawViewportOverlay(const sdl3::FRect &view);
 	void HandleViewport(const sdl3::FRect &view);
 	/// Gizmo de coin (repère d'axes X rouge / Y bleu / Z vert) : oriente la caméra ou bascule la projection.
@@ -184,13 +195,13 @@ private:
 	void DispatchLetter(char c);
 	[[nodiscard]] std::string ShortcutLabel(std::string_view action) const;
 	/// Modal « Réglages → Raccourcis clavier… » (liste, capture, conflit, réinitialisation).
-	void DrawShortcutsModal(const sdl3::FRect &area);
+	[[nodiscard]] ui::WidgetBuilder BuildShortcutsModal();
 	void HandleShortcutCapture();
 	// ── Catalogue (catalog.cpp) ──────────────────────────────────────────
 	/// Peuple le catalogue des outils, panneaux, notions et API de script (appelé une fois).
 	void PopulateCatalog();
 	/// Panneau « Aide → Catalogue » (recherche + description, raccourcis liés au KeyMap).
-	void DrawCatalogModal(const sdl3::FRect &area);
+	[[nodiscard]] ui::WidgetBuilder BuildCatalogModal();
 	// ── Fichiers ─────────────────────────────────────────────────────────
 	void NewDocument();
 	void OpenDocument();
@@ -225,17 +236,17 @@ private:
 	void PollLoad();
 	/// Applique les options de lancement (--select, --open-group, --view, --tool, --import, --play) au document chargé.
 	void ApplyLaunchOptions();
-	/// Spinner animé affiché pendant une ouverture / création de projet.
-	void DrawLoadingOverlay(const sdl3::FRect &area);
+	/// Spinner animé affiché pendant une ouverture / création de projet (builder).
+	[[nodiscard]] ui::WidgetBuilder BuildLoadingOverlay();
 	void PollDialogs();
 	// ── Accueil (home.cpp) : projets récents, exemples, nouveau projet ───────
-	void DrawHome(const sdl3::FRect &area);
+	[[nodiscard]] ui::WidgetBuilder BuildHomePanel();
 	void LoadRecent();
 	void AddRecent(const std::string &path);
 	/// Crée un projet `folder/name/` (index, scène vide, script de scène) puis l'ouvre.
 	void CreateProject(const std::string &folder, const std::string &name);
 	// ── Explorateur de fichiers (explorer.cpp), région du bas ────────────
-	void DrawExplorer(const sdl3::FRect &area);
+	[[nodiscard]] ui::WidgetBuilder BuildExplorerPanel();
 	/// Ouvre un fichier texte (script, JSON…) dans l'éditeur du centre (onglet Script).
 	void OpenFileInEditor(const std::string &path);
 	/// Enregistre le fichier ouvert dans l'éditeur ; les groupes dont c'est le script le relisent.
@@ -246,51 +257,43 @@ private:
 	// ── Dock et panneaux (tray.cpp) ──────────────────────────────────────
 	/// Affiche l'onglet `id` (région dépliée, onglet actif), où qu'il ait été glissé.
 	void ShowPanel(std::string_view id);
-	void DrawEntityPanel();
 	/// Contenu retenu de l'inspecteur selon la sélection : un groupe, des faces/arêtes, ou le
 	/// modèle (avec les réglages de la scène : inférences, environnement, rendu).
 	[[nodiscard]] ui::WidgetBuilder BuildEntityInspector(Entity &entity);
 	[[nodiscard]] ui::WidgetBuilder BuildSelectionInspector();
 	[[nodiscard]] ui::WidgetBuilder BuildModelInspector();
 	[[nodiscard]] ui::WidgetBuilder BuildSceneSettings();
-	/// Construit les panneaux « Balises » et « Scènes » en retenu.
-	void BuildTagsPanel();
-	void BuildScenesPanel();
-	/// Reconstruit les panneaux retenus quand leur contenu change.
-	void SyncTagsPanel();
-	void SyncScenesPanel();
-	/// Construit / synchronise le panneau « Rendu du matériau » retenu.
-	void BuildMaterialPanel();
-	void SyncMaterialPanel();
-	/// Construit / synchronise le panneau « Commandes » (historique) retenu.
-	void BuildCommandsPanel();
-	void SyncCommandsPanel();
-	/// Construit / synchronise le panneau « Console » retenu.
-	void BuildConsolePanel();
-	void SyncConsolePanel();
-	void DrawOutliner();
-	void DrawMaterials();
-	void DrawTags();
-	void DrawScenes();
-	/// Historique annuler/rétablir (panneau « Commandes », comme le Command Stack de Fyrox).
-	void DrawCommands();
+	/// Panneaux du dock construits statiquement via le factory builder.
+	[[nodiscard]] ui::WidgetBuilder BuildTagsPanelWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildScenesPanelWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildCommandsPanelWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildConsolePanelWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildOutlinerPanel();
+	[[nodiscard]] ui::WidgetBuilder BuildMaterialsPanel();
+	[[nodiscard]] ui::WidgetBuilder BuildAssetsPanel();
+	[[nodiscard]] ui::WidgetBuilder BuildEntityPanelWidget();
 	/// Ressources : modèles glTF (projet, assets/models) à importer, sons et scripts à attribuer.
-	void DrawAssets();
 	void ScanAssets();
 	// ── Mode Jeu (game_mode.cpp) ─────────────────────────────────────────
 	void StartGame();
 	void StopGame();
 	void HandleGameKeys();
 	void DrawGameHud(const sdl3::FRect &view);
-	void DrawBehavior();
+	/// Sections « Comportement », « Script » et « Paramètres » de l'inspecteur (builder).
+	void SyncBehaviorEdits();
+	[[nodiscard]] ui::WidgetBuilder BuildBehaviorWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildScriptSectionWidget();
+	[[nodiscard]] ui::WidgetBuilder BuildScriptParamsWidget();
+	/// Boutons de la barre d'outils propres à l'onglet Script (builder).
+	[[nodiscard]] ui::WidgetBuilder BuildScriptToolsRow();
+	/// Éditeur de scripts pleine taille (builder : liste, structure, éditeur de code).
+	[[nodiscard]] ui::WidgetBuilder BuildScriptWorkspacePanel();
 	// ── Scripts (game_mode.cpp) : éditeur de code du groupe sélectionné ou de la scène ──
 	/// Script édité (source, fichier) ; `label` : nom affiché. Nul si aucun.
 	[[nodiscard]] std::pair<String *, String *> EditedScript(std::string *label = nullptr);
-	void DrawScriptSection();
-	/// Paramètres du script (`export let …`) du nœud sélectionné ou de la scène, réglables.
-	void DrawScriptParams();
-	void DrawScriptEditor(const sdl3::FRect &r);
 	void CheckScript();
+	/// Synchronise le texte édité dans le CodeEditor retenu avec le script du document.
+	void SyncScriptText();
 	/// Vérifie le modèle actif et les groupes sélectionnés : effectifs, triangles, mémoire et
 	/// topologie, journalisés dans la console ; avertit si le budget de triangles est dépassé.
 	void CheckModel();
@@ -303,22 +306,18 @@ private:
 	[[nodiscard]] sdl3::Texture *OverlayImage(const String &file);
 	/// Onglet Vue 2D : la scène 3D en fond, l'écran de référence, sélection, déplacement, poignée.
 	void DrawOverlayEditor(const sdl3::FRect &area);
-	void DrawOverlayTools(float &x, float y, float size);
+	/// Boutons de la barre d'outils propres à la Vue 2D (builder).
+	[[nodiscard]] ui::WidgetBuilder BuildOverlayToolsRow();
 	/// Onglet Entité quand la Vue 2D est l'onglet de travail : propriétés de l'élément choisi.
-	void DrawItem2DPanel();
+	[[nodiscard]] ui::WidgetBuilder BuildOverlayPanel();
 	/// Aligne les éléments 2D multi-sélectionnés (axe 0 X, 1 Y ; mode 0 bord bas, 1 centre, 2 bord haut).
 	void AlignItems2D(int axis, int mode);
 	void HandleOverlayKeys();
 	// ── Console (console.cpp) : messages des scripts, erreurs cliquables ──
 	void Log(game::GameMessage message);
-	void DrawConsole();
 	/// Ouvre le script d'un groupe (0 et `scene` : celui de la scène) à la ligne `line`.
 	void OpenScriptAt(EntityId source, int line, const std::string &message);
-	/// Onglet Script : liste des scripts du projet, barre d'outils, éditeur pleine taille.
-	void DrawScriptWorkspace(const sdl3::FRect &area);
-	/// Barre d'outils de l'onglet Script (vérifier, commenter, indenter, taille du texte).
-	void DrawScriptTools(float &x, float y, float size);
-	/// Applique `op` au script édité (état d'édition de son éditeur) ; un pas d'annulation.
+	/// Applique `op` au script édité (état d'édition de son éditeur retenu) ; un pas d'annulation.
 	void ApplyToScript(const std::function<bool(ui::TextEdit &, std::string &)> &op);
 
 	LaunchOptions m_launch;
@@ -334,23 +333,36 @@ private:
 	std::string m_titleShown; ///< dernier titre appliqué
 	// Interface retenue (builder factory) : arbre construit une fois, affiché chaque image.
 	std::unique_ptr<ui::Ui> m_ui;
-	std::unique_ptr<ui::Ui> m_inspectorUi; ///< inspecteur retenu (reconstruit quand le document ou la sélection changent)
-	std::unique_ptr<ui::Ui> m_tagsUi;	   ///< panneau « Balises » retenu
-	size_t m_tagsBuilt = 0;				   ///< nombre de balises au dernier montage
-	std::unique_ptr<ui::Ui> m_scenesUi;	   ///< panneau « Scènes » retenu
-	size_t m_scenesBuilt = 0;			   ///< nombre de scènes au dernier montage
-	std::unique_ptr<ui::Ui> m_materialUi;  ///< réglages de rendu du matériau (retenu)
-	uint32_t m_materialBuilt = ~0u;		   ///< matériau pour lequel le panneau a été construit
-	modeling::Material m_materialEdit;	   ///< miroir édité par le panneau « Matériaux »
-	std::unique_ptr<ui::Ui> m_commandsUi;  ///< panneau « Commandes » (historique) retenu
-	size_t m_commandsBuilt = 0;			   ///< nombre d'étapes au dernier montage
-	std::unique_ptr<ui::Ui> m_consoleUi;   ///< panneau « Console » retenu
-	size_t m_consoleBuilt = 0;			   ///< nombre de messages au dernier montage
+	std::unordered_map<std::string, uint64_t> m_panelKeys; ///< clé de données de chaque panneau monté
+	bool m_dockDirty = false; ///< arbre du dock à reconstruire (onglet, espace, visibilité)
+	float m_dockRatioLeft = 0.22f, m_dockRatioRight = 0.27f, m_dockRatioBottom = 0.27f; ///< proportions des régions
+	// États liés des widgets retenus (textes, visibilités) mis à jour avant chaque rendu.
+	std::string m_statusTool, m_statusHint, m_statusMeasure;
+	bool m_statusError = false;
+	bool m_homeVisible = false;
+	bool m_editorVisible = true, m_gameVisible = false, m_toolbarVisible = true, m_statusVisible = true;
+	bool m_scriptToolsVisible = false, m_overlayToolsVisible = false;
+	std::string m_homeKeyData, m_modalKeyData, m_loadingText, m_homeInfo, m_scriptTitle;
+	bool m_showLoading = false;
+	size_t m_catalogPatchKey = size_t(-1), m_shortcutPatchKey = size_t(-1);
+	// Édition du texte dans les widgets retenus (CodeEditor, champs comportement…).
+	std::string m_codeBuffer, m_codeIdentity, m_scriptFileEdit, m_scriptFileEditInspector, m_triggerEdit;
+	std::string m_itemNameEdit, m_itemTextEdit, m_itemImageEdit;
+	EntityId m_eventFor = 0, m_lightColorFor = 0, m_particleColorFor = 0;
+	uint32_t m_itemEditFor = 0;
+	sdl3::Color m_lightColorEdit{255, 255, 255, 255}, m_particleColorEdit{255, 160, 40, 255};
+	sdl3::Color m_itemFillEdit{255, 255, 255, 255}, m_itemStrokeEdit{0, 0, 0, 255};
+	std::map<std::string, std::string> m_paramBuffers;
+	int m_codeErrorLine = 0;
+	// Filtre de l'explorateur (continuité entre reconstructions).
+	std::string m_explorerFilter;
+	// Brouillon de matériau : miroir édité par le panneau Matériaux.
+	modeling::Material m_materialEdit;
+	uint32_t m_materialBuilt = ~0u;
 	ui::DockLayout m_dock;					  ///< dock : onglets déplaçables, régions repliables (comme le Studio)
 	std::vector<ui::DockWorkspace> m_workspaces; ///< espaces de travail (dispositions persistées)
 	size_t m_workspaceIndex = 0;			  ///< espace de travail actif
 	std::optional<size_t> m_pendingWorkspace; ///< changement demandé par un bouton (appliqué en début d'image)
-	ui::Widget m_toolbar, m_status, m_editorBody, m_gameBody, m_homeBody; ///< poignées des feuilles
 	ui::Widget m_viewportSheet; ///< feuille du dock (curseur dynamique au-dessus de la vue 3D)
 	bool m_viewShown = true; ///< onglet Vue 3D visible à l'image précédente (rendu hors écran utile)
 	struct Asset {

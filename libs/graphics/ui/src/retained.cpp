@@ -31,7 +31,7 @@ enum class WidgetKind : uint8_t {
 	LineEdit, TextArea, CodeEditor, Slider, SpinBox, Knob, Progress, Joystick,
 	ComboBox, Panel, Expander, Scroll, Splitter, Modal, Custom,
 	ListView, TreeView, TableView, TabBar, TabWidget, MenuBar, SubWindow, Popup, Plot, Pie, Heatmap,
-	Selectable, Switch, MenuButton, SettingRow, ToolGroup, Section
+	Selectable, Switch, MenuButton, SettingRow, ToolGroup, Section, Spinner
 };
 
 WidgetKind KindOf(const Node &n) {
@@ -54,6 +54,7 @@ WidgetKind KindOf(const Node &n) {
 	if (n.type == wt::spinbox) return WidgetKind::SpinBox;
 	if (n.type == wt::knob) return WidgetKind::Knob;
 	if (n.type == wt::joystick) return WidgetKind::Joystick;
+	if (n.type == wt::spinner) return WidgetKind::Spinner;
 	if (n.type == wt::progress) return WidgetKind::Progress;
 	if (n.type == wt::combobox) return WidgetKind::ComboBox;
 	if (n.type == wt::panel) return WidgetKind::Panel;
@@ -822,7 +823,8 @@ struct TabStrip {
 	const sdl3::CanvasFont font = FontOf(n.computed);
 	std::vector<float> widths(count);
 	for (size_t i = 0; i < count; ++i) {
-		widths[i] = std::max(64.f, canvas.MeasureText(n.tabs[i], n.computed.fontSize, font) + 28.f);
+		const bool hasIcon = i < n.tabIcons.size() && n.tabIcons[i];
+		widths[i] = std::max(64.f, canvas.MeasureText(n.tabs[i], n.computed.fontSize, font) + (hasIcon ? 22.f : 0.f) + 28.f);
 		t.total += widths[i];
 	}
 	if (t.total <= strip.w) { // tout tient : largeurs égales sur toute la barre
@@ -887,7 +889,20 @@ void DrawTabStrip(sdl3::Canvas &canvas, const Theme &theme, const Node &n, const
 		} else if (hovered) {
 			canvas.FillRect(tab, sdl3::WithAlpha(hover, 120));
 		}
-		canvas.TextCentered(tab, n.tabs[i], active && tabWidget ? theme.text : text, n.computed.fontSize, font);
+		const sdl3::Color labelColor = active && tabWidget ? theme.text : text;
+		const bool hasIcon = i < n.tabIcons.size() && n.tabIcons[i];
+		if (hasIcon) {
+			const float iconW = std::min(16.f, n.computed.fontSize + 2.f);
+			const float textW = canvas.MeasureText(n.tabs[i], n.computed.fontSize, font);
+			const float totalW = iconW + 6.f + textW;
+			float x = tab.x + (tab.w - totalW) * 0.5f;
+			canvas.Icon({x, tab.y + (tab.h - iconW) * 0.5f, iconW, iconW}, n.tabIcons[i], labelColor, iconW);
+			x += iconW + 6.f;
+			const float ty = tab.y + (tab.h - canvas.LineHeight(n.computed.fontSize, font)) * 0.5f;
+			canvas.Text(x, ty, n.tabs[i], labelColor, n.computed.fontSize, font);
+		} else {
+			canvas.TextCentered(tab, n.tabs[i], labelColor, n.computed.fontSize, font);
+		}
 		if (active && tabWidget) // onglet ouvert : bordure basse à la couleur d'accent
 			canvas.FillRect({tab.x + 8.f, tab.y + tab.h - 3.f, tab.w - 16.f, 3.f}, theme.accent);
 	}
@@ -2672,6 +2687,33 @@ void Ui::RenderNode(Node &node) {
 		}
 		break;
 	}
+	case WidgetKind::Spinner: {
+		const float side = std::min(node.content.w, node.content.h);
+		if (side > 2.f) {
+			const float cx = node.content.x + node.content.w * 0.5f, cy = node.content.y + node.content.h * 0.5f;
+			const float radius = side * 0.5f - 2.f;
+			const float thickness = std::max(1.5f, side * 0.11f);
+			const sdl3::Color track = sdl3::WithAlpha(c.color, 50);
+			std::vector<float> ring;
+			for (int i = 0; i <= 24; ++i) {
+				const float a = float(i) / 24.f * 2.f * 3.14159265f;
+				ring.push_back(cx + std::cos(a) * radius);
+				ring.push_back(cy + std::sin(a) * radius);
+			}
+			m_canvas->Polyline(ring.data(), 25, track, thickness);
+			const float phase = float(std::fmod(m_time * 1.6, 1.0));
+			const float start = phase * 2.f * 3.14159265f;
+			const float sweep = 1.4f * 3.14159265f;
+			std::vector<float> arc;
+			for (int i = 0; i <= 18; ++i) {
+				const float a = start + sweep * float(i) / 18.f;
+				arc.push_back(cx + std::cos(a) * radius);
+				arc.push_back(cy + std::sin(a) * radius);
+			}
+			m_canvas->Polyline(arc.data(), 19, accentCol, thickness);
+		}
+		break;
+	}
 	case WidgetKind::TabBar:
 	case WidgetKind::TabWidget: {
 		// Onglets trop nombreux pour la largeur : largeur naturelle, défilement et flèches.
@@ -3240,6 +3282,8 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 				break;
 			case WidgetKind::Toggle:
 				n.checked = !n.checked;
+				if (n.onClick)
+					n.onClick();
 				break;
 			case WidgetKind::Switch:
 				n.checked = !n.checked;
@@ -3268,10 +3312,14 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 					uncheck(node);
 				}
 				n.checked = true;
+				if (n.onClick)
+					n.onClick();
 				break;
 			}
 			case WidgetKind::Checkbox:
 				n.checked = !n.checked;
+				if (n.onClick)
+					n.onClick();
 				break;
 			case WidgetKind::ComboBox:
 				n.open = !n.open;
@@ -3846,9 +3894,14 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 				m_pressed->clicked = true;
 				// (La croix d'un modal est un vrai bouton : il gère lui-même son clic.)
 			}
-			// Fin d'un glisser-déposer : dépôt sur une cible.
-			if (m_dragActive && hit && hit->dragDrop.dropTarget && hit->dragDrop.onDrop && m_dragSource && hit != m_dragSource)
-				hit->dragDrop.onDrop(m_dragSource->dragDrop.payload);
+			// Fin d'un glisser-déposer : dépôt sur la cible survolée (ou l'un de ses ancêtres).
+			if (m_dragActive && hit && m_dragSource) {
+				Node *drop = hit;
+				while (drop && !(drop->dragDrop.dropTarget && drop->dragDrop.onDrop))
+					drop = drop->parent;
+				if (drop && drop != m_dragSource)
+					drop->dragDrop.onDrop(m_dragSource->dragDrop.payload);
+			}
 			m_dragActive = false;
 			m_dragSource = nullptr;
 			m_pressed = nullptr;

@@ -124,6 +124,13 @@ fenêtre SDL3 et transmises par `DetectViewport`.
 - **Traductions** : module `foundation.i18n` (dossiers `i18n/` ou `lang/` découverts
   automatiquement, un JSON par langue, clés sémantiques) exposé par `ui/i18n.hpp`
   (`ui::I18n`, `ui.SetTranslator`, `ui::Tr`, `ui::TrF`, `ui::SystemLanguages`).
+- **Factory builder** : tous les widgets sont disponibles en mode retenu (`ui::WidgetBuilder`), y
+  compris les feuilles personnalisées (`ui::Custom`), le sélecteur de couleur avec identifiant
+  (`ColorPicker(id, couleur, hauteur)`), l'indicateur de chargement animé (`ui::Spinner()`), les
+  onglets avec icônes (`TabIcons(...)`), le glisser-déposer (`Draggable` / `DropTarget`, cible
+  remontée aux ancêtres) et la mise à jour ciblée (`Ui::Patch(id, builder)`, `Ui::Rebuild(clé,
+  builder)`, `Widget::SetText / SetChecked / SetColor / SetVisible / SetEnabled`). Les
+  constructeurs acceptent `std::string_view` (`Placeholder`, `Tooltip`, `Title`, `Url`…).
 - **Dock** : `ui::DockLayout` (régions ancrables à onglets déplaçables, Godot / Blender).
 - **Raccourcis** : `ui::KeyMap` / `ui::KeyChord` (registre d'actions reconfigurables).
 - **Catalogue** : `ui::CatalogEntry` + liste filtrable (aide intégrée).

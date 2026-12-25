@@ -814,6 +814,248 @@ bool Editor::ArraySelection(int count, int axis) {
 	return true;
 }
 
+bool Editor::RadialArraySelection(int count, int axis) {
+	if (m_entities.empty() || !m_selection.IsEmpty() || count < 2)
+		return false;
+	const int ax = std::clamp(axis, 0, 2);
+	std::vector<EntityId> tops;
+	for (EntityId id : m_entities)
+		if (!std::ranges::any_of(m_entities, [&](EntityId o) { return o != id && m_doc.IsAncestor(o, id); }))
+			tops.push_back(id);
+	if (tops.empty())
+		return false;
+	const Document before = m_doc;
+	// Centre du motif : centre de la boîte englobante de tous les groupes choisis (monde).
+	math::FAABB box = m_doc.WorldBounds(*m_doc.Find(tops.front()));
+	for (EntityId id : tops) {
+		const math::FAABB b = m_doc.WorldBounds(*m_doc.Find(id));
+		box.min = math::Min(box.min, b.min);
+		box.max = math::Max(box.max, b.max);
+	}
+	const math::FVector3 center = box.Center();
+	math::FVector3 axisVec{};
+	axisVec[ax] = 1.f;
+	std::vector<EntityId> copies;
+	for (EntityId id : tops) {
+		for (int i = 1; i < count; ++i) {
+			const EntityId copy = m_doc.Duplicate(id, {});
+			if (!copy)
+				continue;
+			const math::FMatrix4 r = math::FMatrix4::Translation(center) * math::FMatrix4::Rotation(axisVec, 2.f * math::PI * float(i) / float(count)) *
+									 math::FMatrix4::Translation(center * -1.f);
+			m_doc.SetTransform(copy, r * m_doc.Find(copy)->transform);
+			copies.push_back(copy);
+		}
+	}
+	if (copies.empty())
+		return false;
+	m_entities = copies;
+	Commit(before, String::Format("Dupliquer en cercle (×{})", count));
+	return true;
+}
+
+bool Editor::MirrorSelection(int axis, bool keepOriginal) {
+	axis = std::clamp(axis, 0, 2);
+	if (m_entities.empty() && m_selection.IsEmpty())
+		return false;
+	const Document before = m_doc;
+	if (!m_entities.empty()) {
+		std::vector<EntityId> tops;
+		for (EntityId id : m_entities)
+			if (m_doc.Find(id) && !std::ranges::any_of(m_entities, [&](EntityId o) { return o != id && m_doc.IsAncestor(o, id); }))
+				tops.push_back(id);
+		if (tops.empty())
+			return false;
+		math::FAABB box = m_doc.WorldBounds(*m_doc.Find(tops.front()));
+		for (EntityId id : tops) {
+			const math::FAABB b = m_doc.WorldBounds(*m_doc.Find(id));
+			box.min = math::Min(box.min, b.min);
+			box.max = math::Max(box.max, b.max);
+		}
+		const float c = box.Center()[axis];
+		math::FVector3 factors{1.f, 1.f, 1.f};
+		factors[axis] = -1.f;
+		const math::FMatrix4 mirror = math::FMatrix4::Translation({c * (axis == 0 ? 1.f : 0.f), c * (axis == 1 ? 1.f : 0.f), c * (axis == 2 ? 1.f : 0.f)}) *
+									 math::FMatrix4::Scale(factors) *
+									 math::FMatrix4::Translation({-c * (axis == 0 ? 1.f : 0.f), -c * (axis == 1 ? 1.f : 0.f), -c * (axis == 2 ? 1.f : 0.f)});
+		std::vector<EntityId> targets;
+		std::vector<EntityId> copies;
+		for (EntityId id : tops) {
+			Entity *e = m_doc.Find(id);
+			if (!e)
+				continue;
+			if (keepOriginal) {
+				const EntityId copy = m_doc.Duplicate(id, {});
+				if (!copy)
+					continue;
+				copies.push_back(copy);
+				targets.push_back(copy);
+			} else {
+				if (e->component)
+					m_doc.MakeUnique(id);
+				targets.push_back(id);
+			}
+		}
+		for (EntityId id : targets) {
+			Entity *e = m_doc.Find(id);
+			if (!e)
+				continue;
+			const math::FMatrix4 local = e->transform.Inverse() * mirror * e->transform;
+			e->model.Transform(local);
+			for (size_t f = 0; f < e->model.Faces().size(); ++f)
+				if (e->model.IsAlive(modeling::FaceId(f)))
+					e->model.FlipFace(modeling::FaceId(f));
+			e->model.Touch();
+		}
+		m_doc.Touch();
+		if (keepOriginal)
+			m_entities.insert(m_entities.end(), copies.begin(), copies.end());
+		Commit(before, keepOriginal ? String("Miroir (copie)") : String("Miroir"));
+		return true;
+	}
+	// Géométrie du modèle actif (faces / arêtes sélectionnées).
+	modeling::Model &model = ActiveModel();
+	const Option<math::FAABB> box = SelectionBounds();
+	if (!box)
+		return false;
+	math::FVector3 factors{1.f, 1.f, 1.f};
+	factors[axis] = -1.f;
+	const math::FVector3 center = box->Center();
+	const math::FMatrix4 mirror = math::FMatrix4::Translation(center) * math::FMatrix4::Scale(factors) * math::FMatrix4::Translation(center * -1.f);
+	if (keepOriginal) {
+		modeling::Model copy = modeling::ExtractFaces(model, m_selection.faces);
+		copy.Transform(mirror);
+		for (size_t f = 0; f < copy.Faces().size(); ++f)
+			if (copy.IsAlive(modeling::FaceId(f)))
+				copy.FlipFace(modeling::FaceId(f));
+		const std::vector<modeling::FaceId> added = model.Append(copy);
+		m_selection.faces = added;
+		m_selection.edges.clear();
+	} else {
+		const std::vector<modeling::VertexId> verts = m_selection.Vertices(model);
+		model.TransformVertices(verts, mirror);
+		for (modeling::FaceId f : m_selection.faces)
+			if (model.IsAlive(f))
+				model.FlipFace(f);
+		model.WeldVertices();
+		m_selection.Prune(model);
+	}
+	model.Touch();
+	Commit(before, keepOriginal ? String("Miroir (copie)") : String("Miroir"));
+	return true;
+}
+
+bool Editor::BooleanSelection(modeling::BooleanOp op) {
+	if (m_entities.size() != 2)
+		return false;
+	const EntityId aid = m_entities[0], bid = m_entities[1];
+	const Entity *a = m_doc.Find(aid);
+	const Entity *b = m_doc.Find(bid);
+	if (!a || !b)
+		return false;
+	const Document before = m_doc;
+	modeling::Model tool = b->model;
+	tool.Transform(a->transform.Inverse() * b->transform);
+	auto result = modeling::Boolean(a->model, tool, op);
+	if (result.IsError()) {
+		SetStatus(result.Error(), true);
+		return false;
+	}
+	Entity *target = m_doc.Find(aid);
+	if (!target)
+		return false;
+	target->model = std::move(result.Value());
+	const size_t faces = target->model.FaceCount();
+	m_doc.RemoveEntity(bid);
+	m_doc.SyncMaterials();
+	m_entities = {aid};
+	const char *label = op == modeling::BooleanOp::Union ? "Union booléenne"
+						: op == modeling::BooleanOp::Subtract ? "Soustraction booléenne" : "Intersection booléenne";
+	Commit(before, String(label));
+	SetStatus(String::Format("{} : {} faces", label, faces), false);
+	return true;
+}
+
+bool Editor::LoftSelection() {
+	if (m_selection.faces.size() != 2) {
+		SetStatus("Loft : sélectionnez exactement deux faces", true);
+		return false;
+	}
+	const Document before = m_doc;
+	auto r = modeling::Loft(ActiveModel(), m_selection.faces[0], m_selection.faces[1]);
+	if (r.IsError()) {
+		SetStatus(r.Error(), true);
+		return false;
+	}
+	ActiveModel().Touch();
+	Commit(before, "Loft");
+	SetStatus(String::Format("Loft : {} face(s) latérale(s)", r.Value().size()), false);
+	return true;
+}
+
+bool Editor::BakeOcclusion(int samples, float radius) {
+	const Document before = m_doc;
+	size_t shaded = 0;
+	if (modeling::Model *m = m_doc.ModelOf(m_context))
+		shaded += modeling::BakeAmbientOcclusion(*m, radius, 0.8f, samples);
+	for (EntityId id : m_entities)
+		if (id != m_context)
+			if (modeling::Model *m = m_doc.ModelOf(id))
+				shaded += modeling::BakeAmbientOcclusion(*m, radius, 0.8f, samples);
+	if (shaded == 0) {
+		SetStatus("Occlusion : aucune face assombrie");
+		return false;
+	}
+	Commit(before, "Cuire l'occlusion ambiante");
+	SetStatus(String::Format("Occlusion cuite sur {} face(s)", shaded), false);
+	return true;
+}
+
+void Editor::FitUvSelection() {
+	if (m_selection.faces.empty())
+		return;
+	const Document before = m_doc;
+	modeling::Model &model = ActiveModel();
+	for (modeling::FaceId f : m_selection.faces) {
+		if (!model.IsAlive(f))
+			continue;
+		modeling::Face &face = model.Faces()[f];
+		const modeling::PlaneInfo plane = model.FacePlane(f);
+		std::vector<modeling::Vec3> pts = model.OuterPoints(f);
+		if (pts.empty())
+			continue;
+		math::FVector2 lo{1e30f, 1e30f}, hi{-1e30f, -1e30f};
+		for (const modeling::Vec3 &p : pts) {
+			const math::FVector2 q = plane.Project(p);
+			lo = {std::min(lo.x, q.x), std::min(lo.y, q.y)};
+			hi = {std::max(hi.x, q.x), std::max(hi.y, q.y)};
+		}
+		const float dx = std::max(1e-4f, hi.x - lo.x), dy = std::max(1e-4f, hi.y - lo.y);
+		face.uvScale = {1.f / dx, 1.f / dy};
+		face.uvOffset = {-lo.x / dx, -lo.y / dy};
+		face.uvRotation = 0.f;
+	}
+	model.Touch();
+	Commit(before, "UV : ajuster à la face");
+	SetStatus("UV ajustées sur [0,1]²");
+}
+
+void Editor::ResetUvSelection() {
+	if (m_selection.faces.empty())
+		return;
+	const Document before = m_doc;
+	modeling::Model &model = ActiveModel();
+	for (modeling::FaceId f : m_selection.faces)
+		if (model.IsAlive(f)) {
+			model.Faces()[f].uvScale = {1.f, 1.f};
+			model.Faces()[f].uvOffset = {0.f, 0.f};
+			model.Faces()[f].uvRotation = 0.f;
+		}
+	model.Touch();
+	Commit(before, "UV : réinitialiser");
+	SetStatus("UV réinitialisées");
+}
+
 bool Editor::MakeComponent() {
 	if (m_entities.size() != 1 || !m_doc.Find(m_entities.front()) || m_doc.Find(m_entities.front())->component)
 		return false;

@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <unordered_map>
+
+#include <sandbox/modeling/io.hpp>
+#include <sandbox/modeling/triangulate.hpp>
 
 namespace modeling {
 
@@ -614,6 +618,423 @@ size_t SoftenEdges(Model &model, float maxAngle, const std::vector<FaceId> &face
 	for (EdgeId e : soften)
 		model.SetEdgeSmoothing(e, true, true);
 	return soften.size();
+}
+
+// ── Booléens (CSG BSP), loft et occlusion ambiante ──────────────────────────
+
+namespace {
+
+struct CsgPlane {
+	Vec3 normal{0.f, 1.f, 0.f};
+	float w = 0.f;
+};
+
+struct CsgPolygon {
+	std::vector<Vec3> vertices;
+	CsgPlane plane;
+	uint32_t material = INVALID_ID;
+	void Flip() {
+		std::reverse(vertices.begin(), vertices.end());
+		plane.normal = plane.normal * -1.f;
+		plane.w = -plane.w;
+	}
+};
+
+bool CsgPlaneOf(const std::vector<Vec3> &pts, CsgPlane &out) {
+	const Vec3 n = NewellNormal(pts);
+	const float len = n.Length();
+	if (len < 1e-7f)
+		return false;
+	out.normal = n / len;
+	out.w = out.normal.Dot(pts.front());
+	return true;
+}
+
+void SplitPolygon(const CsgPlane &plane, const CsgPolygon &poly, std::vector<CsgPolygon> &coplanarFront,
+				  std::vector<CsgPolygon> &coplanarBack, std::vector<CsgPolygon> &front, std::vector<CsgPolygon> &back) {
+	constexpr float kEps = 1e-5f;
+	enum : uint8_t { COPLANAR = 0, FRONT = 1, BACK = 2, SPANNING = 3 };
+	uint8_t polygonType = 0;
+	std::vector<uint8_t> types;
+	types.reserve(poly.vertices.size());
+	for (const Vec3 &v : poly.vertices) {
+		const float t = plane.normal.Dot(v) - plane.w;
+		const uint8_t type = t < -kEps ? BACK : (t > kEps ? FRONT : COPLANAR);
+		polygonType |= type;
+		types.push_back(type);
+	}
+	switch (polygonType) {
+	case COPLANAR:
+		(plane.normal.Dot(poly.plane.normal) > 0.f ? coplanarFront : coplanarBack).push_back(poly);
+		break;
+	case FRONT: front.push_back(poly); break;
+	case BACK: back.push_back(poly); break;
+	default: {
+		std::vector<Vec3> f, b;
+		const size_t n = poly.vertices.size();
+		for (size_t i = 0; i < n; ++i) {
+			const size_t j = (i + 1) % n;
+			const uint8_t ti = types[i], tj = types[j];
+			const Vec3 &vi = poly.vertices[i], &vj = poly.vertices[j];
+			if (ti != BACK)
+				f.push_back(vi);
+			if (ti != FRONT)
+				b.push_back(vi);
+			if ((ti | tj) == SPANNING) {
+				const float denom = plane.normal.Dot(vj - vi);
+				const float t = std::fabs(denom) > 1e-12f ? (plane.w - plane.normal.Dot(vi)) / denom : 0.5f;
+				const Vec3 v = vi + (vj - vi) * t;
+				f.push_back(v);
+				b.push_back(v);
+			}
+		}
+		if (f.size() >= 3) {
+			CsgPolygon p;
+			p.vertices = std::move(f);
+			if (CsgPlaneOf(p.vertices, p.plane)) {
+				p.material = poly.material;
+				front.push_back(std::move(p));
+			}
+		}
+		if (b.size() >= 3) {
+			CsgPolygon p;
+			p.vertices = std::move(b);
+			if (CsgPlaneOf(p.vertices, p.plane)) {
+				p.material = poly.material;
+				back.push_back(std::move(p));
+			}
+		}
+		break;
+	}
+	}
+}
+
+struct CsgNode {
+	bool hasPlane = false;
+	CsgPlane plane;
+	std::vector<CsgPolygon> polygons;
+	std::unique_ptr<CsgNode> front, back;
+
+	void Add(const std::vector<CsgPolygon> &list) {
+		if (list.empty())
+			return;
+		if (!hasPlane) {
+			plane = list.front().plane;
+			hasPlane = true;
+		}
+		std::vector<CsgPolygon> coplanar;
+		for (const CsgPolygon &poly : list) {
+			std::vector<CsgPolygon> f, b;
+			SplitPolygon(plane, poly, coplanar, coplanar, f, b);
+			if (!f.empty()) {
+				if (!front)
+					front = std::make_unique<CsgNode>();
+				front->Add(f);
+			}
+			if (!b.empty()) {
+				if (!back)
+					back = std::make_unique<CsgNode>();
+				back->Add(b);
+			}
+		}
+		polygons.insert(polygons.end(), std::make_move_iterator(coplanar.begin()), std::make_move_iterator(coplanar.end()));
+	}
+
+	void Invert() {
+		for (CsgPolygon &p : polygons)
+			p.Flip();
+		plane.normal = plane.normal * -1.f;
+		plane.w = -plane.w;
+		std::swap(front, back);
+		if (front)
+			front->Invert();
+		if (back)
+			back->Invert();
+	}
+
+	std::vector<CsgPolygon> ClipPolygons(const std::vector<CsgPolygon> &list) const {
+		if (!hasPlane)
+			return list;
+		std::vector<CsgPolygon> f, b;
+		for (const CsgPolygon &p : list)
+			SplitPolygon(plane, p, f, b, f, b);
+		if (front) {
+			std::vector<CsgPolygon> clipped = front->ClipPolygons(f);
+			f = std::move(clipped);
+		}
+		if (back) {
+			std::vector<CsgPolygon> clipped = back->ClipPolygons(b);
+			b = std::move(clipped);
+		} else {
+			b.clear();
+		}
+		f.insert(f.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+		return f;
+	}
+
+	void ClipTo(const CsgNode &other) {
+		if (!hasPlane)
+			return;
+		polygons = other.ClipPolygons(polygons);
+		if (front)
+			front->ClipTo(other);
+		if (back)
+			back->ClipTo(other);
+	}
+
+	void Collect(std::vector<CsgPolygon> &out) const {
+		out.insert(out.end(), polygons.begin(), polygons.end());
+		if (front)
+			front->Collect(out);
+		if (back)
+			back->Collect(out);
+	}
+};
+
+std::vector<CsgPolygon> ModelPolygons(const Model &model, const math::FMatrix4 &transform) {
+	std::vector<CsgPolygon> out;
+	const MeshData mesh = BuildMesh(model);
+	for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+		const Vec3 a = transform.TransformPoint(mesh.positions[mesh.indices[t]]);
+		const Vec3 b = transform.TransformPoint(mesh.positions[mesh.indices[t + 1]]);
+		const Vec3 c = transform.TransformPoint(mesh.positions[mesh.indices[t + 2]]);
+		CsgPolygon p;
+		p.vertices = {a, b, c};
+		if (!CsgPlaneOf(p.vertices, p.plane))
+			continue;
+		const size_t tri = t / 3;
+		p.material = tri < mesh.triangleFace.size() && mesh.triangleFace[tri] < model.Faces().size() ? model.Faces()[mesh.triangleFace[tri]].material : INVALID_ID;
+		out.push_back(std::move(p));
+	}
+	return out;
+}
+
+Model ModelFromPolygons(const std::vector<CsgPolygon> &polygons, const std::vector<Material> &materials) {
+	Model out;
+	out.Materials() = materials;
+	for (const CsgPolygon &p : polygons) {
+		if (p.vertices.size() < 3)
+			continue;
+		Option<FaceId> f = out.AddFace(p.vertices, {}, FaceOptions{p.material});
+		if (f.IsNone()) // repli : triangulation si le polygone est légèrement non plan
+			for (size_t i = 1; i + 1 < p.vertices.size(); ++i)
+				(void)out.AddFace({p.vertices[0], p.vertices[i], p.vertices[i + 1]}, {}, FaceOptions{p.material});
+	}
+	out.Simplify();
+	return out;
+}
+
+} // namespace
+
+Model Decimate(const Model &model, float cellSize) {
+	const float cell = std::max(1e-3f, cellSize);
+	const MeshData mesh = BuildMesh(model);
+	if (mesh.positions.empty())
+		return model;
+	struct CellKey {
+		int x, y, z;
+		bool operator==(const CellKey &o) const = default;
+	};
+	struct CellHash {
+		size_t operator()(const CellKey &k) const noexcept {
+			uint64_t h = uint64_t(uint32_t(k.x)) * 73856093ull ^ uint64_t(uint32_t(k.y)) * 19349663ull ^ uint64_t(uint32_t(k.z)) * 83492791ull;
+			return size_t(h);
+		}
+	};
+	std::unordered_map<CellKey, uint32_t, CellHash> cellIndex;
+	std::vector<Vec3> positions;
+	std::vector<uint32_t> remap(mesh.positions.size(), 0);
+	for (size_t i = 0; i < mesh.positions.size(); ++i) {
+		const Vec3 &p = mesh.positions[i];
+		const CellKey key{int(std::floor(p.x / cell)), int(std::floor(p.y / cell)), int(std::floor(p.z / cell))};
+		auto [it, added] = cellIndex.try_emplace(key, uint32_t(positions.size()));
+		if (added)
+			positions.push_back(p);
+		else
+			positions[it->second] = (positions[it->second] + p) * 0.5f;
+		remap[i] = it->second;
+	}
+	Model out;
+	out.Materials() = model.Materials();
+	// Regroupe les triangles par matériau pour conserver la palette.
+	std::unordered_map<uint32_t, std::pair<std::vector<Vec3>, std::vector<uint32_t>>> batches;
+	for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+		const uint32_t a = remap[mesh.indices[t]], b = remap[mesh.indices[t + 1]], c = remap[mesh.indices[t + 2]];
+		if (a == b || b == c || a == c)
+			continue;
+		const uint32_t material = t / 3 < mesh.triangleFace.size() && mesh.triangleFace[t / 3] < model.Faces().size()
+									  ? model.Faces()[mesh.triangleFace[t / 3]].material
+									  : INVALID_ID;
+		auto &batch = batches[material];
+		const uint32_t base = uint32_t(batch.first.size());
+		batch.first.push_back(positions[a]);
+		batch.first.push_back(positions[b]);
+		batch.first.push_back(positions[c]);
+		batch.second.insert(batch.second.end(), {base, base + 1, base + 2});
+	}
+	for (auto &[material, batch] : batches) {
+		ImportOptions opt;
+		opt.material = material;
+		Model part = FromTriangles(batch.first, batch.second, opt);
+		part.Materials() = model.Materials();
+		(void)out.Append(part);
+	}
+	if (out.FaceCount() == 0)
+		return model;
+	out.Simplify();
+	return out;
+}
+
+Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, const math::FMatrix4 &bTransform) {
+	std::vector<CsgPolygon> pa = ModelPolygons(a, math::FMatrix4::Identity());
+	std::vector<CsgPolygon> pb = ModelPolygons(b, bTransform);
+	if (pa.empty() || pb.empty())
+		return Err(String("booléen : un des solides est vide"));
+	CsgNode na, nb;
+	na.Add(pa);
+	nb.Add(pb);
+	std::vector<CsgPolygon> result;
+	switch (op) {
+	case BooleanOp::Union:
+		na.ClipTo(nb);
+		nb.ClipTo(na);
+		nb.Invert();
+		nb.ClipTo(na);
+		nb.Invert();
+		na.Add([&] {
+			std::vector<CsgPolygon> all;
+			nb.Collect(all);
+			return all;
+		}());
+		na.Collect(result);
+		break;
+	case BooleanOp::Subtract:
+		na.Invert();
+		na.ClipTo(nb);
+		nb.ClipTo(na);
+		nb.Invert();
+		nb.ClipTo(na);
+		nb.Invert();
+		na.Add([&] {
+			std::vector<CsgPolygon> all;
+			nb.Collect(all);
+			return all;
+		}());
+		na.Invert();
+		na.Collect(result);
+		break;
+	case BooleanOp::Intersect:
+		na.Invert();
+		nb.ClipTo(na);
+		nb.Invert();
+		na.ClipTo(nb);
+		nb.ClipTo(na);
+		na.Add([&] {
+			std::vector<CsgPolygon> all;
+			nb.Collect(all);
+			return all;
+		}());
+		na.Invert();
+		na.Collect(result);
+		break;
+	}
+	if (result.empty())
+		return Err(String("booléen : résultat vide"));
+	return Ok(ModelFromPolygons(result, a.Materials()));
+}
+
+Result<std::vector<FaceId>, String> Loft(Model &model, FaceId a, FaceId b) {
+	if (!model.IsAlive(a) || !model.IsAlive(b))
+		return Err(String("loft : face manquante"));
+	if (a == b)
+		return Err(String("loft : choisissez deux faces distinctes"));
+	const Face &fa = model.Faces()[a];
+	const auto &fb = model.Faces()[b];
+	if (fa.outer.size() != fb.outer.size())
+		return Err(String("loft : les deux faces doivent avoir le même nombre de sommets"));
+	const size_t n = fa.outer.size();
+	if (n < 3)
+		return Err(String("loft : faces dégénérées"));
+	std::vector<Vec3> pa, pb;
+	pa.reserve(n);
+	pb.reserve(n);
+	for (VertexId v : fa.outer)
+		pa.push_back(model.Position(v));
+	for (VertexId v : fb.outer)
+		pb.push_back(model.Position(v));
+	// Meilleur appariement (sens et décalage) : somme des distances minimale.
+	size_t bestShift = 0;
+	bool bestReverse = false;
+	float bestCost = 1e30f;
+	for (int rev = 0; rev < 2; ++rev)
+		for (size_t shift = 0; shift < n; ++shift) {
+			float cost = 0.f;
+			for (size_t i = 0; i < n; ++i) {
+				const size_t j = rev ? (shift + n - i) % n : (shift + i) % n;
+				cost += pa[i].Distance(pb[j]);
+			}
+			if (cost < bestCost) {
+				bestCost = cost;
+				bestShift = shift;
+				bestReverse = rev != 0;
+			}
+		}
+	auto pbAt = [&](size_t i) { return pb[bestReverse ? (bestShift + n - i) % n : (bestShift + i) % n]; };
+	// Les bouchons doivent être de sens opposés pour un solide fermé.
+	const bool sameNormals = fa.normal.Dot(fb.normal) > 0.f;
+	const uint32_t mat = fa.material;
+	std::vector<FaceId> made;
+	for (size_t i = 0; i < n; ++i) {
+		const size_t j = (i + 1) % n;
+		std::vector<Vec3> quad{pa[i], pa[j], pbAt(j), pbAt(i)};
+		if (sameNormals)
+			std::reverse(quad.begin(), quad.end());
+		if (Option<FaceId> f = model.AddFace(quad, {}, FaceOptions{mat}); f.IsSome())
+			made.push_back(f.Unwrap());
+	}
+	if (sameNormals)
+		model.FlipFace(b);
+	model.Touch();
+	if (made.empty())
+		return Err(String("loft : aucune face créée"));
+	return Ok(made);
+}
+
+size_t BakeAmbientOcclusion(Model &model, float radius, float strength, int samples) {
+	if (samples < 1)
+		samples = 1;
+	const float r = std::max(0.01f, radius);
+	size_t shaded = 0;
+	for (size_t i = 0; i < model.Faces().size(); ++i) {
+		const FaceId f = FaceId(i);
+		if (!model.IsAlive(f))
+			continue;
+		const Vec3 n = model.Faces()[f].normal;
+		if (n.LengthSq() < 1e-10f)
+			continue;
+		const Vec3 ref = std::fabs(n.y) < 0.99f ? Vec3{0.f, 1.f, 0.f} : Vec3{1.f, 0.f, 0.f};
+		const Vec3 t1 = n.Cross(ref).Normalized();
+		const Vec3 t2 = n.Cross(t1);
+		const Vec3 origin = model.FaceCentroid(f) + n * 1e-3f;
+		int blocked = 0;
+		for (int s = 0; s < samples; ++s) {
+			const float u = (float(s) + 0.5f) / float(samples);
+			const float v = std::fmod(float(s) * 0.61803398875f, 1.f);
+			const float rr = std::sqrt(u);
+			const float phi = 2.f * math::PI * v;
+			const Vec3 dir = (t1 * std::cos(phi) + t2 * std::sin(phi)) * rr + n * std::sqrt(std::max(0.f, 1.f - u));
+			if (const Option<RayHit> hit = Raycast(model, math::FRay{origin, dir.Normalized()}, false); hit.IsSome() && hit.Value().distance < r)
+				++blocked;
+		}
+		if (blocked == 0)
+			continue;
+		const float factor = std::max(0.f, 1.f - strength * float(blocked) / float(samples));
+		model.Faces()[f].bake = std::max(0.f, model.Faces()[f].bake * factor);
+		++shaded;
+	}
+	if (shaded)
+		model.Touch();
+	return shaded;
 }
 
 } // namespace modeling

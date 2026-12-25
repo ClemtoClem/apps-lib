@@ -114,6 +114,11 @@ struct Face {
 	uint32_t material = INVALID_ID;
 	uint32_t layer = 0;
 	float bake = 1.f; ///< éclairage cuit (multiplie la couleur au rendu) ; 1 = non cuit
+	/// Transformée UV de la face (édition UV) appliquée à la projection planaire avant mise à
+	/// l'échelle par `Material::textureScale` : uv = offset + rotation · (q ⊙ scale).
+	math::FVector2 uvOffset{0.f, 0.f};
+	math::FVector2 uvScale{1.f, 1.f};
+	float uvRotation = 0.f; ///< radians
 	bool alive = true;
 };
 

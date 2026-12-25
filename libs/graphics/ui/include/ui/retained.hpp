@@ -104,6 +104,12 @@ public:
 	[[nodiscard]] Widget Find(std::string_view id) const;
 	/// Donne le focus clavier au widget `id` (s'il est visible et focusable). Vrai si trouvé.
 	bool Focus(std::string_view id);
+	/// Vrai si un widget retenu a le focus clavier (champ de saisie, bouton…).
+	[[nodiscard]] bool HasKeyboardFocus() const noexcept { return m_focus != nullptr || m_selNode != nullptr; }
+	/// Vrai si le widget `id` a le focus clavier.
+	[[nodiscard]] bool HasFocus(std::string_view id) const noexcept { return m_focus && m_focus->id == id; }
+	/// Retire le focus clavier (avant une capture de raccourci par exemple).
+	void ClearFocus() noexcept { m_focus = nullptr; }
 	/// Remplace ciblé : reconstruit uniquement le sous-arbre du widget `id` avec `replacement`
 	/// (sans toucher au reste de l'arbre). L'état d'interaction (défilement, saisie, section
 	/// ouverte, sélection d'arbre…) est reporté par identifiant. Vrai si `id` a été trouvé.

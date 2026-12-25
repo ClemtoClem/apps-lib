@@ -1470,3 +1470,23 @@ TEST(Liquid_SeaNeverDrains) {
 	CHECK(reg.Get(w.GetBlock(26, 2, 25)).name == "core:obsidian");
 	std::filesystem::remove_all(dir);
 }
+
+// Physique de surface (inspirée de ClassiCube) : glisse et vitesse lues depuis le JSON des blocs.
+TEST(Voxel_SurfacePhysicsParsedFromBlocks) {
+	voxel::BlockRegistry reg;
+	auto json = dataio::ParseJson(R"([
+		{"id": "stone", "graphics": {"texture": "core:stone"}},
+		{"id": "ice", "graphics": {"texture": "core:ice"}, "physics": {"surface": {"slipperiness": 0.95, "speed": 1.25}}},
+		{"id": "glue", "graphics": {"texture": "core:slime"}, "physics": {"surface": {"slipperiness": 4, "speed": 0.01}}}
+	])");
+	reg.LoadDefinitions(json.Value(), "core");
+	const voxel::BlockDef &stone = reg.Get(reg.Find("core:stone"));
+	const voxel::BlockDef &ice = reg.Get(reg.Find("core:ice"));
+	const voxel::BlockDef &glue = reg.Get(reg.Find("core:glue"));
+	CHECK_EQ(stone.surfaceSlipperiness, 0.f);
+	CHECK_EQ(stone.surfaceSpeed, 1.f);
+	CHECK(std::fabs(ice.surfaceSlipperiness - 0.95f) < 1e-5f);
+	CHECK(std::fabs(ice.surfaceSpeed - 1.25f) < 1e-5f);
+	CHECK_EQ(glue.surfaceSlipperiness, 1.f); // bornes
+	CHECK_EQ(glue.surfaceSpeed, 0.1f);
+}

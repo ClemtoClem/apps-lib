@@ -10,38 +10,6 @@
 
 namespace sandbox {
 
-namespace {
-
-/// Découpe `text` en lignes tenant dans `width` pixels (à la taille `size`).
-std::vector<std::string> WrapText(sdl3::Canvas &c, std::string_view text, float width, float size) {
-	std::vector<std::string> lines;
-	std::string current;
-	size_t start = 0;
-	while (start <= text.size()) {
-		const size_t sp = text.find_first_of(" \t\n", start);
-		const std::string_view word = text.substr(start, sp == std::string_view::npos ? std::string_view::npos : sp - start);
-		const std::string candidate = current.empty() ? std::string(word) : current + " " + std::string(word);
-		if (!word.empty() && !current.empty() && c.MeasureText(candidate, size) > width) {
-			lines.push_back(current);
-			current = std::string(word);
-		} else if (!word.empty()) {
-			current = candidate;
-		}
-		if (sp == std::string_view::npos)
-			break;
-		if (text[sp] == '\n') { // saut de ligne explicite
-			if (!current.empty())
-				lines.push_back(current);
-			current.clear();
-		}
-		start = sp + 1;
-	}
-	if (!current.empty())
-		lines.push_back(current);
-	return lines;
-}
-
-} // namespace
 
 void SandboxApp::PopulateCatalog() {
 	const auto add = [this](const char *id, const char *category, const char *name, const char *summary, const char *description) {
@@ -143,77 +111,72 @@ void SandboxApp::PopulateCatalog() {
 		 "`export let vitesse = 4.0` : la valeur par défaut s'affiche dans l'inspecteur, chaque nœud garde la sienne.");
 	add("script.import", "Scripts", "import", "Importe un module de script du projet.",
 		 "`const i = import \"interactions\"` charge le module ; `class X extends i.Interrupteur` hérite de sa classe.");
+
+	// ── Nouvelles fonctions de modélisation et d'environnement ─────────────
+	add("edit.mirror", "Édition", "Miroir", "Symétrie d'une sélection par rapport à un plan X, Y ou Z.",
+		 "Édition → Miroir : transforme la sélection sur place ou la duplique en miroir (copie). Le plan passe par le centre de la sélection.");
+	add("edit.radial", "Édition", "Réseau circulaire", "Duplique la sélection en cercle autour de son centre.",
+		 "Édition → Réseau circulaire : six copies réparties autour de l'axe vertical du groupe ou de la géométrie sélectionnée.");
+	add("edit.boolean", "Édition", "Booléens", "Union, soustraction et intersection de deux groupes.",
+		 "Sélectionnez exactement deux groupes puis Édition → Booléens. Le premier garde son identité, le second est consommé ; les faces coplanaires sont fusionnées.");
+	add("edit.loft", "Édition", "Loft", "Relie deux faces de même nombre de sommets par des faces latérales.",
+		 "Sélectionnez deux faces puis Édition → Loft : les sommets sont appariés au mieux et les bords opposés referment le solide.");
+	add("edit.bake.ao", "Édition", "Occlusion ambiante", "Cuit une occlusion ambiante approchée dans les faces.",
+		 "Édition → Cuire l'occlusion ambiante : des rayons dans l'hémisphère de chaque face assombrissent les zones proches des autres surfaces.");
+	add("edit.uv", "Édition", "Édition UV", "Ajuste, fait pivoter ou réinitialise la projection UV des faces.",
+		 "Sélectionnez des faces : l'inspecteur propose échelle, rotation et « Ajuster à la face » (UV dans [0,1]²) ; la taille de texture du matériau module la répétition.");
+	add("vfx.particles", "Jeu", "Émetteur de particules", "Flamme, fumée, étincelles ou poussière émis par un groupe.",
+		 "Onglet Entité (groupe) → Particules : activez l'émetteur puis réglez débit, vitesse, cône, durée de vie, taille et couleur. La visite et l'aperçu les affichent.");
+	add("env.ambient", "Jeu", "Audio d'environnement", "Son d'ambiance en boucle et réverbération de la scène.",
+		 "Onglet Entité (sans sélection) → Audio d'ambiance : choisissez un fichier de assets/sounds, le volume et la réverbération (mix, pièce, amortissement).");
+	add("env.lod", "Rendu", "LOD", "Simplifie l'affichage d'un groupe au-delà d'une distance.",
+		 "Onglet Entité (groupe) → Distance LOD : au-delà de cette distance à la caméra, le maillage est simplifié pour économiser le GPU.");
 }
 
-void SandboxApp::DrawCatalogModal(const sdl3::FRect &area) {
-	ui::Context &u = Ui();
-	sdl3::Canvas &c = Canvas();
+ui::WidgetBuilder SandboxApp::BuildCatalogModal() {
 	const ui::Theme &th = Theme();
-	c.FillRect(area, sdl3::Rgba(0, 0, 0, 150));
-
-	const float w = std::min(area.w * 0.9f, 900.f);
-	const float h = std::min(area.h * 0.9f, 640.f);
-	const sdl3::FRect p{area.x + (area.w - w) * 0.5f, area.y + (area.h - h) * 0.5f, w, h};
-	c.FillRoundRect(p, 12.f, th.panel);
-	c.StrokeRoundRect(p, 12.f, th.panelBorder);
-
-	// Titre + fermeture.
-	c.Text(p.x + 16.f, p.y + 10.f, "Catalogue", th.text, 18.f, sdl3::CanvasFont::Bold);
-	c.Text(p.x + 16.f, p.y + 32.f, "Tous les outils, panneaux, notions et API de script, avec leur raccourci.", th.textDim, 12.f);
-	if (u.IconButton({p.Right() - 34.f, p.y + 8.f, 24.f, 24.f}, ui::icons::Codepoint(ui::icons::MaterialIcons::CLOSE), "Fermer"))
-		m_showCatalog = false;
-
-	// Recherche.
-	u.TextInputAt({p.x + 16.f, p.y + 52.f, p.w - 32.f, 28.f}, "##catalog-search", m_catalogFilter, nullptr, "Rechercher un outil ou une fonctionnalité…");
-
-	// Liste (gauche) + description (droite).
-	const float lw = p.w * 0.40f;
-	const sdl3::FRect list{p.x + 12.f, p.y + 88.f, lw, p.h - 88.f - 46.f};
-	u.BeginScroll("##catalog-list", list, {.axes = ui::ScrollAxes::Vertical});
+	ui::WidgetBuilder modal = ui::Modal().Id("modal.catalog").Title(std::string(ui::Tr("sandbox.catalog")))
+								  .Width(900.f).Height(620.f).OnClose([this] { m_showCatalog = false; });
+	modal.Child(ui::Label(ui::Tr("sandbox.catalog.help")).Color(th.textDim).FontSize(12.f).Ellipsis());
+	modal.Child(ui::LineEdit().Id("catalog.search").Bind(m_catalogFilter).AutoFocus(true).Height(30.f)
+					.Placeholder(ui::Tr("sandbox.catalog.search.placeholder")));
 	const std::vector<size_t> matches = m_catalog.Search(m_catalogFilter);
+	if (m_catalogSelected >= 0 && size_t(m_catalogSelected) >= m_catalog.entries.size())
+		m_catalogSelected = -1;
+	if (m_catalogSelected < 0 && !matches.empty())
+		m_catalogSelected = int(matches.front());
+	ui::WidgetBuilder body = ui::Row().Gap(14.f).Grow();
+	ui::WidgetBuilder list = ui::Column().Gap(2.f);
 	for (size_t idx : matches) {
 		const ui::CatalogEntry &e = m_catalog.entries[idx];
-		const sdl3::FRect r = u.Next(26);
-		const bool sel = int(idx) == m_catalogSelected;
-		if (u.ButtonAt({r.x, r.y, r.w, 24.f}, e.name, true, sel))
-			m_catalogSelected = int(idx);
+		list.Child(ui::Selectable(e.name).Selected(int(idx) == m_catalogSelected).FontSize(13.f)
+					   .Tooltip(e.summary).OnClick([this, idx] { m_catalogSelected = int(idx); }));
 	}
 	if (matches.empty())
-		c.Text(list.x + 8.f, list.y + 4.f, "Aucun résultat.", th.textDim, 13.f);
-	u.EndScroll();
-
-	// Description (droite).
-	const sdl3::FRect desc{p.x + lw + 20.f, p.y + 88.f, p.w - lw - 32.f, p.h - 88.f - 46.f};
+		list.Child(ui::Label(ui::Tr("sandbox.catalog.no.result")).Color(th.textDim).FontSize(13.f));
+	body.Child(ui::Scroll().Width(330.f).Grow().Child(std::move(list)));
+	ui::WidgetBuilder desc = ui::Column().Gap(6.f).Grow();
 	if (m_catalogSelected >= 0 && size_t(m_catalogSelected) < m_catalog.entries.size()) {
 		const ui::CatalogEntry &e = m_catalog.entries[size_t(m_catalogSelected)];
-		c.Text(desc.x, desc.y, e.name, th.text, 20.f, sdl3::CanvasFont::Bold);
-		float y = desc.y + 30.f;
-		// Catégorie + raccourci.
-		c.Text(desc.x, y, e.category, th.accent, 13.f, sdl3::CanvasFont::Bold);
-		if (const ui::KeyMap::Binding *b = m_keys.Find(e.id); b && b->chord.Valid()) {
-			const std::string chord = b->chord.ToString();
-			const float cw = c.MeasureText(chord, 13.f) + 14.f;
-			const sdl3::FRect pill{desc.Right() - cw, y - 2.f, cw, 20.f};
-			c.FillRoundRect(pill, 10.f, th.widget);
-			c.Text(pill.x + 7.f, pill.y + 2.f, chord, th.text, 12.f);
-		}
-		y += 26.f;
-		c.Text(desc.x, y, e.summary, th.textDim, 14.f);
-		y += 26.f;
-		// Description détaillée, repliée.
-		for (const std::string &line : WrapText(c, e.description, desc.w, 14.f)) {
-			if (y > desc.Bottom() - 18.f)
-				break;
-			c.Text(desc.x, y, line, th.text, 14.f);
-			y += 20.f;
-		}
+		ui::WidgetBuilder head = ui::Row().Gap(8.f).AlignItems(ui::Align::Center);
+		head.Child(ui::Label(e.name).Bold().FontSize(19.f).Grow().Ellipsis());
+		head.Child(ui::Label(e.category).Color(th.accent).FontSize(12.f).Bold());
+		if (const ui::KeyMap::Binding *b = m_keys.Find(e.id); b && b->chord.Valid())
+			head.Child(ui::Badge(b->chord.ToString(), th.accent));
+		desc.Child(std::move(head));
+		desc.Child(ui::Label(e.summary).Color(th.textDim).FontSize(13.5f).WordWrap());
+		desc.Child(ui::Separator());
+		desc.Child(ui::Scroll().Grow().Child(ui::Label(e.description).FontSize(13.5f).WordWrap()));
 	} else {
-		c.Text(desc.x, desc.y, "Sélectionnez une entrée à gauche.", th.textDim, 14.f);
+		desc.Child(ui::Label(ui::Tr("sandbox.catalog.select.entry")).Color(th.textDim).FontSize(14.f));
 	}
-
-	// Pied.
-	if (u.ButtonAt({p.Right() - 96.f, p.Bottom() - 42.f, 80.f, 30.f}, "Fermer"))
-		m_showCatalog = false;
+	body.Child(std::move(desc));
+	modal.Child(std::move(body));
+	ui::WidgetBuilder foot = ui::Row().Gap(8.f);
+	foot.Child(ui::Spacer());
+	foot.Child(ui::Button(ui::Tr("sandbox.close")).Width(90.f).OnClick([this] { m_showCatalog = false; }));
+	modal.Child(std::move(foot));
+	return modal;
 }
 
 } // namespace sandbox

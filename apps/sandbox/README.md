@@ -287,6 +287,27 @@ d'un solide laisse une ouverture (l'entrée de la maison d'exemple, fermée par 
 - **Gizmos** : déplacement et rotation par axe, **mise à l'échelle par axe** (poignées X/Y/Z) et
   uniforme (cube central).
 
+## Nouvelles fonctions 3D, VFX et interface retenue
+
+- **Interface 100 % factory builder** : tout le studio (menus, barre d'outils, barre d'état, dock
+  à splitters et onglets, accueil, modales, inspecteur, structure, matériaux, ressources,
+  explorateur, console, scripts) est décrit statiquement avec `ui::WidgetBuilder`. Seuls les
+  panneaux dont les données changent sont remplacés par `Ui::Patch(id, ...)` ; les widgets hors
+  zone visible ne sont ni mis en page ni dessinés. Le dock utilise des onglets déplaçables
+  (glisser-déposer vers une autre région) et des panneaux défilants retenus.
+- **Modélisation** : **booléens CSG** (union, soustraction, intersection de deux groupes),
+  **miroir** (sur X/Y/Z, sur place ou copie), **réseau circulaire**, **loft** entre deux faces,
+  **édition UV** (échelle, rotation, « Ajuster à la face », réinitialisation ; UV sérialisées),
+  **occlusion ambiante cuite** en complément de l'éclairage cuit.
+- **Environnement & rendu** : **LOD** par groupe (distance réglable, décimation par agrégation
+  de sommets), **audio d'environnement** (son en boucle, volume, réverbération mix/pièce/
+  amortissement), ambiances prêtes à l'emploi.
+- **VFX** : **émetteur de particules** par groupe (débit, vitesse, cône, durée de vie, taille,
+  couleur) simulé et rendu en visite et en aperçu.
+- **Module `ui`** : `ui::Spinner`, icônes d'onglets (`TabIcons`), `Widget::SetColor`,
+  `ColorPicker(id, couleur, hauteur)`, constructeurs `string_view`, clics des bascules/cases
+  notifiés, `DropTarget` remonté aux ancêtres.
+
 ## Non repris (étapes suivantes)
 
 Rien de bloquant : les anciennes scènes 2D, le navigateur de ressources, l'import glTF, les

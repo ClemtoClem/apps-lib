@@ -115,7 +115,9 @@ void BuildAvatarMesh(const AvatarPose &pose, const AvatarMeshOptions &options, s
 
 /// Boîtes d'un objet tenu en main (cube de bloc ou plaque d'objet) attachées au bras.
 /// `faces` : régions UV (texels) des faces latérales ; `top` : face du dessus.
-[[nodiscard]] AvatarBox AvatarHeldBox(bool rightHand, bool flatItem, const std::array<float, 4> &side, const std::array<float, 4> &top);
+/// `scale` / `shiftY` : taille relative et avancée de l'objet dans la main (vue subjective).
+[[nodiscard]] AvatarBox AvatarHeldBox(bool rightHand, bool flatItem, const std::array<float, 4> &side, const std::array<float, 4> &top,
+									  float scale = 1.f, float shiftY = 0.f);
 
 /// Rig éditable de l'avatar du joueur (six parties : tête, torse, bras, jambes) —
 /// même géométrie que l'avatar animé, exposée au Studio (forme et animations).

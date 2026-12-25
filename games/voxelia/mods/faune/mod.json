@@ -1,0 +1,44 @@
+{
+	"id": "faune",
+	"name": "Faune sauvage",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "Trois nouvelles espèces animées — cerf, sanglier et chouette — avec modèles articulés, peaux, comportements (fuite, approche discrète accroupi, appâtage, charge du sanglier), viandes à cuire, peaux, défenses et plumes. Commande /faune pour observer et peupler les environs.",
+	"dependencies": [
+		"core"
+	],
+	"category": "créatures",
+	"tags": [
+		"animaux",
+		"modèles",
+		"biomes",
+		"cuisine"
+	],
+	"settings": [
+		{
+			"id": "flee_distance",
+			"type": "float",
+			"default": 7.0,
+			"min": 2,
+			"max": 20,
+			"label": "Distance de fuite des animaux farouches (blocs)"
+		},
+		{
+			"id": "flee_speed",
+			"type": "float",
+			"default": 4.0,
+			"min": 1,
+			"max": 9,
+			"label": "Vitesse de fuite (blocs/s)"
+		},
+		{
+			"id": "lure_range",
+			"type": "float",
+			"default": 9.0,
+			"min": 2,
+			"max": 24,
+			"label": "Portée de l'appât (blocs)"
+		}
+	]
+}

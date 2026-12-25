@@ -952,7 +952,12 @@ void World::SimulateEntities(std::span<const math::FVector3> foci, float dt) {
 		else if (b.gravity != 0.f)
 			v.value.y = std::clamp(v.value.y - 24.f * b.gravity * dt, -50.f, 50.f);
 		if (b.friction > 0.f && b.onGround) {
-			const float keep = std::exp(-b.friction * dt);
+			// Un bloc glissant (glace) réduit le freinage des créatures.
+			float friction = b.friction;
+			const int bx = math::FastFloor(t.position.x), by = math::FastFloor(t.position.y - b.halfExtents.y - 0.12f), bz = math::FastFloor(t.position.z);
+			if (IsLoaded(bx, by, bz))
+				friction *= 1.f - 0.92f * m_blocks.Get(GetBlock(bx, by, bz)).surfaceSlipperiness;
+			const float keep = std::exp(-std::max(0.f, friction) * dt);
 			v.value.x *= keep;
 			v.value.z *= keep;
 			if (std::fabs(v.value.x) + std::fabs(v.value.z) < 0.02f)

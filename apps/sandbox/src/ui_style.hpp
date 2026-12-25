@@ -22,6 +22,11 @@ button.primary:hover { background-color: #5ba2ff; }
 toggle.workspace { padding: 2px 12px; border-radius: 6px; background-color: rgba(0, 0, 0, 0); font-size: 13px; }
 toggle.workspace:hover { background-color: #303a56; }
 toggle.workspace:checked { background-color: #2a4f8f; color: #ffffff; }
+/* Onglets du dock : compacts, l'onglet actif souligné à l'accent */
+toggle.docktab { padding: 2px 8px; border-radius: 5px; background-color: rgba(0, 0, 0, 0); font-size: 12px; }
+toggle.docktab:hover { background-color: #303a56; }
+toggle.docktab:checked { background-color: #2a4f8f; color: #ffffff; }
+.muted { color: #8a93a5; }
 )css";
 
 } // namespace sandbox
