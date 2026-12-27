@@ -59,7 +59,7 @@ size_t ModManager::Discover(const fs::path &modsDir, const std::set<std::string>
 				ms.type = std::string((*st)["type"]->AsString("float"));
 				ms.label = std::string((*st)["label"]->AsString(ms.id));
 				ms.description = std::string((*st)["description"]->AsString());
-				ms.group = std::string((*st)["group"]->AsString("Général"));
+				ms.group = std::string((*st)["group"]->AsString("general"));
 				ms.unit = std::string((*st)["unit"]->AsString());
 				ms.defaultValue = (*st)["default"];
 				ms.min = (*st)["min"]->AsNumber(0);

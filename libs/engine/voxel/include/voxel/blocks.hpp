@@ -147,6 +147,12 @@ struct BlockDef {
 	// ── Réflectance ──────────────────────────────────────────────────────
 	float reflectivity = 0.f; // 0 mat, 1 miroir (métaux, verre, glace)
 
+	// ── Aspect de la matière (partagé par les blocs de même texture) ───────
+	static constexpr float kDefaultRoughness = 0.44f;
+	float roughness = kDefaultRoughness; // étalement des reflets : 0 poli, 1 rugueux
+	float grain = 0.f;					 // variation de clarté, 0 uni, 1 très granuleux
+	float relief = 1.f;					 // force de la carte de normales (« <texture>_n.png »)
+
 	// ── Surface (physique du joueur et des créatures) ─────────────────────
 	float surfaceSlipperiness = 0.f; // 0 : adhérence normale, 1 : glisse parfaitement
 	float surfaceSpeed = 1.f;        // multiplicateur de vitesse de marche sur ce bloc (1 : normal)

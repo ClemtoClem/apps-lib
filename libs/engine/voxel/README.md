@@ -29,8 +29,9 @@ et l'API des mods).
 5. un chunk hors du champ (+2 de marge) est sérialisé, envoyé au `RegionStore` (priorité basse)
    puis retiré ; un chunk généré intact et sans entité n'est pas écrit.
 
-Le maillage suit le même principe : copie rembourrée 34³ sur le thread principal, maillage
-glouton avec AO sur le pool, téléversement groupé sur le GPU (budget en octets par image).
+Le maillage suit le même principe : le thread principal copie par rangées le chunk et sa marge
+(48³, tampons `MeshJob` réutilisés, 2 ms par image au plus), le pool calcule la lumière du ciel
+et le maillage glouton avec AO, puis le GPU reçoit un téléversement groupé (budget en octets par image).
 
 ## Grille spatiale d'entités
 

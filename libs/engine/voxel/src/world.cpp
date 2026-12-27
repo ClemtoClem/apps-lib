@@ -1,6 +1,7 @@
 #include "voxel/world.hpp"
 #include "voxel/skylight.hpp"
 
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -14,13 +15,19 @@
 
 namespace voxel {
 
+namespace {
+/// Temps accordé par image à la copie des voisinages à mailler.
+constexpr std::chrono::microseconds kMeshCaptureBudget{2000};
+} // namespace
+
 World::World(BlockRegistry &blocks, ecs::World &ecs, jobs::ThreadPool &pool, WorldConfig config)
 	: m_blocks(blocks), m_ecs(ecs), m_pool(pool), m_config(std::move(config)) {}
 
 World::~World() {
 	m_alive->store(false);
 	// Les tâches en vol écrivent dans nos canaux : on attend qu'elles se terminent.
-	while (m_pendingLoads.load() > 0 || m_pendingMeshes.load() > 0)
+	// Monde distant : les chunks attendus sont des réponses du serveur, pas des tâches ; il n'y a rien à attendre.
+	while ((!m_config.remote && m_pendingLoads.load() > 0) || m_pendingMeshes.load() > 0)
 		if (!m_pool.RunOne())
 			std::this_thread::yield();
 }
@@ -52,6 +59,7 @@ bool World::Open() {
 		m_storage->SetMeta("trees", t.trees ? "1" : "0");
 		m_storage->SetMeta("terrain", dataio::WriteJson(TerrainToJson(t), -1));
 	}
+	m_surfaces.Clear();
 	m_terrain = std::make_unique<TerrainGenerator>(m_config.seed, TerrainPalette::Resolve(m_blocks, m_config.terrainContent), t, &m_blocks, m_config.structures);
 	// Numérotation des blocs : propre à ce monde, indépendante de l'ordre des mods.
 	const std::filesystem::path names = m_config.directory / "blocks.txt";
@@ -589,6 +597,16 @@ void World::UnloadChunk(Chunk &chunk) {
 	}
 }
 
+int World::GeneratedSurface(int cx, int cz) {
+	const auto [slot, inserted] = m_surfaces.TryEmplace((uint64_t(uint32_t(cx)) << 32) | uint32_t(cz));
+	if (inserted) {
+		*slot = INT32_MIN;
+		for (const auto &[dx, dz] : {std::pair{0, 0}, {kChunkMask, 0}, {0, kChunkMask}, {kChunkMask, kChunkMask}})
+			*slot = std::max(*slot, m_terrain->SurfaceHeight(cx * kChunkSize + dx, cz * kChunkSize + dz));
+	}
+	return *slot;
+}
+
 void World::SkyColumns(int x0, int z0, int size, int y, std::span<uint8_t> open) {
 	std::ranges::fill(open, uint8_t{1});
 	auto opaque = [this](BlockId b) { return m_blocks.IsOpaque(b); };
@@ -602,11 +620,7 @@ void World::SkyColumns(int x0, int z0, int size, int y, std::span<uint8_t> open)
 				Chunk *ch = GetChunkAt({cx, cy, cz});
 				if (!ch || ch->state != ChunkState::Ready) {
 					// Plus haut que ce qui est chargé : le relief du générateur décide.
-					int surface = INT32_MIN;
-					if (m_terrain)
-						for (const auto &[dx, dz] : {std::pair{0, 0}, {kChunkMask, 0}, {0, kChunkMask}, {kChunkMask, kChunkMask}})
-							surface = std::max(surface, m_terrain->SurfaceHeight(bx + dx, bz + dz));
-					if (m_terrain && m_terrain->Settings().type != GeneratorType::Empty && surface >= cy * kChunkSize)
+					if (m_terrain && m_terrain->Settings().type != GeneratorType::Empty && GeneratedSurface(cx, cz) >= cy * kChunkSize)
 						for (int z = zs; z < ze; ++z)
 							std::fill_n(open.begin() + std::ptrdiff_t(size_t(z - z0) * size_t(size) + size_t(xs - x0)), xe - xs, uint8_t{0});
 					break;
@@ -624,9 +638,70 @@ void World::SkyColumns(int x0, int z0, int size, int y, std::span<uint8_t> open)
 		}
 }
 
+bool World::NeighborsReady(const IVec3 &coord) noexcept {
+	for (int k = 0; k < 27; ++k) { // les 26 voisins : la lumière vient aussi des coins
+		const IVec3 nc = coord + IVec3{k % 3 - 1, k / 9 - 1, (k / 3) % 3 - 1};
+		if (k == 13 || nc.y < kMinChunkY || nc.y > kMaxChunkY)
+			continue;
+		const Chunk *nb = GetChunkAt(nc);
+		if (nb ? nb->state != ChunkState::Ready : InRange(nc, 0))
+			return false;
+	}
+	return true;
+}
+
+bool World::Buried(const Chunk &chunk) noexcept {
+	const auto solid = [this](const Chunk *c) {
+		return c && c->state == ChunkState::Ready && c->IsUniform() && !c->HasOrients() && c->UniformValue() < m_meshContext->opaque.size() &&
+			   m_meshContext->opaque[c->UniformValue()] && !m_meshContext->detail[c->UniformValue()];
+	};
+	return m_hidden.empty() && solid(&chunk) && std::ranges::all_of(kFaceNormals, [&](const IVec3 &n) { return solid(GetChunkAt(chunk.Coord() + n)); });
+}
+
+std::unique_ptr<MeshJob> World::TakeMeshJob() {
+	if (m_meshJobs.empty())
+		return std::make_unique<MeshJob>();
+	std::unique_ptr<MeshJob> job = std::move(m_meshJobs.back());
+	m_meshJobs.pop_back();
+	return job;
+}
+
+void World::CaptureNeighborhood(const Chunk &chunk, MeshJob &job) {
+	job.oriented = false;
+	for (int k = 0; k < 27; ++k) {
+		const IVec3 d{k % 3 - 1, k / 9 - 1, (k / 3) % 3 - 1};
+		const Chunk *src = k == 13 ? &chunk : GetChunkAt(chunk.Coord() + d);
+		if (src && src->state != ChunkState::Ready)
+			src = nullptr;
+		// Partie du voisin à moins de `pad` blocs du chunk, sur un axe.
+		const auto lo = [](int side, int pad) { return side < 0 ? kChunkSize - pad : 0; };
+		const auto hi = [](int side, int pad) { return side > 0 ? pad : kChunkSize; };
+		const int x0 = lo(d.x, kLightPad), width = hi(d.x, kLightPad) - x0;
+		for (int y = lo(d.y, kLightPad); y < hi(d.y, kLightPad); ++y)
+			for (int z = lo(d.z, kLightPad); z < hi(d.z, kLightPad); ++z) {
+				BlockId *to = job.blocks.data() + LightIndex(x0 + d.x * kChunkSize, y + d.y * kChunkSize, z + d.z * kChunkSize);
+				if (src && src->RawVoxels())
+					std::copy_n(src->RawVoxels() + VoxelIndex(x0, y, z), width, to);
+				else
+					std::fill_n(to, width, src ? src->UniformValue() : kAir);
+			}
+		if (!src || !src->HasOrients())
+			continue;
+		if (!job.oriented) // rare : la plupart des chunks n'ont pas d'orientation
+			std::ranges::fill(job.orient, uint8_t{0});
+		job.oriented = true;
+		const int ox = lo(d.x, 1), count = hi(d.x, 1) - ox;
+		for (int y = lo(d.y, 1); y < hi(d.y, 1); ++y)
+			for (int z = lo(d.z, 1); z < hi(d.z, 1); ++z)
+				std::copy_n(src->RawOrients() + VoxelIndex(ox, y, z), count,
+							job.orient.data() + PaddedIndex(ox + d.x * kChunkSize, y + d.y * kChunkSize, z + d.z * kChunkSize));
+	}
+}
+
 void World::ScheduleMeshes() {
 	DIAG_ZONE("World::ScheduleMeshes");
-	if (!m_meshContext || m_centers.empty())
+	m_meshJobsDone.DrainAppend(m_meshJobs);
+	if (!m_meshContext || m_centers.empty() || m_pendingMeshes.load(std::memory_order_relaxed) >= m_config.maxPendingMeshes)
 		return;
 	struct Candidate {
 		Chunk *chunk;
@@ -637,17 +712,6 @@ void World::ScheduleMeshes() {
 		Chunk &c = *e.value;
 		if (c.state != ChunkState::Ready || !c.meshDirty || c.meshPending)
 			continue;
-		// Attendre que les voisins dans le champ soient prêts : pas de couture visible.
-		bool neighborsReady = true;
-		for (int k = 0; k < 27 && neighborsReady; ++k) { // les 26 voisins : la lumière vient aussi des coins
-			const IVec3 nc = c.Coord() + IVec3{k % 3 - 1, k / 9 - 1, (k / 3) % 3 - 1};
-			if (k == 13 || nc.y < kMinChunkY || nc.y > kMaxChunkY)
-				continue;
-			Chunk *nb = GetChunkAt(nc);
-			neighborsReady = !((nb && nb->state != ChunkState::Ready) || (!nb && InRange(nc, 0)));
-		}
-		if (!neighborsReady)
-			continue;
 		int best = INT32_MAX;
 		for (const IVec3 &center : m_centers) {
 			const IVec3 d = c.Coord() - center;
@@ -656,84 +720,39 @@ void World::ScheduleMeshes() {
 		candidates.push_back({&c, best});
 	}
 	std::ranges::sort(candidates, {}, &Candidate::dist);
+	// Le pool peut mailler aussi vite que ce fil copie : la limite en vol ne suffit pas à borner l'image.
+	const auto deadline = std::chrono::steady_clock::now() + kMeshCaptureBudget;
 	for (const Candidate &cand : candidates) {
-		if (m_pendingMeshes.load(std::memory_order_relaxed) >= m_config.maxPendingMeshes)
+		if (m_pendingMeshes.load(std::memory_order_relaxed) >= m_config.maxPendingMeshes || std::chrono::steady_clock::now() >= deadline)
 			break;
 		Chunk &c = *cand.chunk;
+		if (!NeighborsReady(c.Coord()))
+			continue;
 		c.meshDirty = false;
-		// Chunk vide et voisins sans incidence : maillage vide immédiat.
-		if (c.IsEmpty()) {
+		if (c.IsEmpty() || Buried(c)) { // rien à dessiner : maillage vide immédiat
 			m_meshReady.push_back({c.Key(), c.Coord(), c.Version(), {}});
 			continue;
 		}
-		// Copie rembourrée 34³ sur le thread principal → maillage sans verrou.
-		auto padded = std::make_unique_for_overwrite<BlockId[]>(kPaddedVolume);
-		std::fill_n(padded.get(), kPaddedVolume, kAir);
-		auto orients = std::make_unique_for_overwrite<uint8_t[]>(kPaddedVolume);
-		std::fill_n(orients.get(), kPaddedVolume, uint8_t{0});
-		for (int y = -1; y <= kChunkSize; ++y) {
-			const int cy = y < 0 ? -1 : (y >= kChunkSize ? 1 : 0);
-			for (int z = -1; z <= kChunkSize; ++z) {
-				const int cz = z < 0 ? -1 : (z >= kChunkSize ? 1 : 0);
-				for (int x = -1; x <= kChunkSize; ++x) {
-					const int cx = x < 0 ? -1 : (x >= kChunkSize ? 1 : 0);
-					const Chunk *src = (cx | cy | cz) == 0 ? &c : GetChunkAt(c.Coord() + IVec3{cx, cy, cz});
-					if (!src || src->state != ChunkState::Ready)
-						continue;
-					const size_t idx = static_cast<size_t>(PaddedIndex(x, y, z));
-					padded[idx] = src->Get(x & kChunkMask, y & kChunkMask, z & kChunkMask);
-					orients[idx] = src->GetOrient(x & kChunkMask, y & kChunkMask, z & kChunkMask);
-				}
-			}
-		}
-		for (const IVec3 &h : m_hidden) { // blocs dessinés à part (porte en mouvement)
-			const IVec3 l = h - c.Origin();
-			if (l.x >= -1 && l.x <= kChunkSize && l.y >= -1 && l.y <= kChunkSize && l.z >= -1 && l.z <= kChunkSize)
-				padded[static_cast<size_t>(PaddedIndex(l.x, l.y, l.z))] = kAir;
-		}
-		// Grille de lumière (chunk + marge) : pertes de chaque cellule et colonnes à ciel ouvert.
-		auto cost = std::make_unique_for_overwrite<uint8_t[]>(kLightCells);
-		std::fill_n(cost.get(), kLightCells, uint8_t{0});
-		const std::vector<uint8_t> &lightCost = m_meshContext->lightCost;
-		for (int k = 0; k < 27; ++k) {
-			const int cx = k % 3 - 1, cy = k / 9 - 1, cz = (k / 3) % 3 - 1;
-			const Chunk *src = k == 13 ? &c : GetChunkAt(c.Coord() + IVec3{cx, cy, cz});
-			if (!src || src->state != ChunkState::Ready)
-				continue;
-			auto lo = [](int d) { return d < 0 ? kChunkSize - kLightPad : 0; };
-			auto hi = [](int d) { return d > 0 ? kLightPad : kChunkSize; };
-			const uint8_t uniform = src->IsUniform() && src->UniformValue() < lightCost.size() ? lightCost[src->UniformValue()] : uint8_t{0};
-			if (src->IsUniform() && uniform == 0)
-				continue;
-			const BlockId *vox = src->RawVoxels();
-			for (int y = lo(cy); y < hi(cy); ++y)
-				for (int z = lo(cz); z < hi(cz); ++z) {
-					const size_t row = (size_t(y + cy * kChunkSize + kLightPad) * kLightSize + size_t(z + cz * kChunkSize + kLightPad)) * kLightSize +
-									   size_t(cx * kChunkSize + kLightPad);
-					const size_t from = static_cast<size_t>(VoxelIndex(0, y, z));
-					for (int x = lo(cx); x < hi(cx); ++x) {
-						const BlockId b = vox ? vox[from + size_t(x)] : kAir;
-						cost[row + size_t(x)] = vox ? (b < lightCost.size() ? lightCost[b] : uint8_t{0}) : uniform;
-					}
-				}
-		}
-		auto open = std::make_unique_for_overwrite<uint8_t[]>(size_t(kLightSize) * kLightSize);
+		std::unique_ptr<MeshJob> job = TakeMeshJob();
+		CaptureNeighborhood(c, *job);
 		const IVec3 origin = c.Origin();
-		SkyColumns(origin.x - kLightPad, origin.z - kLightPad, kLightSize, origin.y + kChunkSize + kLightPad,
-				   std::span(open.get(), size_t(kLightSize) * kLightSize));
+		for (const IVec3 &h : m_hidden) { // blocs dessinés à part (porte en mouvement)
+			const IVec3 l = h - origin;
+			if (l.x >= -1 && l.x <= kChunkSize && l.y >= -1 && l.y <= kChunkSize && l.z >= -1 && l.z <= kChunkSize)
+				job->blocks[LightIndex(l.x, l.y, l.z)] = kAir;
+		}
+		SkyColumns(origin.x - kLightPad, origin.z - kLightPad, kLightSize, origin.y + kChunkSize + kLightPad, job->open);
 		c.meshPending = true;
 		m_pendingMeshes.fetch_add(1);
 		m_pool.Submit(
-			[this, key = c.Key(), coord = c.Coord(), version = c.Version(), padded = std::move(padded), orients = std::move(orients), cost = std::move(cost),
-			 open = std::move(open), ctx = m_meshContext]() {
+			[this, key = c.Key(), coord = c.Coord(), version = c.Version(), job = std::move(job), ctx = m_meshContext]() mutable {
 				MeshResult r{key, coord, version, {}};
-				std::vector<uint8_t> sky(kLightCells);
-				SpreadSkyLight(std::span(cost.get(), kLightCells), kLightSize, std::span(open.get(), size_t(kLightSize) * kLightSize), sky);
-				BuildChunkMesh(std::span<const BlockId>(padded.get(), kPaddedVolume), std::span<const uint8_t>(orients.get(), kPaddedVolume), *ctx, r.mesh, sky);
+				MeshSnapshot(*job, *ctx, r.mesh);
 				m_meshed.Push(std::move(r));
+				m_meshJobsDone.Push(std::move(job));
 				m_pendingMeshes.fetch_sub(1);
 			},
-			jobs::Priority::Normal);
+			jobs::Priority::High); // comme les chargements : sinon rien ne s'affiche avant le dernier chunk
 	}
 }
 

@@ -20,8 +20,8 @@ layout(location = 0) out vec4 outColor;
 float hash31(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123); }
 
 void main() {
-    // Clip Vulkan : Y vers le bas → on inverse pour retrouver un repère écran classique.
-    vec2 ndc = vec2(vNdc.x, -vNdc.y);
+    // SDL_GPU : Y vers le haut sur tous les pilotes (il compense lui-même sous Vulkan).
+    vec2 ndc = vNdc;
     float tanHalf = max(camInfo.x, 0.05);
     float aspect = max(camInfo.y, 0.1);
     vec3 dir = normalize(camForward.xyz + camRight.xyz * (ndc.x * aspect * tanHalf) + camUp.xyz * (ndc.y * tanHalf));

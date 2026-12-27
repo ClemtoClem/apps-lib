@@ -19,8 +19,8 @@ struct FrameUniform {
 struct FragUniform {
 	math::FVector4 fogColor;
 	math::FVector4 params;	 // x = seuil alpha, y = lumière du jour, z = opacité min, w = interval LOD (blocs)
-	math::FVector4 cameraPos; // xyz = position de la caméra (calcul du niveau de détail)
-	math::FVector4 extra;	  // x = rebonds de réflexion (intensité spéculaire)
+	math::FVector4 cameraPos; // xyz = position de la caméra (calcul du niveau de détail), w = direction du soleil (x)
+	math::FVector4 extra;	  // x = rebonds de réflexion (intensité spéculaire), y = lumière minimale, zw = direction du soleil (y, z)
 };
 struct LightsUniform {
 	math::FVector4 count;
@@ -129,7 +129,7 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 						: SDL_GPU_TEXTUREFORMAT_D24_UNORM;
 	using namespace spirv;
 	auto voxelVs = MakeShader(m_device, k_voxel_vert, sizeof k_voxel_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2, 1);
-	auto voxelFs = MakeShader(m_device, k_voxel_frag, sizeof k_voxel_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 2);
+	auto voxelFs = MakeShader(m_device, k_voxel_frag, sizeof k_voxel_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 2, 1);
 	auto detailVs = MakeShader(m_device, k_detail_vert, sizeof k_detail_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2, 1);
 	auto boxVs = MakeShader(m_device, k_box_vert, sizeof k_box_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
 	auto boxFs = MakeShader(m_device, k_box_frag, sizeof k_box_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
@@ -385,7 +385,7 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 	}
 	// Texture par défaut (1 couche blanche) en attendant celles des mods.
 	std::vector<uint8_t> white(size_t(kTextureSize) * kTextureSize * 4, 255);
-	return SetBlockTextures(white, 1) && SetLayerAnimations({});
+	return SetBlockTextures(white, 1) && SetLayerAnimations({}) && SetLayerSurfaces({});
 }
 
 void FillTransparentTexels(std::span<uint8_t> rgba) {
@@ -449,21 +449,16 @@ bool Renderer::SetBlockTextures(std::span<const uint8_t> rgba, uint32_t layers) 
 	SDL_GenerateMipmapsForGPUTexture(cmd, tex.Value().Get());
 	const bool ok = SDL_SubmitGPUCommandBuffer(cmd);
 	m_blockTextures = std::move(tex.Value());
+	m_blockTextureBytes = 0;
+	for (uint32_t level = 0; level < kLevels; ++level) {
+		const size_t side = std::max<uint32_t>(kSize >> level, 1);
+		m_blockTextureBytes += side * side * 4 * layers;
+	}
 	return ok;
 }
 
-bool Renderer::SetLayerAnimations(std::span<const LayerAnimation> animations) {
-	std::vector<uint32_t> data;
-	data.reserve(animations.size() * 2 + 2);
-	for (const LayerAnimation &a : animations) {
-		data.push_back(std::max<uint32_t>(a.frames, 1));
-		uint32_t bits = 0;
-		std::memcpy(&bits, &a.fps, sizeof bits);
-		data.push_back(bits);
-	}
-	if (data.empty())
-		data = {1u, 0u};
-	const auto size = uint32_t(data.size() * sizeof(uint32_t));
+bool Renderer::UploadStorage(sdl3::GpuBuffer &target, std::span<const std::byte> data) {
+	const auto size = uint32_t(data.size());
 	auto buf = m_dev->CreateBuffer(SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, size);
 	auto tb = m_dev->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size);
 	if (!buf || !tb)
@@ -478,8 +473,27 @@ bool Renderer::SetLayerAnimations(std::span<const LayerAnimation> animations) {
 		pass.UploadToBuffer({tb.Value().Get(), 0}, {buf.Value().Get(), 0, size});
 	}
 	const bool ok = cmd.Submit();
-	m_layerAnim = std::move(buf.Value());
+	target = std::move(buf.Value());
 	return ok;
+}
+
+bool Renderer::SetLayerAnimations(std::span<const LayerAnimation> animations) {
+	std::vector<uint32_t> data;
+	data.reserve(animations.size() * 2 + 2);
+	for (const LayerAnimation &a : animations) {
+		data.push_back(std::max<uint32_t>(a.frames, 1));
+		uint32_t bits = 0;
+		std::memcpy(&bits, &a.fps, sizeof bits);
+		data.push_back(bits);
+	}
+	if (data.empty())
+		data = {1u, 0u};
+	return UploadStorage(m_layerAnim, std::as_bytes(std::span(data)));
+}
+
+bool Renderer::SetLayerSurfaces(std::span<const LayerSurface> surfaces) {
+	static constexpr LayerSurface kDefault{};
+	return UploadStorage(m_layerSurfaces, std::as_bytes(surfaces.empty() ? std::span(&kDefault, 1) : surfaces));
 }
 
 void Renderer::QueueChunkMesh(uint64_t key, const math::IVec3 &origin, std::vector<ChunkVertex> opaque,
@@ -521,14 +535,13 @@ void Renderer::FlushUploads(sdl3::GpuCommandBuffer &cmd) {
 		total += sz;
 	}
 	sdl3::GpuDevice &dev = *m_dev;
-	std::optional<sdl3::GpuTransferBuffer> staging;
+	std::optional<sdl3::GpuMappedBuffer> staging;
 	uint8_t *mapped = nullptr;
 	if (total > 0) {
-		auto tb = dev.CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, uint32_t(total));
-		if (!tb)
+		staging.emplace(m_chunkStaging.Map(dev, uint32_t(total)));
+		mapped = staging->As<uint8_t>();
+		if (!mapped)
 			return;
-		staging.emplace(std::move(tb.Value()));
-		mapped = static_cast<uint8_t *>(SDL_MapGPUTransferBuffer(m_device, staging->Get(), false));
 	}
 	struct Copy {
 		SDL_GPUBuffer *dst;
@@ -562,12 +575,11 @@ void Renderer::FlushUploads(sdl3::GpuCommandBuffer &cmd) {
 		if (gpu.opaqueQuads == 0 && gpu.translucentQuads == 0 && gpu.detailQuads == 0)
 			m_chunks.Erase(p.key); // chunk vide : rien à dessiner
 	}
-	if (mapped)
-		SDL_UnmapGPUTransferBuffer(m_device, staging->Get());
+	staging.reset();
 	if (!copies.empty()) {
 		auto pass = cmd.BeginCopyPass();
 		for (const Copy &c : copies)
-			pass.UploadToBuffer({staging->Get(), c.offset}, {c.dst, 0, c.size});
+			pass.UploadToBuffer({m_chunkStaging.Get(), c.offset}, {c.dst, 0, c.size});
 	}
 	m_pending.erase(m_pending.begin(), m_pending.begin() + std::ptrdiff_t(count));
 	m_stats.uploadedBytes = total;
@@ -607,7 +619,6 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 
 	// Instances de boîtes (entités) : un tampon redimensionné au besoin.
 	const size_t boxCount = boxes.size() + (outline ? 1 : 0);
-	std::optional<sdl3::GpuTransferBuffer> boxStaging;
 	if (boxCount > 0) {
 		if (boxCount > m_instanceCapacity) {
 			m_instanceCapacity = std::max<uint32_t>(uint32_t(boxCount), m_instanceCapacity * 2 + 256);
@@ -616,16 +627,14 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 				m_instances = std::move(buf.Value());
 		}
 		const uint32_t bytes = uint32_t(boxCount * sizeof(BoxInstance));
-		auto tb = m_dev->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bytes);
-		if (tb && m_instances) {
-			auto *p = static_cast<BoxInstance *>(SDL_MapGPUTransferBuffer(m_device, tb.Value().Get(), false));
+		if (auto map = m_boxStaging.Map(*m_dev, bytes); map && m_instances) {
+			auto *p = map.As<BoxInstance>();
 			std::copy(boxes.begin(), boxes.end(), p);
 			if (outline)
 				p[boxes.size()] = *outline;
-			SDL_UnmapGPUTransferBuffer(m_device, tb.Value().Get());
+			map = {};
 			auto pass = cmd.BeginCopyPass();
-			pass.UploadToBuffer({tb.Value().Get(), 0}, {m_instances.Get(), 0, bytes});
-			boxStaging.emplace(std::move(tb.Value()));
+			pass.UploadToBuffer({m_boxStaging.Get(), 0}, {m_instances.Get(), 0, bytes}, true);
 		}
 	}
 
@@ -640,16 +649,15 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 			if (auto buf = m_dev->CreateBuffer(SDL_GPU_BUFFERUSAGE_VERTEX, m_sceneCapacity))
 				m_sceneVertices = std::move(buf.Value());
 		}
-		auto tb = m_dev->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, sceneBytes);
-		if (tb && m_sceneVertices) {
-			auto *p = static_cast<uint8_t *>(SDL_MapGPUTransferBuffer(m_device, tb.Value().Get(), false));
+		if (auto map = m_sceneStaging.Map(*m_dev, sceneBytes); map && m_sceneVertices) {
+			auto *p = map.As<uint8_t>();
 			if (modelBytes)
 				std::memcpy(p, content.vertices.data(), modelBytes);
 			if (!content.detail.empty())
 				std::memcpy(p + size_t(detailFirst) * sizeof(DetailVertex), content.detail.data(), content.detail.size_bytes());
-			SDL_UnmapGPUTransferBuffer(m_device, tb.Value().Get());
+			map = {};
 			SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(cmd.Get());
-			const SDL_GPUTransferBufferLocation src{tb.Value().Get(), 0};
+			const SDL_GPUTransferBufferLocation src{m_sceneStaging.Get(), 0};
 			const SDL_GPUBufferRegion dst{m_sceneVertices.Get(), 0, sceneBytes};
 			SDL_UploadToGPUBuffer(copy, &src, &dst, true); // l'image précédente peut encore le lire
 			SDL_EndGPUCopyPass(copy);
@@ -660,8 +668,8 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	const math::FMatrix4 vp = camera.ViewProjection(aspect);
 	const math::FFrustum frustum = math::FFrustum::FromMatrix(vp);
 	FrameUniform frame{vp, {camera.position, 1.f}, {params.fogStart, params.fogEnd, params.time, 0}};
-	FragUniform frag{params.skyColor, {0.5f, params.daylight, 0.f, std::max(params.lodInterval, 1.f)}, {camera.position, 0.f},
-					 {std::max(params.reflectionBounces, 0.f), params.minLight, 0.f, 0.f}};
+	FragUniform frag{params.skyColor, {0.5f, params.daylight, 0.f, std::max(params.lodInterval, 1.f)}, {camera.position, params.sunDirection.x},
+					 {std::max(params.reflectionBounces, 0.f), params.minLight, params.sunDirection.y, params.sunDirection.z}};
 
 	// Chunks visibles, triés par distance.
 	struct Visible {
@@ -696,18 +704,22 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(cmd.Get(), &colorTarget, 1, &depthTarget);
 	cmd.PushVertexUniformData(0, frame);
 	cmd.PushFragmentUniformData(0, frag);
-	SDL_GPUBuffer *anim = m_layerAnim.Get();
+	SDL_GPUBuffer *anim = m_layerAnim.Get(), *surfaces = m_layerSurfaces.Get();
 	cmd.PushFragmentUniformData(1, MakeLights(params, m_shadowCenter, m_shadowSize));
 	SDL_GPUTextureSamplerBinding texBinding{m_blockTextures.Get(), m_sampler.Get()};
 	SDL_GPUTextureSamplerBinding shadowBinding{m_shadowVolume.Get(), m_shadowSampler.Get()};
 	SDL_GPUBufferBinding indexBinding{m_quadIndices.Get(), 0};
 
-	m_stats = {m_chunks.Size(), 0, 0, 0, 0, m_stats.uploadedBytes};
+	const size_t uploaded = m_stats.uploadedBytes;
+	m_stats = {};
+	m_stats.chunksResident = m_chunks.Size();
+	m_stats.uploadedBytes = uploaded;
 	auto drawChunks = [&](bool translucentPass) {
 		SDL_BindGPUGraphicsPipeline(pass, translucentPass ? m_translucent.Get() : m_opaque.Get());
 		SDL_BindGPUFragmentSamplers(pass, 0, &texBinding, 1);
 		SDL_BindGPUFragmentSamplers(pass, 1, &shadowBinding, 1);
 		SDL_BindGPUVertexStorageBuffers(pass, 0, &anim, 1);
+		SDL_BindGPUFragmentStorageBuffers(pass, 0, &surfaces, 1);
 		SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 		FragUniform f = frag;
 		f.params.x = translucentPass ? 0.02f : 0.5f;
@@ -770,6 +782,7 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 		SDL_BindGPUFragmentSamplers(pass, 0, &texBinding, 1);
 		SDL_BindGPUFragmentSamplers(pass, 1, &shadowBinding, 1);
 		SDL_BindGPUVertexStorageBuffers(pass, 0, &anim, 1);
+		SDL_BindGPUFragmentStorageBuffers(pass, 0, &surfaces, 1);
 		SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 		FragUniform f = frag;
 		f.params.x = 0.5f;
@@ -832,6 +845,12 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	SDL_EndGPURenderPass(pass);
 	for (const auto &e : m_chunks)
 		m_stats.gpuBytes += (e.value.opaqueQuads + e.value.translucentQuads) * 4 * sizeof(ChunkVertex) + e.value.detailQuads * 4 * sizeof(DetailVertex);
+	m_stats.textureBytes = m_blockTextureBytes + size_t(m_shadowTexSize) * m_shadowTexSize * m_shadowTexSize * 2;
+	for (const auto &e : m_models)
+		m_stats.textureBytes += e.value.bytes;
+	m_stats.bufferBytes = size_t(kMaxQuads) * 6 * sizeof(uint32_t) + m_instanceCapacity * sizeof(BoxInstance) + m_sceneCapacity;
+	for (const sdl3::GpuStagingBuffer *staging : {&m_chunkStaging, &m_boxStaging, &m_sceneStaging, &m_shadowStaging})
+		m_stats.bufferBytes += staging->Capacity();
 }
 
 bool Renderer::SetShadowVolume(std::span<const uint8_t> opacity, uint32_t size, const math::FVector3 &center, std::span<const uint8_t> blockLight) {
@@ -855,12 +874,11 @@ bool Renderer::SetShadowVolume(std::span<const uint8_t> opacity, uint32_t size, 
 		m_shadowVolume = std::move(tex.Value());
 		m_shadowTexSize = size;
 	}
-	auto tb = m_dev->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, uint32_t(cells * 2));
-	if (!tb)
-		return false;
 	{
-		auto map = tb.Value().Map();
-		auto *dst = static_cast<uint8_t *>(map.GetData());
+		auto map = m_shadowStaging.Map(*m_dev, uint32_t(cells * 2));
+		auto *dst = map.As<uint8_t>();
+		if (!dst)
+			return false;
 		const bool lit = blockLight.size() >= cells;
 		for (size_t i = 0; i < cells; ++i) {
 			dst[i * 2] = opacity[i];
@@ -869,7 +887,7 @@ bool Renderer::SetShadowVolume(std::span<const uint8_t> opacity, uint32_t size, 
 	}
 	SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(m_device);
 	SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(cmd);
-	SDL_GPUTextureTransferInfo src{tb.Value().Get(), 0, size, size};
+	SDL_GPUTextureTransferInfo src{m_shadowStaging.Get(), 0, size, size};
 	SDL_GPUTextureRegion dst{};
 	dst.texture = m_shadowVolume.Get();
 	dst.w = size;
@@ -927,6 +945,7 @@ uint64_t Renderer::UploadModel(std::string_view key, std::span<const uint8_t> rg
 
 	ModelGpu g;
 	g.texture = std::move(tex.Value());
+	g.bytes = size_t(w) * size_t(h) * 4;
 	const uint64_t handle = m_nextModel++;
 	m_modelKeys.InsertOrAssign(skey, handle);
 	m_models.InsertOrAssign(handle, std::move(g));

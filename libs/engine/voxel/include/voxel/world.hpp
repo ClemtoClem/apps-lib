@@ -247,6 +247,15 @@ private:
 	void UnloadFar();
 	void UnloadChunk(Chunk &chunk);
 	void ScheduleMeshes();
+	/// Les 26 voisins à portée sont chargés : le maillage n'aura ni couture ni fausse lumière.
+	[[nodiscard]] bool NeighborsReady(const IVec3 &coord) noexcept;
+	/// Cube plein entouré de cubes pleins : aucune face à dessiner.
+	[[nodiscard]] bool Buried(const Chunk &chunk) noexcept;
+	/// Copie le chunk et sa marge dans `job` (rangées contiguës, fil du monde).
+	void CaptureNeighborhood(const Chunk &chunk, MeshJob &job);
+	/// Plus haute surface du générateur dans la colonne de chunks (gardée en mémoire).
+	[[nodiscard]] int GeneratedSurface(int cx, int cz);
+	[[nodiscard]] std::unique_ptr<MeshJob> TakeMeshJob();
 	void IntegrateMeshes();
 	void MarkDirty(const IVec3 &coord);
 	std::vector<IVec3> m_hidden; // blocs retirés de l'image
@@ -288,6 +297,9 @@ private:
 	core::RobinMap<ChunkKey, std::unique_ptr<Chunk>> m_chunks;
 	jobs::Channel<LoadResult> m_loaded;
 	jobs::Channel<MeshResult> m_meshed;
+	jobs::Channel<std::unique_ptr<MeshJob>> m_meshJobsDone; // tampons rendus par le pool
+	std::vector<std::unique_ptr<MeshJob>> m_meshJobs;		// tampons libres
+	core::RobinMap<uint64_t, int> m_surfaces;				// `GeneratedSurface` par colonne
 	std::vector<LoadResult> m_loadScratch;
 	std::vector<MeshResult> m_meshReady;
 	std::vector<ChunkKey> m_unloaded;

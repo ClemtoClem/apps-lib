@@ -6,6 +6,8 @@
 #include <format>
 #include <numbers>
 
+#include <i18n/i18n.hpp>
+
 namespace voxel {
 
 namespace {
@@ -160,15 +162,15 @@ Result<Model, std::string> ParseNodebox(const dataio::NodePtr &nodebox) {
 	if (nodebox->IsObject()) {
 		list = nodebox->Get("fixed");
 		if (!list)
-			return Err(std::string("nodebox sans liste « fixed »"));
+			return Err(i18n::Msg("voxel.model.error.no_fixed_list"));
 	}
 	if (!list->IsArray())
-		return Err(std::string("nodebox : liste de boîtes attendue"));
+		return Err(i18n::Msg("voxel.model.error.box_list_expected"));
 	Model m;
 	m.format = ModelFormat::Nodebox;
 	SinglePart(m, "nodebox").boxes = ParseBoxList(list);
 	if (m.parts[0].boxes.empty())
-		return Err(std::string("nodebox vide"));
+		return Err(i18n::Msg("voxel.model.error.empty_nodebox"));
 	return Ok(std::move(m));
 }
 
@@ -201,10 +203,13 @@ Model MakeCrossModel() {
 	return m;
 }
 
+/// Noms des faces dans le JSON des rigs (ordre `BoxFace`), comme dans Blockbench.
+static constexpr const char *kFaceNames[6] = {"east", "west", "up", "down", "south", "north"};
+
 Result<Model, std::string> ParseRig(const dataio::NodePtr &def) {
 	dataio::NodePtr parts = def->Get("parts");
 	if (!parts || !parts->IsArray())
-		return Err(std::string("rig sans « parts »"));
+		return Err(i18n::Msg("voxel.model.error.no_parts"));
 	Model m;
 	m.id = std::string((*def)["id"]->AsString());
 	m.format = ModelFormat::Rig;
@@ -232,7 +237,16 @@ Result<Model, std::string> ParseRig(const dataio::NodePtr &def) {
 				b.uv = {(*uv)[0]->AsFloat(), (*uv)[1]->AsFloat()};
 			b.inflate = (*bj)["inflate"]->AsFloat(0.f);
 			b.mirror = (*bj)["mirror"]->AsBool(false);
-			b.extra = ExtraKeys(bj, {"from", "size", "uv", "inflate", "mirror"});
+			if (const dataio::NodePtr faces = bj->Get("faces"); faces && faces->IsObject())
+				for (size_t f = 0; f < 6; ++f) {
+					const dataio::NodePtr fj = faces->Get(kFaceNames[f]);
+					const dataio::NodePtr uv = fj ? fj->Get("uv") : nullptr;
+					if (!uv || !uv->IsArray() || uv->Size() < 4)
+						continue;
+					const auto &v = uv->AsArray();
+					b.faces[f] = FaceUv{{v[0]->AsFloat(), v[1]->AsFloat(), v[2]->AsFloat(), v[3]->AsFloat()}, uint8_t(((*fj)["rotation"]->AsInt(0) / 90) & 3)};
+				}
+			b.extra = ExtraKeys(bj, {"from", "size", "uv", "inflate", "mirror", "faces"});
 			p.boxes.push_back(std::move(b));
 		}
 		p.extra = ExtraKeys(pj, {"name", "pivot", "rotation", "boxes"});
@@ -266,7 +280,7 @@ Result<Model, std::string> ParseBoxesModel(const dataio::NodePtr &def) {
 	const dataio::NodePtr &data = (*def)["data"];
 	dataio::NodePtr boxes = data->IsObject() ? data->Get("boxes") : def->Get("boxes");
 	if (!boxes || !boxes->IsArray())
-		return Err(std::string("modèle json sans « data.boxes »"));
+		return Err(i18n::Msg("voxel.model.error.no_boxes"));
 	Model m;
 	m.id = std::string((*def)["id"]->AsString());
 	m.format = ModelFormat::Boxes;
@@ -349,7 +363,7 @@ Result<Model, std::string> ParseObj(std::string_view text) {
 				const long pIndex = vi < 0 ? long(positions.size()) + vi : vi - 1;
 				const long tIndex = ti < 0 ? long(uvs.size()) + ti : ti - 1;
 				if (pIndex < 0 || size_t(pIndex) >= positions.size())
-					return Err(std::format("obj ligne {} : sommet {} inconnu", lineNo, vi));
+					return Err(i18n::Msg("voxel.model.error.unknown_vertex", lineNo, vi));
 				MeshVertex v{positions[size_t(pIndex)], {}};
 				if (ti != 0 && tIndex >= 0 && size_t(tIndex) < uvs.size())
 					v.uv = uvs[size_t(tIndex)];
@@ -369,7 +383,7 @@ Result<Model, std::string> ParseObj(std::string_view text) {
 	}
 	std::erase_if(m.parts, [](const ModelPart &p) { return p.indices.empty(); });
 	if (m.parts.empty())
-		return Err(std::string("obj sans face"));
+		return Err(i18n::Msg("voxel.model.error.no_face"));
 	return Ok(std::move(m));
 }
 
@@ -517,7 +531,7 @@ Result<Model, std::string> ParseB3d(std::span<const uint8_t> bytes) {
 	char tag[5];
 	uint32_t len = 0;
 	if (!r.Tag(tag, len) || std::strcmp(tag, "BB3D") != 0)
-		return Err(std::string("b3d : en-tête BB3D absent"));
+		return Err(i18n::Msg("voxel.model.error.b3d_header"));
 	const size_t end = std::min(bytes.size(), r.pos + len);
 	(void)r.Read<int32_t>(); // version
 	Model m;
@@ -531,7 +545,7 @@ Result<Model, std::string> ParseB3d(std::span<const uint8_t> bytes) {
 		r.pos = chunkEnd;
 	}
 	if (m.parts.empty())
-		return Err(std::string("b3d sans maillage"));
+		return Err(i18n::Msg("voxel.model.error.b3d_no_mesh"));
 	return Ok(std::move(m));
 }
 
@@ -670,6 +684,22 @@ dataio::NodePtr RigToJson(const Model &model, const dataio::NodePtr &original) {
 				bj->Set("inflate", Round(b.inflate));
 			if (b.mirror)
 				bj->Set("mirror", dataio::Node::MakeBool(true));
+			if (std::ranges::any_of(b.faces, [](const auto &f) { return f.has_value(); })) {
+				dataio::NodePtr faces = dataio::Node::MakeObject();
+				for (size_t f = 0; f < 6; ++f) {
+					if (!b.faces[f])
+						continue;
+					dataio::NodePtr fj = dataio::Node::MakeObject(), rect = dataio::Node::MakeArray();
+					const UvRect &r = b.faces[f]->rect;
+					for (const float v : {r.u0, r.v0, r.u1, r.v1})
+						rect->Push(Round(v));
+					fj->Set("uv", std::move(rect));
+					if (b.faces[f]->turns)
+						fj->Set("rotation", dataio::Node::MakeInt(int64_t(b.faces[f]->turns) * 90));
+					faces->Set(kFaceNames[f], std::move(fj));
+				}
+				bj->Set("faces", std::move(faces));
+			}
 			MergeExtra(bj, b.extra);
 			boxes->Push(std::move(bj));
 		}
@@ -894,6 +924,9 @@ std::array<UvRect, 6> BoxUvLayout(const ModelBox &box) noexcept {
 		for (UvRect &f : r)
 			std::swap(f.u0, f.u1);
 	}
+	for (size_t f = 0; f < 6; ++f)
+		if (box.faces[f])
+			r[f] = box.faces[f]->rect;
 	return r;
 }
 
@@ -928,6 +961,7 @@ void AutoBoxUv(Model &model, int margin) {
 			rowH = 0;
 		}
 		f.box->uv = {float(cu + gap), float(cv + gap)};
+		f.box->faces = {};
 		cu += f.uw + gap;
 		rowH = std::max(rowH, f.uh);
 	}
@@ -1022,10 +1056,10 @@ void BuildQuads(const Model &model, std::span<const PartOffset> pose, std::vecto
 				if (model.boxUv) {
 					const UvRect &r = layout[f];
 					const float tw = float(model.textureWidth), th = float(model.textureHeight);
-					q.uv[0] = {r.u0 / tw, r.v0 / th};
-					q.uv[1] = {r.u1 / tw, r.v0 / th};
-					q.uv[2] = {r.u1 / tw, r.v1 / th};
-					q.uv[3] = {r.u0 / tw, r.v1 / th};
+					const math::FVector2 uv[4] = {{r.u0 / tw, r.v0 / th}, {r.u1 / tw, r.v0 / th}, {r.u1 / tw, r.v1 / th}, {r.u0 / tw, r.v1 / th}};
+					const int turns = b.faces[f] ? b.faces[f]->turns : 0;
+					for (int k = 0; k < 4; ++k)
+						q.uv[k] = uv[(k + 4 - turns) & 3];
 				} else { // projection par face dans la tuile du bloc (unités bloc centrées)
 					for (int k = 0; k < 4; ++k) {
 						const math::FVector3 c = corners[f][k] * inv;

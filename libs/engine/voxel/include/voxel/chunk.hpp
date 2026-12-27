@@ -134,14 +134,15 @@ public:
 		if (m_topsVersion == m_version && !m_tops.empty())
 			return m_tops;
 		m_tops.assign(size_t(kChunkSize) * kChunkSize, int8_t(m_voxels ? -1 : (opaque(m_fill) ? kChunkSize - 1 : -1)));
-		if (m_voxels)
-			for (int z = 0; z < kChunkSize; ++z)
-				for (int x = 0; x < kChunkSize; ++x)
-					for (int y = kChunkSize - 1; y >= 0; --y)
-						if (opaque(m_voxels[static_cast<size_t>(VoxelIndex(x, y, z))])) {
-							m_tops[size_t(z) * kChunkSize + size_t(x)] = static_cast<int8_t>(y);
-							break;
-						}
+		size_t left = m_voxels ? m_tops.size() : 0; // colonnes sans bloc opaque trouvé
+		for (int y = kChunkSize - 1; y >= 0 && left; --y) { // couche par couche : lecture contiguë
+			const BlockId *layer = m_voxels.get() + VoxelIndex(0, y, 0);
+			for (size_t c = 0; c < m_tops.size(); ++c)
+				if (m_tops[c] < 0 && opaque(layer[c])) {
+					m_tops[c] = static_cast<int8_t>(y);
+					--left;
+				}
+		}
 		m_topsVersion = m_version;
 		return m_tops;
 	}

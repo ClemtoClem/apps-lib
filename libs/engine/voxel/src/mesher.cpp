@@ -1,5 +1,7 @@
 #include "voxel/mesher.hpp"
 
+#include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 
@@ -168,6 +170,11 @@ void EmitDetailTriangle(std::vector<DetailVertex> &out, float cx, float cy, floa
 
 } // namespace
 
+namespace {
+/// Classes d'une cellule, lues une fois par voxel : les tests de faces se font sur ces octets.
+enum CellClass : uint8_t { kOpaque = 1, kCube = 2, kCross = 4, kDetail = 8 };
+} // namespace
+
 void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orient, const MeshContext &ctx, MeshData &out, std::span<const uint8_t> sky) {
 	DIAG_ZONE("Mesher::Build");
 	out.opaque.clear();
@@ -181,40 +188,50 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 		return orient.empty() ? uint8_t{0} : orient[static_cast<size_t>(PaddedIndex(x, y, z))];
 	};
 	// Lumière du ciel d'une cellule, rangée dans les 4 bits hauts de l'octet de lumière.
-	auto skyAt = [&](int x, int y, int z) -> uint8_t {
-		if (sky.empty())
-			return uint8_t{0xF0};
-		const size_t i = (size_t(y + kLightPad) * kLightSize + size_t(z + kLightPad)) * kLightSize + size_t(x + kLightPad);
-		return uint8_t(sky[i] << 4);
-	};
-	auto solid = [&](int x, int y, int z) { return ctx.opaque[at(x, y, z)] != 0; };
+	auto skyAt = [&](int x, int y, int z) -> uint8_t { return sky.empty() ? uint8_t{0xF0} : uint8_t(sky[LightIndex(x, y, z)] << 4); };
+
+	static thread_local std::vector<uint8_t> cells;
+	cells.resize(size_t(kPaddedVolume));
+	uint8_t present = 0;
+	for (size_t i = 0; i < size_t(kPaddedVolume); ++i) {
+		const BlockId b = pad[i];
+		uint8_t c = 0;
+		if (b < known) {
+			c = ctx.opaque[b] ? kOpaque : 0;
+			c |= ctx.cross[b] ? uint8_t(kCross) : ctx.detail[b] ? uint8_t(kDetail) : ctx.visible[b] ? uint8_t(kCube) : uint8_t{0};
+		}
+		cells[i] = c;
+		present |= c;
+	}
 
 	FaceKey mask[kChunkArea];
-	for (int face = 0; face < 6; ++face) {
+	uint32_t rows[kChunkSize]; // faces présentes de chaque rangée du masque
+	constexpr std::ptrdiff_t kStride[3] = {1, std::ptrdiff_t(kPadded) * kPadded, kPadded};
+	const uint8_t *const cell0 = cells.data() + PaddedIndex(0, 0, 0);
+	for (int face = 0; face < 6 && (present & kCube); ++face) {
 		const int d = face >> 1;
 		const int sign = (face & 1) ? -1 : 1;
 		const int u = (d + 1) % 3, v = (d + 2) % 3;
 		// Axes de texture : s horizontal, t vertical (Y vers le haut sur les côtés).
 		const int texS = d == 0 ? 2 : 0;
 		const int texT = d == 1 ? 2 : 1;
+		const std::ptrdiff_t su = kStride[u], sv = kStride[v], front = sign * kStride[d];
 		for (int s = 0; s < kChunkSize; ++s) {
 			// 1) Masque des faces visibles de la tranche.
+			uint32_t any = 0;
 			for (int j = 0; j < kChunkSize; ++j) {
-				for (int i = 0; i < kChunkSize; ++i) {
+				rows[j] = 0;
+				const uint8_t *cell = cell0 + s * kStride[d] + j * sv;
+				for (int i = 0; i < kChunkSize; ++i, cell += su) {
+					if (!(*cell & kCube) || (cell[front] & kOpaque))
+						continue;
 					int p[3];
 					p[d] = s;
 					p[u] = i;
 					p[v] = j;
-					const BlockId a = at(p[0], p[1], p[2]);
-					FaceKey &k = mask[i + j * kChunkSize];
-					k = {};
-					if (!ctx.visible[a] || ctx.cross[a] || ctx.detail[a])
-						continue;
 					int q[3] = {p[0], p[1], p[2]};
 					q[d] += sign;
-					const BlockId b = at(q[0], q[1], q[2]);
-					if (ctx.opaque[b])
-						continue;
+					const BlockId a = at(p[0], p[1], p[2]), b = at(q[0], q[1], q[2]);
 					const Material ma = ctx.material[a];
 					const bool transparentA = ma == Material::Translucent || ma == Material::Liquid;
 					uint8_t drop = 0, rise = 0;
@@ -238,23 +255,20 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					} else if (transparentA && b == a) {
 						continue; // pas de faces internes dans le verre
 					}
-					if (ma == Material::Cutout && b == a && ctx.material[b] == Material::Cutout && sign < 0)
+					if (ma == Material::Cutout && b == a && sign < 0)
 						continue; // feuilles adjacentes : une seule face partagée
 					int ao = 3 | (3 << 2) | (3 << 4) | (3 << 6);
 					if (!transparentA) {
-						auto side = [&](int du, int dv) {
-							int r[3] = {q[0], q[1], q[2]};
-							r[u] += du;
-							r[v] += dv;
-							return solid(r[0], r[1], r[2]);
-						};
-						const bool n0 = side(-1, 0), n1 = side(1, 0), n2 = side(0, -1), n3 = side(0, 1);
-						const int a0 = Ao(n0, n2, side(-1, -1));
-						const int a1 = Ao(n1, n2, side(1, -1));
-						const int a2 = Ao(n1, n3, side(1, 1));
-						const int a3 = Ao(n0, n3, side(-1, 1));
+						const uint8_t *f = cell + front;
+						const auto solid = [f](std::ptrdiff_t offset) { return (f[offset] & kOpaque) != 0; };
+						const bool n0 = solid(-su), n1 = solid(su), n2 = solid(-sv), n3 = solid(sv);
+						const int a0 = Ao(n0, n2, solid(-su - sv));
+						const int a1 = Ao(n1, n2, solid(su - sv));
+						const int a2 = Ao(n1, n3, solid(su + sv));
+						const int a3 = Ao(n0, n3, solid(-su + sv));
 						ao = a0 | (a1 << 2) | (a2 << 4) | (a3 << 6);
 					}
+					FaceKey &k = mask[i + j * kChunkSize];
 					// Liquide : l'octet d'orientation est son niveau, pas une rotation.
 					k.layer = ctx.layers[a][ma == Material::Liquid ? size_t(face) : static_cast<size_t>(OrientFace(oat(p[0], p[1], p[2]), face))];
 					k.drop = drop;
@@ -263,30 +277,29 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					k.light = uint8_t(ctx.light[a] | skyAt(q[0], q[1], q[2]));
 					k.reflect = ctx.reflectivity[a];
 					k.valid = transparentA ? 2 : 1;
+					rows[j] |= 1u << i;
 				}
+				any |= rows[j];
 			}
+			if (!any)
+				continue;
 			// 2) Fusion gloutonne des rectangles identiques.
 			for (int j = 0; j < kChunkSize; ++j) {
-				for (int i = 0; i < kChunkSize;) {
+				while (rows[j]) {
+					const int i = std::countr_zero(rows[j]);
 					const FaceKey k = mask[i + j * kChunkSize];
-					if (!k.valid) {
-						++i;
-						continue;
-					}
 					int w = 1;
-					while (i + w < kChunkSize && mask[i + w + j * kChunkSize] == k)
+					while (i + w < kChunkSize && (rows[j] >> (i + w) & 1u) && mask[i + w + j * kChunkSize] == k)
 						++w;
+					const uint32_t span = (w == 32 ? ~0u : (1u << w) - 1u) << i;
 					int h = 1;
-					for (; j + h < kChunkSize; ++h) {
-						bool row = true;
-						for (int t = 0; t < w && row; ++t)
-							row = mask[i + t + (j + h) * kChunkSize] == k;
-						if (!row)
+					for (; j + h < kChunkSize && (rows[j + h] & span) == span; ++h) {
+						const FaceKey *row = mask + i + (j + h) * kChunkSize;
+						if (!std::all_of(row, row + w, [&k](const FaceKey &o) { return o == k; }))
 							break;
 					}
 					for (int y = 0; y < h; ++y)
-						for (int x = 0; x < w; ++x)
-							mask[i + x + (j + y) * kChunkSize].valid = 0;
+						rows[j + y] &= ~span;
 					const int plane = s + (sign > 0 ? 1 : 0);
 					int corners[4][3];
 					const int cu[4] = {i, i + w, i + w, i}, cv[4] = {j, j, j + h, j + h};
@@ -304,24 +317,26 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					if (sign < 0) // l'AO suit les coins permutés
 						ek.ao = static_cast<uint8_t>((k.ao & 3) | (((k.ao >> 6) & 3) << 2) | (((k.ao >> 4) & 3) << 4) | (((k.ao >> 2) & 3) << 6));
 					EmitQuad(k.valid == 2 ? out.translucent : out.opaque, corners, face, ek, texS, texT);
-					i += w;
 				}
 			}
 		}
 	}
 	// Végétation en croix, formes détaillées (nodebox, connectivité, maillages).
 	out.detail.clear();
+	if (!(present & (kCross | kDetail)))
+		return;
 	std::vector<BlockBox> boxes;
 	for (int y = 0; y < kChunkSize; ++y)
 		for (int z = 0; z < kChunkSize; ++z)
 			for (int x = 0; x < kChunkSize; ++x) {
+				const uint8_t cell = cell0[PaddedIndex(x, y, z) - PaddedIndex(0, 0, 0)];
+				if (!(cell & (kCross | kDetail)))
+					continue;
 				const BlockId b = at(x, y, z);
-				if (ctx.cross[b]) {
+				if (cell & kCross) {
 					EmitCross(out.opaque, x, y, z, ctx.layers[b][0], uint8_t(ctx.light[b] | skyAt(x, y, z)));
 					continue;
 				}
-				if (!ctx.detail[b])
-					continue;
 				std::array<BlockId, 6> nb;
 				for (size_t f = 0; f < 6; ++f)
 					nb[f] = at(x + kFaceNormals[f].x, y + kFaceNormals[f].y, z + kFaceNormals[f].z);
@@ -347,6 +362,22 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					EmitDetailTriangle(out.detail, cx, cy, cz, rt, ctx.layers[b][0], lit);
 				}
 			}
+}
+
+MeshJob::MeshJob()
+	: blocks(kLightCells), orient(size_t(kPaddedVolume)), open(size_t(kLightSize) * kLightSize), padded(size_t(kPaddedVolume)), cost(kLightCells),
+	  sky(kLightCells) {}
+
+void MeshSnapshot(MeshJob &job, const MeshContext &ctx, MeshData &out) {
+	const std::vector<uint8_t> &lightCost = ctx.lightCost;
+	for (size_t i = 0; i < kLightCells; ++i)
+		job.cost[i] = job.blocks[i] < lightCost.size() ? lightCost[job.blocks[i]] : uint8_t{0};
+	SpreadSkyLight(job.cost, kLightSize, job.open, job.sky);
+	for (int y = 0; y < kPadded; ++y) // le volume rembourré est au centre de la grille de lumière
+		for (int z = 0; z < kPadded; ++z)
+			std::copy_n(job.blocks.data() + LightIndex(-1, y - 1, z - 1), kPadded,
+						job.padded.data() + (y * kPadded + z) * kPadded);
+	BuildChunkMesh(job.padded, job.oriented ? std::span<const uint8_t>(job.orient) : std::span<const uint8_t>{}, ctx, out, job.sky);
 }
 
 } // namespace voxel

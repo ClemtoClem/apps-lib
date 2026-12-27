@@ -12,7 +12,7 @@ public = ["include"]
 private = ["src"]
 
 [dependencies]
-modules = ["foundation.core", "foundation.math", "foundation.jobs", "foundation.diagnostics", "foundation.dataio", "foundation.ecs", "foundation.events", "foundation.sql", "platform.sdl3"]
+modules = ["foundation.core", "foundation.math", "foundation.jobs", "foundation.diagnostics", "foundation.dataio", "foundation.ecs", "foundation.events", "foundation.sql", "foundation.i18n", "platform.sdl3"]
 pkg_config = []
 system = []
 

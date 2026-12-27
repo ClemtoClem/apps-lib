@@ -502,6 +502,57 @@ TEST(Model_KeysAndObj) {
 	CHECK(!voxel::ParseObj("v 0 0 0\nf 1 2 3\n").IsOk());
 }
 
+// Quitter une partie en ligne pendant le chargement : le serveur ne répondra plus, la fermeture n'attend pas.
+TEST(World_RemoteClosesWhileChunksAreExpected) {
+	const auto dir = std::filesystem::temp_directory_path() / "voxel-remote-close";
+	std::filesystem::remove_all(dir);
+	voxel::BlockRegistry reg;
+	ecs::World ecs;
+	jobs::ThreadPool pool(2);
+	voxel::WorldConfig cfg;
+	cfg.directory = dir;
+	cfg.remote = true;
+	size_t requested = 0;
+	{
+		voxel::World world(reg, ecs, pool, cfg);
+		REQUIRE(world.Open());
+		world.onRequestChunk = [&](const math::IVec3 &) { ++requested; };
+		world.Update({0.f, 0.f, 0.f}, 0.05f);
+		CHECK(world.Stats().pendingLoads > 0);
+	}
+	CHECK(requested > 0);
+	std::filesystem::remove_all(dir);
+}
+
+TEST(Model_FaceUvOverridesTheBoxUnwrap) {
+	const auto def = dataio::ParseJson(R"({"type": "model", "id": "x", "format": "rig", "textureSize": [64, 64], "parts": [{"name": "p", "boxes": [
+		{"from": [0, 0, 0], "size": [8, 8, 8], "uv": [0, 0], "faces": {"south": {"uv": [40, 8, 32, 24], "rotation": 90}}}]}]})")
+						 .Value();
+	auto parsed = voxel::ParseRig(def);
+	REQUIRE(parsed.IsOk());
+	voxel::Model m = parsed.Value();
+	const voxel::ModelBox &box = m.parts[0].boxes[0];
+	const auto layout = voxel::BoxUvLayout(box);
+	CHECK(layout[size_t(voxel::BoxFace::PosZ)] == (voxel::UvRect{40, 8, 32, 24}));
+	CHECK(layout[size_t(voxel::BoxFace::PosY)] == (voxel::UvRect{8, 0, 16, 8})); // les autres faces suivent la boîte
+	std::vector<voxel::ModelQuad> quads;
+	voxel::BuildQuads(m, {}, quads);
+	const auto south = std::ranges::find(quads, uint8_t(voxel::BoxFace::PosZ), &voxel::ModelQuad::face);
+	REQUIRE(south != quads.end());
+	// Un quart de tour horaire : le coin haut gauche de l'image passe en haut à droite de la face.
+	CHECK_EQ(south->uv[1].x, 40.f / 64.f);
+	CHECK_EQ(south->uv[1].y, 8.f / 64.f);
+	// Enregistrée puis relue ; le cadrillage automatique l'efface.
+	auto again = voxel::ParseRig(voxel::RigToJson(m, def));
+	REQUIRE(again.IsOk());
+	CHECK(again.Value().parts[0].boxes[0].faces == box.faces);
+	CHECK(again.Value().parts[0].boxes[0].extra.empty());
+	voxel::AutoBoxUv(m, 2);
+	CHECK(!m.parts[0].boxes[0].faces[4].has_value());
+	const auto plain = voxel::RigToJson(m, def);
+	CHECK((*(*(*(*plain)["parts"])[0])["boxes"])[0]->Get("faces") == nullptr);
+}
+
 TEST(Model_AutoBoxUv) {
 	// Cadrillage automatique : deux boîtes de tailles différentes rangées sans chevauchement.
 	voxel::Model m;

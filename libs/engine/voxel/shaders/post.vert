@@ -1,6 +1,6 @@
 #version 450
 // Triangle plein écran (3 sommets, sans tampon) pour le post-traitement.
-// L'axe V est inversé : l'espace de clip Vulkan a le Y vers le bas.
+// L'axe V est inversé : Y du clip vers le haut (SDL_GPU), V de la texture vers le bas.
 layout(location = 0) out vec2 vUv;
 
 void main() {

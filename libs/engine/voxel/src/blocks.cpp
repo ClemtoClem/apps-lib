@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include <core/log.hpp>
+#include <i18n/i18n.hpp>
 #include <fstream>
 #include <iterator>
 
@@ -73,7 +74,7 @@ std::vector<BlockTriangle> LoadMesh(const std::filesystem::path &file, bool b3d)
 	const std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 	Result<Model, std::string> model = b3d ? ParseB3d(std::span(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size())) : ParseObj(bytes);
 	if (!model) {
-		core::log::Warn("maillage {} : {}", file.string(), model.Error());
+		core::log::Warn("maillage {} : {}", file.string(), i18n::Localize(model.Error()));
 		return {};
 	}
 	std::vector<ModelQuad> quads;
@@ -158,6 +159,9 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 		def.light = static_cast<uint8_t>(std::clamp<int64_t>((*g)["light"]->AsInt(0), 0, 15));
 		def.biomeTint = std::string((*g)["biomeTint"]->AsString());
 		def.reflectivity = std::clamp((*g)["reflectivity"]->AsFloat(0.f), 0.f, 1.f);
+		def.roughness = std::clamp((*g)["roughness"]->AsFloat(BlockDef::kDefaultRoughness), 0.f, 1.f);
+		def.grain = std::clamp((*g)["grain"]->AsFloat(0.f), 0.f, 1.f);
+		def.relief = std::clamp((*g)["relief"]->AsFloat(1.f), 0.f, 4.f);
 		for (const dataio::NodePtr &t : (*j)["tags"]->AsArray())
 			def.tags.emplace_back(t->AsString());
 		const dataio::NodePtr &gp = (*j)["gameplay"];

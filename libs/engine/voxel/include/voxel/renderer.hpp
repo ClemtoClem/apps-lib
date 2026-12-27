@@ -14,6 +14,7 @@
  *   `lodInterval` blocs).
  * - Boîtes instanciées (entités) et contour filaire (bloc visé) en un appel chacun.
  */
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -134,7 +135,9 @@ struct RenderStats {
 	size_t chunksDrawn = 0;
 	size_t drawCalls = 0;
 	size_t verticesDrawn = 0;
-	size_t gpuBytes = 0;
+	size_t gpuBytes = 0;	 ///< maillages des chunks
+	size_t textureBytes = 0; ///< textures des blocs (mipmaps comprises), des modèles et volume d'ombres
+	size_t bufferBytes = 0;	 ///< tampons communs : indices, instances, scène, envois
 	size_t uploadedBytes = 0;
 };
 
@@ -157,6 +160,15 @@ public:
 	};
 	/// Animations par couche (indice = couche ; absente ou 1 image : fixe).
 	bool SetLayerAnimations(std::span<const LayerAnimation> animations);
+	/// Aspect d'une couche (même disposition que `Surface` dans voxel.frag). Les valeurs par défaut ne changent rien.
+	struct LayerSurface {
+		float shininess = 48.f; // exposant des reflets : grand = lisse, petit = rugueux
+		float grain = 0.f;		// variation de clarté par seizième de bloc
+		float relief = 1.f;		// force de la carte de normales
+		uint32_t normalLayer = UINT32_MAX; // couche de la carte de normales
+	};
+	/// Aspects par couche (indice = couche ; absente : défaut).
+	bool SetLayerSurfaces(std::span<const LayerSurface> surfaces);
 
 	/// Programme le (re)téléversement d'un maillage de chunk (pris en charge au prochain Render).
 	void QueueChunkMesh(uint64_t key, const math::IVec3 &origin, std::vector<ChunkVertex> opaque, std::vector<ChunkVertex> translucent,
@@ -223,9 +235,12 @@ private:
 	uint32_t m_instanceCapacity = 0;
 	sdl3::GpuBuffer m_sceneVertices; // modèles puis formes mobiles de l'image
 	uint32_t m_sceneCapacity = 0;
+	bool UploadStorage(sdl3::GpuBuffer &target, std::span<const std::byte> data);
+	sdl3::GpuBuffer m_layerSurfaces; // LayerSurface par couche de texture
 	sdl3::GpuBuffer m_layerAnim; // uvec2 par couche de texture
 	struct ModelGpu {
 		sdl3::GpuTexture texture;
+		size_t bytes = 0;
 	};
 	core::RobinMap<std::string, uint64_t, core::Hasher<std::string>> m_modelKeys; // clé → poignée
 	core::RobinMap<uint64_t, ModelGpu> m_models;								  // poignée → modèle texturé
@@ -241,6 +256,8 @@ private:
 	std::vector<PendingUpload> m_pending;
 	size_t m_uploadBudget = 16u << 20;
 	RenderStats m_stats;
+	size_t m_blockTextureBytes = 0;
+	sdl3::GpuStagingBuffer m_chunkStaging, m_boxStaging, m_sceneStaging, m_shadowStaging; // un par usage : une copie par image
 	static constexpr uint32_t kMaxQuads = 1u << 17;
 };
 

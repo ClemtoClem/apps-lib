@@ -47,6 +47,18 @@ enum class ModelFormat : uint8_t { Cube, Cross, Nodebox, Boxes, Rig, Obj, B3d };
 /// Faces d'une boîte : +X, -X, +Y, -Y, +Z (avant), -Z (arrière).
 enum class BoxFace : uint8_t { PosX, NegX, PosY, NegY, PosZ, NegZ };
 
+/// Rectangle de texture (texels) d'une face ; u1 < u0 ou v1 < v0 : retournée.
+struct UvRect {
+	float u0 = 0, v0 = 0, u1 = 0, v1 = 0;
+	bool operator==(const UvRect &) const = default;
+};
+/// Image d'une face placée à la main (rig) : elle remplace celle du dépliage de la boîte.
+struct FaceUv {
+	UvRect rect;
+	uint8_t turns = 0; // quarts de tour horaires de l'image sur la face
+	bool operator==(const FaceUv &) const = default;
+};
+
 struct ModelBox {
 	math::FVector3 from{};
 	math::FVector3 size{1, 1, 1};
@@ -54,6 +66,7 @@ struct ModelBox {
 	float inflate = 0.f;	// agrandissement uniforme (couche de vêtement)
 	bool mirror = false;	// dépliage miroir (membres gauches)
 	bool visible = true;	// affichage dans l'éditeur (non enregistré)
+	std::array<std::optional<FaceUv>, 6> faces; // ordre `BoxFace` ; vide : dépliage de la boîte
 	std::string extra;		// autres clés (JSON compact) : only64, uv64…
 	[[nodiscard]] math::FVector3 To() const noexcept { return from + size; }
 };
@@ -221,15 +234,12 @@ void FitToTexture(Model &model, int width, int height);
 
 // ── Géométrie ────────────────────────────────────────────────────────────────
 
-/// Rectangle de texture (texels) d'une face ; u1 < u0 : retourné horizontalement.
-struct UvRect {
-	float u0, v0, u1, v1;
-};
-/// Dépliage « box UV » d'une boîte de rig (ordre `BoxFace`).
+/// Dépliage d'une boîte de rig (ordre `BoxFace`) : « box UV », sauf les faces placées à la main.
 [[nodiscard]] std::array<UvRect, 6> BoxUvLayout(const ModelBox &box) noexcept;
 /// Cadrillage UV automatique : range le dépliage « box UV » de **toutes** les boîtes
 /// (toutes parties) dans une grille sans chevauchement (emballage par étagères), en
 /// agrandissant la texture si nécessaire. `margin` : espace (texels) entre deux boîtes.
+/// Les faces placées à la main reviennent au dépliage de leur boîte.
 /// Ne fait rien si le modèle n'utilise pas le dépliage « box UV ».
 void AutoBoxUv(Model &model, int margin = 2);
 

@@ -74,6 +74,20 @@ struct MeshContext {
 void BuildChunkMesh(std::span<const BlockId> padded, std::span<const uint8_t> orient, const MeshContext &ctx, MeshData &out,
 					std::span<const uint8_t> sky = {});
 
+/// Tampons d'un maillage, réutilisés d'un chunk à l'autre. Le thread du monde remplit `blocks`,
+/// `orient` et `open` (copies de rangées) ; `MeshSnapshot` calcule le reste sur un thread du pool.
+struct MeshJob {
+	std::vector<BlockId> blocks;  ///< chunk et marge `kLightPad` (kLightSize³, rangé y, z, x)
+	std::vector<uint8_t> orient;  ///< kPaddedVolume ; ignoré si `oriented` est faux
+	std::vector<uint8_t> open;	  ///< colonnes à ciel ouvert (kLightSize²)
+	bool oriented = false;
+	std::vector<BlockId> padded;
+	std::vector<uint8_t> cost, sky;
+	MeshJob();
+};
+/// Lumière du ciel puis maillage du chunk copié dans `job`.
+void MeshSnapshot(MeshJob &job, const MeshContext &ctx, MeshData &out);
+
 /// Boîtes de la forme d'un bloc compte tenu de ses voisins (`neighbors` : un bloc par face,
 /// ordre `Face`) — base + boîtes des faces connectées.
 void ShapeBoxes(const MeshContext &ctx, BlockId block, const std::array<BlockId, 6> &neighbors, std::vector<BlockBox> &out);
