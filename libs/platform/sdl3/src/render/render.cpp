@@ -454,6 +454,11 @@ void Window::StartTextInput() {
 		SDL_StartTextInput(mHandle);
 }
 
+void Window::SetTextInputArea(SDL_Window *window, const FRect &area) noexcept {
+	const SDL_Rect rect{int(area.x), int(area.y), int(area.w), int(area.h)};
+	SDL_SetTextInputArea(window, &rect, 0);
+}
+
 void Window::StopTextInput() {
 	if (mHandle)
 		SDL_StopTextInput(mHandle);

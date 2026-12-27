@@ -169,6 +169,20 @@ Result<Font, StringView> Font::Open(const String &path, float ptSize) {
 	return Ok(Font(f));
 }
 
+Result<Font, StringView> Font::OpenFace(const String &path, float ptSize, int face) {
+	if (face <= 0)
+		return Open(path, ptSize);
+	const SDL_PropertiesID props = SDL_CreateProperties();
+	SDL_SetStringProperty(props, TTF_PROP_FONT_CREATE_FILENAME_STRING, path.c_str());
+	SDL_SetFloatProperty(props, TTF_PROP_FONT_CREATE_SIZE_FLOAT, ptSize);
+	SDL_SetNumberProperty(props, TTF_PROP_FONT_CREATE_FACE_NUMBER, face);
+	auto *f = TTF_OpenFontWithProperties(props);
+	SDL_DestroyProperties(props);
+	if (!f)
+		return Err(GetError());
+	return Ok(Font(f));
+}
+
 Result<Font, StringView> Font::OpenIO(IOStream &src, bool closeio, float ptSize) {
 	if (!src)
 		return Err(StringView("Font::OpenIO: flux nul"));

@@ -311,6 +311,8 @@ public:
 	[[nodiscard]] static char KeypadChar(Keycode key, SDL_Keymod mods) noexcept;
 	/// Texte saisi cette image (UTF-8, concaténé).
 	[[nodiscard]] std::string_view TextInput() const noexcept { return m_text; }
+	/// Texte en cours de composition (IME japonais, chinois…), pas encore saisi ; vide hors composition.
+	[[nodiscard]] static std::string_view Composition() noexcept;
 	/// Touches pressées cette image (répétition comprise) — raccourcis.
 	[[nodiscard]] std::span<const Keycode> PressedKeycodes() const noexcept { return m_pressedKeys; }
 	/// Touches relâchées cette image.

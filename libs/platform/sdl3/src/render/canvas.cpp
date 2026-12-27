@@ -14,20 +14,8 @@
 
 namespace sdl3 {
 
-CanvasFontSet DefaultFontSet() {
-	auto at = [](std::string_view file) { return filesystem::LocateResource(file).string(); };
-	return {at("assets/fonts/DejaVuSans.ttf"), at("assets/fonts/DejaVuSans-Bold.ttf"), at("assets/fonts/DejaVuSansMono.ttf"),
-			at("assets/fonts/MaterialIcons-Regular.otf")};
-}
-
 namespace {
-constexpr int kAtlasSize = 1024;
-// Points de code rastérisés en plus du Latin-1 (typographie française, flèches, symboles d'UI).
-constexpr char32_t kExtraCodepoints[] = {U'œ', U'Œ', U'€', U'…', U'–', U'—', U'‘', U'’', U'“', U'”', U'«', U'»', U'•', U'→', U'←', U'↑', U'↓',
-										 U'▲', U'▼', U'▶', U'◀', U'✓', U'✗', U'×', U'÷', U'°', U'±', U'≤', U'≥', U'≠', U'∞', U'√', U'·', U'■', U'□', U'●', U'○',
-										 U'²', U'³', U'‹', U'›', U' ', U'♪', U'Ÿ',
-										 // Scripts des mods : flèches, signe moins, bordures de sections (box-drawing).
-										 U'↔', U'⇒', U'−', U'─', U'│', U'└', U'┘', U'═'};
+constexpr int kAtlasSize = 1024, kMaxAtlasSize = 4096;
 
 constexpr float Pi() noexcept { return 3.14159265358979f; }
 
@@ -78,30 +66,33 @@ bool Canvas::Init(sdl3::Renderer &renderer, const CanvasFontSet &fonts, float sc
 	}
 	m_ttf.emplace(std::move(ttf.Value()));
 	auto usable = [](const std::string &p) { return !p.empty() && sdl3::Font::Open(String(p), 12.f).IsOk(); };
-	m_paths[0] = usable(fonts.regular) ? fonts.regular : std::string();
-	if (m_paths[0].empty())
-		if (auto found = sdl3::FindFontPath({"DejaVuSans", "DejaVu Sans", "Ubuntu", "Noto Sans", "Liberation Sans"}))
-			m_paths[0] = found.Value();
+	const CanvasFontSet defaults = DefaultFontSet();
+	m_paths[0] = usable(fonts.regular) ? fonts.regular : defaults.regular;
 	if (m_paths[0].empty()) {
 		core::log::Error("aucune police TTF trouvée");
 		return false;
 	}
-	m_paths[1] = usable(fonts.bold) ? fonts.bold : m_paths[0];
-	m_paths[2] = usable(fonts.mono) ? fonts.mono : std::string();
-	if (m_paths[2].empty()) {
-		auto found = sdl3::FindFontPath({"DejaVuSansMono", "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono"});
-		m_paths[2] = found ? found.Value() : m_paths[0];
-	}
-	m_paths[3] = usable(fonts.icons) ? fonts.icons : std::string();
+	const auto choose = [&](const std::string &wanted, const std::string &other) { return usable(wanted) ? wanted : other.empty() ? m_paths[0] : other; };
+	m_paths[1] = choose(fonts.bold, DeriveBold(m_paths[0]));
+	m_paths[2] = choose(fonts.mono, defaults.mono);
+	m_paths[3] = usable(fonts.icons) ? fonts.icons : defaults.icons;
 	return Page(CanvasFont::Regular, 16.f) != nullptr;
 }
 
-void Canvas::AddFallbackFont(const std::string &path) {
-	if (path.empty() || std::ranges::find(m_fallbacks, path) != m_fallbacks.end())
+void Canvas::AddFallbackFont(const std::string &path, int face, const std::string &bold) {
+	FallbackFont added{path, face, bold};
+	if (path.empty() || std::ranges::find(m_fallbacks, added) != m_fallbacks.end())
 		return;
-	m_fallbacks.push_back(path);
-	if (!m_dynamic.empty()) // caractères déjà retenus : à rastériser avec cette police
-		m_glyphsDirty = true;
+	m_fallbacks.push_back(std::move(added));
+	m_glyphsDirty = true; // caractères déjà cherchés : à rastériser avec cette police
+}
+
+const FallbackFont *Canvas::Fallback(size_t index) const {
+	if (index < m_fallbacks.size())
+		return &m_fallbacks[index];
+	const std::vector<FallbackFont> &chain = FallbackChain();
+	index -= m_fallbacks.size();
+	return index < chain.size() ? &chain[index] : nullptr;
 }
 
 CanvasFont Canvas::AddFont(const std::string &path) {
@@ -117,6 +108,7 @@ CanvasFont Canvas::AddFont(const std::string &path) {
 void Canvas::SetScale(float scale) {
 	if (scale != m_scale) {
 		m_scale = scale;
+		++m_metricsVersion;
 		m_pages.clear(); // les pages sont rastérisées à la taille physique
 		m_current = nullptr;
 	}
@@ -139,6 +131,56 @@ Canvas::CanvasFontPage *Canvas::Page(CanvasFont font, float logicalSize) {
 	return raw;
 }
 
+std::optional<Canvas::Glyph> Canvas::AddGlyph(CanvasFontPage &page, sdl3::Font &face, uint32_t cp, float dy, sdl3::Surface *surface) {
+	if (!face.HasGlyph(cp))
+		return std::nullopt;
+	auto metrics = face.GlyphMetricsOf(cp);
+	if (!metrics)
+		return std::nullopt;
+	Glyph g{};
+	g.advance = float(metrics->advance);
+	g.dy = dy;
+	if (cp == U' ' || cp == 0xA0 || cp == 0x3000)
+		return g;
+	std::string utf8;
+	unicode::AppendUtf8(utf8, cp);
+	auto surf = face.RenderBlended(String(utf8), sdl3::Color{255, 255, 255, 255});
+	if (!surf)
+		return std::nullopt;
+	const int w = surf.Value().GetWidth(), h = surf.Value().GetHeight(), size = page.atlasSize;
+	if (page.penX + w + 2 > size) {
+		page.penX = 0;
+		page.penY += page.rowH + 2;
+		page.rowH = 0;
+	}
+	if (page.penY + h > size || w + 2 > size) {
+		// Atlas plein : page plus grande à la prochaine image (vidée si elle est déjà au maximum).
+		m_atlasSizes[int(page.font) * 1000 + page.pixelSize] = std::min(size * 2, kMaxAtlasSize);
+		return std::nullopt;
+	}
+	SDL_Rect dst{page.penX, page.penY, w, h};
+	if (surface) {
+		SDL_SetSurfaceBlendMode(surf.Value().Get(), SDL_BLENDMODE_NONE);
+		SDL_BlitSurface(surf.Value().Get(), nullptr, surface->Get(), &dst);
+	} else {
+		SDL_Surface *rgba = SDL_ConvertSurface(surf.Value().Get(), SDL_PIXELFORMAT_RGBA32);
+		if (!rgba)
+			return std::nullopt;
+		// Région neuve de l'atlas : les quads déjà en attente ne la lisent pas.
+		SDL_UpdateTexture(page.atlas->Get(), &dst, rgba->pixels, rgba->pitch);
+		SDL_DestroySurface(rgba);
+	}
+	g.u0 = float(page.penX) / float(size);
+	g.v0 = float(page.penY) / float(size);
+	g.u1 = float(page.penX + w) / float(size);
+	g.v1 = float(page.penY + h) / float(size);
+	g.w = float(w);
+	g.h = float(h);
+	page.penX += w + 2;
+	page.rowH = std::max(page.rowH, h);
+	return g;
+}
+
 bool Canvas::BuildPage(CanvasFontPage &page) {
 	DIAG_ZONE("Canvas::BuildPage");
 	const size_t fontIndex = static_cast<size_t>(page.font);
@@ -147,53 +189,20 @@ bool Canvas::BuildPage(CanvasFontPage &page) {
 		core::log::Error("police {} : {}", m_paths[fontIndex], font.Error());
 		return false;
 	}
-	auto atlasSurf = sdl3::Surface::Create(kAtlasSize, kAtlasSize, sdl3::PixelFormat::RGBA32);
+	page.font0.emplace(std::move(font.Value()));
+	if (const auto it = m_atlasSizes.find(int(page.font) * 1000 + page.pixelSize); it != m_atlasSizes.end())
+		page.atlasSize = it->second;
+	auto atlasSurf = sdl3::Surface::Create(page.atlasSize, page.atlasSize, sdl3::PixelFormat::RGBA32);
 	if (!atlasSurf)
 		return false;
 	sdl3::Surface &atlas = atlasSurf.Value();
 	SDL_FillSurfaceRect(atlas.Get(), nullptr, 0);
-	const SDL_Rect white{0, 0, 4, 4}; // texel blanc commun à toutes les pages
+	const int whiteSize = 4 * page.atlasSize / kAtlasSize; // même coordonnée (kWhiteUV) quelle que soit la taille
+	const SDL_Rect white{0, 0, whiteSize, whiteSize};	   // texel blanc commun à toutes les pages
 	SDL_FillSurfaceRect(atlas.Get(), &white, SDL_MapSurfaceRGBA(atlas.Get(), 255, 255, 255, 255));
-	page.lineHeight = float(font.Value().Height());
-	int penX = 6, penY = 0, rowH = 0;
-	auto addFrom = [&](sdl3::Font &face, uint32_t cp, float dy) -> std::optional<Glyph> {
-		if (!face.HasGlyph(cp))
-			return std::nullopt;
-		auto metrics = face.GlyphMetricsOf(cp);
-		if (!metrics)
-			return std::nullopt;
-		Glyph g{};
-		g.advance = float(metrics->advance);
-		g.dy = dy;
-		if (cp == U' ' || cp == 0xA0)
-			return g;
-		std::string utf8;
-		unicode::AppendUtf8(utf8, cp);
-		auto surf = face.RenderBlended(String(utf8), sdl3::Color{255, 255, 255, 255});
-		if (!surf)
-			return std::nullopt;
-		const int w = surf.Value().GetWidth(), h = surf.Value().GetHeight();
-		if (penX + w + 2 > kAtlasSize) {
-			penX = 0;
-			penY += rowH + 2;
-			rowH = 0;
-		}
-		if (penY + h > kAtlasSize)
-			return std::nullopt;
-		SDL_SetSurfaceBlendMode(surf.Value().Get(), SDL_BLENDMODE_NONE);
-		SDL_Rect dst{penX, penY, w, h};
-		SDL_BlitSurface(surf.Value().Get(), nullptr, atlas.Get(), &dst);
-		g.u0 = float(penX) / kAtlasSize;
-		g.v0 = float(penY) / kAtlasSize;
-		g.u1 = float(penX + w) / kAtlasSize;
-		g.v1 = float(penY + h) / kAtlasSize;
-		g.w = float(w);
-		g.h = float(h);
-		penX += w + 2;
-		rowH = std::max(rowH, h);
-		return g;
-	};
-	auto add = [&](uint32_t cp) { return addFrom(font.Value(), cp, 0.f); };
+	page.lineHeight = float(page.font0->Height());
+	page.penX = whiteSize + 2;
+	page.rowH = whiteSize;
 	if (page.font == CanvasFont::Icons) {
 		std::vector<char32_t> icons;
 		{
@@ -201,34 +210,14 @@ bool Canvas::BuildPage(CanvasFontPage &page) {
 			icons = IconCodepoints();
 		}
 		for (char32_t cp : icons)
-			if (auto g = add(uint32_t(cp)))
+			if (auto g = AddGlyph(page, *page.font0, uint32_t(cp), 0.f, &atlas))
 				page.extra.InsertOrAssign(uint32_t(cp), *g);
 	} else {
 		for (uint32_t cp = 32; cp < 256; ++cp) {
 			if (cp >= 127 && cp < 160)
 				continue;
-			if (auto g = add(cp))
+			if (auto g = AddGlyph(page, *page.font0, cp, 0.f, &atlas))
 				page.latin[cp] = *g;
-		}
-		for (char32_t cp : kExtraCodepoints)
-			if (auto g = add(uint32_t(cp)))
-				page.extra.InsertOrAssign(uint32_t(cp), *g);
-		// Caractères rencontrés hors des pages : police du texte, sinon polices de repli (ouvertes à
-		// la même taille, lignes de base alignées sur celle de la police du texte).
-		std::vector<std::optional<sdl3::Font>> fallbacks(m_fallbacks.size());
-		for (uint32_t cp : m_dynamic) {
-			if (page.extra.Find(cp))
-				continue;
-			std::optional<Glyph> g = add(cp);
-			for (size_t f = 0; !g && f < m_fallbacks.size(); ++f) {
-				if (!fallbacks[f])
-					if (auto opened = sdl3::Font::Open(String(m_fallbacks[f]), float(page.pixelSize)))
-						fallbacks[f].emplace(std::move(opened.Value()));
-				if (fallbacks[f])
-					g = addFrom(*fallbacks[f], cp, float(font.Value().Ascent() - fallbacks[f]->Ascent()));
-			}
-			if (g)
-				page.extra.InsertOrAssign(cp, *g);
 		}
 	}
 	auto tex = sdl3::Texture::CreateFromSurface(*m_renderer, atlas);
@@ -240,17 +229,45 @@ bool Canvas::BuildPage(CanvasFontPage &page) {
 	return true;
 }
 
-const Canvas::Glyph *Canvas::FindGlyph(CanvasFontPage &page, uint32_t cp) const {
+const Canvas::Glyph *Canvas::FindGlyph(CanvasFontPage &page, uint32_t cp) {
 	if (cp < 256 && page.font != CanvasFont::Icons)
 		return page.latin[cp].advance > 0 ? &page.latin[cp] : &page.latin[uint32_t('?')];
 	if (const Glyph *g = page.extra.Find(cp))
 		return g;
 	if (page.font == CanvasFont::Icons)
 		return nullptr;
-	// Caractère hors des pages : retenu, rastérisé à la prochaine image (« ? » en attendant).
-	if (m_dynamic.size() < kMaxDynamicGlyphs && m_dynamic.insert(cp).second)
-		m_glyphsDirty = true;
-	return &page.latin[uint32_t('?')];
+	const Glyph *unknown = &page.latin[uint32_t('?')];
+	if (page.missing.contains(cp) || !page.atlas)
+		return unknown;
+	// Premier passage de ce caractère : ajouté à l'atlas existant (police du texte, puis replis
+	// ouverts à la même taille, lignes de base alignées).
+	const int key = int(page.font) * 1000 + page.pixelSize;
+	const auto full = [&] {
+		const auto it = m_atlasSizes.find(key);
+		return it != m_atlasSizes.end() && (it->second > page.atlasSize || page.penY + page.rowH > page.atlasSize);
+	};
+	std::optional<Glyph> g = AddGlyph(page, *page.font0, cp, 0.f, nullptr);
+	for (size_t f = 0; !g && !full(); ++f) {
+		const FallbackFont *fallback = Fallback(f);
+		if (!fallback)
+			break;
+		if (page.fallbacks.size() <= f)
+			page.fallbacks.resize(f + 1);
+		if (!page.fallbacks[f]) {
+			const bool bold = page.font == CanvasFont::Bold && !fallback->bold.empty();
+			auto opened = sdl3::Font::OpenFace(String(bold ? fallback->bold : fallback->path), float(page.pixelSize), fallback->face);
+			if (!opened)
+				continue;
+			page.fallbacks[f].emplace(std::move(opened.Value()));
+		}
+		g = AddGlyph(page, *page.fallbacks[f], cp, float(page.font0->Ascent() - page.fallbacks[f]->Ascent()), nullptr);
+	}
+	if (g) {
+		page.extra.InsertOrAssign(cp, *g);
+		return page.extra.Find(cp);
+	}
+	page.missing.insert(cp);
+	return unknown;
 }
 
 void Canvas::Begin() {
@@ -258,9 +275,21 @@ void Canvas::Begin() {
 		std::erase_if(m_pages, [](const auto &entry) { return entry.second->font == CanvasFont::Icons; });
 		m_iconsDirty = false;
 	}
-	if (m_glyphsDirty) { // caractères nouveaux : pages de texte refaites à la demande
+	if (m_languageVersion != TextLanguageVersion()) {
+		m_languageVersion = TextLanguageVersion();
+		m_glyphsDirty = true;
+	}
+	if (m_glyphsDirty) { // autres polices de repli : pages de texte refaites à la demande
 		std::erase_if(m_pages, [](const auto &entry) { return entry.second->font != CanvasFont::Icons; });
 		m_glyphsDirty = false;
+		++m_metricsVersion;
+	}
+	for (auto it = m_pages.begin(); it != m_pages.end();) { // pages pleines : refaites plus grandes
+		const auto size = m_atlasSizes.find(it->first);
+		const CanvasFontPage &page = *it->second;
+		const bool full = size != m_atlasSizes.end() && (size->second > page.atlasSize || page.penY + page.rowH > page.atlasSize);
+		m_metricsVersion += full;
+		it = full ? m_pages.erase(it) : std::next(it);
 	}
 	m_width = float(m_renderer->GetOutputWidth()) / m_scale;
 	m_height = float(m_renderer->GetOutputHeight()) / m_scale;

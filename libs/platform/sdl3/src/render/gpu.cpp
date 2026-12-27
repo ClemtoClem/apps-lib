@@ -23,6 +23,18 @@ GpuMappedBuffer GpuTransferBuffer::Map(bool cycle) noexcept {
     return GpuMappedBuffer(mDevice, mHandle, cycle);
 }
 
+GpuMappedBuffer GpuStagingBuffer::Map(GpuDevice &device, uint32_t size) noexcept {
+    if (size > m_capacity) {
+        const uint32_t capacity = std::max(size, m_capacity + m_capacity / 2);
+        auto buffer = device.CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, capacity);
+        if (!buffer)
+            return {};
+        m_buffer = std::move(buffer.Value());
+        m_capacity = capacity;
+    }
+    return m_buffer.Map(true);
+}
+
 // ── GpuTexture ───────────────────────────────────────────────────────────────
 
 void GpuTexture::SetName(const char *name) {

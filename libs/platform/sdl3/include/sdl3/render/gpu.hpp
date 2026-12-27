@@ -353,6 +353,13 @@ public:
     GpuMappedBuffer(GpuMappedBuffer &&o) noexcept : m_device(o.m_device), m_buf(o.m_buf), m_ptr(o.m_ptr) {
         o.m_ptr = nullptr;
     }
+    /// Remplace la zone mappée ; `= {}` la libère avant la fin de portée.
+    GpuMappedBuffer &operator=(GpuMappedBuffer &&o) noexcept {
+        std::swap(m_device, o.m_device);
+        std::swap(m_buf, o.m_buf);
+        std::swap(m_ptr, o.m_ptr);
+        return *this;
+    }
 
     [[nodiscard]] void *GetData() noexcept { return m_ptr; }
     [[nodiscard]] explicit operator bool() const noexcept { return m_ptr != nullptr; }
@@ -382,6 +389,23 @@ public:
         std::memcpy(mapped.GetData(), data.data(), data.size_bytes());
         return true;
     }
+};
+
+class GpuDevice;
+
+/// Tampon d'envoi gardé d'une image à l'autre : agrandi au besoin, « cyclé » par SDL tant que
+/// le GPU lit encore le contenu précédent. Évite une allocation GPU par envoi.
+class GpuStagingBuffer {
+public:
+    /// Mémoire où écrire `size` octets ; vide si l'allocation échoue. À libérer (fin de portée)
+    /// avant d'enregistrer la copie.
+    [[nodiscard]] GpuMappedBuffer Map(GpuDevice &device, uint32_t size) noexcept;
+    [[nodiscard]] SDL_GPUTransferBuffer *Get() const noexcept { return m_buffer.Get(); }
+    [[nodiscard]] uint32_t Capacity() const noexcept { return m_capacity; }
+
+private:
+    GpuTransferBuffer m_buffer;
+    uint32_t m_capacity = 0;
 };
 
 // ============================================================================

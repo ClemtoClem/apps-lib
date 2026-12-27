@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <core/robin_map.hpp>
+#include "sdl3/render/font_catalog.hpp"
 #include <sdl3/render/render.hpp>
 #include <sdl3/render/ttf.hpp>
 
@@ -36,16 +37,6 @@ namespace sdl3 {
 [[nodiscard]] Color MixColor(Color a, Color b, float t) noexcept;
 
 enum class CanvasFont : uint8_t { Regular = 0, Bold = 1, Mono = 2, Icons = 3 };
-
-/// Fichiers TTF/OTF des familles ; un chemin vide ou introuvable retombe sur `regular`
-/// (ou sur une police système).
-struct CanvasFontSet {
-	std::string regular, bold, mono, icons;
-};
-
-/// Polices livrées dans `assets/fonts` (DejaVu Sans, Sans Bold, Sans Mono, Material Icons),
-/// localisées par `filesystem::LocateResource` : valables quel que soit le dossier de lancement.
-[[nodiscard]] CanvasFontSet DefaultFontSet();
 
 class Canvas {
 public:
@@ -94,6 +85,8 @@ public:
 	/// Un même fichier rend toujours le même identifiant ; fichier illisible : `CanvasFont::Regular`.
 	/// Au plus 250 polices supplémentaires.
 	CanvasFont AddFont(const std::string &path);
+	/// Augmente quand les mesures de texte peuvent changer (échelle, polices, atlas refaits).
+	[[nodiscard]] uint64_t MetricsVersion() const noexcept { return m_metricsVersion; }
 	[[nodiscard]] float LineHeight(float size = 16.f, CanvasFont font = CanvasFont::Regular);
 	/// Coupe `utf8` avec « … » pour tenir dans `maxWidth`.
 	[[nodiscard]] std::string Ellipsize(std::string_view utf8, float maxWidth, float size = 16.f, CanvasFont font = CanvasFont::Regular);
@@ -120,6 +113,8 @@ public:
 	/// seul (surfaces flottantes qui ne doivent pas hériter du clip de leur parent).
 	void PushClip(const FRect &r, bool intersect = true);
 	void PopClip();
+	/// Zone visible courante (tout le canvas sans clip) : inutile de dessiner au-dehors.
+	[[nodiscard]] FRect ClipBounds() const noexcept { return m_clips.empty() ? FRect{0, 0, m_width, m_height} : m_clips.back(); }
 
 	/// Les dessins suivants (formes, traits, texte, images) tournent de `degrees` (sens horaire,
 	/// axe y vers le bas) autour de (`cx`, `cy`), coordonnées logiques ; les rotations s'empilent.
@@ -137,13 +132,10 @@ public:
 	/// (pages d'icônes reconstruites au `Begin`) ; enregistrer d'avance évite cette image vide.
 	static void RegisterIcons(std::initializer_list<char32_t> codepoints);
 
-	/// Police de repli (fichier TTF / OTF / TTC) pour les caractères absents de la police du texte
-	/// (chinois, japonais…), essayée dans l'ordre d'ajout. Un caractère inconnu des pages est
-	/// retenu au premier dessin et rastérisé à l'image suivante (pages de texte refaites au
-	/// `Begin`) : il apparaît « ? » une image. Au plus `kMaxDynamicGlyphs` caractères retenus.
-	void AddFallbackFont(const std::string &path);
-	[[nodiscard]] const std::vector<std::string> &FallbackFonts() const noexcept { return m_fallbacks; }
-	static constexpr size_t kMaxDynamicGlyphs = 6000;
+	/// Police de repli (fichier TTF / OTF / TTC) pour les caractères absents de la police du texte,
+	/// essayée dans l'ordre d'ajout, avant la chaîne commune (`FallbackChain`).
+	void AddFallbackFont(const std::string &path, int face = 0, const std::string &bold = {});
+	[[nodiscard]] const std::vector<FallbackFont> &FallbackFonts() const noexcept { return m_fallbacks; }
 
 private:
 	struct Glyph {
@@ -158,11 +150,20 @@ private:
 		std::optional<sdl3::Texture> atlas;
 		Glyph latin[256]{};
 		core::RobinMap<uint32_t, Glyph> extra;
+		std::set<uint32_t> missing; ///< caractères qu'aucune police ne contient
+		std::optional<sdl3::Font> font0;
+		std::vector<std::optional<sdl3::Font>> fallbacks; ///< ouvertes à la demande (ordre de `Fallback`)
+		int atlasSize = 1024;
+		int penX = 0, penY = 0, rowH = 0;
 	};
 
 	CanvasFontPage *Page(CanvasFont font, float logicalSize);
 	bool BuildPage(CanvasFontPage &page);
-	const Glyph *FindGlyph(CanvasFontPage &page, uint32_t cp) const;
+	/// Dessine `cp` dans l'atlas (`surface` : page en construction, sinon texture existante).
+	std::optional<Glyph> AddGlyph(CanvasFontPage &page, sdl3::Font &face, uint32_t cp, float dy, sdl3::Surface *surface);
+	/// Police de repli n° `index` : ajoutées, puis chaîne commune ; nullptr après la dernière.
+	[[nodiscard]] const FallbackFont *Fallback(size_t index) const;
+	const Glyph *FindGlyph(CanvasFontPage &page, uint32_t cp);
 	void UseTexture(sdl3::Texture *tex);
 	void EnsureSolidTexture();
 	void Flush();
@@ -179,9 +180,10 @@ private:
 	sdl3::Texture *m_current = nullptr;
 	bool m_atlasCurrent = false; // la texture courante est un atlas (texel blanc disponible)
 	bool m_iconsDirty = false;	 // une icône nouvelle a été enregistrée : pages d'icônes à refaire
-	std::vector<std::string> m_fallbacks;		 // polices de repli
-	mutable std::set<uint32_t> m_dynamic;		 // caractères rencontrés hors des pages (rastérisés à la demande)
-	mutable bool m_glyphsDirty = false;			 // caractère nouveau : pages de texte à refaire
+	std::vector<FallbackFont> m_fallbacks;	 // polices de repli ajoutées
+	bool m_glyphsDirty = false;				 // polices de repli ou langue changées : pages de texte à refaire
+	uint64_t m_languageVersion = 0;			 // `SetTextLanguage` pris en compte
+	std::map<int, int> m_atlasSizes;		 // pages pleines : taille d'atlas à la prochaine construction
 	std::vector<sdl3::Vertex> m_vertices;
 	std::vector<int> m_indices;
 	std::vector<FRect> m_clips;
@@ -191,6 +193,7 @@ private:
 	Affine m_transform;
 	std::vector<Affine> m_transforms; ///< pile des transformations précédentes
 	float m_scale = 1.f;
+	uint64_t m_metricsVersion = 1;
 	float m_width = 0, m_height = 0;
 	size_t m_drawCalls = 0;
 	static constexpr float kWhiteUV = 2.f / 1024.f;

@@ -8,6 +8,17 @@
 namespace sdl3 {
 
 namespace {
+/// Une seule composition à la fois : celle de la fenêtre qui a le clavier.
+std::string &CompositionText() {
+	static std::string text;
+	return text;
+}
+} // namespace
+
+std::string_view EventsManager::Composition() noexcept { return CompositionText(); }
+
+
+namespace {
 
 [[nodiscard]] constexpr TriggerState ComputeState(bool wasDown, bool isDown) noexcept {
 	if (isDown)
@@ -226,7 +237,11 @@ void EventsManager::Poll() {
 			m_wheelY += e.wheel.y;
 			m_mouseWindow = e.wheel.windowID;
 			break;
+		case SDL_EVENT_TEXT_EDITING:
+			CompositionText() = e.edit.text ? e.edit.text : "";
+			break;
 		case SDL_EVENT_TEXT_INPUT:
+			CompositionText().clear(); // composition validée
 			m_text += e.text.text;
 			break;
 		case SDL_EVENT_DROP_FILE:

@@ -65,3 +65,18 @@ Le vocabulaire du wrapper (`Option`, `Result`, `String`, `Ref`, `Wrapper`) vient
 ```sh
 cpp-maker test platform.sdl3
 ```
+
+## Polices
+
+`sdl3/render/font_catalog.hpp` choisit les fichiers dans des listes ordonnées de candidats :
+polices de `assets/fonts`, puis Linux, Android, Windows et macOS.
+
+| Usage | Police livrée |
+|---|---|
+| interface | Noto Sans, Noto Sans Bold |
+| code | JetBrains Mono |
+| japonais, chinois simplifié | Noto Sans JP, Noto Sans SC (`assets/fonts/Noto/CJK`, licence OFL) |
+
+Un caractère absent de la police du texte est cherché dans `FallbackChain()` puis ajouté à
+l'atlas existant. `SetTextLanguage("zh-CN")` choisit la variante des idéogrammes. Les variables
+`APPS_LIB_FONT` et `APPS_LIB_MONO_FONT` remplacent la police d'interface et celle du code.

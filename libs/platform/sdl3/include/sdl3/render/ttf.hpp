@@ -157,6 +157,8 @@ public:
 
 	/// Ouvre une police depuis un fichier.
 	[[nodiscard]] static Result<Font, StringView> Open(const String &path, float ptSize);
+	/// Ouvre la face `face` d'une collection (TTC) : une police CJK range ses variantes par langue.
+	[[nodiscard]] static Result<Font, StringView> OpenFace(const String &path, float ptSize, int face);
 
 	/// Open a font from an IO stream. `closeio = true` transfers ownership of `src` to SDL.
 	[[nodiscard]] static Result<Font, StringView> OpenIO(IOStream &src, bool closeio, float ptSize);

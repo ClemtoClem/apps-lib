@@ -448,6 +448,8 @@ public:
 	/// virtuel sur les plateformes qui en ont un).
 	void StartTextInput();
 	void StopTextInput();
+	/// Zone de saisie (unités de fenêtre) : la liste de candidats de l'IME s'affiche à côté.
+	static void SetTextInputArea(SDL_Window *window, const FRect &area) noexcept;
 	[[nodiscard]] bool TextInputActive() const { return mHandle && SDL_TextInputActive(mHandle); }
 
 	void Show();

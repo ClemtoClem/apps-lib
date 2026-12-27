@@ -37,7 +37,7 @@ inline bool InvalidParamError(const char *param) { return SDL_InvalidParamError(
 inline bool Unsupported() { return SDL_Unsupported(); }
 
 /// Variante va_list de SetError (pour les wrappers à arguments variadiques).
-inline bool SetErrorV(const char *fmt, va_list ap) { return SDL_SetErrorV(fmt, ap); }
+[[gnu::format(printf, 1, 0)]] inline bool SetErrorV(const char *fmt, va_list ap) { return SDL_SetErrorV(fmt, ap); }
 
 /// Convertit un booléen de succès en `Result<bool, Error>`.
 Result<bool, Error> CheckError(bool result);
