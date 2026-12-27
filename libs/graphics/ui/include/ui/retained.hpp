@@ -31,17 +31,35 @@ namespace ui {
 /// Couleurs par défaut du rendu retenu (identiques à celles d'avant les thèmes).
 [[nodiscard]] Theme DefaultRetainedTheme();
 
+/// Hachage FNV-1a incrémental : clé de `Ui::Rebuild` à partir des données qui changent la structure.
+struct Signature {
+	uint64_t value = 1469598103934665603ull;
+	template <typename T> Signature &Add(const T &v) {
+		value = (value ^ uint64_t(std::hash<T>{}(v))) * 1099511628211ull;
+		return *this;
+	}
+};
+
 class Ui {
 public:
 	explicit Ui(sdl3::Canvas &canvas, sdl3::EventsManager &events) : m_canvas(&canvas), m_events(&events) {}
 
 	/// Ajoute une feuille de style globale (portée : la racine).
-	void Sheet(StyleSheetPtr sheet) { m_sheets.push_back(std::move(sheet)); }
+	void Sheet(StyleSheetPtr sheet) {
+		m_sheets.push_back(std::move(sheet));
+		m_styleDirty = m_indexStale = true;
+	}
 	/// Retire toutes les feuilles globales (changement de thème : puis `Sheet(...)`).
-	void ClearSheets() noexcept { m_sheets.clear(); }
+	void ClearSheets() noexcept {
+		m_sheets.clear();
+		m_styleDirty = m_indexStale = true;
+	}
 	/// Couleurs du rendu des widgets que le CSS ne décrit pas (pistes, sélections,
 	/// menus, popups, en-têtes de tableau…) : celles du thème de l'interface.
-	void SetTheme(const Theme &theme) { m_theme = theme; }
+	void SetTheme(const Theme &theme) {
+		m_theme = theme;
+		m_styleDirty = true;
+	}
 	[[nodiscard]] const Theme &GetTheme() const noexcept { return m_theme; }
 	/// Traduit les widgets par leur identifiant (`.Id("clé")`) : texte, `clé.placeholder`,
 	/// `clé.tooltip`, `clé.N` (onglets, options, en-têtes de tableau, titres de menus), `clé.N.M` (items de menus),
@@ -49,6 +67,7 @@ public:
 	void SetTranslator(const Translator *translator) noexcept {
 		m_translator = translator;
 		m_i18nVersion = 0;
+		m_layoutDirty = true;
 	}
 
 	/// Associe l'interface à une fenêtre SDL : les entrées (souris, clavier, molette)
@@ -66,15 +85,18 @@ public:
 	void Root(WidgetBuilder builder);
 	/// Reconstruit l'arbre avec `build()` seulement quand `key` (signature des données
 	/// affichées : révision, sélection…) change ou qu'il n'y a pas encore d'arbre. L'état
-	/// d'interaction est conservé comme pour `Root`. Vrai si l'arbre a été reconstruit.
+	/// d'interaction est conservé comme pour `Root`, ainsi que le style et la mise en page des
+	/// widgets restés identiques (seules leurs valeurs ont changé). Vrai si l'arbre a été reconstruit.
 	template <typename Build> bool Rebuild(uint64_t key, Build &&build) {
-		if (m_root && !m_stale && key == m_rootKey)
+		if (!NeedsRebuild(key))
 			return false;
 		m_rootKey = key;
 		m_stale = false;
 		Root(std::forward<Build>(build)());
 		return true;
 	}
+	/// Vrai si `Rebuild(key, …)` reconstruirait : évite de préparer des données pour rien.
+	[[nodiscard]] bool NeedsRebuild(uint64_t key) const noexcept { return !m_root || m_stale || key != m_rootKey; }
 	/// Oublie la signature : le prochain `Rebuild` reconstruit (thème, langue changés…).
 	void Invalidate() noexcept { m_stale = true; }
 	/// Hauteur du contenu de la racine (dernière mise en page) ; 0 avant le premier affichage.
@@ -108,6 +130,11 @@ public:
 	[[nodiscard]] bool HasKeyboardFocus() const noexcept { return m_focus != nullptr || m_selNode != nullptr; }
 	/// Vrai si le widget `id` a le focus clavier.
 	[[nodiscard]] bool HasFocus(std::string_view id) const noexcept { return m_focus && m_focus->id == id; }
+	/// Vrai si une saisie de texte est en cours (champ, éditeur, nombre tapé) — pas un simple bouton focalisé.
+	[[nodiscard]] bool Typing() const noexcept;
+	/// Pendant une saisie, réserve le clavier auprès du contexte immédiat (`Context::WantsKeyboard`) :
+	/// les raccourcis des panneaux immédiats voisins ne se déclenchent pas.
+	void SetClaimsKeyboard(bool on) noexcept { m_claimsKeyboard = on; }
 	/// Retire le focus clavier (avant une capture de raccourci par exemple).
 	void ClearFocus() noexcept { m_focus = nullptr; }
 	/// Remplace ciblé : reconstruit uniquement le sous-arbre du widget `id` avec `replacement`
@@ -120,14 +147,22 @@ public:
 		size_t visited = 0;  ///< nœuds visibles examinés
 		size_t rendered = 0; ///< nœuds effectivement dessinés
 		size_t culled = 0;   ///< sous-arbres écartés car hors de la zone visible
+		size_t restyled = 0; ///< styles recalculés (0 : rien n'a changé)
+		bool laidOut = false; ///< la mise en page a été refaite
 	};
 	[[nodiscard]] RenderStats LastRenderStats() const noexcept { return m_renderStats; }
 
 	/// Taille de police de référence de la racine (unité `rem`).
-	void SetRootFontSize(float px) noexcept { m_rootFontSize = px; }
+	void SetRootFontSize(float px) noexcept {
+		m_layoutDirty = m_layoutDirty || px != m_rootFontSize;
+		m_rootFontSize = px;
+	}
 	/// Contexte immédiat utilisé par les feuilles `Custom(std::function<void(Context&)>)`.
 	void SetImmediateContext(Context *ctx) noexcept { m_immediate = ctx; }
+	[[nodiscard]] sdl3::Canvas &Canvas() const noexcept { return *m_canvas; }
 	[[nodiscard]] float Width() const noexcept { return m_canvas->Width(); }
+	/// Souris dans le repère de l'interface (dernière image présentée).
+	[[nodiscard]] sdl3::FPoint PointerPosition() const noexcept { return {m_mouseX, m_mouseY}; }
 	[[nodiscard]] float Height() const noexcept { return m_canvas->Height(); }
 
 	/// Vrai si le pointeur est au-dessus d'un widget (et non du fond).
@@ -150,6 +185,7 @@ public:
 	void Notify(std::string text, Color color = {}, float seconds = 3.f);
 
 private:
+	bool m_claimsKeyboard = false;
 	struct Toast {
 		std::string text;
 		Color color{0, 0, 0, 0}; ///< teinte (vide → accent du thème)
@@ -163,6 +199,17 @@ private:
 		float rootFontSize = 14.f;
 	};
 
+	/// Relève l'état des widgets visibles : pseudo-classes, animations, et empreinte de tout ce
+	/// que lit la mise en page. Vrai si le sous-arbre contient une fenêtre flottante visible.
+	bool Refresh(Node &node, uint64_t &layoutKey);
+	/// Recalcule le style des nœuds modifiés, et de leurs enfants s'ils en dépendent.
+	void UpdateStyles(Node &node, const Node *parent, bool force);
+	/// Lignes affichées d'un texte enroulé ou tronqué, gardées d'une image à l'autre.
+	[[nodiscard]] const std::vector<std::string> &DisplayLines(Node &node, float width, float size, sdl3::CanvasFont font);
+	/// Reporte les nœuds suivis (survol, focus, glissé…) sur l'arbre qui les remplace.
+	void FollowNodes(const std::unordered_map<const Node *, Node *> &moved);
+	/// Relève les nœuds liés à des variables et ceux qui écoutent un changement d'état.
+	void IndexActiveNodes();
 	void ResolveStyle(Node &node, const Node *parent, const ComputedStyle *parentStyle, bool isRoot);
 	/// L'interface retenue bloque-t-elle l'entrée ? (modal visible, menu/ComboBox
 	/// ouvert, ou `SetBlocked`) — propagé au contexte immédiat lié.
@@ -175,7 +222,6 @@ private:
 	void DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::CanvasFont font, bool multiline);
 	void HandleWidgetInput(Node &node, Node *hit, Node *pressed);
 	void HitTest(Node &node, float x, float y, Node *&hit);
-	void ClearTransient(Node &node);
 	/// Pose (ou retire, `tr` nul) les traductions sur `node` et sa descendance.
 	void ApplyTranslations(Node &node, const Translator *tr);
 	/// Affiche la tooltip du widget survolé (au premier plan, à la souris).
@@ -210,6 +256,16 @@ private:
 	float m_rootFontSize = 14.f;
 	Node *m_hovered = nullptr;
 	Node *m_pressed = nullptr;
+	Node *m_clicked = nullptr;	///< widget cliqué cette image
+	Node *m_joystick = nullptr; ///< joystick tenu
+	std::vector<Node *> m_bound;   ///< widgets liés à une variable de l'application
+	std::vector<Node *> m_watched; ///< widgets avec un callback de visibilité, d'activation ou de taille
+	bool m_indexStale = true;	   ///< arbre changé : listes ci-dessus à refaire
+	bool m_ancestorStates = false; ///< une règle CSS dépend de l'état d'un ancêtre
+	bool m_styleDirty = true;	   ///< thème ou feuilles changés : tous les styles à refaire
+	bool m_layoutDirty = true;
+	bool m_layoutSettling = false; ///< une mise en page de plus après un changement
+	uint64_t m_layoutKey = 0;	   ///< empreinte de la dernière mise en page
 	bool m_blocked = false;
 	Node *m_focus = nullptr;      ///< widget au focus clavier (champ de saisie…)
 	// Widgets survolé / au focus à l'image précédente (callbacks OnMouseEnter/Leave,

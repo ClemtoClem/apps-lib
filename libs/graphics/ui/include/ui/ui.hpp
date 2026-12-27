@@ -308,7 +308,10 @@ public:
 	[[nodiscard]] Theme &Style() noexcept { return m_theme; }
 	[[nodiscard]] bool WantsMouse() const noexcept { return m_wantsMouse; }
 	/// Un champ a le focus, ou un texte statique est sélectionné (Ctrl+C, Ctrl+A lui reviennent).
-	[[nodiscard]] bool WantsKeyboard() const noexcept { return m_focus != 0 || HasTextSelection(); }
+	[[nodiscard]] bool WantsKeyboard() const noexcept { return m_focus != 0 || HasTextSelection() || m_keyboardClaimed; }
+	/// Une interface retenue affichée avec ce contexte est en train de recevoir du texte (voir
+	/// `Ui::SetClaimsKeyboard`) : `WantsKeyboard` est vrai jusqu'à la fin de l'image suivante.
+	void ClaimKeyboard() noexcept { m_claimNext = true; }
 	/// Un texte statique (libellé, paragraphe) est sélectionné.
 	[[nodiscard]] bool HasTextSelection() const noexcept { return m_staticSel.id != 0 && m_staticSel.edit.HasSelection(); }
 	void ClearFocus() noexcept { m_focus = 0; }
@@ -431,6 +434,8 @@ public:
 	/// Barre de menus : titres dans `r`, menu déroulant au premier plan (un clic l'ouvre, le
 	/// survol d'un titre voisin bascule, Échap ou un clic ailleurs ferme). Rend l'entrée choisie.
 	MenuChoice MenuBar(const Rect &r, std::span<const BarMenu> menus);
+	/// Bouton d'icône ouvrant un menu déroulant au premier plan ; rang de l'entrée choisie, -1 sinon.
+	int IconMenu(const Rect &r, char32_t icon, std::string_view tooltip, std::span<const MenuEntry> items);
 	/// Un menu de la barre est ouvert (raccourcis clavier de l'application à suspendre).
 	[[nodiscard]] bool MenuOpen() const noexcept { return m_menuPopup.menu >= 0; }
 	void ProgressBar(float fraction, std::string_view overlay = {});
@@ -568,6 +573,7 @@ private:
 		std::string text;
 		bool dragging = false;
 	} m_staticSel;
+	bool m_keyboardClaimed = false, m_claimNext = false;
 	bool m_staticPressed = false;			  ///< appui de l'image reçu par un texte statique
 	core::RobinMap<Id, int> m_staticSerial;	  ///< textes identiques dans l'image : numéros distincts
 	struct TabBarState {
@@ -607,6 +613,7 @@ private:
 		MenuChoice picked;
 		uint64_t openedFrame = 0;
 	} m_menuPopup;
+	void OpenMenu(Id bar, int menu, const Rect &barRect, const Rect &title, std::span<const MenuEntry> items);
 	void DrawMenuPopup();
 	bool m_popupHover = false; ///< souris sur la liste ouverte : les widgets dessous l'ignorent
 	uint64_t m_frame = 0;

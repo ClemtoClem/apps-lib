@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "cli.usage": "profiler — analyze programs instrumented with diagnostics::trace\n\n  profiler                                    viewer (latest capture)\n  profiler record [--out F] [--duration S] -- program args…\n  profiler list\n  profiler report [F] [--from MS] [--to MS] [--thread NAME] [--target-fps N] [--top N]\n  profiler compare BEFORE.vcap AFTER.vcap [--top N]\n  profiler export [F] --chrome OUT.json\n  profiler view [F] [application options: --frames N, --screenshot P.png, --wait S…]\n\nCaptures are searched in ~/.local/share/apps-lib/profiler/captures and ~/.local/share/apps-lib/diagnostics.\n",
     "cli.record.programMissing": "record: missing program (profiler record -- ./build/host/release/bin/voxelia …)",
     "cli.record.launchFailed": "record: launch failed: {}",

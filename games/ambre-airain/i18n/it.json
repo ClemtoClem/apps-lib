@@ -2,6 +2,9 @@
   "locale": "it",
   "language": "Italiano",
   "strings": {
+    "ui.common.close": "Chiudi",
+    "ui.setting.reset_to": "Ripristina il valore predefinito ({})",
+    "ui.setting.default": "Valore predefinito",
     "menu.subtitle": "Riaccendete i fari dell'arcipelago",
     "menu.newGame": "Nuova partita",
     "menu.continue": "Continua",

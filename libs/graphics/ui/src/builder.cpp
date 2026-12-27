@@ -1,10 +1,13 @@
 // Définitions de ui/builder.hpp — fabrique déclarative.
 #include "ui/builder.hpp"
+#include "ui/i18n.hpp"
 #include "ui/ui.hpp" // Context complet (feuilles `Custom`, sélecteurs)
 #include "ui/paint.hpp"
 #include "ui/icons.hpp"
 
 #include <algorithm>
+#include <memory>
+#include <cmath>
 
 namespace ui {
 
@@ -290,7 +293,7 @@ WidgetBuilder &WidgetBuilder::CloseIcon(char32_t icon) {
 }
 WidgetBuilder &WidgetBuilder::CloseTooltip(std::string text) {
 	if (Node *c = ModalCloseChild(*m_node))
-		c->tooltip = Label(text.empty() ? std::string_view("Fermer") : std::string_view(text)).Build();
+		c->tooltip = Label(text.empty() ? TrOr("ui.common.close", "Fermer") : text).Build();
 	return *this;
 }
 
@@ -517,19 +520,31 @@ WidgetBuilder &WidgetBuilder::Heatmap(std::vector<float> values, size_t cols, fl
 
 NodePtr WidgetBuilder::Build() const { return m_node; }
 
+namespace {
+/// Écrit `value` et demande un recalcul du style seulement si elle change.
+template <typename T> void Change(Node &node, T &field, T value) {
+	if (field == value)
+		return;
+	field = std::move(value);
+	node.dirty = true;
+}
+} // namespace
+
 Widget &Widget::SetText(std::string text) {
 	if (m_node)
 		m_node->text = std::move(text);
 	return *this;
 }
 Widget &Widget::AddClass(std::string name) {
-	if (m_node)
+	if (m_node && std::ranges::find(m_node->classes, name) == m_node->classes.end()) {
 		m_node->classes.push_back(std::move(name));
+		m_node->dirty = true;
+	}
 	return *this;
 }
 Widget &Widget::RemoveClass(std::string name) {
-	if (m_node)
-		std::erase(m_node->classes, name);
+	if (m_node && std::erase(m_node->classes, name) > 0)
+		m_node->dirty = true;
 	return *this;
 }
 Widget &Widget::SetValue(float value) {
@@ -559,12 +574,12 @@ Widget &Widget::SetVisible(bool on) {
 }
 Widget &Widget::SetOptions(std::vector<std::string> options) {
 	if (m_node)
-		m_node->options = std::move(options);
+		Change(*m_node, m_node->options, std::move(options));
 	return *this;
 }
 Widget &Widget::SetTabs(std::vector<std::string> tabs) {
 	if (m_node)
-		m_node->tabs = std::move(tabs);
+		Change(*m_node, m_node->tabs, std::move(tabs));
 	return *this;
 }
 Widget &Widget::SetEnabled(bool on) {
@@ -574,7 +589,7 @@ Widget &Widget::SetEnabled(bool on) {
 }
 Widget &Widget::SetCursor(sdl3::SystemCursor cursor) {
 	if (m_node)
-		m_node->style.cursor = cursor;
+		Change(*m_node, m_node->style.cursor, std::optional(cursor));
 	return *this;
 }
 Widget &Widget::SetIcon(char32_t icon) {
@@ -589,17 +604,28 @@ Widget &Widget::SetSwatch(Color color) {
 }
 Widget &Widget::Place(const sdl3::FRect &r) {
 	if (m_node) {
-		m_node->style.position = ui::Position::Absolute;
-		m_node->style.left = Length(r.x);
-		m_node->style.top = Length(r.y);
-		m_node->style.width = Length(r.w);
-		m_node->style.height = Length(r.h);
+		Change(*m_node, m_node->style.position, std::optional(ui::Position::Absolute));
+		Change(*m_node, m_node->style.left, std::optional(Length(r.x)));
+		Change(*m_node, m_node->style.top, std::optional(Length(r.y)));
+		Change(*m_node, m_node->style.width, std::optional(Length(r.w)));
+		Change(*m_node, m_node->style.height, std::optional(Length(r.h)));
 	}
 	return *this;
 }
 Widget &Widget::SetColor(sdl3::Color color) {
 	if (m_node)
-		m_node->style.color = color;
+		Change(*m_node, m_node->style.color, std::optional(color));
+	return *this;
+}
+
+Widget &Widget::SetBackground(sdl3::Color color) {
+	if (m_node)
+		Change(*m_node, m_node->style.backgroundColor, std::optional(color));
+	return *this;
+}
+Widget &Widget::SetWidth(Length width) {
+	if (m_node)
+		Change(*m_node, m_node->style.width, std::optional(width));
 	return *this;
 }
 
@@ -671,7 +697,7 @@ WidgetBuilder Modal() {
 	Node &cn = close.Spec();
 	cn.id = "##modal-close";
 	cn.modalCloseButton = true;
-	cn.tooltip = Label("Fermer").Build();
+	cn.tooltip = Label(TrOr("ui.common.close", "Fermer")).Build();
 	Node *closeNode = &cn;
 	cn.onClick = [closeNode] {
 		if (Node *owner = closeNode->parent; owner && owner->onClose)
@@ -918,6 +944,74 @@ WidgetBuilder Custom(std::function<void(sdl3::Canvas &, const sdl3::FRect &conte
 WidgetBuilder Custom(std::function<void(Context &)> draw) {
 	WidgetBuilder b("custom");
 	b.Spec().customImmediate = std::move(draw);
+	return b;
+}
+
+namespace {
+/// Position des cases d'un `CellGrid` dans la boîte `content`.
+struct CellLayout {
+	sdl3::FRect content;
+	float width, height, gap;
+	size_t columns, count;
+
+	CellLayout(const CellGridOptions &o, const sdl3::FRect &box) : content(box), height(o.cellHeight), gap(o.gap), columns(size_t(std::max(1, o.columns))), count(o.count) {
+		width = o.cellWidth > 0.f ? o.cellWidth : (box.w - gap * float(columns - 1)) / float(columns);
+	}
+	[[nodiscard]] sdl3::FRect Cell(size_t i) const noexcept {
+		return {content.x + float(i % columns) * (width + gap), content.y + float(i / columns) * (height + gap), width, height};
+	}
+	/// Case sous le point, `count` si aucune (intervalle, hors de la grille).
+	[[nodiscard]] size_t At(float x, float y) const noexcept {
+		if (!content.Contains(x, y))
+			return count;
+		const size_t column = size_t((x - content.x) / (width + gap)), index = size_t((y - content.y) / (height + gap)) * columns + column;
+		return column < columns && index < count && Cell(index).Contains(x, y) ? index : count;
+	}
+};
+} // namespace
+
+WidgetBuilder CellGrid(CellGridOptions options) {
+	struct GridState {
+		CellGridOptions options;
+		sdl3::FPoint pointer{};
+		bool inside = false;
+		sdl3::FRect content{};
+		std::string tip;
+		size_t tipIndex = SIZE_MAX;
+	};
+	const auto state = std::make_shared<GridState>(GridState{std::move(options), {}, false, {}, {}});
+	const CellGridOptions &o = state->options;
+	const size_t columns = size_t(std::max(1, o.columns)), rows = (o.count + columns - 1) / columns;
+	WidgetBuilder b = Custom([state](sdl3::Canvas &c, const sdl3::FRect &content) {
+		state->content = content;
+		const CellLayout cells(state->options, content);
+		const sdl3::FRect clip = c.ClipBounds();
+		const float pitch = cells.height + cells.gap;
+		const size_t first = size_t(std::max(0.f, (clip.y - content.y) / pitch)) * cells.columns;
+		const size_t last = std::min(cells.count, size_t(std::max(0.f, std::ceil((clip.Bottom() - content.y) / pitch))) * cells.columns);
+		const size_t hovered = state->inside && clip.Contains(state->pointer.x, state->pointer.y) ? cells.At(state->pointer.x, state->pointer.y) : cells.count;
+		for (size_t i = first; i < last; ++i)
+			state->options.paint(c, cells.Cell(i), i, i == hovered);
+		if (state->options.tooltip && hovered != state->tipIndex) {
+			state->tipIndex = hovered;
+			state->tip = hovered < cells.count ? state->options.tooltip(hovered) : std::string();
+		}
+	});
+	if (o.tooltip)
+		b.BindTooltip(state->tip);
+	b.Height(rows ? float(rows) * (o.cellHeight + o.gap) - o.gap : 0.f).Shrink(0.f);
+	if (o.cellWidth > 0.f)
+		b.Width(float(columns) * (o.cellWidth + o.gap) - o.gap);
+	b.OnMouseLeave([state] { state->inside = false; });
+	b.OnMouseEvent([state](const PointerEvent &e) {
+		state->inside = true;
+		state->pointer = e.position;
+		if (e.kind != PointerEvent::Kind::Click || !state->options.onClick)
+			return;
+		const CellLayout cells(state->options, state->content);
+		if (const size_t index = cells.At(e.position.x, e.position.y); index < cells.count)
+			state->options.onClick(index, e);
+	});
 	return b;
 }
 

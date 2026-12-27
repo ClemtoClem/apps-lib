@@ -4,6 +4,9 @@
 #include "ui/layout.hpp"
 
 #include <algorithm>
+#include <utility>
+#include <cstring>
+#include <bit>
 #include <charconv>
 #include <tuple>
 #include <cmath>
@@ -12,6 +15,7 @@
 
 #include <sdl3/core/events_manager.hpp>
 #include <core/string.hpp>
+#include <core/text_break.hpp>
 #include <ui/icons.hpp>
 #include <ui/ui.hpp> // ui::Context (feuilles `Custom`)
 
@@ -93,18 +97,6 @@ WidgetKind KindOf(const Node &n) {
 	return a.x < b.Right() && a.Right() > b.x && a.y < b.Bottom() && a.Bottom() > b.y;
 }
 
-/// Sous-arbre contenant une fenêtre flottante visible (rendue hors du flux, donc jamais écartée
-/// par le culling de son ancêtre).
-[[nodiscard]] bool HasFloating(const Node &n) {
-	for (const NodePtr &c : n.children) {
-		if (!c->IsVisible())
-			continue;
-		if (c->floating.active || HasFloating(*c))
-			return true;
-	}
-	return false;
-}
-
 /// Un widget peut recevoir le focus clavier (et participer au cycle Tab).
 [[nodiscard]] bool IsFocusable(const Node &n) noexcept {
 	if (n.disabled || !n.IsVisible())
@@ -150,40 +142,35 @@ WidgetKind KindOf(const Node &n) {
 }
 
 /// Découpe `text` en lignes tenant dans `maxWidth` : les retours `\n` sont
-/// respectés, et un retour à la ligne est inséré aux espaces. Un mot plus large
-/// que `maxWidth` reste sur sa propre ligne (pas de coupure au milieu d'un mot).
+/// respectés, et un retour à la ligne est inséré aux espaces ou entre deux caractères
+/// chinois / japonais (`unicode::SegmentEnd`). Un segment plus large que `maxWidth` reste
+/// sur sa propre ligne (pas de coupure au milieu d'un mot).
 [[nodiscard]] std::vector<std::string> WrapText(sdl3::Canvas &canvas, std::string_view text, float maxWidth, float size,
 												sdl3::CanvasFont font) {
 	std::vector<std::string> out;
-	std::string line;
-	const auto flush = [&] {
-		out.push_back(std::move(line));
-		line.clear();
-	};
 	size_t i = 0;
 	const size_t n = text.size();
-	while (i <= n) {
-		if (i == n || text[i] == '\n') {
-			flush();
-			++i;
+	size_t lineStart = 0, lineEnd = 0; // ligne en cours : une tranche de `text`
+	while (i < n) {
+		if (text[i] == '\n') {
+			out.emplace_back(text.substr(lineStart, lineEnd - lineStart));
+			lineStart = lineEnd = ++i;
 			continue;
 		}
-		size_t j = i;
-		while (j < n && text[j] != '\n' && text[j] != ' ')
-			++j;
-		const std::string_view word = text.substr(i, j - i);
-		const std::string trial = line.empty() ? std::string(word) : line + " " + std::string(word);
-		if (!line.empty() && canvas.MeasureText(trial, size, font) > maxWidth) {
-			flush();
-			line = std::string(word);
-		} else {
-			line = trial;
-		}
-		i = j;
-		while (i < n && text[i] == ' ')
+		if (text[i] == ' ') {
 			++i;
+			if (lineStart == lineEnd) // pas d'espace en début de ligne
+				lineStart = lineEnd = i;
+			continue;
+		}
+		const size_t end = unicode::SegmentEnd(text, i);
+		if (lineEnd > lineStart && canvas.MeasureText(text.substr(lineStart, end - lineStart), size, font) > maxWidth) {
+			out.emplace_back(text.substr(lineStart, lineEnd - lineStart));
+			lineStart = i;
+		}
+		lineEnd = i = end;
 	}
-	flush();
+	out.emplace_back(text.substr(lineStart, lineEnd - lineStart));
 	return out;
 }
 
@@ -202,10 +189,33 @@ WidgetKind KindOf(const Node &n) {
 		else
 			hi = mid - 1;
 	}
-	return std::string(text.substr(0, lo)) + ellipsis;
+	return std::string(text.substr(0, unicode::CharBoundary(text, lo))) + ellipsis;
 }
 
+/// Place prise à gauche du texte d'un `Selectable` de hauteur `height` (icône comprise).
+[[nodiscard]] float SelectableTextInset(const Node &n, float height) noexcept { return n.icon || n.iconImage ? 16.f + std::min(height, 20.f) : 10.f; }
+
 [[nodiscard]] float ContentSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal);
+[[nodiscard]] float NaturalSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal);
+[[nodiscard]] float NaturalHeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b);
+
+/// Taille bornée par `min-…` et `max-…` (les pourcentages dépendent du parent : ignorés ici).
+[[nodiscard]] float Bounded(const ComputedStyle &c, float size, const LengthBasis &b, bool horizontal) {
+	const Length &lo = horizontal ? c.minWidth : c.minHeight, &hi = horizontal ? c.maxWidth : c.maxHeight;
+	const auto fixed = [](const Length &l) { return !l.IsAuto() && !l.IsFr() && !l.IsContent() && !l.IsRelative(); };
+	if (fixed(hi))
+		size = std::min(size, hi.Resolve(b));
+	return fixed(lo) ? std::max(size, lo.Resolve(b)) : size;
+}
+/// Taille du contenu, bornes comprises : un parent réserve toute la place de ses enfants.
+[[nodiscard]] float ContentSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal) {
+	return Bounded(n.computed, NaturalSize(canvas, n, b, horizontal), b, horizontal);
+}
+/// Hauteur à une largeur donnée (textes enroulés), bornes comprises.
+[[nodiscard]] float HeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b) {
+	return Bounded(n.computed, NaturalHeightForWidth(canvas, n, width, b), b, false);
+}
+
 
 /// Valeur affichée d'un Slider ou d'un SpinBox (`ShowValue` : décimales + suffixe).
 [[nodiscard]] std::string FormattedValue(const Node &n, float v) { return std::format("{:.{}f}{}", v, std::max(0, n.valueDecimals), n.placeholder); }
@@ -257,7 +267,7 @@ struct SettingRowGeometry {
 /// Hauteur d'un nœud (boîte de bordure, marges exclues) quand il reçoit la largeur `width` :
 /// textes enroulés et lignes de réglage dépendent de la largeur ; une colonne additionne ses
 /// enfants mesurés à sa largeur intérieure. Ailleurs : `ContentSize` (indépendant de la largeur).
-[[nodiscard]] float HeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b) {
+[[nodiscard]] float NaturalHeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b) {
 	const ComputedStyle &c = n.computed;
 	if (!c.height.IsAuto() && !c.height.IsFr() && !c.height.IsContent())
 		return c.height.Resolve(b);
@@ -422,7 +432,7 @@ constexpr float kToolGroupCaption = 11.f; ///< corps de la légende d'un groupe 
 /// (texte, bouton, curseur…), sinon somme (axe du conteneur) ou maximum (axe
 /// transversal) des enfants dans le flux, avec écarts, marges, padding et bordures.
 /// Un conteneur vide mesure 0 (un espaceur `Box().Grow()` ne prend que le reste).
-[[nodiscard]] float ContentSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal) {
+[[nodiscard]] float NaturalSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal) {
 	const ComputedStyle &c = n.computed;
 	const Length &len = horizontal ? c.width : c.height;
 	if (!len.IsAuto() && !len.IsFr() && !len.IsRelative() && !len.IsContent())
@@ -455,10 +465,10 @@ constexpr float kToolGroupCaption = 11.f; ///< corps de la légende d'un groupe 
 		if (n.wordWrap) { // largeur minimale d'un paragraphe : son mot le plus long (min-content)
 			float word = 0.f;
 			for (size_t i = 0; i < n.text.size();) {
-				const size_t end = std::min(n.text.find_first_of(" \n", i), n.text.size());
+				const size_t end = unicode::SegmentEnd(n.text, i);
 				if (end > i)
 					word = std::max(word, canvas.MeasureText(std::string_view(n.text).substr(i, end - i), c.fontSize, font));
-				i = end + 1;
+				i = end > i ? end : end + 1;
 			}
 			return std::min(w, word) + padH;
 		}
@@ -485,7 +495,7 @@ constexpr float kToolGroupCaption = 11.f; ///< corps de la légende d'un groupe 
 	if (n.type == wt::badge) // pilule : texte + padding, un peu plus large que le texte
 		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH : line + padV;
 	if (n.type == wt::selectable || n.type == wt::switchbox) // ligne de liste / interrupteur
-		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH + (n.type == wt::switchbox ? 50.f : (n.icon || n.iconImage ? 36.f : 12.f)) : line + padV;
+		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH + (n.type == wt::switchbox ? 50.f : SelectableTextInset(n, 20.f) + 8.f) : line + padV;
 	if (n.type == wt::menubutton) { // icône + titre + sous-titre
 		const float sub = n.placeholder.empty() ? 0.f : canvas.LineHeight(c.fontSize - 2.f, font);
 		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH + (n.icon ? 40.f : 24.f) : line + sub + padV;
@@ -1018,13 +1028,41 @@ void CarryState(Node &now, const Node &old) {
 
 /// Apparie le nouvel arbre à l'ancien : par identifiant, sinon par rang parmi les enfants
 /// d'un parent apparié (nœuds sans identifiant, de même type). Remplit `moved` (ancien → nouveau).
-void Reconcile(Node &now, const Node *old, const std::unordered_map<std::string, NodePtr> &oldIndex,
-			   std::unordered_map<const Node *, Node *> &moved) {
+/// Mêmes sources de style : le calcul précédent reste valable (à parent inchangé).
+[[nodiscard]] bool SameStyleSources(const Node &a, const Node &b) {
+	return a.id == b.id && a.classes == b.classes && a.style == b.style && a.localSheets == b.localSheets && !b.dirty;
+}
+/// Mêmes données de mise en page, hors celles que `Ui::Refresh` compare à chaque image.
+[[nodiscard]] bool SameLayoutSources(const Node &now, const Node &old) {
+	const Node::I18nSource &src = old.i18n; // textes d'origine si l'ancien nœud est traduit
+	const ModelView &a = now.modelView, &b = old.modelView;
+	return now.children.size() == old.children.size() && now.options == (src.captured ? src.options : old.options) &&
+		   now.tabs == (src.captured ? src.tabs : old.tabs) && now.wordWrap == old.wordWrap && now.ellipsis == old.ellipsis && now.password == old.password &&
+		   now.valueDecimals == old.valueDecimals && now.valueMin == old.valueMin && now.valueMax == old.valueMax && now.showClose == old.showClose &&
+		   now.menus.empty() && old.menus.empty() && a.columnWidths == b.columnWidths && a.columnWeights == b.columnWeights && a.tree.empty() && b.tree.empty();
+}
+
+/// Reporte l'état de l'ancien arbre sur le nouveau, et son style quand ses sources n'ont pas
+/// changé (`styled` : celui du parent a été repris). Vrai si la mise en page reste valable.
+bool Reconcile(Node &now, const Node *old, const std::unordered_map<std::string, NodePtr> &oldIndex, std::unordered_map<const Node *, Node *> &moved,
+			   bool styled = true) {
+	bool same = false;
 	if (old && old->type == now.type) {
 		CarryState(now, *old);
 		moved[old] = &now;
+		styled = styled && SameStyleSources(now, *old);
+		if (styled) {
+			now.computed = old->computed;
+			now.state = old->state;
+			now.styledState = old->styledState;
+			now.textCache = old->textCache;
+			now.floatingInside = old->floatingInside;
+			now.dirty = false;
+		}
+		same = styled && SameLayoutSources(now, *old);
 	} else {
 		old = nullptr;
+		styled = false;
 	}
 	for (size_t i = 0; i < now.children.size(); ++i) {
 		Node &child = *now.children[i];
@@ -1035,22 +1073,23 @@ void Reconcile(Node &now, const Node *old, const std::unordered_map<std::string,
 		} else if (old && i < old->children.size() && old->children[i]->id.empty()) {
 			match = old->children[i].get();
 		}
-		Reconcile(child, match, oldIndex, moved);
+		same = Reconcile(child, match, oldIndex, moved, styled) && same;
 	}
+	return same;
+}
+
+/// Une règle dépend-elle de l'état d'un ancêtre (« .carte:hover .titre ») ?
+[[nodiscard]] bool HasAncestorState(const StyleSheet &sheet) {
+	return std::ranges::any_of(sheet.Rules(), [](const StyleRule &rule) {
+		return std::ranges::any_of(rule.selectors, [](const Selector &sel) {
+			return std::any_of(sel.parts.begin(), sel.parts.end() - 1, [](const CompoundSelector &part) { return part.states != State::None; });
+		});
+	});
 }
 
 } // namespace
 
-void Ui::Root(WidgetBuilder builder) {
-	const NodePtr previous = std::move(m_root); // gardé vivant le temps de l'appariement
-	const std::unordered_map<std::string, NodePtr> previousIndex = std::move(m_index);
-	m_root = builder.Build();
-	m_i18nVersion = 0; // nouvel arbre : traductions à poser
-	// État conservé d'une reconstruction à l'autre (panneaux reconstruits quand leurs données
-	// changent) : défilement, saisie, glissé en cours… ; le reste de l'ancien arbre disparaît.
-	std::unordered_map<const Node *, Node *> moved;
-	if (m_root)
-		Reconcile(*m_root, previous.get(), previousIndex, moved);
+void Ui::FollowNodes(const std::unordered_map<const Node *, Node *> &moved) {
 	const auto remap = [&](Node *n) -> Node * {
 		const auto it = n ? moved.find(n) : moved.end();
 		return it != moved.end() ? it->second : nullptr;
@@ -1063,6 +1102,8 @@ void Ui::Root(WidgetBuilder builder) {
 	m_openCombo = remap(m_openCombo); // liste déroulante ouverte : reste ouverte
 	m_openMenuBar = remap(m_openMenuBar);
 	m_bringToFront = nullptr;
+	m_clicked = remap(m_clicked);
+	m_joystick = remap(m_joystick);
 	m_dragSource = remap(m_dragSource);
 	m_dragActive = m_dragActive && m_dragSource;
 	m_scrollDrag = remap(m_scrollDrag);
@@ -1071,6 +1112,39 @@ void Ui::Root(WidgetBuilder builder) {
 	m_selNode = remap(m_selNode);
 	m_textClickNode = remap(m_textClickNode);
 	m_selDragging = m_selDragging && (m_selNode || m_pressed);
+}
+
+void Ui::IndexActiveNodes() {
+	m_bound.clear();
+	m_watched.clear();
+	m_ancestorStates = std::ranges::any_of(m_sheets, [](const StyleSheetPtr &sheet) { return HasAncestorState(*sheet); });
+	const std::function<void(Node &)> visit = [&](Node &n) {
+		if (n.valueRef || n.checkedRef || n.indexRef || n.textRef || n.visibleRef || n.enabledRef || n.tooltipRef || (n.joyXRef && n.joyYRef))
+			m_bound.push_back(&n);
+		if (n.onHidden || n.onVisible || n.onEnable || n.onDisable || n.onResize)
+			m_watched.push_back(&n);
+		for (const StyleSheetPtr &sheet : n.localSheets)
+			m_ancestorStates = m_ancestorStates || HasAncestorState(*sheet);
+		for (NodePtr &child : n.children)
+			visit(*child);
+	};
+	if (m_root)
+		visit(*m_root);
+	m_indexStale = false;
+}
+
+void Ui::Root(WidgetBuilder builder) {
+	const NodePtr previous = std::move(m_root); // gardé vivant le temps de l'appariement
+	const std::unordered_map<std::string, NodePtr> previousIndex = std::move(m_index);
+	m_root = builder.Build();
+	m_i18nVersion = 0; // nouvel arbre : traductions à poser
+	m_indexStale = true;
+	// État conservé d'une reconstruction à l'autre (panneaux reconstruits quand leurs données
+	// changent) : défilement, saisie, glissé en cours… ; le reste de l'ancien arbre disparaît.
+	std::unordered_map<const Node *, Node *> moved;
+	if (!m_root || !Reconcile(*m_root, previous.get(), previousIndex, moved))
+		m_layoutDirty = true;
+	FollowNodes(moved);
 	// Index identifiant → nœud (Find en O(1)) et chaînage des parents.
 	m_index.clear();
 	Node *autoFocus = nullptr;
@@ -1126,27 +1200,9 @@ bool Ui::Patch(std::string_view id, WidgetBuilder replacement) {
 	};
 	collect(oldRoot);
 	std::unordered_map<const Node *, Node *> moved;
-	Reconcile(*fresh, oldRoot.get(), oldIds, moved);
-	const auto remap = [&](Node *n) -> Node * {
-		const auto it = n ? moved.find(n) : moved.end();
-		return it != moved.end() ? it->second : nullptr;
-	};
-	m_pressed = remap(m_pressed);
-	m_hovered = remap(m_hovered);
-	m_focus = remap(m_focus);
-	m_prevHovered = remap(m_prevHovered);
-	m_prevFocus = remap(m_prevFocus);
-	m_openCombo = remap(m_openCombo);
-	m_openMenuBar = remap(m_openMenuBar);
-	m_bringToFront = nullptr;
-	m_dragSource = remap(m_dragSource);
-	m_dragActive = m_dragActive && m_dragSource;
-	m_scrollDrag = remap(m_scrollDrag);
-	m_numberEdit = remap(m_numberEdit);
-	m_lastClickNode = remap(m_lastClickNode);
-	m_selNode = remap(m_selNode);
-	m_textClickNode = remap(m_textClickNode);
-	m_selDragging = m_selDragging && (m_selNode || m_pressed);
+	if (!Reconcile(*fresh, oldRoot.get(), oldIds, moved))
+		m_layoutDirty = true;
+	FollowNodes(moved);
 	// Retrait des anciens identifiants, remplacement dans le parent, réindexation locale.
 	std::function<void(const NodePtr &)> forget = [&](const NodePtr &n) {
 		if (!n->id.empty())
@@ -1169,6 +1225,7 @@ bool Ui::Patch(std::string_view id, WidgetBuilder replacement) {
 	};
 	link(fresh);
 	m_i18nVersion = 0; // traductions à reposer sur le sous-arbre remplacé
+	m_indexStale = true;
 	return true;
 }
 
@@ -1354,6 +1411,53 @@ void SeedWidgetDefaults(ComputedStyle &c, const Node &n, const Theme &th) {
 
 } // namespace
 
+bool ComputedStyle::SameLayout(const ComputedStyle &other) const {
+	if (HasBorder() != other.HasBorder())
+		return false;
+	ComputedStyle a = *this;
+	a.borderColor = other.borderColor;
+	a.backgroundColor = other.backgroundColor;
+	a.color = other.color;
+	a.accentColor = other.accentColor;
+	a.widgetColor = other.widgetColor;
+	a.widgetHoverColor = other.widgetHoverColor;
+	a.widgetActiveColor = other.widgetActiveColor;
+	a.titleColor = other.titleColor;
+	a.opacity = other.opacity;
+	a.underline = other.underline;
+	a.cursor = other.cursor;
+	a.borderTopLeftRadius = other.borderTopLeftRadius;
+	a.borderTopRightRadius = other.borderTopRightRadius;
+	a.borderBottomRightRadius = other.borderBottomRightRadius;
+	a.borderBottomLeftRadius = other.borderBottomLeftRadius;
+	return a == other;
+}
+
+namespace {
+/// Valeurs transmises aux enfants (voir l'héritage de `ResolveStyle`).
+[[nodiscard]] bool SameInherited(const ComputedStyle &a, const ComputedStyle &b) {
+	return a.color == b.color && a.fontSize == b.fontSize && a.fontWeight == b.fontWeight && a.fontStyle == b.fontStyle && a.underline == b.underline &&
+		   a.textAlign == b.textAlign && a.accentColor == b.accentColor && a.widgetColor == b.widgetColor && a.widgetHoverColor == b.widgetHoverColor &&
+		   a.widgetActiveColor == b.widgetActiveColor && a.titleColor == b.titleColor;
+}
+} // namespace
+
+void Ui::UpdateStyles(Node &node, const Node *parent, bool force) {
+	if (force || node.restyle) {
+		const ComputedStyle before = node.computed;
+		const bool structure = node.dirty;
+		ResolveStyle(node, parent, parent ? &parent->computed : nullptr, parent == nullptr);
+		if (!before.SameLayout(node.computed))
+			m_layoutDirty = true;
+		// Les enfants suivent si une valeur héritée change, ou si un sélecteur peut viser ce nœud.
+		force = force || structure || m_ancestorStates || !SameInherited(before, node.computed);
+	}
+	if (!node.IsVisible() && !force) // sous-arbre caché : traité quand il réapparaît
+		return;
+	for (NodePtr &child : node.children)
+		UpdateStyles(*child, &node, force);
+}
+
 void Ui::ResolveStyle(Node &node, const Node *parent, const ComputedStyle *parentStyle, bool isRoot) {
 	ComputedStyle c{};
 	// Héritage (couleur, police, couleurs sémantiques).
@@ -1394,9 +1498,78 @@ void Ui::ResolveStyle(Node &node, const Node *parent, const ComputedStyle *paren
 		c.backgroundColor = dim(c.backgroundColor);
 	}
 	node.computed = c;
+	node.dirty = node.restyle = false;
+	node.styledState = node.state;
+	++m_renderStats.restyled;
+}
 
-	for (NodePtr &child : node.children)
-		ResolveStyle(*child, &node, &node.computed, false);
+bool Ui::Refresh(Node &n, uint64_t &layoutKey) {
+	const auto mix = [&layoutKey](auto value) {
+		uint64_t bits = 0;
+		static_assert(sizeof value <= sizeof bits);
+		std::memcpy(&bits, &value, sizeof value);
+		layoutKey = (layoutKey ^ bits) * 0x9E3779B97F4A7C15ull;
+		layoutKey ^= layoutKey >> 32;
+	};
+	// Pseudo-classes CSS : le pointeur a posé Hover / Active, le reste découle du nœud.
+	State state = n.state & (State::Hover | State::Active | State::Selected);
+	if (n.checked) state = state | State::Checked;
+	if (n.disabled) state = state | State::Disabled;
+	if (&n == m_focus) state = state | State::Focus;
+	if (n.open) state = state | State::Open;
+	n.state = state;
+	n.restyle = n.dirty || state != n.styledState;
+	if (n.animTime >= 0.f && n.animTime < n.animDuration) {
+		n.animTime = std::min(n.animDuration, n.animTime + m_dt);
+		mix(n.animTime);
+	}
+	mix(n.IsVisible());
+	if (n.hidden)
+		return false;
+	// Données lues par la mise en page (le style est comparé à part, dans `UpdateStyles`).
+	mix(std::hash<std::string_view>{}(n.text));
+	if (!n.placeholder.empty())
+		mix(std::hash<std::string_view>{}(n.placeholder));
+	mix(n.children.size());
+	mix((uint32_t(n.open) << 1 | uint32_t(n.icon != 0 || n.iconImage)) ^ uint32_t(n.selectedIndex) << 2);
+	if (n.type == wt::splitter || n.valueDecimals >= 0)
+		mix(n.value);
+	mix(n.scroll.x);
+	mix(n.scroll.y);
+	mix(n.scroll.contentW);
+	mix(n.scroll.contentH);
+	if (n.floating.active)
+		for (const float v : {n.floating.x, n.floating.y, n.floating.w, n.floating.h})
+			mix(v);
+	if (n.modelView.model.rowCount)
+		mix(n.modelView.model.rowCount());
+	if (n.type == wt::treeview) {
+		mix(n.modelView.tree.size());
+		for (const std::string &id : n.modelView.expanded)
+			mix(std::hash<std::string_view>{}(id));
+	}
+	bool floating = false;
+	for (NodePtr &child : n.children) {
+		const bool inside = Refresh(*child, layoutKey);
+		floating = floating || inside || (child->floating.active && child->IsVisible());
+	}
+	n.floatingInside = floating;
+	return floating;
+}
+
+const std::vector<std::string> &Ui::DisplayLines(Node &node, float width, float size, sdl3::CanvasFont font) {
+	uint64_t key = std::hash<std::string_view>{}(node.text);
+	for (const uint64_t part : {uint64_t(std::bit_cast<uint32_t>(width)), uint64_t(std::bit_cast<uint32_t>(size)), uint64_t(font) + 1, m_canvas->MetricsVersion(),
+								uint64_t(node.wordWrap)})
+		key = (key ^ part) * 0x9E3779B97F4A7C15ull + (key >> 29);
+	if (node.textCache.key != key || node.textCache.lines.empty()) {
+		node.textCache.key = key;
+		if (node.wordWrap)
+			node.textCache.lines = WrapText(*m_canvas, node.text, width, size, font);
+		else
+			node.textCache.lines = {EllipsizeText(*m_canvas, node.text, width, size, font)};
+	}
+	return node.textCache.lines;
 }
 
 // ============================================================================
@@ -2090,8 +2263,11 @@ void Ui::DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::
 		m_canvas->Text(node.content.x + pad, top, node.placeholder, sdl3::WithAlpha(m_theme.textDim, 180), size, font);
 		return;
 	}
-	const bool caretOn = focused && std::fmod(m_time, 1.0) < 0.6;
-	view.Draw(*m_canvas, shown, x, y, size, font, c.color, sdl3::WithAlpha(c.accentColor.a > 0 ? c.accentColor : m_theme.accent, focused ? 110 : 60), c.color, caretOn);
+	view.Draw(*m_canvas, shown, x, y, size, font, c.color, sdl3::WithAlpha(c.accentColor.a > 0 ? c.accentColor : m_theme.accent, focused ? 110 : 60));
+	if (focused) {
+		const auto [cx, cy] = view.CaretPosition(shown, lh, measure);
+		DrawCaret(*m_canvas, x + cx, y + cy, size, font, c.color, c.color, 1.5f, std::fmod(m_time, 1.0) < 0.6);
+	}
 }
 
 sdl3::Texture *Ui::TextureFor(const sdl3::Surface &surf) {
@@ -2132,7 +2308,7 @@ void Ui::RenderNode(Node &node) {
 	++m_renderStats.visited;
 	// Culling : un sous-arbre dont la boîte ne recoupe pas la zone visible (fenêtre, panneau,
 	// zone de défilement) n'est ni dessiné ni parcouru — seuls les widgets visibles sont rendus.
-	if (!RectsIntersect(node.bounds, m_renderClip) && !HasFloating(node)) {
+	if (!RectsIntersect(node.bounds, m_renderClip) && !node.floatingInside) {
 		++m_renderStats.culled;
 		return;
 	}
@@ -2187,7 +2363,7 @@ void Ui::RenderNode(Node &node) {
 	switch (KindOf(node)) {
 	case WidgetKind::Text: {
 		const float y = node.content.y + (node.content.h - m_canvas->LineHeight(size, font)) * 0.5f;
-		const std::string shown = node.ellipsis ? EllipsizeText(*m_canvas, node.text, node.content.w, size, font) : node.text;
+		const std::string &shown = node.ellipsis ? DisplayLines(node, node.content.w, size, font).front() : node.text;
 		float x = node.content.x;
 		switch (c.textAlign) {
 		case TextAlign::Center: x = node.content.x + (node.content.w - m_canvas->MeasureText(shown, size, font)) * 0.5f; break;
@@ -2203,7 +2379,7 @@ void Ui::RenderNode(Node &node) {
 		node.textView = {node.content.x, node.content.y, size, lh, font, {}};
 		// Retour à la ligne automatique : une ligne par fragment enroulé (sans sélection).
 		if (node.wordWrap) {
-			for (const std::string &line : WrapText(*m_canvas, node.text, node.content.w, size, font)) {
+			for (const std::string &line : DisplayLines(node, node.content.w, size, font)) {
 				float x = node.content.x;
 				if (c.textAlign == TextAlign::Center)
 					x += (node.content.w - m_canvas->MeasureText(line, size, font)) * 0.5f;
@@ -2300,7 +2476,7 @@ void Ui::RenderNode(Node &node) {
 			m_canvas->FillRect(node.content, c.backgroundColor.a > 0 ? c.backgroundColor : sdl3::WithAlpha(accentCol, 40));
 		else if (HasState(node.state, State::Hover))
 			m_canvas->FillRect(node.content, sdl3::WithAlpha(widgetHoverCol, 120));
-		const float textX = (node.icon || node.iconImage) ? node.content.x + 8.f + std::min(node.content.h, 20.f) + 8.f : node.content.x + 10.f;
+		const float textX = node.content.x + SelectableTextInset(node, node.content.h);
 		if (node.icon || node.iconImage) {
 			const float s = std::min(node.content.h, 20.f);
 			const sdl3::FRect iconRect{node.content.x + 8.f, node.content.y + (node.content.h - s) * 0.5f, s, s};
@@ -2959,7 +3135,10 @@ void Ui::HitTest(Node &node, float x, float y, Node *&hit) {
 	// Un widget désactivé n'est pas interactif : ni lui ni sa descendance.
 	if (!node.IsVisible() || node.disabled)
 		return;
-	if (node.bounds.Contains(x, y) && !node.passThrough) // calque transparent au pointeur : ses enfants seulement
+	const bool inside = node.bounds.Contains(x, y);
+	if (!inside && !node.floatingInside) // hors de la boîte : ses enfants y sont rognés, donc invisibles ici
+		return;
+	if (inside && !node.passThrough) // calque transparent au pointeur : ses enfants seulement
 		hit = &node;
 	// Barres de défilement : elles appartiennent au conteneur, pas au contenu qu'elles bordent.
 	if (Scrollable(node) && node.bounds.Contains(x, y)) {
@@ -2980,13 +3159,6 @@ void Ui::HitTest(Node &node, float x, float y, Node *&hit) {
 		HitTest(*child, x, y, hit);
 }
 
-void Ui::ClearTransient(Node &node) {
-	node.clicked = false;
-	node.state = node.state & ~(State::Hover | State::Active);
-	for (NodePtr &child : node.children)
-		ClearTransient(*child);
-}
-
 // ============================================================================
 // Saisie des widgets
 // ============================================================================
@@ -3000,6 +3172,7 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 		const bool just = !m_events || (*m_events)[sdl3::MouseButton::Left].IsJustPressed();
 		if (just || !js.active) {
 			js.active = true;
+			m_joystick = &j;
 			if (js.floating) {
 				js.base = {m_mouseX, m_mouseY};
 				js.hasBase = true;
@@ -3032,25 +3205,20 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 			j.onMove3D(JoystickTo3D(v, js.vertical));
 	} else if (m_root && (!m_events || !(*m_events)[sdl3::MouseButton::Left].IsPressed())) {
 		// Relâchement (même hors du widget) : un joystick actif revient au centre une seule fois.
-		std::function<void(Node &)> reset = [&](Node &n) {
-			if (KindOf(n) == WidgetKind::Joystick && n.joystick.active) {
-				n.joystick.active = false;
-				n.joystick.hasBase = false;
-				n.joystick.displayX = n.joystick.displayY = 0.f;
-				n.joystick.value = {};
-				if (n.joyXRef)
-					*n.joyXRef = 0.f;
-				if (n.joyYRef)
-					*n.joyYRef = 0.f;
-				if (n.onMove)
-					n.onMove(n.joystick.value);
-				if (n.onMove3D)
-					n.onMove3D(JoystickTo3D(n.joystick.value, n.joystick.vertical));
-			}
-			for (NodePtr &ch : n.children)
-				reset(*ch);
-		};
-		reset(*m_root);
+		if (Node *n = std::exchange(m_joystick, nullptr); n && n->joystick.active) {
+			n->joystick.active = false;
+			n->joystick.hasBase = false;
+			n->joystick.displayX = n->joystick.displayY = 0.f;
+			n->joystick.value = {};
+			if (n->joyXRef)
+				*n->joyXRef = 0.f;
+			if (n->joyYRef)
+				*n->joyYRef = 0.f;
+			if (n->onMove)
+				n->onMove(n->joystick.value);
+			if (n->onMove3D)
+				n->onMove3D(JoystickTo3D(n->joystick.value, n->joystick.vertical));
+		}
 	}
 	// Curseur : glisser (appui maintenu sur un slider).
 	if (pressed && KindOf(*pressed) == WidgetKind::Slider) {
@@ -3270,7 +3438,7 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 		}
 	}
 	// Clics : boutons, cases, radios, champs…
-	std::function<void(Node &)> dispatch = [&](Node &n) {
+	const auto dispatch = [&](Node &n) {
 		if (n.clicked) {
 			if (n.disabled)
 				return; // défense en profondeur (HitTest l'exclut déjà)
@@ -3518,17 +3686,9 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 			default: break;
 			}
 		}
-		// Un TabWidget ne distribue les clics qu'à son onglet actif (les onglets masqués
-		// peuvent porter un `clicked` périmé ; leurs bornes chevauchent l'onglet actif).
-		if (KindOf(n) == WidgetKind::TabWidget) {
-			if (n.selectedIndex >= 0 && size_t(n.selectedIndex) < n.children.size())
-				dispatch(*n.children[size_t(n.selectedIndex)]);
-		} else {
-			for (NodePtr &c : n.children)
-				dispatch(*c);
-		}
 	};
-	dispatch(node);
+	if (m_clicked) // au plus un widget par image (le survol a déjà écarté les onglets masqués)
+		dispatch(*m_clicked);
 
 	// Amener la fenêtre flottante cliquée au premier plan (fin de la liste des
 	// enfants de son parent) — le hit-test et le rendu la traitent alors comme
@@ -3561,6 +3721,13 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 // Present — affichage automatique
 // ============================================================================
 
+bool Ui::Typing() const noexcept {
+	if (m_numberEdit)
+		return true;
+	const WidgetKind kind = m_focus ? KindOf(*m_focus) : WidgetKind::Box;
+	return kind == WidgetKind::LineEdit || kind == WidgetKind::TextArea || kind == WidgetKind::CodeEditor;
+}
+
 void Ui::Present(float dt) {
 	Present(dt, sdl3::FRect{0, 0, m_canvas->Width(), m_canvas->Height()});
 }
@@ -3587,11 +3754,13 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		return;
 	// Traductions : posées quand le traducteur (ou l'arbre) a changé.
 	if (m_translator && m_translator->Version() != m_i18nVersion) {
+		m_layoutDirty = m_layoutDirty || m_i18nVersion != 0; // langue changée (0 : arbre neuf, comparé par `Reconcile`)
 		ApplyTranslations(*m_root, m_translator);
 		m_i18nVersion = m_translator->Version();
 		m_i18nApplied = true;
 	} else if (!m_translator && m_i18nApplied) {
 		ApplyTranslations(*m_root, nullptr);
+		m_layoutDirty = true;
 		m_i18nApplied = false;
 	}
 	m_time += double(dt);
@@ -3607,7 +3776,10 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	const bool shift = KeyboardActive() && m_events->Shift();
 
 	// 0. Synchronise les liaisons (variables de l'application → état des widgets).
-	std::function<void(Node &)> pull = [&](Node &n) {
+	if (m_indexStale)
+		IndexActiveNodes();
+	for (Node *bound : m_bound) {
+		Node &n = *bound;
 		if (n.valueRef)
 			n.value = *n.valueRef;
 		if (n.checkedRef)
@@ -3633,15 +3805,12 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			n.joystick.displayX = n.joystick.value.x;
 			n.joystick.displayY = n.joystick.value.y;
 		}
-		for (NodePtr &c : n.children)
-			pull(*c);
-	};
-	pull(*m_root);
+	}
 
 	// 0a. Transitions d'état (masqué/visible, activé/désactivé) → callbacks.
 	//     `prevHidden`/`prevDisabled` sont initialisés au montage (Root) : seuls
 	//     les changements faits par l'application déclenchent les callbacks.
-	std::function<void(Node &)> transitions = [&](Node &n) {
+	const auto transitions = [](Node &n) {
 		if (n.hidden != n.prevHidden) {
 			n.prevHidden = n.hidden;
 			if (n.hidden) { if (n.onHidden) n.onHidden(); }
@@ -3652,19 +3821,9 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			if (n.disabled) { if (n.onDisable) n.onDisable(); }
 			else if (n.onEnable) n.onEnable();
 		}
-		for (NodePtr &c : n.children)
-			transitions(*c);
 	};
-	transitions(*m_root);
-
-	// 0bis. Avance des animations (glissé) — indépendant du rendu.
-	std::function<void(Node &)> animate = [&](Node &n) {
-		if (n.animTime >= 0.f && n.animTime < n.animDuration)
-			n.animTime = std::min(n.animDuration, n.animTime + float(dt));
-		for (NodePtr &c : n.children)
-			animate(*c);
-	};
-	animate(*m_root);
+	for (size_t i = 0; i < m_watched.size() && !m_indexStale; ++i) // un callback peut remplacer l'arbre
+		transitions(*m_watched[i]);
 
 	// 0ter. Menu déroulant d'un ComboBox ouvert : il est traité en premier, pour
 	// consommer les clics (choisir un item ou fermer en cliquant ailleurs).
@@ -3834,7 +3993,12 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	}
 
 	// 1. Hit-test avec les bornes de l'image précédente.
-	ClearTransient(*m_root);
+	for (Node *n : {m_hovered, m_pressed, m_clicked})
+		if (n) {
+			n->clicked = false;
+			n->state = n->state & ~(State::Hover | State::Active);
+		}
+	m_clicked = nullptr;
 	Node *hit = nullptr;
 	if (!m_blocked && !comboOpen && !menuOpen) {
 		HitTest(*m_root, m_mouseX, m_mouseY, hit);
@@ -3892,6 +4056,7 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		if (released) {
 			if (m_pressed && hit == m_pressed) {
 				m_pressed->clicked = true;
+				m_clicked = m_pressed;
 				// (La croix d'un modal est un vrai bouton : il gère lui-même son clic.)
 			}
 			// Fin d'un glisser-déposer : dépôt sur la cible survolée (ou l'un de ses ancêtres).
@@ -3967,6 +4132,8 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 				if (touch) { if (evt->onTouchEvent) evt->onTouchEvent(pe); }
 				else if (evt->onMouseEvent) evt->onMouseEvent(pe);
 			};
+			if (m_mouseX != m_menuPrevX || m_mouseY != m_menuPrevY)
+				emit(PointerEvent{PointerEvent::Kind::Move});
 			// Boutons : enfoncement (Press) / relâchement sur le widget (Click) + raccourcis.
 			const struct {
 				sdl3::MouseButton btn;
@@ -4120,20 +4287,15 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		HandleWidgetInput(*m_root, hit, m_pressed);
 
 	// 2bis. États des widgets (pseudo-classes CSS) : Checked, Disabled, Focus, Open.
-	std::function<void(Node &)> applyStates = [&](Node &n) {
-		State s = n.state;
-		if (n.checked) s = s | State::Checked;
-		if (n.disabled) s = s | State::Disabled;
-		if (&n == m_focus) s = s | State::Focus;
-		if (n.open) s = s | State::Open;
-		n.state = s;
-		for (NodePtr &c : n.children)
-			applyStates(*c);
-	};
-	applyStates(*m_root);
+	//       Le même parcours relève ce qui influence la mise en page : un widget inerte ne
+	//       coûte que cette comparaison.
+	m_renderStats = {};
+	uint64_t layoutKey = m_canvas->MetricsVersion();
+	(void)Refresh(*m_root, layoutKey);
 
-	// 3. Résolution des styles.
-	ResolveStyle(*m_root, nullptr, nullptr, true);
+	// 3. Résolution des styles des seuls widgets modifiés.
+	UpdateStyles(*m_root, nullptr, m_styleDirty);
+	m_styleDirty = false;
 
 	// 3a. Curseur — résolu APRÈS les styles (le curseur peut venir du CSS,
 	//     ex. `button:hover { cursor: pointer }`). Priorité : override explicite,
@@ -4196,25 +4358,29 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		}
 	}
 
-	// 4. Mise en page.
-	LayoutContext ctx{viewport.w, viewport.h, m_rootFontSize};
-	LayoutNode(*m_root, viewport, ctx);
-
-	// 4bis. Redimensionnement : notifie les widgets dont la taille a changé.
-	std::function<void(Node &)> resize = [&](Node &n) {
-		if (n.onResize && n.hasPrevBounds && (n.bounds.w != n.prevBounds.w || n.bounds.h != n.prevBounds.h))
-			n.onResize();
-		n.prevBounds = n.bounds;
-		n.hasPrevBounds = true;
-		for (NodePtr &c : n.children)
-			resize(*c);
-	};
-	resize(*m_root);
+	// 4. Mise en page, seulement si une boîte peut changer. Une image de plus ensuite : les
+	//    barres de défilement dépendent de la taille du contenu mesurée à l'image précédente.
+	const bool moved = m_layoutDirty || layoutKey != m_layoutKey || viewport != m_viewport;
+	m_layoutKey = layoutKey;
+	if (moved || m_layoutSettling) {
+		m_layoutDirty = false;
+		m_layoutSettling = moved;
+		m_renderStats.laidOut = true;
+		LayoutNode(*m_root, viewport, LayoutContext{viewport.w, viewport.h, m_rootFontSize});
+		// 4bis. Redimensionnement : notifie les widgets dont la taille a changé.
+		for (size_t i = 0; i < m_watched.size() && !m_indexStale; ++i) {
+			Node &n = *m_watched[i];
+			const bool resized = n.hasPrevBounds && (n.bounds.w != n.prevBounds.w || n.bounds.h != n.prevBounds.h);
+			n.prevBounds = n.bounds;
+			n.hasPrevBounds = true;
+			if (resized && n.onResize)
+				n.onResize();
+		}
+	}
 
 	// 5. Rendu, rogné à la zone de l'interface.
 	m_viewport = viewport;
 	m_renderClip = viewport;
-	m_renderStats = {};
 	// Un modal / menu ouvert gèle aussi le contexte immédiat lié (`SetImmediateContext`) :
 	// les feuilles `Custom(immediate)` ne répondent plus pendant ce rendu. L'état
 	// préexistant est restauré ensuite (la barre de titre, dessinée hors de Present,
@@ -4237,7 +4403,9 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		RenderMenuPopup(*m_openMenuBar, m_mouseX, m_mouseY);
 
 	// 5ter. Tooltip du widget survolé (au premier plan, à la position de la souris).
-	if (!m_blocked && m_hovered && m_hovered->tooltip) {
+	if (m_claimsKeyboard && m_immediate && Typing())
+		m_immediate->ClaimKeyboard();
+	if (!m_blocked && m_hovered && m_hovered->tooltip && !(m_hovered->tooltipRef && m_hovered->tooltipRef->empty())) {
 		const sdl3::FRect savedClip = m_renderClip;
 		m_renderClip = sdl3::FRect{0, 0, m_canvas->Width(), m_canvas->Height()};
 		RenderTooltip(*m_hovered->tooltip, m_mouseX, m_mouseY);
@@ -4248,19 +4416,17 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	RenderToasts();
 
 	// 6. Repousse les valeurs vers les variables de l'application.
-	std::function<void(Node &)> push = [&](Node &n) {
-		if (n.valueRef)
-			*n.valueRef = n.value;
-		if (n.checkedRef)
-			*n.checkedRef = n.checked;
-		if (n.indexRef)
-			*n.indexRef = n.selectedIndex;
-		if (n.textRef)
-			*n.textRef = n.text;
-		for (NodePtr &c : n.children)
-			push(*c);
-	};
-	push(*m_root);
+	if (!m_indexStale)
+		for (Node *n : m_bound) {
+			if (n->valueRef)
+				*n->valueRef = n->value;
+			if (n->checkedRef)
+				*n->checkedRef = n->checked;
+			if (n->indexRef)
+				*n->indexRef = n->selectedIndex;
+			if (n->textRef)
+				*n->textRef = n->text;
+		}
 
 	// Position de la souris de l'image précédente (triangle de sécurité des menus).
 	m_menuPrevX = m_mouseX;
@@ -4501,7 +4667,12 @@ void Ui::RenderMenuPopup(Node &bar, float mouseX, float mouseY) {
 }
 
 void Ui::RenderTooltip(Node &tip, float mouseX, float mouseY) {
-	ResolveStyle(tip, nullptr, nullptr, true);
+	const std::function<void(Node &, const Node *)> style = [&](Node &n, const Node *parent) {
+		ResolveStyle(n, parent, parent ? &parent->computed : nullptr, parent == nullptr);
+		for (NodePtr &child : n.children)
+			style(*child, &n);
+	};
+	style(tip, nullptr);
 	const sdl3::CanvasFont font = FontOf(tip.computed);
 	const LengthBasis b{0.f, tip.computed.fontSize, m_rootFontSize, m_canvas->Width(), m_canvas->Height(), 1.f};
 

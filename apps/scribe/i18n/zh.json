@@ -2,6 +2,9 @@
 	"locale": "zh",
 	"language": "简体中文",
 	"strings": {
+		"ui.common.close": "关闭",
+		"ui.setting.reset_to": "恢复默认值（{}）",
+		"ui.setting.default": "默认值",
 		"ui.cannot.open": "无法打开：{}",
 		"ui.unsaved.changes.close.again.to.quit.without": "有未保存的更改：再次关闭将不保存退出。",
 		"ui.language.click.next.language": "语言：{}（单击：下一种语言）",

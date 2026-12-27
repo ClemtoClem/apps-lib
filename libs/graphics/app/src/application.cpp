@@ -1,6 +1,7 @@
 // Définitions de app/application.hpp
 #include "app/application.hpp"
 
+#include <i18n/i18n.hpp>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -326,6 +327,7 @@ void Application::Frame(double frameSeconds) {
 	m_renderer->Clear();
 	if (m_config.scene && m_sceneVisible && m_postView)
 		m_renderer->Render(*m_postView, sdl3::FRect{0.f, 0.f, float(m_width), float(m_height)});
+	sdl3::SetTextLanguage(i18n::CurrentLanguage()); // variante des idéogrammes, tous canvas confondus
 	m_canvas.Begin();
 	m_ui->Begin(m_frameSeconds);
 	const sdl3::FRect area = DrawTitleBar();

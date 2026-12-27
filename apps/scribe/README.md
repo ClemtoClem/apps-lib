@@ -85,8 +85,8 @@ revenu à l'état enregistré par des annulations) ; celui d'un document fermé 
 - Traductions : `apps/scribe/i18n/<code>.json` (traducteur de `graphics.ui`, clés = textes
   français des sources, repli sur le français) ; les messages formatés gardent leurs « {} »
   (vérifié par les tests, une traduction incompatible retombe sur le français).
-- Chinois et japonais : une police installée qui les contient (Noto Sans CJK, WenQuanYi, Droid
-  Sans Fallback…) devient police de repli du canevas après l'inventaire des polices.
+- Chinois et japonais : polices Noto Sans JP et SC livrées, sinon une police du système
+  (chaîne de repli commune de `platform.sdl3`).
 - Les thèmes colorent les widgets (`ui`), la palette de l'application (espace de travail,
   panneaux, accueil, sélection, guides) et la feuille de style du ruban ; l'onglet ouvert du
   ruban est souligné à la couleur d'accent.

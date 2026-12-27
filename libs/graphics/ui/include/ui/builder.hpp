@@ -467,6 +467,17 @@ struct Node {
 	};
 	I18nSource i18n;
 
+	// ── Mise à jour incrémentale (interne à `Ui`) ────────────────────────────
+	bool dirty = true;			 ///< style ou structure modifiés par l'application : style à recalculer
+	bool restyle = true;		 ///< style à recalculer cette image (`dirty` ou pseudo-classes changées)
+	bool floatingInside = false; ///< contient une fenêtre flottante visible (dessinée hors de sa boîte)
+	State styledState = State::None; ///< pseudo-classes du dernier calcul de style
+	/// Texte découpé ou tronqué du dernier rendu, refait si le texte, la police ou la largeur changent.
+	struct TextCache {
+		uint64_t key = 0;
+		std::vector<std::string> lines;
+	} textCache;
+
 	[[nodiscard]] bool IsVisible() const noexcept { return !hidden && computed.display != Display::None; }
 };
 
@@ -477,9 +488,17 @@ public:
 	explicit Widget(NodePtr node) : m_node(std::move(node)) {}
 
 	[[nodiscard]] explicit operator bool() const noexcept { return m_node != nullptr; }
-	[[nodiscard]] Node *Get() const noexcept { return m_node.get(); }
-	[[nodiscard]] Node *operator->() const noexcept { return m_node.get(); }
-	[[nodiscard]] Node &operator*() const noexcept { return *m_node; }
+	/// Accès direct au nœud : il peut être modifié, son style est donc recalculé à la prochaine
+	/// image. Préférer `Peek` pour lire et les méthodes `Set…` pour écrire.
+	[[nodiscard]] Node *Get() const noexcept {
+		if (m_node)
+			m_node->dirty = true;
+		return m_node.get();
+	}
+	[[nodiscard]] Node *operator->() const noexcept { return Get(); }
+	[[nodiscard]] Node &operator*() const noexcept { return *Get(); }
+	/// Lecture seule : ne provoque aucun recalcul.
+	[[nodiscard]] const Node *Peek() const noexcept { return m_node.get(); }
 
 	[[nodiscard]] const ComputedStyle &Computed() const noexcept { return m_node->computed; }
 	[[nodiscard]] sdl3::FRect Bounds() const noexcept { return m_node ? m_node->bounds : sdl3::FRect{}; }
@@ -518,6 +537,9 @@ public:
 	Widget &SetTooltip(std::string text);
 	/// Change la couleur du texte (retour immédiat, sans reconstruire l'arbre).
 	Widget &SetColor(Color color);
+	/// Change la couleur du fond (fondu, alerte) sans mise en page.
+	Widget &SetBackground(Color color);
+	Widget &SetWidth(Length width);
 	/// Position absolue dans le parent (left, top, largeur, hauteur), modifiable à chaque image
 	/// (calque au-dessus d'une fenêtre surgissante…).
 	Widget &Place(const sdl3::FRect &r);
@@ -883,7 +905,7 @@ private:
 /// ignore alors les évènements), et un panneau centré affiche un titre, un
 /// bouton croix (`.OnClose`) et les widgets de `.Children`. Selon sa position
 /// dans l'arborescence, il masque les widgets placés avant lui (à la racine, il
-/// masque tout).
+/// masque tout). Info-bulle de la croix : clé `ui.common.close`, ou `.CloseTooltip`.
 [[nodiscard]] WidgetBuilder Modal();
 /// Widget au CONTENU dessiné par l'application : `content` = boîte de contenu
 /// du parent, clip rect déjà posé (tout dessin hors de `content` est rogné).
@@ -891,6 +913,23 @@ private:
 /// Feuille dessinée avec le `ui::Context` immédiat (le catalogue de widgets
 /// immédiat existant est réutilisé) — clip rect déjà posé avant l'appel.
 [[nodiscard]] WidgetBuilder Custom(std::function<void(Context &)> draw);
+
+/// Grille (ou liste, `columns` = 1) de cases identiques en un seul widget : inventaire, palette,
+/// longue liste dessinée à la main. Seules les cases visibles sont peintes.
+struct CellGridOptions {
+	size_t count = 0;
+	int columns = 1;
+	float cellWidth = 0.f; ///< 0 : la largeur du widget est partagée entre les colonnes
+	float cellHeight = 32.f;
+	float gap = 4.f;
+	/// Dessine la case `index` ; `hovered` : elle est sous la souris.
+	std::function<void(sdl3::Canvas &, const sdl3::FRect &cell, size_t index, bool hovered)> paint;
+	/// Clic (bouton relâché sur la case) : bouton et modificateurs dans l'évènement.
+	std::function<void(size_t index, const PointerEvent &)> onClick = {};
+	/// Infobulle de la case survolée (vide : aucune).
+	std::function<std::string(size_t index)> tooltip = {};
+};
+[[nodiscard]] WidgetBuilder CellGrid(CellGridOptions options);
 /// Sélecteur de couleur (teinte, saturation, valeur et transparence) — enroule
 /// `Context::ColorPicker` dans une feuille `Custom` ; `color` est lue/écrite.
 [[nodiscard]] WidgetBuilder ColorPicker(Color &color, float height = 170.f);

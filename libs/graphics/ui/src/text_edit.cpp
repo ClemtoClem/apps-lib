@@ -644,8 +644,7 @@ std::pair<float, float> TextEdit::CaretPosition(std::string_view text, float lin
 	return {measure(text.substr(start, c - start)), float(lineIndex) * lineHeight};
 }
 
-void TextEdit::Draw(sdl3::Canvas &canvas, std::string_view text, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color textColor, sdl3::Color selectionColor,
-					sdl3::Color caretColor, bool showCaret) const {
+void TextEdit::Draw(sdl3::Canvas &canvas, std::string_view text, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color textColor, sdl3::Color selectionColor) const {
 	const float lh = canvas.LineHeight(size, font);
 	const auto measure = [&](std::string_view s) { return canvas.MeasureText(s, size, font); };
 	const auto [selA, selB] = Range();
@@ -667,10 +666,24 @@ void TextEdit::Draw(sdl3::Canvas &canvas, std::string_view text, float x, float 
 		line = end + 1;
 		ly += lh;
 	}
-	if (showCaret) {
-		const auto [cx, cy] = CaretPosition(text, lh, measure);
-		canvas.FillRect({x + cx, y + cy, 1.5f, lh}, caretColor);
+}
+
+void DrawCaret(sdl3::Canvas &canvas, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color text, sdl3::Color caret, float width, bool visible) {
+	const float lh = canvas.LineHeight(size, font);
+	if (SDL_Window *window = SDL_GetRenderWindow(canvas.Renderer().Get())) {
+		const float density = SDL_GetWindowPixelDensity(window), k = canvas.Scale() / (density > 0.f ? density : 1.f);
+		sdl3::Window::SetTextInputArea(window, {x * k, y * k, std::max(1.f, width * k), lh * k});
+		if (const std::string_view composition = sdl3::EventsManager::Composition(); !composition.empty() && SDL_GetKeyboardFocus() == window) {
+			const float w = canvas.MeasureText(composition, size, font);
+			canvas.FillRect({x, y, w, lh}, sdl3::MixColor(caret, sdl3::Rgba(0, 0, 0), 0.75f));
+			canvas.Text(x, y, composition, text, size, font);
+			canvas.FillRect({x, y + lh - 1.5f, w, 1.5f}, caret);
+			x += w;
+			visible = true;
+		}
 	}
+	if (visible)
+		canvas.FillRect({x, y, width, lh}, caret);
 }
 
 } // namespace ui

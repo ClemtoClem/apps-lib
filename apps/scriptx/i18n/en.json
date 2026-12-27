@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "cli.optionValue": "option {} expects a value",
     "cli.maxSteps": "--max-steps: expected integer, got “{}”",
     "cli.afterDoubleDash": "-- must be followed by a file",

@@ -2,6 +2,9 @@
 	"locale": "fr",
 	"language": "Français",
 	"strings": {
+		"ui.common.close": "Fermer",
+		"ui.setting.reset_to": "Remettre la valeur par défaut ({})",
+		"ui.setting.default": "Valeur par défaut",
 		"Type": "Type",
 		"sandbox.100.mb": "100 Mo",
 		"sandbox.250.mb": "250 Mo",

@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "cli.usage": "retro — console emulator (Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS)\n\n  retro [ROM] [--roms DIR]… [--system NAME] [--model dmg|cgb] [--save-dir D] [--data-dir D]\n        [--mute] [--debug] [--paused]\n  retro ROM --headless [--frames N] [--screenshot F.png] [--press BUTTON@FRAME[+DURATION]]…\n            [--touch X,Y@FRAME[+DURATION]]… [--save-state N] [--load-state N] [--require-video]\n  retro --list-systems\n\nKeyboard: arrows, X (A), W/Z (B), Enter (Start), right Shift (Select), A/S (L/R), Q/D (X/Y DS);\nmouse: touch screen stylus; F5: new state,\nF9: quick load, F2: screenshot, P: pause, Tab: fast-forward, F12: debug,\nF11 / F10: single step.",
     "cli.missingValue": "retro: missing value after {}",
     "cli.numberExpected": "retro: expected a number after {}",

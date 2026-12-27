@@ -13,7 +13,7 @@ public = ["include"]
 private = ["src"]
 
 [dependencies]
-modules = ["foundation.core", "foundation.diagnostics", "platform.sdl3", "graphics.ui"]
+modules = ["foundation.core", "foundation.i18n", "foundation.diagnostics", "platform.sdl3", "graphics.ui"]
 pkg_config = []
 system = []
 

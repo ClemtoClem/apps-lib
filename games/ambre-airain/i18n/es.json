@@ -2,6 +2,9 @@
   "locale": "es",
   "language": "Español",
   "strings": {
+    "ui.common.close": "Cerrar",
+    "ui.setting.reset_to": "Restablecer el valor predeterminado ({})",
+    "ui.setting.default": "Valor predeterminado",
     "menu.subtitle": "Reaviva los faros del archipiélago",
     "menu.newGame": "Nueva partida",
     "menu.continue": "Continuar",

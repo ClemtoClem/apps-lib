@@ -278,7 +278,6 @@ protected:
 				m_fontLibrary = entry.editor->Fonts();
 				m_fontCache.SetLibrary(m_fontLibrary);
 				m_families.clear();
-				AddCjkFallback();
 				break;
 			}
 		if (m_fontLibrary)
@@ -481,19 +480,6 @@ private:
 	void SaveSettings() {
 		if (!m_settings.Save(m_settingsPath))
 			Ui().Notify(TrF("ui.settings.not.saved", m_settingsPath.string()), Ui().Style().warning);
-	}
-
-	/// Police de repli pour les caractères absents des polices de l'interface (chinois, japonais).
-	void AddCjkFallback() {
-		if (!m_fontLibrary)
-			return;
-		static constexpr std::string_view kCandidates[] = {"Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK TC", "Source Han Sans SC",
-														   "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Droid Sans Fallback", "Noto Serif CJK JP"};
-		for (std::string_view family : kCandidates)
-			if (const auto path = m_fontLibrary->PathOf(family, false, false); !path.empty()) {
-				Canvas().AddFallbackFont(path.string());
-				return;
-			}
 	}
 
 	void ShowHome(bool home) {

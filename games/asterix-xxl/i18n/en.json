@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "menu.subtitle": "The Gauls strike back · 3D remake",
     "menu.newGame": "New game",
     "menu.continue": "Continue",

@@ -2,6 +2,9 @@
 	"locale": "de",
 	"language": "Deutsch",
 	"strings": {
+		"ui.common.close": "Schließen",
+		"ui.setting.reset_to": "Auf Standardwert zurücksetzen ({})",
+		"ui.setting.default": "Standardwert",
 		"ui.cannot.open": "Öffnen nicht möglich: {}",
 		"ui.unsaved.changes.close.again.to.quit.without": "Ungespeicherte Änderungen: erneut schließen, um ohne Speichern zu beenden.",
 		"ui.language.click.next.language": "Sprache: {} (Klick: nächste Sprache)",

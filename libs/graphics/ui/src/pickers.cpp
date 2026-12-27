@@ -49,12 +49,6 @@ Color FromHsv(Hsv hsv, uint8_t alpha) {
 	return sdl3::Rgba(byte(r), byte(g), byte(b), alpha);
 }
 
-/// Texte du traducteur global pour `key`, sinon `fallback` (français, langue des sources).
-std::string Local(std::string_view key, std::string_view fallback) {
-	const std::string *found = I18n().Find(key);
-	return found ? *found : std::string(fallback);
-}
-
 constexpr std::array<std::string_view, 12> kMonths = {"Janvier", "Février", "Mars",		"Avril",   "Mai",	   "Juin",
 													  "Juillet", "Août",	"Septembre", "Octobre", "Novembre", "Décembre"};
 
@@ -119,13 +113,13 @@ bool Context::ColorPicker(std::string_view idText, Color &color, float height) {
 		c.Text(info.x, y, hex, m_theme.text, m_theme.fontSize, sdl3::CanvasFont::Mono);
 		y += c.LineHeight(m_theme.fontSize) + 4.f;
 		c.Text(info.x, y,
-			   std::format("{} {}  {} {}  {} {}", Local("ui.color.r", "R"), color.r, Local("ui.color.g", "V"), color.g, Local("ui.color.b", "B"),
+			   std::format("{} {}  {} {}  {} {}", TrOr("ui.color.r", "R"), color.r, TrOr("ui.color.g", "V"), color.g, TrOr("ui.color.b", "B"),
 						   color.b),
 			   m_theme.textDim, m_theme.fontSize - 2.f);
 		y += c.LineHeight(m_theme.fontSize - 2.f) + 2.f;
 		c.Text(info.x, y,
-			   std::format("{} {:.0f}°  {} {:.0f} %  {} {:.0f} %", Local("ui.color.h", "T"), hue * 360.f, Local("ui.color.s", "S"), hsv.s * 100.f,
-						   Local("ui.color.v", "V"), hsv.v * 100.f),
+			   std::format("{} {:.0f}°  {} {:.0f} %  {} {:.0f} %", TrOr("ui.color.h", "T"), hue * 360.f, TrOr("ui.color.s", "S"), hsv.s * 100.f,
+						   TrOr("ui.color.v", "V"), hsv.v * 100.f),
 			   m_theme.textDim, m_theme.fontSize - 2.f);
 	}
 
@@ -158,11 +152,11 @@ bool Context::DatePicker(std::string_view idText, Date &date) {
 
 	// En-tête : mois précédent, « Mois Année », mois suivant.
 	const Rect head = Next(30.f);
-	if (IconButton({head.x, head.y, 30.f, head.h}, icons::Codepoint(icons::MaterialIcons::CHEVRON_LEFT), Local("ui.calendar.previous", "Mois précédent")))
+	if (IconButton({head.x, head.y, 30.f, head.h}, icons::Codepoint(icons::MaterialIcons::CHEVRON_LEFT), TrOr("ui.calendar.previous", "Mois précédent")))
 		--shown;
-	if (IconButton({head.Right() - 30.f, head.y, 30.f, head.h}, icons::Codepoint(icons::MaterialIcons::CHEVRON_RIGHT), Local("ui.calendar.next", "Mois suivant")))
+	if (IconButton({head.Right() - 30.f, head.y, 30.f, head.h}, icons::Codepoint(icons::MaterialIcons::CHEVRON_RIGHT), TrOr("ui.calendar.next", "Mois suivant")))
 		++shown;
-	const std::string monthName = Local(std::format("ui.month.{}", month), kMonths[size_t(month - 1)]);
+	const std::string monthName = TrOr(std::format("ui.month.{}", month), kMonths[size_t(month - 1)]);
 	c.TextCentered(head, std::format("{} {}", monthName, year), m_theme.text, m_theme.fontSize, sdl3::CanvasFont::Bold);
 
 	// Jours de la semaine, puis grille de six semaines.
@@ -170,7 +164,7 @@ bool Context::DatePicker(std::string_view idText, Date &date) {
 	const float cellW = names.w / 7.f;
 	static constexpr std::array<std::string_view, 7> kDays = {"Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"};
 	for (size_t i = 0; i < 7; ++i)
-		c.TextCentered({names.x + float(i) * cellW, names.y, cellW, names.h}, Local(std::format("ui.weekday.{}", i), kDays[i]), m_theme.textDim,
+		c.TextCentered({names.x + float(i) * cellW, names.y, cellW, names.h}, TrOr(std::format("ui.weekday.{}", i), kDays[i]), m_theme.textDim,
 					   m_theme.fontSize - 2.f);
 
 	const year_month ym{std::chrono::year{year}, std::chrono::month{unsigned(month)}};

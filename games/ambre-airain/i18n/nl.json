@@ -2,6 +2,9 @@
   "locale": "nl",
   "language": "Nederlands",
   "strings": {
+    "ui.common.close": "Sluiten",
+    "ui.setting.reset_to": "Standaardwaarde herstellen ({})",
+    "ui.setting.default": "Standaardwaarde",
     "menu.subtitle": "Ontsteek de bakens van de archipel",
     "menu.newGame": "Nieuw spel",
     "menu.continue": "Doorgaan",

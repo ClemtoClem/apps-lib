@@ -44,6 +44,30 @@ Le builder retenu (`ui::WidgetBuilder`, `include/ui/builder.hpp`) expose aussi d
 à l'état de l'application (`.Ref(...)`, `.Bind(...)`) et retrouver leur état (défilement,
 focus, glissé, joystick) d'une reconstruction à l'autre via `CarryState`.
 
+### Une interface inerte ne coûte presque rien
+
+L'arbre se construit une fois avec les fabriques (`Column`, `Row`, `Label`…) ; ensuite
+`Present` ne refait que le nécessaire :
+
+- **style** : seulement pour un widget modifié ou dont l'état change (survol, focus…), et pour
+  ses enfants s'ils en dépendent ;
+- **mise en page** : seulement si un texte, un style géométrique, une visibilité, un défilement
+  ou la taille de la zone change ; une couleur ne déplace rien ;
+- **dessin** : seulement les widgets qui recoupent la zone visible ;
+- **pointeur** : seulement les branches sous la souris ; un widget rogné ne reçoit pas de clic.
+
+Pour en profiter :
+
+- modifier l'arbre par `Widget::SetText`, `AddClass`, `SetVisible`… ou lier une variable
+  (`Bind`, `BindVisible`) plutôt que le reconstruire ;
+- lire avec `Widget::Peek()` ; `Get()` et `->` donnent un accès en écriture et forcent le
+  recalcul du style du nœud ;
+- donner à `Rebuild(clé, fabrique)` une clé qui ne change qu'avec la **structure**, jamais un
+  compteur d'images, et construire l'arbre dans la fabrique ;
+- ne pas garder de `Node *` après un `Root`, `Rebuild` ou `Patch`.
+
+`LastRenderStats()` donne `restyled`, `laidOut`, `rendered` et `culled` pour la dernière image.
+
 ## Joystick virtuel réutilisable
 
 `include/ui/joystick.hpp` fournit les types et fonctions purs, testables sans UI :

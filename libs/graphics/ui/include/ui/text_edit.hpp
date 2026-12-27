@@ -43,6 +43,10 @@ struct TextEditResult {
 	bool moved = false;		///< curseur ou sélection déplacés
 };
 
+/// Curseur d'un champ actif en (`x`, `y`) : barre (si `visible`), texte en cours de composition
+/// souligné (IME) et position donnée au système pour sa liste de candidats.
+void DrawCaret(sdl3::Canvas &canvas, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color text, sdl3::Color caret, float width, bool visible);
+
 class TextEdit {
 public:
 	enum class Motion : uint8_t { Left, Right, WordLeft, WordRight, LineStart, LineEnd, Up, Down, PageUp, PageDown, Start, End };
@@ -112,9 +116,8 @@ public:
 	void MouseDrag(size_t at) noexcept { cursor = at; }
 
 	// ── Dessin ───────────────────────────────────────────────────────────
-	/// Fond de la sélection, texte (une ligne par '\n') et curseur, à partir de (x, y).
-	void Draw(sdl3::Canvas &canvas, std::string_view text, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color textColor, sdl3::Color selectionColor,
-			  sdl3::Color caretColor, bool showCaret) const;
+	/// Fond de la sélection et texte (une ligne par '\n'), à partir de (x, y).
+	void Draw(sdl3::Canvas &canvas, std::string_view text, float x, float y, float size, sdl3::CanvasFont font, sdl3::Color textColor, sdl3::Color selectionColor) const;
 	/// Position (relative à l'origine du texte) du curseur : x, y du haut de sa ligne.
 	[[nodiscard]] std::pair<float, float> CaretPosition(std::string_view text, float lineHeight, const MeasureFn &measure) const;
 

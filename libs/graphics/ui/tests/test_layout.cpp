@@ -1504,27 +1504,366 @@ TEST(Canvas_TriangulateConcavePolygons) {
 	CHECK(sdl3::Canvas::TriangulatePolygon(line.data(), 2).empty());
 }
 
-TEST(Canvas_FallbackFontForCjk) {
+TEST(Canvas_CjkFontFoundOnDemand) {
 	Fixture f;
 	if (!f.ok)
 		SKIP("renderer logiciel ou polices indisponibles");
-	const std::string cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
-	if (!std::filesystem::exists(cjk))
-		SKIP("police Noto Sans CJK absente");
+	sdl3::SetTextLanguage("ja"); // la variante de la langue passe avant l'autre
+	const auto rank = [](std::string_view name) {
+		const auto &chain = sdl3::FallbackChain();
+		return std::ranges::find_if(chain, [&](const sdl3::FallbackFont &font) { return font.path.contains(name); }) - chain.begin();
+	};
+	CHECK(rank("NotoSansJP") < rank("NotoSansSC"));
+	sdl3::SetTextLanguage("zh-CN");
+	CHECK(rank("NotoSansSC") < rank("NotoSansJP"));
 	const std::string text = "日本語の文書";
-	const float question = f.canvas.MeasureText("??????", 20.f);
-	CHECK_NEAR(f.canvas.MeasureText(text, 20.f), question, 0.5f); // inconnus : « ? » en attendant
 	f.canvas.Begin();
-	f.canvas.End();
-	CHECK_NEAR(f.canvas.MeasureText(text, 20.f), question, 0.5f); // retenus, mais aucune police ne les a
-	f.canvas.AddFallbackFont(cjk);
-	f.canvas.AddFallbackFont(cjk); // doublon ignoré
-	CHECK_EQ(f.canvas.FallbackFonts().size(), size_t(1));
-	f.canvas.Begin(); // pages de texte refaites avec la police de repli
-	const float width = f.canvas.MeasureText(text, 20.f);
-	CHECK(width > question * 1.5f); // idéogrammes : environ un cadratin chacun
+	// Idéogrammes : environ un cadratin chacun, dès la première mesure (aucune image en « ? »).
+	CHECK_NEAR(f.canvas.MeasureText(text, 20.f), 6 * 20.f, 6.f);
 	CHECK(f.canvas.Text(10, 10, text, sdl3::Color{0, 0, 0, 255}, 20.f) > 0.f);
+	const float arrow = f.canvas.MeasureText("→", 20.f); // absente de Noto Sans : police à chasse fixe
+	CHECK(arrow > 0.f);
 	f.canvas.End();
+	const std::string latin = "Police de repli";
+	const float before = f.canvas.MeasureText(latin, 20.f);
+	f.canvas.AddFallbackFont(sdl3::FallbackChain().front().path);
+	f.canvas.AddFallbackFont(sdl3::FallbackChain().front().path); // doublon ignoré
+	CHECK_EQ(f.canvas.FallbackFonts().size(), size_t(1));
+	f.canvas.Begin();
+	CHECK_NEAR(f.canvas.MeasureText(latin, 20.f), before, 0.01f);
+	f.canvas.End();
+}
+
+TEST(Canvas_AtlasGrowsWithManyIdeographs) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	std::string text;
+	for (char32_t cp = 0x4E00; cp < 0x4E00 + 1500; ++cp)
+		unicode::AppendUtf8(text, cp);
+	for (int frame = 0; frame < 4; ++frame) { // 1500 glyphes de 40 px : au-delà d'un atlas de 1024²
+		f.canvas.Begin();
+		(void)f.canvas.MeasureText(text, 40.f);
+		f.canvas.End();
+	}
+	CHECK_NEAR(f.canvas.MeasureText(text, 40.f), 1500 * 40.f, 1500.f);
+}
+
+TEST(Retained_InertTreeCostsNothing) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	ui.Sheet(ui::StyleSheet::Parse(".on { color: #ff0000; } .big { font-size: 40px; }"));
+	bool shown = true;
+	float amount = 0.25f;
+	f.Present(ui, ui::Column().Width(300.f).Children({
+					  ui::Label("Titre").Id("titre"),
+					  ui::Label("Suite").Id("suite"),
+					  ui::Label("Optionnel").Id("option").BindVisible(shown),
+					  ui::Slider(0.f, 1.f).Id("reglage").Bind(amount),
+				  }));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ui.Present(1.f / 60.f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+		return ui.LastRenderStats();
+	};
+	for (int i = 0; i < 3; ++i)
+		(void)frame(); // stabilisation
+	ui::Ui::RenderStats stats = frame();
+	CHECK_EQ(stats.restyled, size_t(0));
+	CHECK(!stats.laidOut);
+	CHECK(stats.rendered > 0);
+	// Même texte : rien ; texte différent : mise en page, sans recalcul de style.
+	ui.Find("titre").SetText("Titre");
+	CHECK(!frame().laidOut);
+	ui.Find("titre").SetText("Un titre plus long");
+	stats = frame();
+	CHECK(stats.laidOut);
+	CHECK_EQ(stats.restyled, size_t(0));
+	(void)frame();
+	// Couleur seule : un style, aucune mise en page.
+	ui.Find("titre").AddClass("on");
+	stats = frame();
+	CHECK_EQ(stats.restyled, size_t(1));
+	CHECK(!stats.laidOut);
+	CHECK(ui.Find("titre").Peek()->computed.color.r == 255);
+	// Police plus grande : le voisin descend.
+	const float before = ui.Find("suite").Bounds().y;
+	ui.Find("titre").AddClass("big");
+	CHECK(frame().laidOut);
+	CHECK(ui.Find("suite").Bounds().y > before + 10.f);
+	(void)frame();
+	// Variables liées : une valeur ne déplace rien, une visibilité si.
+	amount = 0.75f;
+	CHECK(!frame().laidOut);
+	CHECK_NEAR(ui.Find("reglage").Peek()->value, 0.75f, 1e-6f);
+	const float slider = ui.Find("reglage").Bounds().y;
+	shown = false;
+	CHECK(frame().laidOut);
+	CHECK(ui.Find("reglage").Bounds().y < slider);
+	// Accès direct au nœud : recalcul garanti.
+	(void)frame();
+	(void)frame();
+	ui.Find("suite").Get()->style.fontSize = 30.f;
+	CHECK(frame().laidOut);
+}
+
+TEST(Layout_ParentReservesMinHeightOfChildren) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	f.Present(ui, ui::Scroll().Width(300.f).Height(300.f).Children({
+					  ui::Column().Id("ligne").Children({ui::Row().MinHeight(60.f).Children({ui::Label("a"), ui::Switch()}), ui::Label("note").Id("note")}),
+					  ui::Label("suite").Id("suite"),
+				  }));
+	CHECK(ui.Find("ligne").Bounds().h >= 60.f + f.canvas.LineHeight(14.f) - 1.f);
+	CHECK(ui.Find("note").Bounds().Bottom() <= ui.Find("suite").Bounds().y + 0.5f);
+}
+
+TEST(Retained_CellGridPaintsVisibleCellsAndRoutesClicks) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	size_t painted = 0, hovered = 9999, clicked = 9999;
+	int clicks = 0;
+	sdl3::MouseButton button{};
+	ui.Root(ui::Scroll().Width(200.f).Height(100.f).Child(ui::CellGrid({.count = 1500,
+																		.columns = 4,
+																		.cellWidth = 40.f,
+																		.cellHeight = 40.f,
+																		.gap = 4.f,
+																		.paint =
+																			[&](sdl3::Canvas &, const sdl3::FRect &, size_t i, bool on) {
+																				++painted;
+																				hovered = on ? i : hovered;
+																			},
+																		.onClick =
+																			[&](size_t i, const ui::PointerEvent &e) {
+																				clicked = i;
+																				button = e.button;
+																				++clicks;
+																			}})
+														   .Id("grille")));
+	const auto frame = [&] {
+		painted = 0;
+		hovered = 9999;
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+	};
+	frame();
+	frame();
+	CHECK(painted > 0);
+	CHECK(painted <= 4 * 4); // trois rangées visibles, au lieu de 1500 cases
+	const sdl3::FRect g = ui.Find("grille").Bounds();
+	CHECK_NEAR(g.h, 375 * 44.f - 4.f, 0.5f);
+	for (const auto &[x, y, b, expected] : {std::tuple{50.f, 50.f, SDL_BUTTON_LEFT, size_t(5)}, {5.f, 5.f, SDL_BUTTON_RIGHT, size_t(0)}}) {
+		Mouse(f, g.x + x, g.y + y, uint8_t(b), true);
+		frame();
+		Mouse(f, g.x + x, g.y + y, uint8_t(b), false);
+		frame();
+		CHECK_EQ(clicked, expected);
+		CHECK_EQ(hovered, expected);
+	}
+	CHECK(button == sdl3::MouseButton::Right);
+	CHECK_EQ(clicks, 2);
+	Mouse(f, g.x + 42.f, g.y + 10.f, SDL_BUTTON_LEFT, true); // dans l'intervalle : aucune case
+	frame();
+	Mouse(f, g.x + 42.f, g.y + 10.f, SDL_BUTTON_LEFT, false);
+	frame();
+	CHECK_EQ(clicks, 2);
+}
+
+TEST(Context_IconMenuPicksOnlyInItsOwner) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Context u(f.canvas, f.events);
+	const ui::MenuEntry items[] = {{"un"}, {"deux"}, {"trois", {}, false}};
+	int left = -1, right = -1;
+	const auto frame = [&] {
+		f.canvas.Begin();
+		u.Begin(0.016f);
+		for (int side = 0; side < 2; ++side) { // même menu dans deux panneaux
+			u.PushId(uint64_t(side));
+			if (const int i = u.IconMenu({side ? 300.f : 10.f, 10, 28, 28}, U'+', "ajouter", items); i >= 0)
+				(side ? right : left) = i;
+			u.PopId();
+		}
+		u.End();
+		f.canvas.End();
+	};
+	const auto click = [&](float x, float y) {
+		Mouse(f, x, y, SDL_BUTTON_LEFT, true);
+		frame();
+		Mouse(f, x, y, SDL_BUTTON_LEFT, false);
+		frame();
+		frame();
+	};
+	const float row = u.Style().rowHeight - 4.f;
+	frame();
+	click(314, 24);
+	CHECK(u.MenuOpen());
+	click(320, 39 + 4 + row * 2.5f); // grisée : rien
+	CHECK_EQ(right, -1);
+	click(320, 39 + 4 + row * 1.5f);
+	CHECK_EQ(right, 1);
+	CHECK_EQ(left, -1);
+	CHECK(!u.MenuOpen());
+	click(24, 24);
+	click(24, 24); // second clic sur le bouton : referme
+	CHECK(!u.MenuOpen());
+	CHECK_EQ(left, -1);
+}
+
+TEST(Retained_TypingClaimsKeyboardAndCellsHaveTooltips) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Context ctx(f.canvas, f.events);
+	ui::Ui ui(f.canvas, f.events);
+	ui.SetImmediateContext(&ctx);
+	std::string text;
+	size_t asked = 9999;
+	int calls = 0;
+	ui.Root(ui::Column().Width(200.f).Children({ui::LineEdit().Id("champ").Bind(text), ui::Button("ok").Id("bouton"),
+												ui::CellGrid({.count = 3, .cellHeight = 20.f, .gap = 0.f, .paint = [](sdl3::Canvas &, const sdl3::FRect &, size_t, bool) {}, .tooltip = [&](size_t i) {
+																  asked = i;
+																  ++calls;
+																  return i == 1 ? std::string("deux") : std::string();
+															  }}).Id("grille")}));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ctx.Begin(0.016f);
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		ctx.End();
+		f.canvas.End();
+	};
+	frame();
+	CHECK(ui.Focus("champ"));
+	CHECK(ui.Typing());
+	frame();
+	frame();
+	CHECK(!ctx.WantsKeyboard()); // sans `SetClaimsKeyboard`, rien ne change pour l'application
+	ui.SetClaimsKeyboard(true);
+	frame();
+	frame();
+	CHECK(ctx.WantsKeyboard());
+	CHECK(ui.Focus("bouton"));
+	CHECK(!ui.Typing()); // un bouton focalisé laisse passer les raccourcis
+	frame();
+	frame();
+	CHECK(!ctx.WantsKeyboard());
+	const sdl3::FRect g = ui.Find("grille").Bounds();
+	Mouse(f, g.x + 10.f, g.y + 30.f, SDL_BUTTON_LEFT, true);
+	frame();
+	Mouse(f, g.x + 10.f, g.y + 30.f, SDL_BUTTON_LEFT, false);
+	frame();
+	frame();
+	CHECK_EQ(asked, size_t(1));
+	CHECK_EQ(calls, 1); // demandée une fois, pas à chaque image
+}
+
+TEST(Css_CombinatorsSeparateElements) {
+	const auto parts = [](std::string_view css) { return ui::StyleSheet::Parse(css)->Rules().front().selectors.front(); };
+	const ui::Selector descendant = parts(".nav .item:hover { color: #fff; }");
+	REQUIRE(descendant.parts.size() == 2);
+	CHECK_EQ(descendant.parts[0].classes.size(), size_t(1));
+	CHECK(descendant.parts[1].states == ui::State::Hover);
+	CHECK(descendant.combinators[0] == ui::Combinator::Descendant);
+	const ui::Selector child = parts(".nav > selectable.on { color: #fff; }");
+	REQUIRE(child.parts.size() == 2);
+	CHECK_EQ(child.parts[1].type, std::string("selectable"));
+	CHECK(child.combinators[0] == ui::Combinator::Child);
+	CHECK_EQ(parts("panel>.a .b { color: #fff; }").parts.size(), size_t(3));
+	CHECK_EQ(parts("button.primary { color: #fff; }").parts.size(), size_t(1));
+	CHECK_EQ(parts(".a > * { color: #fff; }").parts.size(), size_t(2)); // les enfants, pas .a
+}
+
+TEST(Retained_RebuildKeepsStyleAndLayoutOfSameStructure) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	ui.Sheet(ui::StyleSheet::Parse(".carte { padding: 8px; } .carte .val { color: #00ff00; }"));
+	uint64_t key = 0;
+	const auto frame = [&](float value, int rows, const char *cls = "carte") {
+		ui.Rebuild(++key, [&] {
+			ui::WidgetBuilder col = ui::Column().Class(cls).Width(300.f);
+			for (int i = 0; i < rows; ++i)
+				col.Child(ui::Row().Children({ui::Label("Vitesse").Grow(), ui::SpinBox(0.f, 100.f, 1.f).Class("val").Id(std::format("v{}", i)).Value(value)}));
+			return col;
+		});
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+		return ui.LastRenderStats();
+	};
+	for (int i = 0; i < 3; ++i)
+		(void)frame(1.f, 4);
+	ui::Ui::RenderStats stats = frame(42.f, 4); // valeur vivante, même structure
+	CHECK_EQ(stats.restyled, size_t(0));
+	CHECK(!stats.laidOut);
+	CHECK_NEAR(ui.Find("v2").Peek()->value, 42.f, 1e-6f);
+	CHECK(ui.Find("v2").Peek()->computed.color.g == 255);
+	stats = frame(42.f, 5); // une ligne de plus
+	CHECK(stats.laidOut);
+	CHECK(ui.Find("v4").Bounds().y > ui.Find("v3").Bounds().y);
+	(void)frame(42.f, 5);
+	(void)frame(42.f, 5);
+	stats = frame(42.f, 5, "autre"); // classe d'un ancêtre : descendance recalculée
+	CHECK(stats.laidOut);
+	CHECK(ui.Find("v2").Peek()->computed.color.g != 255);
+}
+
+TEST(Retained_ClippedWidgetReceivesNoPointer) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	int clicks = 0;
+	const auto tree = [&] {
+		return ui::Column().Width(200.f).Children({
+			ui::Scroll().Height(60.f).Id("zone").Children({
+				ui::Box().Height(50.f),
+				ui::Button("caché").Height(60.f).Id("cache").OnClick([&] { ++clicks; }),
+			}),
+			ui::Box().Height(80.f).Id("dessous"),
+		});
+	};
+	f.Present(ui, tree());
+	f.Present(ui, tree());
+	const sdl3::FRect hidden = ui.Find("cache").Bounds(), zone = ui.Find("zone").Bounds();
+	REQUIRE(hidden.Bottom() > zone.Bottom() + 5.f); // le bouton dépasse, rogné, de la zone de défilement
+	const auto click = [&](float x, float y) {
+		for (const bool down : {true, false}) {
+			Mouse(f, x, y, SDL_BUTTON_LEFT, down);
+			f.canvas.Begin();
+			ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+			f.canvas.End();
+		}
+	};
+	click(hidden.x + 10.f, zone.Bottom() + 5.f);
+	CHECK_EQ(clicks, 0);
+	click(hidden.x + 10.f, zone.Bottom() - 4.f);
+	CHECK_EQ(clicks, 1);
+}
+
+TEST(Retained_WrapsCjkParagraph) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	const std::string text = "世界の設定を変更できます。難易度と時間は後で変更できます。";
+	f.Present(ui, ui::Column().Width(160.f).Child(ui::Label(text).Id("p").FontSize(16.f).WordWrap()));
+	const ui::Node *p = ui.Find("p").Get();
+	REQUIRE(p != nullptr);
+	CHECK(p->bounds.w <= 160.5f);
+	CHECK(p->bounds.h >= 3.f * f.canvas.LineHeight(16.f)); // 29 caractères de 16 px dans 160 px
 }
 
 TEST(Retained_SettingRowReservesHeaderAndControl) {
@@ -1837,11 +2176,11 @@ TEST(Retained_RebuildEveryFrameKeepsOpenComboBox) {
 		f.canvas.End();
 	};
 	frame();
-	ui::Node *c = ui.Find("c").Get();
-	REQUIRE(c);
-	Mouse(f, c->content.x + 20.f, c->content.y + 5.f, SDL_BUTTON_LEFT, true);
+	REQUIRE(ui.Find("c"));
+	const sdl3::FRect combo = ui.Find("c").Peek()->content; // copie : le nœud est remplacé à chaque image
+	Mouse(f, combo.x + 20.f, combo.y + 5.f, SDL_BUTTON_LEFT, true);
 	frame();
-	Mouse(f, c->content.x + 20.f, c->content.y + 5.f, SDL_BUTTON_LEFT, false);
+	Mouse(f, combo.x + 20.f, combo.y + 5.f, SDL_BUTTON_LEFT, false);
 	frame();
 	CHECK(ui.Find("c").Get()->open);
 	frame();

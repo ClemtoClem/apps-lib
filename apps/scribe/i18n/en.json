@@ -2,6 +2,9 @@
 	"locale": "en",
 	"language": "English",
 	"strings": {
+		"ui.common.close": "Close",
+		"ui.setting.reset_to": "Reset to default ({})",
+		"ui.setting.default": "Default value",
 		"ui.cannot.open": "cannot open: {}",
 		"ui.unsaved.changes.close.again.to.quit.without": "Unsaved changes: close again to quit without saving.",
 		"ui.language.click.next.language": "Language: {} (click: next language)",

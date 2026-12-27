@@ -1,7 +1,9 @@
 #include "ui/ui.hpp"
+#include "ui/i18n.hpp"
 #include "ui/paint.hpp"
 #include "ui/layout.hpp"
 
+#include <utility>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -11,6 +13,7 @@
 
 #include <core/hash.hpp>
 #include <core/string.hpp>
+#include <core/text_break.hpp>
 #include <sdl3/core/events_manager.hpp>
 #include <sdl3/input/touch.hpp>
 
@@ -112,6 +115,7 @@ static std::string_view Visible(std::string_view label) {
 
 // ── Image ─────────────────────────────────────────────────────────────────
 void Context::Begin(float dt) {
+	m_keyboardClaimed = std::exchange(m_claimNext, false);
 	if (dt >= 0) {
 		m_time += double(dt);
 		m_dt = dt;
@@ -287,22 +291,49 @@ MenuChoice Context::MenuBar(const Rect &r, std::span<const BarMenu> menus) {
 				p = MenuPopup{};
 				continue;
 			}
-			MenuPopup next;
-			next.bar = bar;
-			next.menu = int(m);
-			next.barRect = r;
-			next.openedFrame = m_frame;
-			float w = title.w, h = 8.f;
-			for (const MenuEntry &item : menus[m].items) {
-				next.entries.push_back({std::string(item.label), std::string(item.shortcut), item.enabled, item.checked});
-				w = std::max(w, c.MeasureText(item.label, fs) + c.MeasureText(item.shortcut, fs - 1.f) + 76.f);
-				h += item.label.empty() ? 9.f : m_theme.rowHeight - 4.f;
-			}
-			next.box = {std::clamp(title.x, 4.f, std::max(4.f, c.Width() - w - 4.f)), r.Bottom() + 1.f, w, h};
-			p = std::move(next);
+			OpenMenu(bar, int(m), r, title, menus[m].items);
 		}
 	}
 	return result;
+}
+
+int Context::IconMenu(const Rect &r, char32_t icon, std::string_view tooltip, std::span<const MenuEntry> items) {
+	const Id bar = MakeId(std::format("##iconmenu{}{}", uint32_t(icon), tooltip));
+	int picked = -1;
+	if (m_menuPopup.bar == bar && m_menuPopup.picked.menu >= 0) {
+		picked = m_menuPopup.picked.item;
+		m_menuPopup = MenuPopup{};
+	}
+	const bool open = m_menuPopup.bar == bar && m_menuPopup.menu >= 0;
+	if (open)
+		m_menuPopup.barRect = r;
+	if (IconButton(r, icon, open ? std::string_view{} : tooltip, true, open ? m_theme.accent : Color{0, 0, 0, 0})) {
+		if (open)
+			m_menuPopup = MenuPopup{};
+		else
+			OpenMenu(bar, 0, r, r, items);
+	}
+	return picked;
+}
+
+void Context::OpenMenu(Id bar, int menu, const Rect &barRect, const Rect &title, std::span<const MenuEntry> items) {
+	sdl3::Canvas &c = *m_canvas;
+	const float fs = m_theme.fontSize - 1.f;
+	MenuPopup next;
+	next.bar = bar;
+	next.menu = menu;
+	next.barRect = barRect;
+	next.openedFrame = m_frame;
+	float w = title.w, h = 8.f;
+	for (const MenuEntry &item : items) {
+		next.entries.push_back({std::string(item.label), std::string(item.shortcut), item.enabled, item.checked});
+		w = std::max(w, c.MeasureText(item.label, fs) + c.MeasureText(item.shortcut, fs - 1.f) + 76.f);
+		h += item.label.empty() ? 9.f : m_theme.rowHeight - 4.f;
+	}
+	// Sous le titre, ou au-dessus s'il n'y a plus la place.
+	const float below = barRect.Bottom() + 1.f, above = barRect.y - h - 1.f;
+	next.box = {std::clamp(title.x, 4.f, std::max(4.f, c.Width() - w - 4.f)), below + h > c.Height() && above >= 0.f ? above : below, w, h};
+	m_menuPopup = std::move(next);
 }
 
 void Context::DrawMenuPopup() {
@@ -497,7 +528,7 @@ void Context::EndPanel() { EndColumn(); }
 
 bool Context::PageHeader(const Rect &r, std::string_view title, std::string_view subtitle) {
 	sdl3::Canvas &c = *m_canvas;
-	const bool back = IconButton({r.x, r.y + 8, 36, 36}, icons::Codepoint(icons::MaterialIcons::ARROW_BACK), "Retour (Échap)");
+	const bool back = IconButton({r.x, r.y + 8, 36, 36}, icons::Codepoint(icons::MaterialIcons::ARROW_BACK), TrOr("ui.common.back", "Retour (Échap)"));
 	c.Text(r.x + 48, r.y, title, m_theme.text, 26, sdl3::CanvasFont::Bold);
 	if (!subtitle.empty())
 		c.Text(r.x + 50, r.y + 36, subtitle, m_theme.textDim, 13);
@@ -732,20 +763,22 @@ void Context::Wrapped(std::string_view text, Color c, float size) {
 		const Rect r = Next(m_canvas->LineHeight(size) + 1);
 		lines.push_back({lineStart, lineEnd - lineStart, r.x, r.y});
 	};
-	while (pos <= text.size()) {
-		size_t wordEnd = text.find_first_of(" \n", pos);
-		if (wordEnd == std::string_view::npos)
-			wordEnd = text.size();
-		if (lineEnd > lineStart && m_canvas->MeasureText(text.substr(lineStart, wordEnd - lineStart), size) > maxW) {
+	while (pos < text.size()) {
+		if (text[pos] == '\n') {
+			flush();
+			lineStart = lineEnd = ++pos;
+			continue;
+		}
+		if (text[pos] == ' ') {
+			++pos;
+			continue;
+		}
+		const size_t end = unicode::SegmentEnd(text, pos);
+		if (lineEnd > lineStart && m_canvas->MeasureText(text.substr(lineStart, end - lineStart), size) > maxW) {
 			flush();
 			lineStart = pos;
 		}
-		lineEnd = wordEnd;
-		if (wordEnd < text.size() && text[wordEnd] == '\n') {
-			flush();
-			lineStart = lineEnd = wordEnd + 1;
-		}
-		pos = wordEnd + 1;
+		lineEnd = pos = end;
 	}
 	if (lineEnd > lineStart)
 		flush();
@@ -973,7 +1006,7 @@ bool Context::DragNumber(const Rect &r, std::string_view idText, float &value, f
 	c.TextCentered(r, text, m_theme.text, size);
 	c.PopClip();
 	if (it.hovered && !it.held)
-		Tooltip("glisser pour modifier (Maj : précis) · clic : saisir");
+		Tooltip(TrOr("ui.number.drag_hint", "glisser pour modifier (Maj : précis) · clic : saisir"));
 	if (it.held && m_dragMoved)
 		m_wantsMouse = true;
 	return value != before;
@@ -1135,9 +1168,12 @@ bool Context::EditText(const Rect &r, Id id, std::string &value, bool multiline,
 	if (value.empty() && !focused)
 		c.Text(r.x + padX, r.y + padY, placeholder, m_theme.textDim, size);
 	else {
-		const bool caretOn = focused && std::fmod(m_time - m_caretTime, 1.0) < 0.6; // clignotement, fixe pendant la frappe
-		ed.Draw(c, value, r.x + padX - ed.scrollX, r.y + padY - ed.scrollY, size, sdl3::CanvasFont::Regular, m_theme.text, sdl3::WithAlpha(m_theme.accent, focused ? 110 : 60),
-				m_theme.accentHover, caretOn);
+		const float x = r.x + padX - ed.scrollX, y = r.y + padY - ed.scrollY;
+		ed.Draw(c, value, x, y, size, sdl3::CanvasFont::Regular, m_theme.text, sdl3::WithAlpha(m_theme.accent, focused ? 110 : 60));
+		if (focused) { // clignotement, fixe pendant la frappe
+			const auto [cx, cy] = ed.CaretPosition(value, lh, measure);
+			DrawCaret(c, x + cx, y + cy, size, sdl3::CanvasFont::Regular, m_theme.text, m_theme.accentHover, 1.5f, std::fmod(m_time - m_caretTime, 1.0) < 0.6);
+		}
 	}
 	c.PopClip();
 	return changed || (submitted && *submitted);
@@ -1777,8 +1813,8 @@ Rect Context::SettingRow(std::string_view label, std::string_view description, b
 		TextIn({r.x + 10, ly + lh, labelW, c.LineHeight(12)}, description, {m_theme.textDim, 12, sdl3::CanvasFont::Regular, settingOverflow});
 	// Bouton « valeur par défaut » : flèche en demi-tour (Material « undo »).
 	const Rect reset{r.Right() - 36, r.y + (r.h - 30) * 0.5f, 30, 30};
-	const std::string tip = std::format("Remettre la valeur par défaut ({})", defaultText);
-	resetClicked = IconButton(reset, icons::Codepoint(icons::MaterialIcons::UNDO), modified ? std::string_view(tip) : std::string_view("Valeur par défaut"), modified,
+	const std::string tip = i18n::FillFirst(TrOr("ui.setting.reset_to", "Remettre la valeur par défaut ({})"), defaultText);
+	resetClicked = IconButton(reset, icons::Codepoint(icons::MaterialIcons::UNDO), modified ? tip : TrOr("ui.setting.default", "Valeur par défaut"), modified,
 							  modified ? m_theme.accent : Color{});
 	return {r.Right() - 44 - controlW, r.y + (r.h - 28) * 0.5f, controlW, 28};
 }
@@ -1830,7 +1866,7 @@ bool Context::SettingInt(std::string_view label, std::string_view description, i
 bool Context::SettingToggle(std::string_view label, std::string_view description, bool &value, bool def) {
 	PushId(label);
 	bool reset = false;
-	const Rect ctl = SettingRow(label, description, value != def, reset, def ? "activé" : "désactivé");
+	const Rect ctl = SettingRow(label, description, value != def, reset, def ? TrOr("ui.setting.on", "activé") : TrOr("ui.setting.off", "désactivé"));
 	bool changed = Toggle(ctl, "toggle", value);
 	if (reset) {
 		value = def;

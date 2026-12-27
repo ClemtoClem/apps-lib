@@ -2,6 +2,9 @@
   "locale": "de",
   "language": "Deutsch",
   "strings": {
+    "ui.common.close": "Schließen",
+    "ui.setting.reset_to": "Auf Standardwert zurücksetzen ({})",
+    "ui.setting.default": "Standardwert",
     "menu.subtitle": "Entzündet die Leuchtfeuer des Archipels",
     "menu.newGame": "Neues Spiel",
     "menu.continue": "Fortsetzen",

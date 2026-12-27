@@ -197,6 +197,8 @@ struct StyleProps {
 	void SetBorderWidth(const math::Sides &s);
 	void SetBorderRadius(const math::Corners &c);
 	[[nodiscard]] bool IsEmpty() const noexcept;
+
+	bool operator==(const StyleProps &) const = default;
 };
 
 // ============================================================================
@@ -265,6 +267,9 @@ struct ComputedStyle {
 		return flexDirection == FlexDirection::Row || flexDirection == FlexDirection::RowReverse;
 	}
 	[[nodiscard]] bool IsBold() const noexcept { return fontWeight >= 600; }
+	bool operator==(const ComputedStyle &) const = default;
+	/// Même mise en page : seuls couleurs, opacité, arrondis ou curseur peuvent différer.
+	[[nodiscard]] bool SameLayout(const ComputedStyle &other) const;
 };
 
 // ============================================================================

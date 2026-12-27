@@ -33,6 +33,13 @@ using TrList = i18n::TrList;
 /// Traduction globale de `key` (repli sur la clé).
 [[nodiscard]] inline std::string_view Tr(std::string_view key) { return i18n::Tr(key); }
 
+/// Traduction de `key`, sinon `fallback` (texte des widgets de la bibliothèque, utilisable par une
+/// application sans catalogue).
+[[nodiscard]] inline std::string TrOr(std::string_view key, std::string_view fallback) {
+	const std::string *found = i18n::I18n().Find(key);
+	return found ? *found : std::string(fallback);
+}
+
 /// Langues préférées du système, dans l'ordre (codes « fr », « en-US »…), via SDL3.
 [[nodiscard]] std::vector<std::string> SystemLanguages();
 /// Langue de `available` la plus proche des langues `preferred` (pays ignoré) ; `fallback` sinon.

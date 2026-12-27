@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "window.title": "Abyssale",
     "menu.worldsTitle": "S A V E S",
     "menu.worldsCount": "{} saved game(s)",

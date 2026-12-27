@@ -2,6 +2,9 @@
 	"locale": "en",
 	"language": "English",
 	"strings": {
+		"ui.common.close": "Close",
+		"ui.setting.reset_to": "Reset to default ({})",
+		"ui.setting.default": "Default value",
 		"menu.0": "File",
 		"menu.0.0": "New",
 		"menu.0.1": "Open…",

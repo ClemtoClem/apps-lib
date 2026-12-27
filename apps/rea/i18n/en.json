@@ -2,6 +2,9 @@
   "locale": "en",
   "language": "English",
   "strings": {
+    "ui.common.close": "Close",
+    "ui.setting.reset_to": "Reset to default ({})",
+    "ui.setting.default": "Default value",
     "window.title": "REA — reverse engineering ({})",
     "title.back": "Back (Alt+←)",
     "title.forward": "Forward (Alt+→)",

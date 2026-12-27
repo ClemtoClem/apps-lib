@@ -2,6 +2,9 @@
 	"locale": "it",
 	"language": "Italiano",
 	"strings": {
+		"ui.common.close": "Chiudi",
+		"ui.setting.reset_to": "Ripristina il valore predefinito ({})",
+		"ui.setting.default": "Valore predefinito",
 		"ui.cannot.open": "impossibile aprire: {}",
 		"ui.unsaved.changes.close.again.to.quit.without": "Modifiche non salvate: chiudere di nuovo per uscire senza salvare.",
 		"ui.language.click.next.language": "Lingua: {} (clic: lingua successiva)",

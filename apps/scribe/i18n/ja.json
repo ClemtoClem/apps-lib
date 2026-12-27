@@ -2,6 +2,9 @@
 	"locale": "ja",
 	"language": "日本語",
 	"strings": {
+		"ui.common.close": "閉じる",
+		"ui.setting.reset_to": "既定値に戻す（{}）",
+		"ui.setting.default": "既定値",
 		"ui.cannot.open": "開けません：{}",
 		"ui.unsaved.changes.close.again.to.quit.without": "未保存の変更があります。もう一度閉じると保存せずに終了します。",
 		"ui.language.click.next.language": "言語：{}（クリック：次の言語）",

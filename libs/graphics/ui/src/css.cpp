@@ -38,11 +38,13 @@ Result<Selector, String> ParseSelector(std::string_view text) {
 	Selector sel;
 	// Découpe par combinateur (espace = descendant, '>' = enfant).
 	CompoundSelector cur;
+	bool universal = false; // « * » : composé sans contrainte
 	auto pushPart = [&]() {
-		if (!cur.type.empty() || cur.isThis || cur.isRoot || !cur.id.empty() || !cur.classes.empty() ||
+		if (universal || !cur.type.empty() || cur.isThis || cur.isRoot || !cur.id.empty() || !cur.classes.empty() ||
 			cur.states != State::None) {
 			sel.parts.push_back(cur);
 			cur = CompoundSelector{};
+			universal = false;
 		}
 	};
 	// Combinateur entre parts.
@@ -54,28 +56,25 @@ Result<Selector, String> ParseSelector(std::string_view text) {
 	// Consommation d'un jeton.
 	while (i < n) {
 		char c = text[i];
-		if (std::isspace(uint8_t(c))) {
-			// séparateur de composé ; on enregistre un descendant si un composé suit.
-			pending = Combinator::Descendant;
-			while (i < n && std::isspace(uint8_t(text[i]))) ++i;
-			// espace => pas encore de partie ; on verra au prochain token.
-			continue;
-		}
-		if (c == '>') {
-			pending = Combinator::Child;
+		if (std::isspace(uint8_t(c)) || c == '>') { // fin du composé courant
+			pushPart();
+			if (c == '>')
+				pending = Combinator::Child;
 			++i;
-			while (i < n && std::isspace(uint8_t(text[i]))) ++i;
 			continue;
 		}
 		if (c == ',') {
 			// fin d'un sélecteur (géré par ParseSelectorList) ; on s'arrête.
 			break;
 		}
+		// Premier jeton d'un composé : relié au précédent par le combinateur lu entre les deux.
+		if (combinators.size() < sel.parts.size()) {
+			combinators.push_back(pending);
+			pending = Combinator::Descendant;
+		}
 		// Un composé simple : type / * / this / :root / #id / .class / :pseudo.
-		bool isPartStart = cur.type.empty() && cur.id.empty() && cur.classes.empty() && !cur.isThis && !cur.isRoot &&
-						   cur.states == State::None;
 		if (c == '*') {
-			pushPart(); // l'universel n'ajoute rien
+			universal = true;
 			++i;
 			continue;
 		}
@@ -108,24 +107,22 @@ Result<Selector, String> ParseSelector(std::string_view text) {
 		// Type (ou `this`).
 		size_t s = i;
 		while (i < n && IsIdentChar(text[i])) ++i;
+		if (i == s) { // caractère inconnu : ignoré, sans boucler
+			++i;
+			continue;
+		}
 		std::string_view word = text.substr(s, i - s);
 		if (word == "this")
 			cur.isThis = true;
 		else
 			cur.type = std::string(word);
-		if (!isPartStart) {
-			// nouveau composé après un séparateur => enregistrer le précédent.
-			pushPart();
-			combinators.push_back(pending);
-		}
 	}
 	pushPart();
 
 	if (sel.parts.empty())
 		return Err(String("sélecteur vide"));
 	// Combinators : un de moins que les parts.
-	if (combinators.size() < sel.parts.size())
-		combinators.resize(sel.parts.size() - 1, Combinator::Descendant);
+	combinators.resize(sel.parts.size() - 1, Combinator::Descendant);
 	sel.combinators = combinators;
 
 	// Spécificité : ids*10000 + classes/états*100 + types.

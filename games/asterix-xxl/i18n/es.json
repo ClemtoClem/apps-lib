@@ -2,6 +2,9 @@
   "locale": "es",
   "language": "Español",
   "strings": {
+    "ui.common.close": "Cerrar",
+    "ui.setting.reset_to": "Restablecer el valor predeterminado ({})",
+    "ui.setting.default": "Valor predeterminado",
     "menu.subtitle": "La venganza de los galos · remake 3D",
     "menu.newGame": "Nueva partida",
     "menu.continue": "Continuar",

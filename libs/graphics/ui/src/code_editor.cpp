@@ -219,9 +219,9 @@ void DrawCode(sdl3::Canvas &c, const CodeLayout &l, std::string_view text, const
 			c.Text(l.originX, y, row, p.text, size, sdl3::CanvasFont::Mono);
 		}
 	}
-	if (caretOn) {
+	if (focused) {
 		const auto [cx, cy] = edit.CaretPosition(text, lh, measure);
-		c.FillRect({l.originX + cx, l.originY + cy, 2.f, lh}, p.caret);
+		DrawCaret(c, l.originX + cx, l.originY + cy, size, sdl3::CanvasFont::Mono, p.text, p.caret, 2.f, caretOn);
 	}
 	c.PopClip();
 	// Marge des numéros (par-dessus : le texte défile dessous sans la recouvrir).
