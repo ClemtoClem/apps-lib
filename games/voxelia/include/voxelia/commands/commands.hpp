@@ -44,12 +44,18 @@ struct CommandContext {
 
 struct CommandDef {
 	std::string_view id, aliases; // autres noms, séparés par des espaces
-	std::string_view usage, description, category;
+	std::string_view category;	  // « general », « world »… (`CommandCategoryLabel`)
 	RoleMask roles = kPlayers;
 	bool cheat = false;	 // coupée quand « commandes et triche » l'est
 	bool server = false; // seulement sur un serveur
 	std::string (*run)(CommandContext &) = nullptr;
 };
+
+/// Textes d'une commande, à traduire par le lecteur (`i18n::Msg`) : clés « command.<id>.usage » et « .description ».
+[[nodiscard]] std::string CommandUsage(const CommandDef &command);
+[[nodiscard]] std::string CommandDescription(const CommandDef &command);
+/// Nom d'une catégorie (« general », « world »…) : clé « command.category.<id> ».
+[[nodiscard]] std::string CommandCategoryLabel(std::string_view category);
 
 [[nodiscard]] const std::vector<CommandDef> &AllCommands();
 /// Commande de ce nom ou alias ; nul si inconnue.

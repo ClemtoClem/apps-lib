@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include <i18n/i18n.hpp>
 #include <sdl3/io/net.hpp>
 #include <sdl3/io/process.hpp>
 
@@ -35,7 +36,7 @@ struct LiveStats {
 	std::vector<PlayerStat> players;
 };
 
-/// Une commande ou une action, telle que la fenêtre l'affiche.
+/// Une commande ou une action ; usage, description et catégorie s'affichent avec `i18n::Localize`.
 struct CommandRow {
 	std::string id, usage, description, category;
 	RoleMask roles = 0, defaults = 0;
@@ -65,7 +66,7 @@ struct Server {
 	net::ServerConfig config;
 	net::Accounts accounts;
 	State state = State::Stopped;
-	std::string problem; // pourquoi il n'a pas démarré
+	std::string problem; // pourquoi il n'a pas démarré (à afficher avec `i18n::Localize`)
 	net::RuntimeInfo runtime;
 	LiveStats stats;
 	std::deque<std::string> console;
@@ -84,7 +85,7 @@ struct Server {
 };
 
 struct NewServer {
-	std::string name = "Mon serveur", motd = "Bienvenue !";
+	std::string name{i18n::Tr("server.default.name")}, motd{i18n::Tr("server.default.motd")};
 	int port = 0; // 0 : le premier libre
 	int maxPlayers = 10, difficulty = 1, generator = 0;
 	bool creatures = true, trees = true, cheats = true, announce = true;
@@ -106,7 +107,7 @@ public:
 	[[nodiscard]] const std::filesystem::path &Root() const noexcept { return m_root; }
 	[[nodiscard]] uint64_t Revision() const noexcept { return m_revision; }
 
-	/// Rend l'identifiant (nom du dossier).
+	/// Rend l'identifiant (nom du dossier), ou l'erreur (`i18n::Msg`).
 	Result<std::string, std::string> Create(const NewServer &spec);
 	void Start(Server &s);
 	void Stop(Server &s);

@@ -12,6 +12,7 @@ struct ServerOptions {
 	std::filesystem::path directory; // dossier du serveur (server.json, world/, backups/…)
 	std::filesystem::path mods;
 	uint16_t port = 0; // 0 : celui de server.json
+	std::string language; // langue du journal et de la console ; vide : celle du système
 	bool readStdin = true;
 	std::atomic<bool> *stop = nullptr; // arrêt demandé de l'extérieur (tests)
 	std::atomic<bool> *ready = nullptr;

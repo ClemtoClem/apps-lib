@@ -7,6 +7,7 @@
 #include <core/string.hpp>
 #include <dataio/json.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 
 #include "../commands/helpers.hpp"
 #include "voxelia/game/game.hpp"
@@ -285,6 +286,8 @@ void Game::SetWorldSpawn(const math::FVector3 &p) {
 }
 
 std::string Game::RunCommand(ecs::Entity sender, std::string_view name, Role role, std::string_view line) {
+	const std::string typed = i18n::StripControls(line); // un joueur ne fabrique pas de message `i18n::Msg`
+	line = typed;
 	while (line.starts_with('/') || line.starts_with(' '))
 		line.remove_prefix(1);
 	CommandContext c{*this, sender, std::string(name), role, {}, SplitWords(line), {}};
@@ -306,14 +309,14 @@ std::string Game::RunCommand(ecs::Entity sender, std::string_view name, Role rol
 	const std::string_view id = def ? def->id : std::string_view(mod->id);
 	const std::string shown = def && c.label != def->id ? std::format("/{} (= /{})", c.label, def->id) : std::format("/{}", c.label);
 	if (!m_permissions.Enabled(id))
-		return std::format("{} : commande désactivée", shown);
+		return i18n::Msg("command.denied.disabled", shown);
 	if (m_permissions.BlockedByCheats(id))
-		return std::format("{} : les commandes de triche sont désactivées ici", shown);
+		return i18n::Msg("command.denied.cheats", shown);
 	if (!c.Console() && !(m_permissions.Roles(id) & MaskOf(role)))
-		return std::format("{} : réservée à {}", shown, MaskText(m_permissions.Roles(id)));
+		return i18n::Msg("command.denied.role", shown, MaskText(m_permissions.Roles(id)));
 	if (def) {
 		if (def->server && !m_control)
-			return std::format("{} : seulement sur un serveur", shown);
+			return i18n::Msg("command.denied.server_only", shown);
 		return def->run(c);
 	}
 	std::string out;
@@ -353,8 +356,8 @@ std::string Game::UnknownCommand(std::string_view cmd) const {
 		for (const auto &m : m_scripts->Commands())
 			consider(m.id);
 	if (!near.empty())
-		return std::format("commande inconnue : /{}. Voulais-tu dire /{} ? (liste : /help)", cmd, near);
-	return std::format("commande inconnue : /{} (liste : /help)", cmd);
+		return i18n::Msg("command.common.unknown_suggestion", cmd, near);
+	return i18n::Msg("command.common.unknown", cmd);
 }
 
 // ── Inventaire ──────────────────────────────────────────────────────────────
@@ -569,7 +572,7 @@ void Game::UpdateRemotePlayer(ecs::Entity e, const RemoteInput &in, float dt) {
 				const bool all = std::ranges::all_of(m_players, [&](const auto &p) { return p->entity == ecs::Entity{} || p->id == m_player || p->bed || p->mode == 2; });
 				if (night && all && m_sleepTime > 4.f) {
 					m_timeOfDay = 0.26f;
-					Tell({}, "Bonjour ! Une nouvelle journée commence.");
+					Tell({}, i18n::Msg("game.sleep.good_morning"));
 					Emit("player_wake", script::Value());
 					StandUp();
 				}

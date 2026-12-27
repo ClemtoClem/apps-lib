@@ -8,6 +8,7 @@
 #include <core/string.hpp>
 #include <dataio/json.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/net/client.hpp"
@@ -31,7 +32,7 @@ Client::Client(JoinRequest request) : m_request(std::move(request)) {
 	if (auto a = sdl3::IpAddress::Resolve(String(m_request.host)))
 		m_address = std::move(a.Value());
 	else
-		Fail("Adresse introuvable.");
+		Fail(i18n::Msg("net.error.address_not_found"));
 }
 
 Client::~Client() { Leave(); }
@@ -56,11 +57,11 @@ void Client::Leave() {
 
 std::string Client::Status() const {
 	switch (m_stage) {
-	case Stage::Connecting: return std::format("Connexion à {}…", m_request.host);
-	case Stage::Waiting: return "Le serveur vérifie ton pseudo et ton rôle…";
-	case Stage::Accepted: return "Chargement du monde…";
+	case Stage::Connecting: return i18n::Fmt("net.status.connecting", m_request.host);
+	case Stage::Waiting: return std::string(i18n::Tr("net.status.checking"));
+	case Stage::Accepted: return std::string(i18n::Tr("net.status.loading"));
 	case Stage::Playing: return m_serverName;
-	case Stage::Closed: return m_error.empty() ? std::string("Déconnecté.") : m_error;
+	case Stage::Closed: return m_error.empty() ? std::string(i18n::Tr("net.disconnected")) : i18n::Localize(m_error);
 	}
 	return {};
 }
@@ -72,21 +73,21 @@ void Client::Update(double now) {
 		m_started = m_lastHeard = now;
 	if (m_stage == Stage::Connecting) {
 		if (now - m_started > 10.0)
-			return Fail("Le serveur ne répond pas.");
+			return Fail(i18n::Msg("net.error.no_response"));
 		if (!m_socket) {
 			const NET_Status s = m_address.Status();
 			if (s == NET_FAILURE)
-				return Fail("Adresse introuvable.");
+				return Fail(i18n::Msg("net.error.address_not_found"));
 			if (s != NET_SUCCESS)
 				return;
 			auto socket = sdl3::TcpSocket::Connect(m_address, m_request.port);
 			if (!socket)
-				return Fail("Connexion impossible.");
+				return Fail(i18n::Msg("net.error.connect_failed"));
 			m_socket.emplace(std::move(socket.Value()));
 		}
 		const NET_Status s = m_socket->Status();
 		if (s == NET_FAILURE)
-			return Fail("Aucun serveur à cette adresse.");
+			return Fail(i18n::Msg("net.error.no_server"));
 		if (s != NET_SUCCESS)
 			return;
 		m_link = std::make_unique<Connection>(std::move(*m_socket), kMaxToClient);
@@ -111,9 +112,9 @@ void Client::Update(double now) {
 	if (m_stage == Stage::Closed)
 		return;
 	if (!alive && m_stage != Stage::Accepted)
-		return Fail("Connexion perdue.");
+		return Fail(i18n::Msg("net.error.connection_lost"));
 	if (m_stage != Stage::Accepted && now - m_lastHeard > 20.0)
-		return Fail("Le serveur ne répond plus.");
+		return Fail(i18n::Msg("net.error.stopped_responding"));
 	if (m_stage == Stage::Playing && !m_pendingBlocks.empty())
 		std::erase_if(m_pendingBlocks, [&](const PendingBlock &b) {
 			if (m_game->World().IsLoaded(b.pos.x, b.pos.y, b.pos.z)) {
@@ -152,7 +153,7 @@ void Client::Attach(Game &game) {
 		std::string list;
 		for (const std::string &m : m_missing)
 			list += (list.empty() ? "" : ", ") + m;
-		game.ReceiveSay(std::format("Mods du serveur absents ici : {}. Leurs blocs sont invisibles.", list), sdl3::Color::FromName("orange").value_or(sdl3::Color{}));
+		game.ReceiveSay(i18n::Msg("net.missing_mods", list), sdl3::Color::FromName("orange").value_or(sdl3::Color{}));
 	}
 	game.World().onRequestChunk = [this](const math::IVec3 &c) { m_requests.push_back(c); };
 	game.Teleport(m_position);
@@ -182,8 +183,7 @@ void Client::Handle(const Frame &f) {
 		break;
 	}
 	case ToClient::Reply: {
-		for (const String &line : String(r.Text()).Split('\n'))
-			m_game->Log(std::string(line));
+		m_game->Log(r.Text());
 		break;
 	}
 	case ToClient::Chunk: {
@@ -378,15 +378,15 @@ void Client::HandleWelcome(Reader &r) {
 	const auto roleSalt = r.Bytes(64);
 	const bool mustHave = r.Bool();
 	if (!r.Ok())
-		return Fail("Réponse illisible.");
+		return Fail(i18n::Msg("net.error.unreadable_reply"));
 	const std::string &password = m_request.accountPassword;
 	const bool owner = !m_request.ownerToken.empty();
 	if (known && password.empty() && !owner)
-		return Fail("Ce pseudo est protégé : écris son mot de passe.");
+		return Fail(i18n::Msg("net.error.password_needed"));
 	if (!known && mustHave && password.size() < 4 && !owner)
-		return Fail("Ce serveur demande un mot de passe (quatre caractères au moins) : choisis-en un.");
+		return Fail(i18n::Msg("net.error.password_required"));
 	if (roleLocked && m_request.rolePassword.empty() && !known && !owner)
-		return Fail(std::format("Le rôle « {} » demande un mot de passe.", RoleLabel(m_request.role)));
+		return Fail(i18n::Msg("net.error.role_password_needed", RoleText(m_request.role)));
 	std::vector<uint8_t> proof, roleProof, salt, verifier;
 	if (known && !password.empty())
 		proof = PasswordProof(PasswordVerifier(password, accountSalt), nonce);
@@ -443,7 +443,7 @@ void Client::HandleAccepted(Reader &r) {
 	}
 	m_features = r.Text();
 	if (!r.Ok() || role >= kRoleCount)
-		return Fail("Réponse illisible.");
+		return Fail(i18n::Msg("net.error.unreadable_reply"));
 	m_request.role = Role(role);
 	m_stage = Stage::Accepted;
 }
@@ -733,7 +733,7 @@ void Client::Command(std::string_view line) {
 	if (const size_t at = PasswordAt(text); at != std::string::npos && at < text.size()) {
 		const std::string password(StringView(std::string_view(text).substr(at)).Trim());
 		if (password.size() < 4) {
-			m_game->Log("quatre caractères au moins");
+			m_game->Log(i18n::Msg("net.error.password_short"));
 			return;
 		}
 		const auto salt = RandomBytes(16);

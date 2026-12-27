@@ -4,6 +4,9 @@
 #include <format>
 #include <numbers>
 
+#include <i18n/i18n.hpp>
+#include <ui/i18n.hpp>
+
 #include "voxelia/editor/world_editor.hpp"
 
 namespace voxelia {
@@ -405,32 +408,32 @@ void InGameEditor::Draw(ui::Context &u, Game &game) {
 	c.FillRoundRect(panel, 8, Rgba(16, 18, 24, 225));
 	c.StrokeRoundRect(panel, 8, th.panelBorder);
 	u.BeginColumn(panel.Inset(10, 8));
-	u.Label("Éditeur du monde (F4)", th.text, 15);
-	u.Label(std::format("caméra libre · {:.0f} m/s (molette) · clic droit : regarder", speed), th.textDim, 12);
+	u.Label(ui::Tr("editor.title"), th.text, 15);
+	u.Label(i18n::Fmt("editor.camera", speed), th.textDim, 12);
 	u.Row({1, 1}, 26);
-	if (u.ButtonAt(u.Next(), "Déplacer (G)", true, gizmo.mode == TransformGizmo::Mode::Translate))
+	if (u.ButtonAt(u.Next(), ui::Tr("editor.gizmo.move"), true, gizmo.mode == TransformGizmo::Mode::Translate))
 		gizmo.mode = TransformGizmo::Mode::Translate;
-	if (u.ButtonAt(u.Next(), "Tourner (R)", true, gizmo.mode == TransformGizmo::Mode::Rotate))
+	if (u.ButtonAt(u.Next(), ui::Tr("editor.gizmo.rotate"), true, gizmo.mode == TransformGizmo::Mode::Rotate))
 		gizmo.mode = TransformGizmo::Mode::Rotate;
-	u.Checkbox("Boîtes AABB", view.boxes);
-	u.Checkbox("Vecteurs vitesse", view.velocity);
-	u.Checkbox("Bordures des chunks", view.chunks);
-	u.Checkbox("Lumières (portée, rayons)", view.lights);
-	u.Checkbox("Joints", view.joints);
-	std::string info = "clic : sélectionner une entité ou un bloc";
+	u.Checkbox(ui::Tr("editor.show.boxes"), view.boxes);
+	u.Checkbox(ui::Tr("editor.show.velocity"), view.velocity);
+	u.Checkbox(ui::Tr("editor.show.chunks"), view.chunks);
+	u.Checkbox(ui::Tr("editor.show.lights"), view.lights);
+	u.Checkbox(ui::Tr("editor.show.joints"), view.joints);
+	std::string info(ui::Tr("editor.info.hint"));
 	if (selected) {
 		const auto *k = w.Get<voxel::Kind>(selected);
 		const auto *t = w.Get<voxel::Transform>(selected);
-		info = std::format("{} #{} · {:.2f} {:.2f} {:.2f}", k ? k->id : "entité", selected.index, t ? t->position.x : 0.f, t ? t->position.y : 0.f,
+		info = std::format("{} #{} · {:.2f} {:.2f} {:.2f}", k ? k->id : std::string(ui::Tr("editor.info.entity")), selected.index, t ? t->position.x : 0.f, t ? t->position.y : 0.f,
 						   t ? t->position.z : 0.f);
 	} else if (block) {
-		info = std::format("bloc {} · {} {} {}", game.GetContent().blocks.Get(block->id).name, block->block.x, block->block.y, block->block.z);
+		info = i18n::Fmt("editor.info.block", game.GetContent().blocks.Get(block->id).name, block->block.x, block->block.y, block->block.z);
 	}
 	u.TextIn(u.Next(18), info, {th.accentHover, 12, sdl3::CanvasFont::Regular, ui::TextOverflow::MarqueeOnHover});
 	u.Row({1, 1}, 26);
-	if (u.ButtonAt(u.Next(), "Joueur ici", true))
+	if (u.ButtonAt(u.Next(), ui::Tr("editor.player_here"), true))
 		game.Teleport(camera.position - FVector3{0, 0.72f, 0});
-	if (u.ButtonAt(u.Next(), "Quitter (F4)", true))
+	if (u.ButtonAt(u.Next(), ui::Tr("editor.quit"), true))
 		Toggle(game);
 	u.EndColumn();
 }

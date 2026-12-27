@@ -13,6 +13,7 @@
 #include <ui/layout.hpp>
 
 #include "voxelia/game/game.hpp"
+#include "voxelia/ui/style.hpp"
 
 namespace voxelia {
 
@@ -132,7 +133,8 @@ std::string Lower(std::string_view s) {
 }
 
 /// Catégories de l'inventaire créatif.
-constexpr const char *kCreativeTabs[] = {"Tous", "Construction", "Nature", "Mobilier", "Mécanismes", "Liquides", "Objets", "Armures"};
+constexpr std::string_view kCreativeTabs[] = {"ui.inventory.tab.all", "ui.inventory.tab.building", "ui.inventory.tab.nature", "ui.inventory.tab.furniture",
+											   "ui.inventory.tab.mechanisms", "ui.inventory.tab.liquids", "ui.inventory.tab.items", "ui.inventory.tab.armor"};
 
 int CategoryOf(const Content &ct, ItemId id) {
 	if (!IsBlockItem(id)) {
@@ -231,7 +233,7 @@ TargetInfo Game::DescribeTarget() const {
 				out.name = p.name;
 				out.facts = std::string(ui::Tr(RoleLabel(p.role)));
 				if (const auto *h = m_ecs.Get<voxel::Health>(e))
-					fact(std::format("Vie {:.0f}/{:.0f}", h->current, h->max));
+					fact(std::format("{} {:.0f}/{:.0f}", ui::Tr("ui.health.2"), h->current, h->max));
 				return out;
 			}
 		if (k->id == "voxel:item") { // objet au sol
@@ -254,7 +256,7 @@ TargetInfo Game::DescribeTarget() const {
 			out.description = std::string((*def)["description"]->AsString());
 		}
 		if (const auto *h = m_ecs.Get<voxel::Health>(e))
-			fact(std::format("{} {:.0f}/{:.0f}", ui::Tr("vox.health.2"), std::ceil(std::max(0.f, h->current)), h->max));
+			fact(std::format("{} {:.0f}/{:.0f}", ui::Tr("ui.health.2"), std::ceil(std::max(0.f, h->current)), h->max));
 		fact(modName(k->id));
 		return out;
 	}
@@ -271,79 +273,30 @@ TargetInfo Game::DescribeTarget() const {
 	if (const auto def = definition("block", b.name))
 		out.description = std::string((*def)["description"]->AsString());
 	static constexpr std::pair<std::string_view, const char *> kTools[] = {
-		{"pickaxe", "vox.pickaxe"}, {"axe", "vox.axe"}, {"shovel", "vox.shovel"}, {"shears", "vox.shears"}, {"sword", "vox.sword"}, {"hoe", "vox.hoe"}};
+		{"pickaxe", "ui.pickaxe"}, {"axe", "ui.axe"}, {"shovel", "ui.shovel"}, {"shears", "ui.shears"}, {"sword", "ui.sword"}, {"hoe", "ui.hoe"}};
 	if (b.hardness < 0.f) {
-		fact(std::string(ui::Tr("vox.unbreakable")));
+		fact(std::string(ui::Tr("ui.unbreakable")));
 	} else {
 		for (const auto &[tool, label] : kTools)
 			if (b.bestTool == tool)
 				fact(std::string(ui::Tr(label)));
-		fact(std::format("{} {:g}", ui::Tr("vox.hardness"), b.hardness));
+		fact(std::format("{} {:g}", ui::Tr("ui.hardness"), b.hardness));
 	}
 	if (b.light > 0)
-		fact(std::format("{} {}/15", ui::Tr("vox.light"), int(b.light)));
+		fact(std::format("{} {}/15", ui::Tr("ui.light"), int(b.light)));
 	if (b.IsLiquid())
-		fact(std::string(ui::Tr("vox.liquid")));
+		fact(std::string(ui::Tr("ui.liquid")));
 	if (b.falling)
-		fact(std::string(ui::Tr("vox.falls")));
+		fact(std::string(ui::Tr("ui.falls")));
 	fact(modName(b.name));
 	return out;
-}
-
-void Game::DrawTargetInfo(sdl3::Canvas &c, const sdl3::FRect &screen, float s) {
-	const TargetInfo info = DescribeTarget();
-	if (info.name.empty())
-		return;
-	const ui::Theme &th = m_ui.Style();
-	const float nameSize = 15.f * s, textSize = 12.f * s, pad = 10.f * s, icon = info.item ? 34.f * s : 0.f, gap = info.item ? 10.f * s : 0.f;
-	const float maxText = std::min(460.f * s, c.Width() * 0.4f);
-	// Description sur trois lignes au plus, coupée entre les mots.
-	std::vector<std::string> lines;
-	std::string line;
-	for (const auto &word : String(std::string(ui::Tr(info.description))).Split(' ')) {
-		const std::string w(word), next = line.empty() ? w : line + " " + w;
-		if (!line.empty() && c.MeasureText(next, textSize) > maxText) {
-			lines.push_back(std::move(line));
-			line = w;
-		} else {
-			line = next;
-		}
-	}
-	if (!line.empty())
-		lines.push_back(std::move(line));
-	if (lines.size() > 3) {
-		lines.resize(3);
-		lines.back() += "…";
-	}
-	float w = std::max(c.MeasureText(info.name, nameSize, sdl3::CanvasFont::Bold), c.MeasureText(info.facts, textSize));
-	for (const std::string &l : lines)
-		w = std::max(w, c.MeasureText(l, textSize));
-	const float nameH = c.LineHeight(nameSize), textH = c.LineHeight(textSize) + 2.f * s;
-	const float h = std::max(icon, nameH + float(lines.size() + (info.facts.empty() ? 0 : 1)) * textH);
-	// Panneau de mise au point affiché à gauche : on se décale pour ne pas le couvrir.
-	const sdl3::FRect box = ui::Place(screen, icon + gap + w + pad * 2, h + pad * 2, ui::Anchor::Top, m_settings.showDebug ? 220.f * s : 0.f, 10.f * s);
-	c.FillRoundRect(box, 8.f * s, sdl3::Rgba(10, 12, 18, 170));
-	if (info.item)
-		DrawItemIcon(c, {box.x + pad, box.y + (box.h - icon) * 0.5f, icon, icon}, info.item);
-	const float x = box.x + pad + icon + gap;
-	float y = box.y + pad + (h - (nameH + float(lines.size() + (info.facts.empty() ? 0 : 1)) * textH)) * 0.5f;
-	c.Text(x, y, info.name, th.text, nameSize, sdl3::CanvasFont::Bold);
-	y += nameH;
-	for (const std::string &l : lines) {
-		c.Text(x, y, l, sdl3::WithAlpha(th.text, 215), textSize);
-		y += textH;
-	}
-	if (!info.facts.empty())
-		c.Text(x, y, info.facts, th.textDim, textSize);
 }
 
 void Game::DrawHud(sdl3::Canvas &c, float dt, const sdl3::FRect &area) {
 	DIAG_ZONE("Game::DrawHud");
 	EnsureIconAtlas(c);
-	const ui::Theme &th = m_ui.Style();
 	const float s = ui::FitScale(area.w, area.h, 1280.f, 720.f, 0.75f, 2.2f);
 	const sdl3::FRect screen = area; // ancrages (haut, coins) sous la barre de titre
-	const bool survival = !Creative();
 
 	// Sommeil (la nuit) : l'écran s'assombrit.
 	if (m_bed && (m_timeOfDay < 0.23f || m_timeOfDay > 0.77f)) {
@@ -361,125 +314,46 @@ void Game::DrawHud(sdl3::Canvas &c, float dt, const sdl3::FRect &area) {
 	if (Dead())
 		return;
 	if (m_form) { // formulaire d'un mod : au premier plan
-		DrawForm(c, s);
+		DrawForm(area, s, dt);
 		return;
 	}
 
 	if (m_slotsWindow) {
-		DrawSlotsWindow(c);
+		DrawSlotsWindow(c, dt);
 		return;
 	}
 	if (m_inventoryOpen) {
-		DrawInventoryMenu(c);
+		DrawInventoryMenu(c, dt);
 		return;
 	}
 
-	// ── Viseur et indication d'interaction ───────────────────────────────
-	const float cx = c.Width() * 0.5f, cy = c.Height() * 0.5f;
-	const bool interactive = !m_actionHint.empty() || m_targetEntity;
-	const sdl3::Color cross = interactive ? th.accent : sdl3::Rgba(255, 255, 255, 220);
-	const float arm = 9.f * s, thick = std::max(2.f, 2.f * s);
-	if (m_cameraMode == CameraMode::FirstPerson || m_cameraMode == CameraMode::ThirdBack) { // viseur (vues qui visent)
-		c.FillRect({cx - arm, cy - thick * 0.5f, arm * 2, thick}, cross);
-		c.FillRect({cx - thick * 0.5f, cy - arm, thick, arm * 2}, cross);
-	}
-	{
-		ui::AnchorStack below(ui::Place(screen, 1, 1, ui::Anchor::Center, 0, 0), ui::Anchor::Bottom, 14.f * s);
-		if (!m_actionHint.empty()) {
-			const float fs = 12.f * s;
-			const float w = c.MeasureText(m_actionHint, fs) + 18.f * s;
-			const sdl3::FRect r = below.Push(w, c.LineHeight(fs) + 6.f * s);
-			c.FillRoundRect(r, 4.f * s, sdl3::WithAlpha(th.accent, 70));
-			c.TextCentered(r, m_actionHint, th.text, fs);
-		}
-	}
+	if (!m_hud)
+		m_hud = std::make_unique<HudView>(m_ui, MakeHudPainters());
+	m_hud->Present(DescribeHud(dt), screen, s, dt);
+}
 
-	if (FeatureOn("core:target_info"))
-		DrawTargetInfo(c, screen, s);
+HudModel Game::DescribeHud(float dt) {
+	HudModel m;
+	const bool survival = !Creative();
+	m.crosshair = m_cameraMode == CameraMode::FirstPerson || m_cameraMode == CameraMode::ThirdBack; // vues qui visent
+	m.hint = m_actionHint;
+	m.showHint = !m.hint.empty();
+	if (FeatureOn("core:target_info")) {
+		TargetInfo target = DescribeTarget();
+		m_hudTargetItem = target.item;
+		m.showTarget = !target.name.empty();
+		m.showTargetIcon = target.item != 0;
+		m.showTargetText = !target.description.empty();
+		m.showTargetFacts = !target.facts.empty();
+		m.targetName = std::move(target.name);
+		m.targetText = std::string(ui::Tr(target.description));
+		m.targetFacts = std::move(target.facts);
+	}
+	m.showOffhand = !m_offhand.Empty();
+	m.showXp = survival && FeatureOn("core:experience");
+	m.showVitals = survival;
+	m.showArmorAir = ArmorPoints() > 0 || m_air < 10.f - 0.01f;
 
-	// ── Barre d'outils (ancrée en bas, centrée) ───────────────────────────
-	const float slot = 44.f * s, gap = 4.f * s, pad = 5.f * s;
-	const sdl3::FRect bar = ui::Place(screen, float(kHotbarSlots) * slot + float(kHotbarSlots - 1) * gap + pad * 2, slot + pad * 2, ui::Anchor::Bottom,
-									0, 10.f * s);
-	c.FillRoundRect(bar, 8.f * s, sdl3::Rgba(10, 12, 18, 190));
-	const ui::GridLayout cells = ui::Grid(bar.Inset(pad), int(kHotbarSlots), slot, gap, int(kHotbarSlots), ui::Align::Start);
-	for (size_t i = 0; i < kHotbarSlots && i < m_slots.size(); ++i) {
-		const bool selected = int(i) == m_hotbarIndex;
-		sdl3::FRect r = cells.Cell(int(i));
-		if (selected)
-			r.y -= 3.f * s;
-		c.FillRoundRect(r, 5.f * s, selected ? sdl3::Rgba(40, 46, 60, 235) : sdl3::Rgba(22, 25, 33, 220));
-		DrawItemIcon(c, r.Inset(6.f * s), m_slots[i].id);
-		if (survival && m_slots[i].count > 1)
-			c.Text(r.Right() - c.MeasureText(std::to_string(m_slots[i].count), 12.f * s) - 4.f * s, r.Bottom() - c.LineHeight(12.f * s) - 1.f * s,
-				   std::to_string(m_slots[i].count), th.text, 12.f * s, sdl3::CanvasFont::Bold);
-		c.Text(r.x + 4.f * s, r.y + 2.f * s, std::to_string(i + 1), sdl3::WithAlpha(th.textDim, 170), 10.f * s);
-		c.StrokeRoundRect(r, 5.f * s, selected ? th.accent : sdl3::Rgba(64, 70, 86), selected ? 2.5f * s : 1.f);
-	}
-	// Main gauche : case séparée à gauche de la barre.
-	if (!m_offhand.Empty()) {
-		const sdl3::FRect oh = ui::Place({0, bar.y, bar.x - 12.f * s, bar.h}, slot + pad * 2, slot + pad * 2, ui::Anchor::Right);
-		c.FillRoundRect(oh, 8.f * s, sdl3::Rgba(10, 12, 18, 190));
-		DrawItemIcon(c, oh.Inset(pad + 6.f * s), m_offhand.id);
-		if (survival && m_offhand.count > 1)
-			c.Text(oh.Right() - 18.f * s, oh.Bottom() - 18.f * s, std::to_string(m_offhand.count), th.text, 12.f * s, sdl3::CanvasFont::Bold);
-		c.Text(oh.x + 4.f * s, oh.y + 2.f * s, "G", th.textDim, 10.f * s);
-	}
-
-	// ── Statut empilé au-dessus de la barre ───────────────────────────────
-	ui::AnchorStack above(bar, ui::Anchor::Top, 6.f * s);
-	const float icon = 9.f * s, step = 11.f * s;
-	if (survival && FeatureOn("core:experience")) { // barre d'expérience et niveau
-		const sdl3::FRect xpRow = above.Push(bar.w, 6.f * s, ui::Align::Center);
-		c.FillRoundRect(xpRow, 3.f * s, sdl3::Rgba(20, 22, 28, 210));
-		c.FillRoundRect({xpRow.x, xpRow.y, xpRow.w * std::clamp(XpProgress(), 0.f, 1.f), xpRow.h}, 3.f * s, sdl3::Rgba(126, 220, 72, 240));
-		if (const int level = XpLevel(); level > 0) {
-			const std::string lv = std::to_string(level);
-			const float fs = 13.f * s;
-			const float w = c.MeasureText(lv, fs, sdl3::CanvasFont::Bold);
-			c.Text(xpRow.x + (xpRow.w - w) * 0.5f, xpRow.y - c.LineHeight(fs) * 0.8f, lv, sdl3::Rgba(160, 255, 96, 255), fs, sdl3::CanvasFont::Bold);
-		}
-	}
-	if (survival) {
-		const sdl3::FRect row = above.Push(bar.w, icon + 2.f * s, ui::Align::Center);
-		// Cœurs (gauche).
-		const auto *h = m_ecs.Get<voxel::Health>(m_player);
-		const float hp = h ? h->current : 0.f, hpMax = h ? h->max : 20.f;
-		const int hearts = int(std::max(1.f, hpMax * 0.5f));
-		for (int i = 0; i < hearts; ++i) {
-			const float x = row.x + float(i) * step + icon * 0.5f, y = row.y + icon * 0.5f;
-			const float fill = std::clamp(hp - float(i) * 2.f, 0.f, 2.f) * 0.5f;
-			c.FillCircle(x, y, icon * 0.55f, sdl3::Rgba(24, 24, 28, 230));
-			if (fill >= 0.75f)
-				c.FillCircle(x, y, icon * 0.45f, sdl3::Rgba(232, 48, 48, 240));
-			else if (fill > 0.f)
-				c.FillCircle(x - icon * 0.18f, y, icon * 0.3f, sdl3::Rgba(232, 48, 48, 220));
-		}
-		// Faim (droite, de droite à gauche).
-		for (int i = 0; i < 10; ++i) {
-			const float x = row.Right() - float(i + 1) * step;
-			const bool full = m_hunger >= float(i + 1) * 2.f, half = !full && m_hunger >= float(i) * 2.f + 1.f;
-			c.FillRoundRect({x, row.y, icon, icon}, 2.f * s, sdl3::Rgba(24, 24, 28, 220));
-			if (full || half)
-				c.FillRoundRect({x + 1.f, row.y + 1.f, half ? icon * 0.5f : icon - 2.f, icon - 2.f}, 2.f * s, sdl3::Rgba(204, 128, 52, 240));
-		}
-	}
-	// Armure (gauche) et air (droite) sur la rangée suivante, seulement si utiles.
-	const int armor = ArmorPoints();
-	const bool underwater = m_air < 10.f - 0.01f;
-	if (armor > 0 || underwater) {
-		const sdl3::FRect row = above.Push(bar.w, icon + 2.f * s, ui::Align::Center);
-		for (int i = 0; i < std::min(armor, 20) / 2 + armor % 2; ++i) {
-			const float x = row.x + float(i) * step;
-			const bool half = armor % 2 == 1 && i == armor / 2;
-			c.FillRoundRect({x, row.y, half ? icon * 0.5f : icon, icon}, 2.f * s, sdl3::Rgba(176, 186, 204, 235));
-		}
-		if (underwater) {
-			const int bubbles = int(std::ceil(std::clamp(m_air, 0.f, 10.f)));
-			for (int i = 0; i < bubbles; ++i)
-				c.FillCircle(row.Right() - float(i) * step - icon * 0.5f, row.y + icon * 0.5f, icon * 0.45f, sdl3::Rgba(96, 176, 244, 235));
-		}
-	}
 	// Nom de l'objet en main (s'efface après 2,5 s).
 	const ItemStack &held = Held(true);
 	if (m_hotbarIndex != m_lastShownSlot || held.id != m_lastShownItem) {
@@ -488,124 +362,184 @@ void Game::DrawHud(sdl3::Canvas &c, float dt, const sdl3::FRect &area) {
 		m_itemNameTimer = 2.5f;
 	}
 	m_itemNameTimer = std::max(0.f, m_itemNameTimer - dt);
-	if (m_itemNameTimer > 0.f && !held.Empty()) {
-		const std::string name = m_content.ItemLabel(held.id);
-		const float fs = 15.f * s;
-		const sdl3::FRect r = above.Push(c.MeasureText(name, fs) + 20.f * s, c.LineHeight(fs) + 6.f * s);
-		const uint8_t a = uint8_t(255.f * std::clamp(m_itemNameTimer / 0.6f, 0.f, 1.f));
-		c.FillRoundRect(r, 4.f * s, sdl3::Rgba(0, 0, 0, uint8_t(a / 2)));
-		c.TextCentered(r, name, sdl3::WithAlpha(th.text, a), fs);
-	}
+	m.showItemName = m_itemNameTimer > 0.f && !held.Empty();
+	if (m.showItemName)
+		m.itemName = m_content.ItemLabel(held.id);
+	m.itemNameAlpha = m_itemNameTimer / 0.6f;
 
-	// ── État du joueur (haut à gauche, sous les infos de débogage) ─────────
-	{
-		std::string state;
-		switch (m_avatarState) {
-		case voxel::AvatarState::Crouch: state = "Accroupi"; break;
-		case voxel::AvatarState::Sit: state = "Assis"; break;
-		case voxel::AvatarState::Sleep: state = "Couché"; break;
-		case voxel::AvatarState::Swim: state = std::format("Nage : {}  (K : changer)", voxel::SwimStyleLabel(m_swimStyle)); break;
-		case voxel::AvatarState::FreeFall: state = "Chute libre !"; break;
-		default: break;
-		}
-		if (m_gesture != voxel::AvatarGesture::None)
-			state = voxel::AvatarGestureLabel(m_gesture);
-		if (m_cameraMode != CameraMode::FirstPerson) {
-			if (!state.empty())
-				state += "  ·  ";
-			state += m_cameraMode == CameraMode::ThirdBack ? "Vue de dos (F6)" : m_cameraMode == CameraMode::ThirdFront ? "Vue de face (F6)" : "Vue de côté (F6)";
-		}
-		if (!state.empty()) {
-			const float fs = 13.f * s;
-			const sdl3::FRect r = ui::Place(screen, c.MeasureText(state, fs) + 20.f * s, c.LineHeight(fs) + 8.f * s, ui::Anchor::Top, 0, 10.f * s);
-			c.FillRoundRect(r, 5.f * s, sdl3::Rgba(0, 0, 0, 140));
-			c.TextCentered(r, state, th.text, fs);
-		}
+	switch (m_avatarState) {
+	case voxel::AvatarState::Crouch: m.state = ui::Tr("hud.state.crouch"); break;
+	case voxel::AvatarState::Sit: m.state = ui::Tr("hud.state.sit"); break;
+	case voxel::AvatarState::Sleep: m.state = ui::Tr("hud.state.sleep"); break;
+	case voxel::AvatarState::Swim: {
+		const char *style = m_swimStyle == voxel::SwimStyle::Breaststroke ? "hud.swim.breaststroke"
+							: m_swimStyle == voxel::SwimStyle::Backstroke   ? "hud.swim.backstroke"
+																			: "hud.swim.crawl";
+		m.state = i18n::Fmt("hud.state.swim", ui::Tr(style));
+		break;
 	}
-	// Encart d'informations (haut à gauche) : heure, biome, mode, position.
-	if (FeatureOn("core:hud_info") && !m_settings.showDebug)
-		if (const auto *pt = m_ecs.Get<voxel::Transform>(m_player)) {
-			const int minutes = int(m_timeOfDay * 24.f * 60.f) % 1440;
-			const math::IVec3 at = math::FloorToInt(pt->position);
-			const std::string biome(ui::Tr(m_content.biomes.Label(BiomeAt(at.x, at.z))));
-			const std::string lines[] = {
-				std::format("{} {:02}:{:02}", m_timeOfDay > 0.23f && m_timeOfDay < 0.77f ? "Jour" : "Nuit", minutes / 60, minutes % 60),
-				std::format("{} · {}", biome, m_playerMode == 2 ? ui::Tr("vox.visitor") : ui::Tr(kGameModes[size_t(std::clamp(m_playerMode, 0, 1))])),
-				std::format("X {}  Y {}  Z {}", at.x, at.y, at.z),
-			};
-			const float fs = 12.f * s, lh = c.LineHeight(fs) + 2.f * s;
-			float w = 0.f;
-			for (const std::string &l : lines)
-				w = std::max(w, c.MeasureText(l, fs));
-			const sdl3::FRect box = ui::Place(screen, w + 20.f * s, lh * 3.f + 10.f * s, ui::Anchor::TopLeft, 10.f * s, 10.f * s);
-			c.FillRoundRect(box, 6.f * s, sdl3::Rgba(0, 0, 0, 110));
-			float y = box.y + 5.f * s;
-			for (const std::string &l : lines) {
-				c.Text(box.x + 10.f * s, y, l, th.text, fs);
-				y += lh;
-			}
-		}
-	// Aide des commandes (à droite, sous les messages) pendant les premières secondes.
-	if (m_animTime < 14.f) {
-		static constexpr const char *kHelpKeys[] = {"vox.help.lmb",	  "vox.help.rmb",	   "vox.help.mmb",	 "vox.help.drop",
-													"vox.help.sneak", "vox.help.inventory", "vox.help.camera", "vox.help.gesture",
-													"vox.help.hud"};
-		std::vector<std::string> help;
-		help.reserve(std::size(kHelpKeys));
-		for (const char *key : kHelpKeys)
-			help.emplace_back(ui::Tr(key));
-		const float fs = 12.f * s, lh = c.LineHeight(fs) + 2.f * s;
-		float w = 0.f;
-		for (const std::string &line : help)
-			w = std::max(w, c.MeasureText(line, fs));
-		const uint8_t a = uint8_t(255.f * std::clamp((14.f - m_animTime) / 2.f, 0.f, 1.f));
-		const sdl3::FRect box = ui::Place(screen, w + 20.f * s, lh * float(help.size()) + 12.f * s, ui::Anchor::TopRight, 10.f * s, 58.f * s);
-		c.FillRoundRect(box, 6.f * s, sdl3::Rgba(0, 0, 0, uint8_t(a / 2)));
-		float y = box.y + 6.f * s;
-		for (const std::string &line : help) {
-			c.Text(box.x + 10.f * s, y, line, sdl3::WithAlpha(th.text, a), fs);
-			y += lh;
-		}
+	case voxel::AvatarState::FreeFall: m.state = ui::Tr("hud.state.freefall"); break;
+	default: break;
 	}
+	if (m_gesture != voxel::AvatarGesture::None) {
+		const char *key = m_gesture == voxel::AvatarGesture::Wave		 ? "hud.gesture.wave"
+						  : m_gesture == voxel::AvatarGesture::WaveBoth ? "hud.gesture.wave_both"
+						  : m_gesture == voxel::AvatarGesture::WaveSmall ? "hud.gesture.wave_small"
+																		  : "hud.gesture.equip_armor";
+		m.state = ui::Tr(key);
+	}
+	if (m_cameraMode != CameraMode::FirstPerson) {
+		if (!m.state.empty())
+			m.state += "  ·  ";
+		m.state += ui::Tr(m_cameraMode == CameraMode::ThirdBack ? "hud.camera.third_back" : m_cameraMode == CameraMode::ThirdFront ? "hud.camera.third_front"
+																																		: "hud.camera.third_side");
+	}
+	m.showState = !m.state.empty();
 
-	if (!m_settings.showDebug)
+	// Encart d'informations : heure, biome, mode, position.
+	const auto *t = m_ecs.Get<voxel::Transform>(m_player);
+	m.showInfo = t && FeatureOn("core:hud_info") && !m_settings.showDebug;
+	if (m.showInfo) {
+		const int minutes = int(m_timeOfDay * 24.f * 60.f) % 1440;
+		const math::IVec3 at = math::FloorToInt(t->position);
+		m.info = std::format("{} {:02}:{:02}\n{} · {}\nX {}  Y {}  Z {}", ui::Tr(m_timeOfDay > 0.23f && m_timeOfDay < 0.77f ? "hud.time.day" : "hud.time.night"), minutes / 60, minutes % 60,
+							 ui::Tr(m_content.biomes.Label(BiomeAt(at.x, at.z))),
+							 m_playerMode == 2 ? ui::Tr("net.role.visitor") : ui::Tr(kGameModes[size_t(std::clamp(m_playerMode, 0, 1))]), at.x, at.y, at.z);
+	}
+	m.showHelp = m_animTime < 14.f; // aide des commandes pendant les premières secondes
+	m.helpAlpha = (14.f - m_animTime) / 2.f;
+	m.showDebug = m_settings.showDebug && t;
+	if (m.showDebug)
+		m.debug = DebugText(dt);
+	return m;
+}
+
+HudPainters Game::MakeHudPainters() {
+	HudPainters p;
+	p.crosshair = [this](sdl3::Canvas &c, const sdl3::FRect &r) {
+		const bool interactive = !m_actionHint.empty() || m_targetEntity;
+		const sdl3::Color color = interactive ? m_ui.Style().accent : sdl3::Rgba(255, 255, 255, 220);
+		const float thick = std::max(2.f, r.w * 0.1f), cx = r.x + r.w * 0.5f, cy = r.y + r.h * 0.5f;
+		c.FillRect({r.x + r.w * 0.05f, cy - thick * 0.5f, r.w * 0.9f, thick}, color);
+		c.FillRect({cx - thick * 0.5f, r.y + r.h * 0.05f, thick, r.h * 0.9f}, color);
+	};
+	p.targetIcon = [this](sdl3::Canvas &c, const sdl3::FRect &r) { DrawItemIcon(c, r, m_hudTargetItem); };
+	p.hotbar = [this](sdl3::Canvas &c, const sdl3::FRect &bar) {
+		const ui::Theme &th = m_ui.Style();
+		const float s = bar.h / 54.f, slot = 44.f * s, gap = 4.f * s;
+		const std::vector<ItemStack> &slots = m_slots;
+		c.FillRoundRect(bar, 8.f * s, sdl3::Rgba(10, 12, 18, 190));
+		const ui::GridLayout cells = ui::Grid(bar.Inset(5.f * s), int(kHotbarSlots), slot, gap, int(kHotbarSlots), ui::Align::Start);
+		for (size_t i = 0; i < kHotbarSlots && i < slots.size(); ++i) {
+			const bool selected = int(i) == m_hotbarIndex;
+			sdl3::FRect r = cells.Cell(int(i));
+			if (selected)
+				r.y -= 3.f * s;
+			c.FillRoundRect(r, 5.f * s, selected ? sdl3::Rgba(40, 46, 60, 235) : sdl3::Rgba(22, 25, 33, 220));
+			DrawItemIcon(c, r.Inset(6.f * s), slots[i].id);
+			DrawStackCount(c, r, slots[i], s);
+			c.Text(r.x + 4.f * s, r.y + 2.f * s, std::to_string(i + 1), sdl3::WithAlpha(th.textDim, 170), 10.f * s);
+			c.StrokeRoundRect(r, 5.f * s, selected ? th.accent : sdl3::Rgba(64, 70, 86), selected ? 2.5f * s : 1.f);
+		}
+	};
+	p.offhand = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // main gauche
+		const float s = r.h / 54.f;
+		c.FillRoundRect(r, 8.f * s, sdl3::Rgba(10, 12, 18, 190));
+		DrawItemIcon(c, r.Inset(11.f * s), m_offhand.id);
+		DrawStackCount(c, r, m_offhand, s);
+		c.Text(r.x + 4.f * s, r.y + 2.f * s, ui::Tr("hud.offhand.badge"), m_ui.Style().textDim, 10.f * s);
+	};
+	p.xp = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // niveau, puis barre d'expérience
+		const float s = r.h / 18.f;
+		const sdl3::FRect bar{r.x, r.Bottom() - 6.f * s, r.w, 6.f * s};
+		c.FillRoundRect(bar, 3.f * s, sdl3::Rgba(20, 22, 28, 210));
+		c.FillRoundRect({bar.x, bar.y, bar.w * std::clamp(XpProgress(), 0.f, 1.f), bar.h}, 3.f * s, sdl3::Rgba(126, 220, 72, 240));
+		if (const int level = XpLevel(); level > 0)
+			c.TextCentered({r.x, r.y - 3.f * s, r.w, 16.f * s}, std::to_string(level), sdl3::Rgba(160, 255, 96, 255), 13.f * s, sdl3::CanvasFont::Bold);
+	};
+	p.vitals = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // cœurs à gauche, faim à droite
+		const float s = r.h / 11.f, icon = 9.f * s, step = 11.f * s;
+		const auto *h = m_ecs.Get<voxel::Health>(m_player);
+		const float hp = h ? h->current : 0.f;
+		const int hearts = int(std::max(1.f, (h ? h->max : 20.f) * 0.5f));
+		for (int i = 0; i < hearts; ++i) {
+			const float x = r.x + float(i) * step + icon * 0.5f, y = r.y + icon * 0.5f;
+			const float fill = std::clamp(hp - float(i) * 2.f, 0.f, 2.f) * 0.5f;
+			c.FillCircle(x, y, icon * 0.55f, sdl3::Rgba(24, 24, 28, 230));
+			if (fill >= 0.75f)
+				c.FillCircle(x, y, icon * 0.45f, sdl3::Rgba(232, 48, 48, 240));
+			else if (fill > 0.f)
+				c.FillCircle(x - icon * 0.18f, y, icon * 0.3f, sdl3::Rgba(232, 48, 48, 220));
+		}
+		for (int i = 0; i < 10; ++i) {
+			const float x = r.Right() - float(i + 1) * step;
+			const bool full = m_hunger >= float(i + 1) * 2.f, half = !full && m_hunger >= float(i) * 2.f + 1.f;
+			c.FillRoundRect({x, r.y, icon, icon}, 2.f * s, sdl3::Rgba(24, 24, 28, 220));
+			if (full || half)
+				c.FillRoundRect({x + 1.f, r.y + 1.f, half ? icon * 0.5f : icon - 2.f, icon - 2.f}, 2.f * s, sdl3::Rgba(204, 128, 52, 240));
+		}
+	};
+	p.armorAir = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // armure à gauche, air à droite
+		const float s = r.h / 11.f, icon = 9.f * s, step = 11.f * s;
+		const int armor = ArmorPoints();
+		for (int i = 0; i < std::min(armor, 20) / 2 + armor % 2; ++i) {
+			const bool half = armor % 2 == 1 && i == armor / 2;
+			c.FillRoundRect({r.x + float(i) * step, r.y, half ? icon * 0.5f : icon, icon}, 2.f * s, sdl3::Rgba(176, 186, 204, 235));
+		}
+		if (m_air < 10.f - 0.01f)
+			for (int i = 0; i < int(std::ceil(std::clamp(m_air, 0.f, 10.f))); ++i)
+				c.FillCircle(r.Right() - float(i) * step - icon * 0.5f, r.y + icon * 0.5f, icon * 0.45f, sdl3::Rgba(96, 176, 244, 235));
+	};
+	return p;
+}
+
+void Game::DrawStackCount(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &stack, float s) const {
+	if (Creative() || stack.count <= 1)
 		return;
+	const std::string n = std::to_string(stack.count);
+	c.Text(r.Right() - c.MeasureText(n, 12.f * s, sdl3::CanvasFont::Bold) - 4.f * s, r.Bottom() - c.LineHeight(12.f * s) - 1.f * s, n, m_ui.Style().text, 12.f * s,
+		   sdl3::CanvasFont::Bold);
+}
+
+std::string Game::DebugText(float dt) const {
 	const voxel::WorldStats ws = m_world->Stats();
 	const voxel::RenderStats &rs = m_renderer->Stats();
 	const auto *t = m_ecs.Get<voxel::Transform>(m_player);
 	const math::IVec3 chunk = voxel::ChunkOfPosition(t->position);
 	const voxel::ChunkKey key = voxel::MakeChunkKey(chunk);
 	std::vector<std::string> lines = {
-		std::format("{:.0f} ips  ({:.2f} ms/image)  jeu {:.2f} ms", 1.f / std::max(dt, 1e-4f), dt * 1000.f, m_lastUpdateMs),
-		std::format("pos {:.1f} {:.1f} {:.1f}  {}  état {}", t->position.x, t->position.y, t->position.z, m_flying ? "[vol]" : "[marche]",
-					voxel::AvatarStateLabel(m_avatarState)),
-		std::format("chunk {} {} {}  morton {:#x}  région {:#x}", chunk.x, chunk.y, chunk.z, key, m_world->Storage().Regions().RegionOf(key)),
-		std::format("chunks : {} chargés ({} matérialisés, {:.1f} Mo)  en attente {}  maillages {}", ws.loadedChunks, ws.materializedChunks,
+		i18n::Fmt("hud.debug.frame", 1.f / std::max(dt, 1e-4f), dt * 1000.f, m_lastUpdateMs),
+		i18n::Fmt("hud.debug.position", t->position.x, t->position.y, t->position.z, ui::Tr(m_flying ? "hud.debug.flying" : "hud.debug.walking"),
+					ui::Tr(std::format("hud.avatar_state.{}", voxel::AvatarStateId(m_avatarState)))),
+		i18n::Fmt("hud.debug.chunk", chunk.x, chunk.y, chunk.z, key, m_world->Storage().Regions().RegionOf(key)),
+		i18n::Fmt("hud.debug.chunks", ws.loadedChunks, ws.materializedChunks,
 					double(ws.memoryBytes) / 1048576.0, ws.pendingLoads, ws.pendingMeshes),
-		std::format("base : {} lus  {} générés  {} sauvés  {} déchargés", ws.chunksLoadedFromDisk, ws.chunksGenerated, ws.chunksSaved, ws.chunksUnloaded),
-		std::format("entités : {}  transferts de grille {}  dans ce chunk {}", ws.entities, ws.gridMoves,
+		i18n::Fmt("hud.debug.storage", ws.chunksLoadedFromDisk, ws.chunksGenerated, ws.chunksSaved, ws.chunksUnloaded),
+		i18n::Fmt("hud.debug.entities", ws.entities, ws.gridMoves,
 					m_world->GetChunk(key) ? m_world->GetChunk(key)->entities.size() : 0),
-		std::format("rendu : {} chunks / {}  {} appels  {:.1f} M sommets  GPU {:.1f} Mo", rs.chunksDrawn, rs.chunksResident, rs.drawCalls,
-					double(rs.verticesDrawn) / 1e6, double(rs.gpuBytes) / 1048576.0),
-		std::format("scripts : {} hooks  {} interactions  {} systèmes  {} commandes  heure {:.2f}", m_scripts ? m_scripts->HookCount() : 0,
+		i18n::Fmt("hud.debug.render", rs.chunksDrawn, rs.chunksResident, rs.drawCalls,
+					double(rs.verticesDrawn) / 1e6, double(rs.gpuBytes + rs.textureBytes + rs.bufferBytes) / 1048576.0),
+		i18n::Fmt("hud.debug.scripts", m_scripts ? m_scripts->HookCount() : 0,
 					m_scripts ? m_scripts->InteractionCount() : 0, m_scripts ? m_scripts->SystemCount() : 0, m_scripts ? m_scripts->CommandCount() : 0,
 					m_timeOfDay),
 	};
 	for (const auto &st : m_schedule.Stats())
-		lines.push_back(std::format("  système {:<20} {:.3f} ms", st.name, st.avgMs));
-	const float fs = 13.f;
-	sdl3::FRect panel = ui::Place(screen, 600.f, float(lines.size()) * 18.f + 10.f, ui::Anchor::TopLeft, 8.f, 6.f);
-	c.FillRect(panel, sdl3::Rgba(0, 0, 0, 150));
-	float ly = panel.y + 4.f;
-	for (const auto &l : lines) {
-		c.Text(panel.x + 6.f, ly, l, sdl3::Rgba(230, 236, 245), fs);
-		ly += 18.f;
-	}
+		lines.push_back(i18n::Fmt("hud.debug.system", st.name, st.avgMs));
+	std::string text;
+	for (const std::string &l : lines)
+		text += (text.empty() ? "" : "\n") + l;
+	return text;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // Inventaire : cases, info-bulles, survie (armure, fabrication, four), créatif
 // ════════════════════════════════════════════════════════════════════════════
+
+namespace {
+constexpr std::string_view kArmorKeys[] = {"ui.inventory.armor.head", "ui.inventory.armor.chest", "ui.inventory.armor.legs", "ui.inventory.armor.feet"};
+
+bool ShiftHeld(uint16_t mods) noexcept { return (mods & (SDL_KMOD_LSHIFT | SDL_KMOD_RSHIFT)) != 0; }
+} // namespace
 
 void Game::DrawTooltip(sdl3::Canvas &c, float x, float y, ItemId item, float s) {
 	if (item == 0)
@@ -615,15 +549,15 @@ void Game::DrawTooltip(sdl3::Canvas &c, float x, float y, ItemId item, float s) 
 															  {m_content.ItemName(item), th.textDim}};
 	if (const ItemDef *d = m_content.Item(item)) {
 		if (!d->armorSlot.empty())
-			lines.push_back({ui::TrF("vox.tooltip.armor", d->armorPoints), th.info});
+			lines.push_back({ui::TrF("hud.tooltip.armor", d->armorPoints), th.info});
 		if (d->tool) {
-			lines.push_back({ui::TrF("vox.tooltip.attack", d->tool->damage), th.warning});
-			lines.push_back({ui::TrF("vox.tooltip.mining", d->tool->speed), th.textDim});
+			lines.push_back({ui::TrF("hud.tooltip.attack", d->tool->damage), th.warning});
+			lines.push_back({ui::TrF("hud.tooltip.mining", d->tool->speed), th.textDim});
 			if (d->tool->level > 0)
-				lines.push_back({ui::TrF("vox.tooltip.level", d->tool->level), th.textDim});
+				lines.push_back({ui::TrF("hud.tooltip.level", d->tool->level), th.textDim});
 		}
 		if (d->maxStack != 64 && d->maxStack > 1)
-			lines.push_back({ui::TrF("vox.tooltip.maxstack", d->maxStack), th.textDim});
+			lines.push_back({ui::TrF("hud.tooltip.maxstack", d->maxStack), th.textDim});
 		if (!d->tags.empty()) {
 			std::string tags;
 			for (const auto &t : d->tags)
@@ -633,13 +567,13 @@ void Game::DrawTooltip(sdl3::Canvas &c, float x, float y, ItemId item, float s) 
 	} else if (IsBlockItem(item)) {
 		const voxel::BlockDef &def = m_content.blocks.Get(voxel::BlockId(item));
 		if (!def.interact.Empty())
-			lines.push_back({def.interact.action == "sit"	  ? std::string(ui::Tr("vox.tooltip.sit"))
-							 : def.interact.action == "sleep" ? std::string(ui::Tr("vox.tooltip.sleep"))
-							 : !def.interact.call.empty()	  ? ui::TrF("vox.tooltip.call", def.interact.call)
-															  : std::string(ui::Tr("vox.tooltip.toggle")),
+			lines.push_back({def.interact.action == "sit"	  ? std::string(ui::Tr("hud.tooltip.sit"))
+							 : def.interact.action == "sleep" ? std::string(ui::Tr("hud.tooltip.sleep"))
+							 : !def.interact.call.empty()	  ? ui::TrF("hud.tooltip.call", def.interact.call)
+															  : std::string(ui::Tr("hud.tooltip.toggle")),
 							 th.info});
 		if (def.light > 0)
-			lines.push_back({ui::TrF("vox.tooltip.light", int(def.light)), th.warning});
+			lines.push_back({ui::TrF("hud.tooltip.light", int(def.light)), th.warning});
 	}
 	const float fs = 13.f * s, lh = c.LineHeight(fs) + 2.f * s;
 	float w = 0.f;
@@ -656,29 +590,35 @@ void Game::DrawTooltip(sdl3::Canvas &c, float x, float y, ItemId item, float s) 
 	}
 }
 
-void Game::DrawSlot(sdl3::Canvas &c, const sdl3::FRect &r, ItemStack &slot, std::string_view id, float s, bool creativeSource,
-					std::optional<ArmorSlot> armor) {
-	ui::Context &u = m_ui;
-	const ui::Theme &th = u.Style();
-	const auto in = u.Interact(u.MakeId(id), r);
-	c.FillRoundRect(r, 4.f * s, in.hovered ? sdl3::Rgba(58, 64, 82, 240) : sdl3::Rgba(26, 29, 38, 240));
-	c.StrokeRoundRect(r, 4.f * s, in.hovered ? th.accent : sdl3::Rgba(60, 66, 82), in.hovered ? 1.5f : 1.f);
-	if (slot.Empty() && armor) { // silhouette de l'emplacement d'armure
-		static constexpr const char *kArmorLabel[] = {"Tête", "Torse", "Jambes", "Pieds"};
-		c.TextCentered(r, kArmorLabel[size_t(*armor)], sdl3::WithAlpha(th.textDim, 150), 10.f * s);
+void Game::PaintSlot(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &slot, bool hovered, float s, bool creativeSource,
+					 std::optional<ArmorSlot> armor, std::string_view placeholder) {
+	const ui::Theme &th = m_ui.Style();
+	c.FillRoundRect(r, 4.f * s, hovered ? sdl3::Rgba(58, 64, 82, 240) : sdl3::Rgba(26, 29, 38, 240));
+	c.StrokeRoundRect(r, 4.f * s, hovered ? th.accent : sdl3::Rgba(60, 66, 82), hovered ? 1.5f : 1.f);
+	(void)armor;
+	if (slot.Empty() && !placeholder.empty()) { // étiquette d'un emplacement vide
+		const float fs = 10.f * s;
+		if (c.MeasureText(placeholder, fs) <= r.w - 4.f * s) {
+			c.TextCentered(r, placeholder, sdl3::WithAlpha(th.textDim, 150), fs);
+		} else { // deux lignes au premier espace
+			const size_t at = placeholder.find(' ');
+			const std::string_view first = placeholder.substr(0, at), second = at == std::string_view::npos ? std::string_view{} : placeholder.substr(at + 1);
+			c.TextCentered({r.x, r.y + r.h * 0.5f - c.LineHeight(fs), r.w, c.LineHeight(fs)}, first, sdl3::WithAlpha(th.textDim, 150), 9.f * s);
+			c.TextCentered({r.x, r.y + r.h * 0.5f, r.w, c.LineHeight(fs)}, second, sdl3::WithAlpha(th.textDim, 150), 9.f * s);
+		}
 	}
 	DrawItemIcon(c, r.Inset(5.f * s), slot.id);
 	if (!creativeSource && slot.count > 1) {
 		const std::string n = std::to_string(slot.count);
 		c.Text(r.Right() - c.MeasureText(n, 12.f * s) - 3.f * s, r.Bottom() - c.LineHeight(12.f * s), n, th.text, 12.f * s, sdl3::CanvasFont::Bold);
 	}
-	if (in.hovered && !slot.Empty())
-		m_hoverItem = slot.id;
-	if (!in.leftClicked && !in.rightClicked)
+}
+
+void Game::ApplySlotClick(ItemStack &slot, bool leftClick, bool rightClick, bool shift, bool creativeSource, std::optional<ArmorSlot> armor) {
+	if (!leftClick && !rightClick)
 		return;
-	const bool shift = u.Shift();
 	if (creativeSource) { // réserve infinie du mode créatif
-		if (!m_cursor.Empty() && in.leftClicked) {
+		if (!m_cursor.Empty() && leftClick) {
 			m_cursor = {}; // reposer la pile dans la réserve : elle disparaît
 			return;
 		}
@@ -686,7 +626,7 @@ void Game::DrawSlot(sdl3::Canvas &c, const sdl3::FRect &r, ItemStack &slot, std:
 			m_slots[size_t(m_hotbarIndex) % kHotbarSlots] = {slot.id, m_content.MaxStack(slot.id)};
 			return;
 		}
-		m_cursor = {slot.id, in.rightClicked ? 1 : m_content.MaxStack(slot.id)};
+		m_cursor = {slot.id, rightClick ? 1 : m_content.MaxStack(slot.id)};
 		return;
 	}
 	if (armor) { // n'accepte que la pièce de cet emplacement
@@ -707,7 +647,7 @@ void Game::DrawSlot(sdl3::Canvas &c, const sdl3::FRect &r, ItemStack &slot, std:
 		}
 		return;
 	}
-	if (shift && in.leftClicked && !slot.Empty()) { // transfert rapide barre ↔ inventaire
+	if (shift && leftClick && !slot.Empty()) { // transfert rapide barre ↔ inventaire
 		const bool inHotbar = &slot >= m_slots.data() && &slot < m_slots.data() + kHotbarSlots;
 		const size_t from = inHotbar ? kHotbarSlots : 0, to = inHotbar ? m_slots.size() : kHotbarSlots;
 		const int maxStack = m_content.MaxStack(slot.id);
@@ -727,7 +667,7 @@ void Game::DrawSlot(sdl3::Canvas &c, const sdl3::FRect &r, ItemStack &slot, std:
 		return;
 	}
 	const int maxStack = m_content.MaxStack(m_cursor.Empty() ? slot.id : m_cursor.id);
-	if (in.leftClicked) {
+	if (leftClick) {
 		if (m_cursor.Empty())
 			m_cursor = std::exchange(slot, ItemStack{});
 		else if (slot.Empty() || slot.id != m_cursor.id)
@@ -904,208 +844,44 @@ void Game::DrawPaperDoll(sdl3::Canvas &c, const sdl3::FRect &r) {
 			c.FillRect({doll.x + 4.f * px - px * 0.4f, doll.y + 28.f * px, 8.f * px + px * 0.8f, 4.f * px + px * 0.4f}, sdl3::WithAlpha(d->color, 220));
 }
 
-void Game::DrawInventoryMenu(sdl3::Canvas &c) {
-	EnsureIconAtlas(c);
-	ui::Context &u = m_ui;
-	const ui::Theme &th = u.Style();
-	const float s = ui::FitScale(c.Width(), c.Height(), 1280.f, 720.f, 0.7f, 2.f);
-	const sdl3::FRect screen{0, 0, c.Width(), c.Height()};
-	c.FillRect(screen, sdl3::Rgba(0, 0, 0, 120));
-	m_hoverItem = 0;
+namespace {
+ui::CellGridOptions Grid(size_t count, int columns, float cellW, float cellH, float gap) {
+	ui::CellGridOptions o;
+	o.count = count;
+	o.columns = columns;
+	o.cellWidth = cellW;
+	o.cellHeight = cellH;
+	o.gap = gap;
+	return o;
+}
+} // namespace
 
-	const sdl3::FRect dlg = ui::Place(screen, std::min(c.Width() - 24.f, 900.f * s), std::min(c.Height() - 24.f, 600.f * s), ui::Anchor::Center);
-	c.FillRoundRect(dlg, 10.f * s, sdl3::Rgba(17, 19, 27, 250));
-	c.StrokeRoundRect(dlg, 10.f * s, sdl3::Rgba(72, 78, 98), 1.5f);
-	sdl3::FRect body = dlg.Inset(14.f * s);
-	sdl3::FRect head = ui::CutTop(body, 30.f * s, 10.f * s);
-	const sdl3::FRect close = ui::CutRight(head, 30.f * s, 8.f * s);
-	if (u.ButtonAt(close, "×##closeInv", true)) {
-		ToggleInventory();
-		return;
-	}
-	c.Text(head.x, head.y + (head.h - c.LineHeight(18.f * s)) * 0.5f, Creative() ? "Inventaire créatif" : "Inventaire", th.text, 18.f * s,
-		   sdl3::CanvasFont::Bold);
-	c.Text(head.x + c.MeasureText(Creative() ? "Inventaire créatif" : "Inventaire", 18.f * s, sdl3::CanvasFont::Bold) + 14.f * s,
-		   head.y + (head.h - c.LineHeight(12.f * s)) * 0.5f,
-		   Creative() ? "clic : prendre une pile · clic droit : un · Maj+clic : vers la barre" : "clic : prendre/poser · clic droit : moitié/un · Maj+clic : transfert",
-		   th.textDim, 12.f * s);
-
-	if (Creative())
-		DrawCreativeInventory(c, body, s);
-	else
-		DrawSurvivalInventory(c, body, s);
-
-	// Pile tenue par le curseur et info-bulle par-dessus tout.
-	const float mx = u.MouseX(), my = u.MouseY();
-	if (!m_cursor.Empty()) {
-		const float sz = 36.f * s;
-		DrawItemIcon(c, {mx - sz * 0.5f, my - sz * 0.5f, sz, sz}, m_cursor.id);
-		if (m_cursor.count > 1 && !Creative())
-			c.Text(mx + sz * 0.2f, my + sz * 0.1f, std::to_string(m_cursor.count), th.text, 12.f * s, sdl3::CanvasFont::Bold);
-	} else if (m_hoverItem) {
-		DrawTooltip(c, mx, my, m_hoverItem, s);
-	}
+ui::WidgetBuilder Game::InventoryOverlay(float s) {
+	const float w = m_ui.Canvas().Width(), h = m_ui.Canvas().Height();
+	return ui::Custom([this, s](sdl3::Canvas &c, const sdl3::FRect &) {
+			   if (m_cursor.Empty() && !m_invHoverItem)
+				   return;
+			   const float scale = c.Scale() > 0.f ? c.Scale() : 1.f;
+			   const float mx = m_ui.Events().MouseX() / scale, my = m_ui.Events().MouseY() / scale;
+			   const ui::Theme &th = m_ui.Style();
+			   if (!m_cursor.Empty()) {
+				   const float sz = 36.f * s;
+				   DrawItemIcon(c, {mx - sz * 0.5f, my - sz * 0.5f, sz, sz}, m_cursor.id);
+				   if (m_cursor.count > 1 && !Creative())
+					   c.Text(mx + sz * 0.2f, my + sz * 0.1f, std::to_string(m_cursor.count), th.text, 12.f * s, sdl3::CanvasFont::Bold);
+			   } else {
+				   DrawTooltip(c, mx, my, m_invHoverItem, s);
+			   }
+		   })
+		.Position(ui::Position::Absolute)
+		.Left(0.f)
+		.Top(0.f)
+		.Width(w)
+		.Height(h)
+		.PassThrough();
 }
 
-void Game::DrawSurvivalInventory(sdl3::Canvas &c, const sdl3::FRect &area, float s) {
-	ui::Context &u = m_ui;
-	const ui::Theme &th = u.Style();
-	const float slot = std::floor(std::min(40.f * s, (area.w * 0.62f - 8.f * 4.f * s) / 9.f)), gap = 4.f * s;
-	sdl3::FRect body = area;
-	// Bas : inventaire principal (3 × 9) puis barre d'outils (1 × 9), séparés.
-	const float gridW = 9.f * slot + 8.f * gap;
-	sdl3::FRect bottom = ui::CutBottom(body, 4.f * slot + 4.f * gap + 14.f * s + 18.f * s, 12.f * s);
-	const sdl3::FRect invLabel = ui::CutTop(bottom, 18.f * s);
-	c.Text(invLabel.x, invLabel.y, "Sac", th.textDim, 13.f * s);
-	{
-		const std::string sortLabel = std::string(ui::Tr("vox.inventory.sort"));
-		const float bw = c.MeasureText(sortLabel, 11.f * s) + 16.f * s;
-		if (u.ButtonAt({invLabel.Right() - bw, invLabel.y - 2.f * s, bw, invLabel.h}, sortLabel + "##sortInv", true))
-			SortInventory();
-	}
-	const sdl3::FRect gridArea = ui::Place(bottom, gridW, bottom.h, ui::Anchor::Left);
-	const ui::GridLayout main = ui::Grid({gridArea.x, gridArea.y, gridW, 3.f * slot + 2.f * gap}, 27, slot, gap, 9, ui::Align::Start);
-	for (int i = 0; i < 27; ++i)
-		DrawSlot(c, main.Cell(i), m_slots[kHotbarSlots + size_t(i)], std::format("inv{}", i), s);
-	const ui::GridLayout hot = ui::Grid({gridArea.x, main.bounds.Bottom() + 10.f * s, gridW, slot}, 9, slot, gap, 9, ui::Align::Start);
-	for (int i = 0; i < 9; ++i) {
-		DrawSlot(c, hot.Cell(i), m_slots[size_t(i)], std::format("hot{}", i), s);
-		if (i == m_hotbarIndex)
-			c.StrokeRoundRect(hot.Cell(i).Inset(-2.f * s), 5.f * s, th.accent, 2.f);
-	}
-	// Four gratuit et immédiat (à droite de la barre), si un mod le permet.
-	if (FeatureOn("core:inventory_smelting")) {
-		sdl3::FRect furnace{gridArea.Right() + 18.f * s, bottom.y, bottom.Right() - gridArea.Right() - 18.f * s, bottom.h};
-		c.Text(furnace.x, furnace.y - 18.f * s, "Four", th.textDim, 13.f * s);
-		u.BeginScroll("##furnace", furnace);
-		for (const auto &[inName, outName] : m_content.smelting) {
-			const ItemId src = m_content.FindItem(inName), dst = m_content.FindItem(outName);
-			if (!src || !dst)
-				continue;
-			const sdl3::FRect row = u.Next(slot * 0.8f);
-			const bool have = CountOf(src) > 0;
-			const auto in = u.Interact(u.MakeId(std::format("smelt{}", outName)), row);
-			c.FillRoundRect(row, 4.f * s, in.hovered && have ? th.widgetHover : th.widget);
-			DrawItemIcon(c, {row.x + 4.f * s, row.y + 2.f * s, row.h - 4.f * s, row.h - 4.f * s}, src, have ? 255 : 110);
-			c.Text(row.x + row.h + 6.f * s, row.y + (row.h - c.LineHeight(13.f * s)) * 0.5f, "→", th.textDim, 13.f * s);
-			DrawItemIcon(c, {row.x + row.h + 24.f * s, row.y + 2.f * s, row.h - 4.f * s, row.h - 4.f * s}, dst, have ? 255 : 110);
-			c.Text(row.x + row.h * 2.f + 30.f * s, row.y + (row.h - c.LineHeight(12.f * s)) * 0.5f,
-				   c.Ellipsize(std::format("{} ({})", m_content.ItemLabel(dst), CountOf(src)), row.w - row.h * 2.f - 34.f * s, 12.f * s),
-				   have ? th.text : th.textDim, 12.f * s);
-			if (in.leftClicked && have) {
-				Take(src, 1);
-				if (Give(dst, 1) > 0)
-					Give(src, 1);
-			}
-		}
-		u.EndScroll();
-	}
-
-	// Haut gauche : personnage, armure, main gauche.
-	sdl3::FRect left = ui::CutLeft(body, std::min(260.f * s, body.w * 0.34f), 16.f * s);
-	c.FillRoundRect(left, 8.f * s, sdl3::Rgba(11, 13, 19, 230));
-	sdl3::FRect leftIn = left.Inset(10.f * s);
-	const sdl3::FRect stats = ui::CutBottom(leftIn, 20.f * s, 4.f * s);
-	sdl3::FRect armorCol = ui::CutLeft(leftIn, slot, 10.f * s);
-	for (int i = 0; i < 4; ++i) {
-		const sdl3::FRect r{armorCol.x, armorCol.y + float(i) * (slot + gap), slot, slot};
-		DrawSlot(c, r, m_armor[size_t(i)], std::format("armor{}", i), s, false, ArmorSlot(i));
-	}
-	const sdl3::FRect off{armorCol.x, armorCol.y + 4.f * (slot + gap) + 10.f * s, slot, slot};
-	DrawSlot(c, off, m_offhand, "offhand", s);
-	if (m_offhand.Empty()) {
-		c.TextCentered({off.x, off.y, slot, slot * 0.5f}, "Main", sdl3::WithAlpha(th.textDim, 150), 10.f * s);
-		c.TextCentered({off.x, off.y + slot * 0.4f, slot, slot * 0.5f}, "gauche", sdl3::WithAlpha(th.textDim, 150), 10.f * s);
-	}
-	DrawPaperDoll(c, leftIn);
-	const auto *h = m_ecs.Get<voxel::Health>(m_player);
-	c.TextCentered(stats, std::format("Vie {:.0f}/{:.0f}   Armure {}   Faim {:.0f}", h ? h->current : 0.f, h ? h->max : 20.f, ArmorPoints(), m_hunger),
-				   th.textDim, 12.f * s);
-
-	// Haut droite : fabrication (recettes réalisables d'abord, cache recalculé aux changements).
-	c.Text(body.x, body.y, "Fabrication", th.textDim, 13.f * s);
-	const sdl3::FRect list{body.x, body.y + 20.f * s, body.w, body.h - 20.f * s};
-	const auto &recipes = SortedRecipes();
-	u.BeginScroll("##craft", list);
-	int shown = 0;
-	for (const auto &[rec, ok] : recipes) {
-		if (++shown > 120)
-			break;
-		const ItemId result = m_content.FindItem(rec->result);
-		const sdl3::FRect row = u.Next(34.f * s);
-		const auto in = u.Interact(u.MakeId("craft" + rec->id), row);
-		c.FillRoundRect(row, 4.f * s, in.hovered && ok ? th.widgetHover : (ok ? th.widget : sdl3::Rgba(24, 27, 35, 200)));
-		DrawItemIcon(c, {row.x + 4.f * s, row.y + 3.f * s, 28.f * s, 28.f * s}, result, ok ? 255 : 120);
-		const std::string label = std::format("{}×{}", m_content.ItemLabel(result), rec->count);
-		c.Text(row.x + 40.f * s, row.y + 3.f * s, c.Ellipsize(label, row.w * 0.45f, 13.f * s), ok ? th.text : th.textDim, 13.f * s);
-		// Ingrédients (icônes + quantité possédée / requise).
-		float ix = row.x + 40.f * s;
-		for (const auto &[name, n] : RecipeNeeds(*rec)) {
-			const ItemId ing = name.starts_with('#') ? 0 : m_content.FindItem(name);
-			const int have = CountMatching(name);
-			const sdl3::Color col = have >= n ? th.success : th.danger;
-			if (ing)
-				DrawItemIcon(c, {ix, row.y + 18.f * s, 13.f * s, 13.f * s}, ing);
-			else
-				c.Text(ix, row.y + 18.f * s, name, th.textDim, 10.f * s);
-			ix += (ing ? 15.f * s : c.MeasureText(name, 10.f * s) + 3.f * s);
-			const std::string cnt = std::format("{}/{}", have, n);
-			c.Text(ix, row.y + 18.f * s, cnt, col, 10.f * s);
-			ix += c.MeasureText(cnt, 10.f * s) + 8.f * s;
-		}
-		if (in.hovered)
-			m_hoverItem = result;
-		if (in.leftClicked && ok) {
-			if (u.Shift() && !Remote() && !Creative()) { // Maj+clic : fabriquer tout ce qui est possible
-				for (int n = 0; n < 64 && CanCraft(*rec); ++n)
-					Craft(*rec);
-			} else {
-				Craft(*rec);
-			}
-		}
-	}
-	if (recipes.empty())
-		u.Label("Aucune recette chargée.", th.textDim);
-	u.EndScroll();
-}
-
-void Game::DrawCreativeInventory(sdl3::Canvas &c, const sdl3::FRect &area, float s) {
-	ui::Context &u = m_ui;
-	const ui::Theme &th = u.Style();
-	sdl3::FRect body = area;
-	// Onglets de catégories + recherche.
-	sdl3::FRect tabsRow = ui::CutTop(body, 28.f * s, 8.f * s);
-	const sdl3::FRect search = ui::CutRight(tabsRow, std::min(260.f * s, tabsRow.w * 0.32f), 10.f * s);
-	std::vector<ui::FlexItem> tabItems;
-	for (const char *t : kCreativeTabs)
-		tabItems.push_back({c.MeasureText(t, 13.f * s) + 18.f * s, 1.f, 34.f * s, 160.f * s}); // rétrécit si l'écran est étroit
-	const auto tabs = ui::Row(tabsRow, tabItems, 4.f * s);
-	for (size_t i = 0; i < tabs.size(); ++i)
-		if (u.ButtonAt(tabs[i], kCreativeTabs[i], true, m_creativeTab == int(i)))
-			m_creativeTab = int(i);
-	u.TextInputAt(search, "##creativeSearch", m_creativeSearch, nullptr, "Rechercher un bloc ou un objet…");
-
-	// Bas : barre d'outils (cible) et corbeille.
-	const float slot = std::floor(std::min(40.f * s, (body.w - 60.f * s) / 10.f)), gap = 4.f * s;
-	sdl3::FRect bottom = ui::CutBottom(body, slot + 22.f * s, 12.f * s);
-	c.Text(bottom.x, bottom.y, "Barre d'outils", th.textDim, 12.f * s);
-	const ui::GridLayout hot = ui::Grid({bottom.x, bottom.y + 18.f * s, bottom.w, slot}, 9, slot, gap, 9, ui::Align::Start);
-	for (int i = 0; i < 9; ++i) {
-		DrawSlot(c, hot.Cell(i), m_slots[size_t(i)], std::format("chot{}", i), s);
-		if (i == m_hotbarIndex)
-			c.StrokeRoundRect(hot.Cell(i).Inset(-2.f * s), 5.f * s, th.accent, 2.f);
-	}
-	{
-		const sdl3::FRect trash{hot.bounds.Right() + 18.f * s, hot.bounds.y, slot, slot};
-		const auto in = u.Interact(u.MakeId("trash"), trash);
-		c.FillRoundRect(trash, 4.f * s, in.hovered ? sdl3::WithAlpha(th.danger, 160) : sdl3::Rgba(40, 24, 28, 230));
-		c.TextCentered(trash, "Suppr.", th.text, 10.f * s);
-		if (in.leftClicked)
-			m_cursor = {};
-	}
-
-	// Grille filtrée (défilement) : catalogue mis en cache, reconstruit seulement quand le
-	// contenu, l'onglet ou la recherche changent.
+void Game::UpdateCreativeResults() {
 	CreativeCache &cache = m_creativeCache;
 	if (cache.contentRevision != m_content.revision || cache.blocks != m_content.blocks.Count() || cache.items != m_content.items.size()) {
 		cache.contentRevision = m_content.revision;
@@ -1142,21 +918,457 @@ void Game::DrawCreativeInventory(sdl3::Canvas &c, const sdl3::FRect &area, float
 			cache.results.push_back(entry.id);
 		}
 	}
-	const std::vector<ItemId> &list = cache.results;
-	c.Text(body.x, body.y, std::format("{} résultat{}", list.size(), list.size() > 1 ? "s" : ""), th.textDim, 12.f * s);
-	const sdl3::FRect gridRect{body.x, body.y + 18.f * s, body.w, body.h - 18.f * s};
-	u.BeginScroll("##creativeGrid", gridRect);
-	const int cols = std::max(1, int((gridRect.w - 14.f * s + gap) / (slot + gap)));
-	for (size_t start = 0; start < list.size(); start += size_t(cols)) {
-		const sdl3::FRect row = u.Next(slot);
-		for (int k = 0; k < cols && start + size_t(k) < list.size(); ++k) {
-			ItemStack src{list[start + size_t(k)], 1};
-			DrawSlot(c, {row.x + float(k) * (slot + gap), row.y, slot, slot}, src, std::format("src{}", src.id), s, true);
-		}
+	m_creativeResults = std::make_shared<const std::vector<ItemId>>(cache.results);
+}
+
+ui::WidgetBuilder Game::BuildSurvivalInventory(float s, float width) {
+	const ui::Theme &th = m_ui.Style();
+	const float gap = 4.f * s, slot = std::floor(std::min(40.f * s, (width * 0.58f - 8.f * gap) / 9.f));
+	const float gridW = 9.f * slot + 8.f * gap;
+	const auto click = [this](ItemStack &st, const ui::PointerEvent &e, bool creativeSource = false, std::optional<ArmorSlot> armor = std::nullopt) {
+		const bool right = e.button == sdl3::MouseButton::Right;
+		ApplySlotClick(st, e.button == sdl3::MouseButton::Left, right, ShiftHeld(e.mods), creativeSource, armor);
+	};
+	ui::WidgetBuilder top = ui::Row().Grow().Gap(12.f * s).AlignItems(ui::Align::Stretch);
+
+	// Gauche : armure, aperçu du personnage, main gauche, statistiques.
+	ui::WidgetBuilder left = ui::Column().Width(232.f * s).Shrink(0.f).Gap(6.f * s).Padding(8.f * s)
+		.Background(sdl3::Rgba(11, 13, 19, 230)).BorderRadius(math::Corners{8.f * s, 8.f * s, 8.f * s, 8.f * s});
+	ui::WidgetBuilder armorCol = ui::Column().Gap(gap).AlignItems(ui::Align::Center);
+	{
+		ui::CellGridOptions o = Grid(4, 1, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			const ArmorSlot as = ArmorSlot(i);
+			PaintSlot(c, r, m_armor[i], hovered, s, false, as, ui::Tr(kArmorKeys[i]));
+			if (hovered && !m_armor[i].Empty())
+				m_invHoverItem = m_armor[i].id;
+		};
+		o.onClick = [this, click](size_t i, const ui::PointerEvent &e) {
+			click(m_armor[i], e, false, ArmorSlot(i));
+			m_invAction = [this] { PlaySound(m_content.SoundFor("ui_click"), m_camera.position, 0.4f); };
+		};
+		armorCol.Child(ui::CellGrid(std::move(o)));
 	}
-	if (list.empty())
-		u.Label("Aucun résultat.", th.textDim);
-	u.EndScroll();
+	{
+		ui::CellGridOptions o = Grid(1, 1, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t, bool hovered) {
+			PaintSlot(c, r, m_offhand, hovered, s, false, std::nullopt, ui::Tr("ui.inventory.offhand"));
+			if (hovered && !m_offhand.Empty())
+				m_invHoverItem = m_offhand.id;
+		};
+		o.onClick = [this, click](size_t, const ui::PointerEvent &e) { click(m_offhand, e); };
+		armorCol.Child(ui::CellGrid(std::move(o)));
+	}
+	ui::WidgetBuilder leftRow = ui::Row().Gap(10.f * s).AlignItems(ui::Align::Center).Children({
+		std::move(armorCol),
+		ui::Custom([this](sdl3::Canvas &c, const sdl3::FRect &r) { DrawPaperDoll(c, r); }).Height(170.f * s).Grow(),
+	});
+	left.Child(std::move(leftRow));
+	const auto *h = m_ecs.Get<voxel::Health>(m_player);
+	left.Child(ui::Label(i18n::Fmt("ui.inventory.stats", h ? h->current : 0.f, h ? h->max : 20.f, ArmorPoints(), m_hunger)).FontSize(12.f * s).Color(th.textDim).WordWrap());
+	top.Child(std::move(left));
+
+	// Droite : fabrication (liste dessinée en cases, réalisables d'abord).
+	ui::WidgetBuilder craft = ui::Column().Grow().Gap(4.f * s);
+	craft.Child(ui::Label(ui::Tr("ui.inventory.crafting")).FontSize(13.f * s).Color(th.textDim));
+	const auto &recipes = SortedRecipes();
+	const size_t shown = std::min<size_t>(recipes.size(), 120);
+	{
+		ui::CellGridOptions o = Grid(shown, 1, 0.f, 34.f * s, 4.f * s);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t idx, bool hovered) {
+			if (idx >= m_craftCache.size())
+				return;
+			const auto &[rec, ok] = m_craftCache[idx];
+			const ui::Theme &style = m_ui.Style();
+			const ItemId result = m_content.FindItem(rec->result);
+			c.FillRoundRect(r, 4.f * s, hovered && ok ? style.widgetHover : (ok ? style.widget : sdl3::Rgba(24, 27, 35, 200)));
+			DrawItemIcon(c, {r.x + 4.f * s, r.y + 3.f * s, 28.f * s, 28.f * s}, result, ok ? 255 : 120);
+			const std::string label = std::format("{}×{}", m_content.ItemLabel(result), rec->count);
+			c.Text(r.x + 40.f * s, r.y + 3.f * s, c.Ellipsize(label, r.w * 0.45f, 13.f * s), ok ? style.text : style.textDim, 13.f * s);
+			float ix = r.x + 40.f * s;
+			for (const auto &[name, n] : RecipeNeeds(*rec)) {
+				const ItemId ing = name.starts_with('#') ? 0 : m_content.FindItem(name);
+				const int have = CountMatching(name);
+				const sdl3::Color col = have >= n ? style.success : style.danger;
+				if (ing)
+					DrawItemIcon(c, {ix, r.y + 18.f * s, 13.f * s, 13.f * s}, ing);
+				else
+					c.Text(ix, r.y + 18.f * s, name, style.textDim, 10.f * s);
+				ix += (ing ? 15.f * s : c.MeasureText(name, 10.f * s) + 3.f * s);
+				const std::string cnt = std::format("{}/{}", have, n);
+				c.Text(ix, r.y + 18.f * s, cnt, col, 10.f * s);
+				ix += c.MeasureText(cnt, 10.f * s) + 8.f * s;
+			}
+			if (hovered)
+				m_invHoverItem = result;
+		};
+		o.onClick = [this, s](size_t idx, const ui::PointerEvent &e) {
+			if (idx >= m_craftCache.size() || !m_craftCache[idx].second || e.button != sdl3::MouseButton::Left)
+				return;
+			const Recipe *rec = m_craftCache[idx].first;
+			m_invAction = [this, rec, shift = ShiftHeld(e.mods)] {
+				if (shift && !Remote() && !Creative()) {
+					for (int n = 0; n < 64 && CanCraft(*rec); ++n)
+						Craft(*rec);
+				} else {
+					Craft(*rec);
+				}
+			};
+		};
+		craft.Child(ui::Scroll().Grow().Child(ui::CellGrid(std::move(o))));
+	}
+	if (recipes.empty())
+		craft.Child(ui::Label(ui::Tr("ui.inventory.no_recipes")).FontSize(12.f * s).Color(th.textDim));
+	top.Child(std::move(craft));
+
+	ui::WidgetBuilder col = ui::Column().Grow().Gap(8.f * s).Child(std::move(top));
+
+	// Bas : inventaire (3 × 9), barre d'outils (1 × 9) et four.
+	ui::WidgetBuilder bottom = ui::Row().Gap(16.f * s).Shrink(0.f);
+	ui::WidgetBuilder bagCol = ui::Column().Width(gridW).Shrink(0.f).Gap(6.f * s);
+	bagCol.Child(ui::Row().AlignItems(ui::Align::Center).Children({
+		ui::Label(ui::Tr("ui.inventory.bag")).FontSize(13.f * s).Color(th.textDim).Grow(),
+		ui::Button(ui::Tr("ui.inventory.sort")).Class("small").OnClick([this] { m_invAction = [this] { SortInventory(); }; }),
+	}));
+	{
+		ui::CellGridOptions o = Grid(27, 9, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			ItemStack &st = m_slots[kHotbarSlots + i];
+			PaintSlot(c, r, st, hovered, s);
+			if (hovered && !st.Empty())
+				m_invHoverItem = st.id;
+		};
+		o.onClick = [this, click](size_t i, const ui::PointerEvent &e) { click(m_slots[kHotbarSlots + i], e); };
+		bagCol.Child(ui::CellGrid(std::move(o)));
+	}
+	{
+		ui::CellGridOptions o = Grid(9, 9, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			ItemStack &st = m_slots[i];
+			PaintSlot(c, r, st, hovered, s);
+			if (int(i) == m_hotbarIndex)
+				c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
+			if (hovered && !st.Empty())
+				m_invHoverItem = st.id;
+		};
+		o.onClick = [this, click](size_t i, const ui::PointerEvent &e) { click(m_slots[i], e); };
+		bagCol.Child(ui::CellGrid(std::move(o)));
+	}
+	bottom.Child(std::move(bagCol));
+
+	if (FeatureOn("core:inventory_smelting")) {
+		ui::WidgetBuilder furnace = ui::Column().Grow().Gap(4.f * s);
+		furnace.Child(ui::Label(ui::Tr("ui.inventory.furnace")).FontSize(13.f * s).Color(th.textDim));
+		ui::CellGridOptions o = Grid(m_smeltRows.size(), 1, 0.f, slot * 0.8f, 4.f * s);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t idx, bool hovered) {
+			if (idx >= m_smeltRows.size())
+				return;
+			const auto [src, dst] = m_smeltRows[idx];
+			const ui::Theme &style = m_ui.Style();
+			const bool have = CountOf(src) > 0;
+			c.FillRoundRect(r, 4.f * s, hovered && have ? style.widgetHover : style.widget);
+			DrawItemIcon(c, {r.x + 4.f * s, r.y + 2.f * s, r.h - 4.f * s, r.h - 4.f * s}, src, have ? 255 : 110);
+			c.Text(r.x + r.h + 6.f * s, r.y + (r.h - c.LineHeight(13.f * s)) * 0.5f, "→", style.textDim, 13.f * s);
+			DrawItemIcon(c, {r.x + r.h + 24.f * s, r.y + 2.f * s, r.h - 4.f * s, r.h - 4.f * s}, dst, have ? 255 : 110);
+			c.Text(r.x + r.h * 2.f + 30.f * s, r.y + (r.h - c.LineHeight(12.f * s)) * 0.5f,
+				   c.Ellipsize(std::format("{} ({})", m_content.ItemLabel(dst), CountOf(src)), r.w - r.h * 2.f - 34.f * s, 12.f * s),
+				   have ? style.text : style.textDim, 12.f * s);
+		};
+		o.onClick = [this](size_t idx, const ui::PointerEvent &e) {
+			if (idx >= m_smeltRows.size() || e.button != sdl3::MouseButton::Left)
+				return;
+			const auto [src, dst] = m_smeltRows[idx];
+			m_invAction = [this, src, dst] {
+				if (CountOf(src) <= 0)
+					return;
+				Take(src, 1);
+				if (Give(dst, 1) > 0)
+					Give(src, 1);
+			};
+		};
+		furnace.Child(ui::Scroll().Grow().Child(ui::CellGrid(std::move(o))));
+		bottom.Child(std::move(furnace));
+	}
+	col.Child(std::move(bottom));
+	return col;
+}
+
+ui::WidgetBuilder Game::BuildCreativeInventory(float s, float width) {
+	const ui::Theme &th = m_ui.Style();
+	const float gap = 4.f * s, slot = std::floor(std::min(40.f * s, (width - 60.f * s) / 10.f));
+	ui::WidgetBuilder col = ui::Column().Grow().Gap(8.f * s);
+	// Catégories.
+	ui::WidgetBuilder tabs = ui::Flow().Gap(4.f * s).AlignItems(ui::Align::Center);
+	for (size_t i = 0; i < std::size(kCreativeTabs); ++i)
+		tabs.Child(ui::Button(ui::Tr(kCreativeTabs[i])).Class(m_creativeTab == int(i) ? "primary" : "small").OnClick([this, i] {
+			m_invAction = [this, i] { m_creativeTab = int(i); };
+		}));
+	col.Child(std::move(tabs));
+	// Recherche.
+	col.Child(ui::Row().Gap(8.f * s).AlignItems(ui::Align::Center).Children({
+		ui::LineEdit().Id("inventory.search").Bind(m_creativeSearch).Placeholder(std::string(ui::Tr("ui.inventory.search"))).Grow(),
+		ui::Label(ui::TrF("ui.inventory.results", m_creativeResults ? m_creativeResults->size() : 0)).FontSize(12.f * s).Color(th.textDim),
+	}));
+	// Grille filtrée.
+	const std::shared_ptr<const std::vector<ItemId>> results = m_creativeResults;
+	const size_t count = results ? results->size() : 0;
+	const int cols = std::max(1, int((width - 14.f * s + gap) / (slot + gap)));
+	ui::CellGridOptions grid = Grid(count, cols, slot, slot, gap);
+	grid.paint = [this, results, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t idx, bool hovered) {
+		if (!results || idx >= results->size())
+			return;
+		const ItemId id = (*results)[idx];
+		ItemStack src{id, 1};
+		PaintSlot(c, r, src, hovered, s, true);
+		if (hovered)
+			m_invHoverItem = id;
+	};
+	grid.onClick = [this, results, s](size_t idx, const ui::PointerEvent &e) {
+		if (!results || idx >= results->size())
+			return;
+		ItemStack src{(*results)[idx], 1};
+		ApplySlotClick(src, e.button == sdl3::MouseButton::Left, e.button == sdl3::MouseButton::Right, ShiftHeld(e.mods), true);
+	};
+	ui::WidgetBuilder body = ui::Scroll().Grow().Child(ui::CellGrid(std::move(grid)));
+	if (count == 0)
+		body.Child(ui::Label(ui::Tr("ui.inventory.no_results")).FontSize(12.f * s).Color(th.textDim));
+	col.Child(std::move(body));
+	// Barre d'outils (cible) et corbeille.
+	col.Child(ui::Label(ui::Tr("ui.inventory.hotbar")).FontSize(12.f * s).Color(th.textDim));
+	ui::WidgetBuilder bottom = ui::Row().Gap(12.f * s).AlignItems(ui::Align::Center);
+	ui::CellGridOptions hot = Grid(9, 9, slot, slot, gap);
+	hot.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+		ItemStack &st = m_slots[i];
+		PaintSlot(c, r, st, hovered, s);
+		if (int(i) == m_hotbarIndex)
+			c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
+		if (hovered && !st.Empty())
+			m_invHoverItem = st.id;
+	};
+	hot.onClick = [this](size_t i, const ui::PointerEvent &e) {
+		ApplySlotClick(m_slots[i], e.button == sdl3::MouseButton::Left, e.button == sdl3::MouseButton::Right, ShiftHeld(e.mods));
+	};
+	bottom.Child(ui::CellGrid(std::move(hot)));
+	bottom.Child(ui::Button(ui::Tr("ui.inventory.trash")).Class("small").Tooltip(std::string(ui::Tr("ui.inventory.trash.tooltip"))).OnClick([this] {
+		m_invAction = [this] { m_cursor = {}; };
+	}));
+	col.Child(std::move(bottom));
+	return col;
+}
+
+ui::WidgetBuilder Game::BuildInventory(float s, float w, float h) {
+	const ui::Theme &th = m_ui.Style();
+	const bool creative = Creative();
+	const float modalW = std::min(w - 24.f, (creative ? 940.f : 900.f) * s);
+	const float modalH = std::min(h - 24.f, (creative ? 640.f : 620.f) * s);
+	const float bodyW = modalW - 36.f * s;
+	ui::WidgetBuilder body = ui::Column().Grow().Gap(8.f * s).Padding(2.f * s);
+	body.Child(ui::Label(ui::Tr(creative ? "ui.inventory.hint.creative" : "ui.inventory.hint.survival")).FontSize(12.f * s).Color(th.textDim).Ellipsis());
+	body.Child(creative ? BuildCreativeInventory(s, bodyW) : BuildSurvivalInventory(s, bodyW));
+	return ui::Modal()
+		.Id("inventory.modal")
+		.Title(std::string(ui::Tr(creative ? "ui.inventory.title.creative" : "ui.inventory.title")))
+		.OnClose([this] { m_invAction = [this] { ToggleInventory(); }; })
+		.Width(modalW)
+		.Height(modalH)
+		.Child(std::move(body));
+}
+
+void Game::DrawInventoryMenu(sdl3::Canvas &c, float dt) {
+	EnsureIconAtlas(c);
+	if (!m_invUi)
+		m_invUi = style::MakeUi(m_ui);
+	m_invHoverItem = 0;
+	const float w = c.Width(), h = c.Height();
+	const float s = ui::FitScale(w, h, 1280.f, 720.f, 0.7f, 2.f);
+	const bool creative = Creative();
+	(void)SortedRecipes();
+	if (m_content.revision != m_smeltRevision) {
+		m_smeltRevision = m_content.revision;
+		m_smeltRows.clear();
+		for (const auto &[inName, outName] : m_content.smelting)
+			if (const ItemId src = m_content.FindItem(inName), dst = m_content.FindItem(outName); src && dst)
+				m_smeltRows.emplace_back(src, dst);
+	}
+	if (creative)
+		UpdateCreativeResults();
+	const uint64_t key = ui::Signature{}
+							 .Add(s)
+							 .Add(w)
+							 .Add(h)
+							 .Add(creative)
+							 .Add(ui::I18n().Version())
+							 .Add(m_content.revision)
+							 .Add(m_content.recipes.size())
+							 .Add(FeatureOn("core:inventory_smelting"))
+							 .Add(m_smeltRows.size())
+							 .Add(creative ? m_creativeTab : 0)
+							 .Add(creative ? m_creativeSearch : std::string())
+							 .value;
+	m_invUi->Rebuild(key, [&] {
+		ui::WidgetBuilder root = ui::Box().Id("inventory.root").Display(ui::Display::Stack).Width(w).Height(h);
+		root.Child(BuildInventory(s, w, h));
+		root.Child(InventoryOverlay(s));
+		return root;
+	});
+	m_invUi->Present(dt, {0, 0, w, h});
+	if (const std::function<void()> action = std::exchange(m_invAction, {}))
+		action();
+}
+
+ui::WidgetBuilder Game::BuildSlotsWindow(float s, float screenW, float screenH) {
+	const ui::Theme &th = m_ui.Style();
+	SlotsWindow &win = *m_slotsWindow;
+	const int cols = std::max(1, win.columns);
+	const int rows = (int(win.slots.size()) + cols - 1) / cols;
+	const float gap = 4.f * s;
+	const int widest = std::max(cols, 9);
+	const float slot = std::floor(std::max(16.f * s, std::min({42.f * s, (screenW - 80.f * s - gap * float(widest - 1)) / float(widest),
+																  (screenH - 200.f * s) / float(rows + 8)})));
+	const float gridW = float(widest) * (slot + gap) - gap;
+	const float modalW = std::min(screenW - 24.f, gridW + 40.f * s);
+	const float modalH = std::min(screenH - 24.f, 118.f * s + float(rows) * (slot + gap) + 4.f * (slot + gap) + 58.f * s);
+	const std::shared_ptr<const std::vector<std::string>> labels = [&win] {
+		std::vector<std::string> out;
+		for (const std::string &l : win.labels)
+			out.push_back(i18n::Localize(l));
+		return std::make_shared<const std::vector<std::string>>(std::move(out));
+	}();
+	const auto move = [this](ItemStack &from, std::span<ItemStack> to) {
+		const int maxStack = m_content.MaxStack(from.id);
+		for (int pass = 0; pass < 2; ++pass)
+			for (ItemStack &t : to) {
+				if (from.Empty() || (pass == 0 ? t.Empty() || t.id != from.id : !t.Empty()))
+					continue;
+				const int n = std::min(from.count, maxStack - (t.Empty() ? 0 : t.count));
+				if (n <= 0)
+					continue;
+				t = {from.id, (t.Empty() ? 0 : t.count) + n};
+				from.count -= n;
+			}
+		if (from.count <= 0)
+			from = {};
+	};
+	ui::WidgetBuilder col = ui::Column().Grow().Gap(6.f * s).Padding(2.f * s);
+	// Cases du mod.
+	{
+		ui::CellGridOptions o = Grid(win.slots.size(), cols, slot, slot, gap);
+		o.paint = [this, labels, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			if (!m_slotsWindow || i >= m_slotsWindow->slots.size())
+				return;
+			ItemStack &st = m_slotsWindow->slots[i];
+			PaintSlot(c, r, st, hovered, s);
+			if (st.Empty() && labels && i < labels->size())
+				c.TextCentered(r, (*labels)[i], sdl3::WithAlpha(m_ui.Style().textDim, 150), 10.f * s);
+			if (hovered && !st.Empty())
+				m_invHoverItem = st.id;
+		};
+		o.onClick = [this, move](size_t i, const ui::PointerEvent &e) {
+			if (!m_slotsWindow || i >= m_slotsWindow->slots.size())
+				return;
+			ItemStack &st = m_slotsWindow->slots[i];
+			const bool left = e.button == sdl3::MouseButton::Left, right = e.button == sdl3::MouseButton::Right;
+			if (ShiftHeld(e.mods) && left && !st.Empty()) {
+				move(st, m_slots);
+				return;
+			}
+			ApplySlotClick(st, left, right, ShiftHeld(e.mods));
+		};
+		col.Child(ui::CellGrid(std::move(o)));
+	}
+	col.Child(ui::Label(ui::Tr("ui.inventory.bag")).FontSize(13.f * s).Color(th.textDim));
+	// Sac puis barre d'outils (les cases du joueur).
+	{
+		ui::CellGridOptions o = Grid(27, 9, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			ItemStack &st = m_slots[kHotbarSlots + i];
+			PaintSlot(c, r, st, hovered, s);
+			if (hovered && !st.Empty())
+				m_invHoverItem = st.id;
+		};
+		o.onClick = [this, move](size_t i, const ui::PointerEvent &e) {
+			ItemStack &st = m_slots[kHotbarSlots + i];
+			const bool left = e.button == sdl3::MouseButton::Left;
+			if (ShiftHeld(e.mods) && left && !st.Empty() && m_slotsWindow) {
+				move(st, m_slotsWindow->slots);
+				return;
+			}
+			ApplySlotClick(st, left, e.button == sdl3::MouseButton::Right, ShiftHeld(e.mods));
+		};
+		col.Child(ui::CellGrid(std::move(o)));
+	}
+	{
+		ui::CellGridOptions o = Grid(9, 9, slot, slot, gap);
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
+			ItemStack &st = m_slots[i];
+			PaintSlot(c, r, st, hovered, s);
+			if (int(i) == m_hotbarIndex)
+				c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
+			if (hovered && !st.Empty())
+				m_invHoverItem = st.id;
+		};
+		o.onClick = [this, move](size_t i, const ui::PointerEvent &e) {
+			ItemStack &st = m_slots[i];
+			const bool left = e.button == sdl3::MouseButton::Left;
+			if (ShiftHeld(e.mods) && left && !st.Empty() && m_slotsWindow) {
+				move(st, m_slotsWindow->slots);
+				return;
+			}
+			ApplySlotClick(st, left, e.button == sdl3::MouseButton::Right, ShiftHeld(e.mods));
+		};
+		col.Child(ui::CellGrid(std::move(o)));
+	}
+	ui::WidgetBuilder root = ui::Box().Id("slots.root").Display(ui::Display::Stack).Width(screenW).Height(screenH);
+	root.Child(ui::Modal()
+				   .Id("slots.modal")
+				   .Title(i18n::Localize(win.title))
+				   .OnClose([this] { m_invAction = [this] { CloseSlots(); }; })
+				   .Width(modalW)
+				   .Height(modalH)
+				   .Child(std::move(col)));
+	root.Child(InventoryOverlay(s));
+	return root;
+}
+
+void Game::DrawSlotsWindow(sdl3::Canvas &c, float dt) {
+	if (!m_slotsWindow)
+		return;
+	EnsureIconAtlas(c);
+	if (!m_invUi)
+		m_invUi = style::MakeUi(m_ui);
+	m_invHoverItem = 0;
+	SlotsWindow &win = *m_slotsWindow;
+	const float w = c.Width(), h = c.Height();
+	const float s = ui::FitScale(w, h, 1280.f, 720.f, 0.7f, 2.f);
+	uint64_t key = ui::Signature{}
+					   .Add(s)
+					   .Add(w)
+					   .Add(h)
+					   .Add(ui::I18n().Version())
+					   .Add(win.revision)
+					   .Add(win.id)
+					   .Add(win.title)
+					   .Add(win.columns)
+					   .Add(win.slots.size())
+					   .Add(win.labels.size())
+					   .value;
+	for (const std::string &l : win.labels)
+		key = ui::Signature{key}.Add(l).value;
+	m_invUi->Rebuild(key, [&] { return BuildSlotsWindow(s, w, h); });
+	m_invUi->Present(dt, {0, 0, w, h});
+	if (const std::function<void()> action = std::exchange(m_invAction, {}))
+		action();
+	if (!m_slotsWindow)
+		return;
+	// Contenu modifié : le mod l'enregistre tout de suite.
+	const script::Value items = SlotsValue();
+	if (std::string now = items.ToString(); now != m_slotsWindow->saved) {
+		SlotsWindow &cur = *m_slotsWindow;
+		cur.saved = std::move(now);
+		if (Remote())
+			m_options.link->SlotsChanged(items);
+		Emit("slots_changed", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}, {"id", script::Value(cur.id)}, {"items", items}}));
+	}
 }
 
 } // namespace voxelia

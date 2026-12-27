@@ -37,18 +37,18 @@ fn el_open_panel(p, e) {
     let i = 0
     while (i < len(e.floors)) {
         let label = format("{} — {}", el_floor_label(e, i), el_floor_name(e, i))
-        if (i == e.floor) { label = label + " (ici)" }
+        if (i == e.floor) { label = i18n.msg("mod.elevators.form.panel.here", label) }
         buttons.push({id: format("floor:{}", i), label: label})
         i += 1
     }
     for (id in el_external_for(e)) {
         let d = el_dest(e, id)
-        if (d != nil) { buttons.push({id: format("dest:{}", id), label: format("▶ {}", d.label)}) }
+        if (d != nil) { buttons.push({id: format("dest:{}", id), label: format("▶ {}", el_dest_name(id, d))}) }
     }
-    buttons.push({id: "open", label: "◀▶ Ouvrir"})
-    buttons.push({id: "close", label: "▶◀ Fermer"})
-    game.open_ui(p, "form", {id: format("elevators:panel:{}", e.id), title: "Ascenseur",
-        description: format("Cabine à l'arrêt {} ({}).", el_floor_label(e, e.floor), el_floor_name(e, e.floor)),
+    buttons.push({id: "open", label: i18n.msg("mod.elevators.form.doors.open")})
+    buttons.push({id: "close", label: i18n.msg("mod.elevators.form.doors.close")})
+    game.open_ui(p, "form", {id: format("elevators:panel:{}", e.id), title: i18n.msg("mod.elevators.form.panel.title"),
+        description: i18n.msg("mod.elevators.form.panel.description", el_floor_label(e, e.floor), el_floor_name(e, e.floor)),
         fields: [], buttons: buttons, submit: ""})
 }
 
@@ -58,26 +58,26 @@ fn el_config_fields(e) {
     let fields = []
     let i = 0
     while (i < len(e.floors)) {
-        fields.push({id: format("name:{}", i), type: "text", label: format("Arrêt {} (y = {}) : nom", i, e.floors[i].y + 1),
+        fields.push({id: format("name:{}", i), type: "text", label: i18n.msg("mod.elevators.form.config.name", i, e.floors[i].y + 1),
                      default: e.floors[i].name})
-        fields.push({id: format("label:{}", i), type: "text", label: "Numéro affiché (-19 à 39, -- …)", default: el_floor_label(e, i)})
+        fields.push({id: format("label:{}", i), type: "text", label: i18n.msg("mod.elevators.form.config.number"), default: el_floor_label(e, i)})
         i += 1
     }
     let speed = EL.settings.speed
     if (e.speed != nil) { speed = e.speed }
-    fields.push({id: "door_time", type: "number", label: "Portes ouvertes (s)", default: el_door_time(e), min: 1, max: 30})
-    fields.push({id: "speed", type: "number", label: "Vitesse (blocs/s)", default: speed, min: 0.5, max: 12})
+    fields.push({id: "door_time", type: "number", label: i18n.msg("mod.elevators.form.config.door_time"), default: el_door_time(e), min: 1, max: 30})
+    fields.push({id: "speed", type: "number", label: i18n.msg("mod.elevators.form.config.speed"), default: speed, min: 0.5, max: 12})
     for (id in keys(el_destinations())) {
-        fields.push({id: format("ext:{}", id), type: "bool", label: format("Destination : {}", el_dest_label(id)),
+        fields.push({id: format("ext:{}", id), type: "bool", label: i18n.msg("mod.elevators.form.config.destination", el_dest_label(id)),
                      default: el_contains(e.external, id)})
     }
-    fields.push({id: "maintenance", type: "bool", label: "En maintenance (hors service)", default: e.state == "maintenance"})
+    fields.push({id: "maintenance", type: "bool", label: i18n.msg("mod.elevators.form.config.maintenance"), default: e.state == "maintenance"})
     return fields
 }
 
 # Applique les valeurs du formulaire ; rend un message.
 fn el_apply_config(e, p, v) {
-    if (not el_may_configure(e, p)) { return "refusé : seul son constructeur peut configurer cet ascenseur." }
+    if (not el_may_configure(e, p)) { return i18n.msg("mod.elevators.msg.config.denied") }
     let i = 0
     while (i < len(e.floors)) {
         let name = v[format("name:{}", i)]
@@ -100,7 +100,7 @@ fn el_apply_config(e, p, v) {
     e.owner = el_player_name(p)
     el_refresh_displays(e)
     el_save()
-    return "configuration enregistrée."
+    return i18n.msg("mod.elevators.msg.config.saved")
 }
 
 voxel.on("form_submit", fn(p, form, v) {
@@ -138,13 +138,13 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
     }
     if (block == nil or not block.starts_with("elevators:")) { return true }
     if (block == "elevators:motor") {
-        el_say("le moteur se commande depuis le tableau électrique de l'ascenseur (étage le plus bas, à droite de la porte palière).")
+        el_say(i18n.msg("mod.elevators.msg.motor.use_board"))
         return false
     }
     let e = el_find_at(x, y, z)
     if (e == nil) {
         if (el_is(block, "call") or el_is(block, "cabin_panel")) {
-            el_say("cet ascenseur n'est pas en service : diagnostic et mise en service au tableau électrique.")
+            el_say(i18n.msg("mod.elevators.msg.not_registered"))
             return false
         }
         return true
@@ -189,14 +189,14 @@ voxel.on("block_broken", fn(x, y, z, block, actor) {
     if (block == "elevators:motor") {
         EL.records[e.id] = nil
         el_save()
-        el_say("moteur démonté : l'ascenseur est hors service.")
+        el_say(i18n.msg("mod.elevators.msg.motor.removed"))
         return nil
     }
     if (e.state == "idle") {
         if (el_register(e.motor.x, e.motor.y, e.motor.z, true) == nil) {
             e.state = "failed"
             el_save()
-            el_say("ascenseur en panne : un composant manque (diagnostic au tableau électrique).")
+            el_say(i18n.msg("mod.elevators.msg.broken"))
         }
     }
 })
@@ -256,7 +256,7 @@ fn el_build_demo(p, style, n, size, mode, h) {
     return e
 }
 
-let EL_USAGE = "usage : /elevator build [style] [étages] [5|7|9] [4|5] [wide|multi] | verify | list | help"
+let EL_USAGE = i18n.msg("mod.elevators.command.elevator.usage_error")
 
 fn el_command(sender, args) {
     let what = "list"
@@ -264,7 +264,7 @@ fn el_command(sender, args) {
     if (what == "build" or what == "demo") {
         let style = "modern"
         if (len(args) > 1) { style = args[1] }
-        if (not el_contains(EL.STYLES, style)) { return format("style inconnu « {} » ({})", style, join(EL.STYLES, ", ")) }
+        if (not el_contains(EL.STYLES, style)) { return i18n.msg("mod.elevators.msg.command.unknown_style", style, join(EL.STYLES, ", ")) }
         let n = 3
         if (len(args) > 2) {
             let k = num(args[2])
@@ -288,30 +288,30 @@ fn el_command(sender, args) {
                 size = el_odd_size(v, 7)
                 numbers = 1
             } else if (v != nil and numbers == 1) {
-                if (v != 4 and v != 5) { return "hauteur de cabine : 4 (2 blocs libres) ou 5 (3 blocs libres)" }
+                if (v != 4 and v != 5) { return i18n.msg("mod.elevators.msg.command.bad_height") }
                 h = v
                 numbers = 2
             } else {
-                return format("argument inconnu « {} » — {}", a, EL_USAGE)
+                return i18n.msg("mod.elevators.msg.command.unknown_argument", a, EL_USAGE)
             }
             k += 1
         }
         if (size < EL.settings.shaft_min or size > EL.settings.shaft_max) {
-            return format("gaine de {} × {} hors des réglages ({} à {})", size, size, EL.settings.shaft_min, EL.settings.shaft_max)
+            return i18n.msg("mod.elevators.msg.command.shaft_out_of_range", size, size, EL.settings.shaft_min, EL.settings.shaft_max)
         }
         let e = el_build_demo(sender, style, n, size, mode, h)
-        if (e == nil) { return "construction impossible ici" }
-        return format("ascenseur {} : {} étages, gaine {} × {}, cabine de {} de haut ({} blocs libres), moteur en {}", style, n, size, size,
+        if (e == nil) { return i18n.msg("mod.elevators.msg.command.cannot_build") }
+        return i18n.msg("mod.elevators.msg.command.built", style, n, size, size,
                       h, h - 2, e.id)
     }
     if (what == "list") {
         let out = []
         for (id in keys(EL.records)) {
             let e = EL.records[id]
-            out.push(format("{} ({}, gaine {} × {}, {} arrêts, {}, cabine à {})", id, e.style, 2 * e.half + 3, 2 * e.half + 3,
-                            len(e.floors), e.state, el_floor_label(e, e.floor)))
+            out.push(i18n.msg("mod.elevators.msg.command.list_entry", id, e.style, 2 * e.half + 3, 2 * e.half + 3,
+                            len(e.floors), el_state_name(e.state), el_floor_label(e, e.floor)))
         }
-        if (len(out) == 0) { return "aucun ascenseur en service dans cette dimension" }
+        if (len(out) == 0) { return i18n.msg("mod.elevators.msg.command.none_here") }
         return join(out, " ; ")
     }
     if (what == "verify") {
@@ -319,21 +319,15 @@ fn el_command(sender, args) {
         for (id in keys(EL.records)) {
             let e = EL.records[id]
             let r = el_scan(e.motor.x, e.motor.y, e.motor.z)
-            if (len(r.problems) == 0) { out.push(format("{} : en ordre", id)) } else { out.push(format("{} : {}", id, join(r.problems, " ; "))) }
+            if (len(r.problems) == 0) { out.push(i18n.msg("mod.elevators.msg.command.verify_ok", id)) } else { out.push(i18n.msg("mod.elevators.msg.command.verify_problems", id, join(r.problems, " ; "))) }
         }
-        if (len(out) == 0) { return "aucun ascenseur enregistré" }
+        if (len(out) == 0) { return i18n.msg("mod.elevators.msg.command.none_registered") }
         return join(out, "\n")
     }
     if (what == "help") {
-        return "/elevator build [style] [floors] [size] [height] [mode]\n" +
-               format("    style : {}\n", join(EL.STYLES, ", ")) +
-               "    floors : >= 1 ; size : 5, 7 ou 9 (côté de la gaine)\n" +
-               "    height : 4 (2 blocs libres) ou 5 (3 blocs libres), ou h4 / h5\n" +
-               "    mode : wide (portes doubles), multi (deux faces)\n" +
-               "/elevator verify\n" +
-               "/elevator list"
+        return i18n.msg("mod.elevators.command.elevator.help", join(EL.STYLES, ", "))
     }
     return EL_USAGE
 }
 
-voxel.command("elevator", "/elevator build [style] [floors] [size] [height] [wide|multi] | verify | list", "Construit, vérifie ou liste les ascenseurs.", {roles: "creative"}, el_command)
+voxel.command("elevator", i18n.msg("mod.elevators.command.elevator.usage"), i18n.msg("mod.elevators.command.elevator.description"), {roles: "creative"}, el_command)

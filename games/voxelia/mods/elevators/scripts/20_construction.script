@@ -48,9 +48,8 @@ fn el_door_covers(doors, side, u) {
 }
 
 fn el_door_label(d) {
-    let kind = "simple"
-    if (d.width == 2) { kind = "double" }
-    return format("{} (position {}, {})", EL_FACE_NAMES[d.side], d.u, kind)
+    if (d.width == 2) { return i18n.msg("mod.elevators.msg.door.label_double", EL_FACE_NAMES[d.side], d.u) }
+    return i18n.msg("mod.elevators.msg.door.label_single", EL_FACE_NAMES[d.side], d.u)
 }
 
 # Pose une cabine : coin minimal c, style, demi-côté, hauteur, portes
@@ -151,11 +150,11 @@ fn el_shaft_around(x, y, z) {
     let wx = xp + xn + 1
     let wz = zp + zn + 1
     if (wx != wz or wx % 2 == 0) {
-        return {error: format("intérieur de gaine de {} × {} : il faut un carré de côté impair (3 × 3 à 7 × 7).", wx, wz)}
+        return {error: i18n.msg("mod.elevators.msg.shaft.not_odd_square", wx, wz)}
     }
     let g = el_geom((wx - 1) / 2)
     if (g.shaft < EL.settings.shaft_min or g.shaft > EL.settings.shaft_max) {
-        return {error: format("gaine de {} × {} : de {} × {} à {} × {} (réglages du mod).", g.shaft, g.shaft,
+        return {error: i18n.msg("mod.elevators.msg.shaft.bad_size", g.shaft, g.shaft,
                               EL.settings.shaft_min, EL.settings.shaft_min, EL.settings.shaft_max, EL.settings.shaft_max)}
     }
     return {cx: x + (xp - xn) / 2, cz: z + (zp - zn) / 2, half: g.half, error: nil}
@@ -181,7 +180,7 @@ fn el_place_cabin_kit(actor, x, y, z, item) {
     let style = el_style_of(item)
     let shaft = el_shaft_around(x, y + 1, z)
     if (shaft.error != nil) {
-        el_say(format("visez le fond de la gaine : {}", shaft.error))
+        el_say(i18n.msg("mod.elevators.msg.kit.aim_bottom", shaft.error))
         return false
     }
     let half = shaft.half
@@ -189,7 +188,7 @@ fn el_place_cabin_kit(actor, x, y, z, item) {
     let h = EL.settings.cabin_height
     let c = el_pos(shaft.cx - half, y + 1, shaft.cz - half)
     if (el_air_count(c.x, c.y, c.z, c.x + w - 1, c.y + h - 1, c.z + w - 1) < w * w * h) {
-        el_say(format("pas assez de place : la cabine occupe {} × {} × {} blocs vides au-dessus du fond de la gaine.", w, h, w))
+        el_say(i18n.msg("mod.elevators.msg.kit.no_room", w, h, w))
         return false
     }
     # Portes de cabine en face des portes palières déjà posées à ce niveau,
@@ -203,7 +202,7 @@ fn el_place_cabin_kit(actor, x, y, z, item) {
     entity.take(actor, item, 1)
     let names = []
     for (d in doors) { names.push(el_door_label(d)) }
-    el_say(format("cabine {} × {} posée, porte(s) : {}. Posez les paliers, puis le moteur au-dessus du centre.", w, w, join(names, ", ")))
+    el_say(i18n.msg("mod.elevators.msg.kit.cabin_placed", w, w, join(names, ", ")))
     return true
 }
 
@@ -216,7 +215,7 @@ fn el_place_landing_kit(actor, x, y, z, item) {
     let side = el_side_toward(p.x - (x + 0.5), p.z - (z + 0.5)) # côté extérieur (là où est le joueur)
     el_place_landing_cells(x, y, z, side, style, glass)
     entity.take(actor, item, 1)
-    el_say("palier posé. Mise en service au tableau électrique (à poser près de la gaine s'il n'y en a pas).")
+    el_say(i18n.msg("mod.elevators.msg.kit.landing_placed"))
     return true
 }
 
@@ -228,7 +227,7 @@ fn el_scan(mx, my, mz) {
     let info = []
     let result = {record: nil, problems: problems, warnings: warnings, info: info}
     if (world.get(mx, my, mz) != "elevators:motor") {
-        problems.push("pas de moteur ici.")
+        problems.push(i18n.msg("mod.elevators.msg.scan.no_motor"))
         return result
     }
     let id = el_key(mx, my, mz)
@@ -241,7 +240,7 @@ fn el_scan(mx, my, mz) {
         y -= 1
     }
     if (y0 == nil) {
-        problems.push(format("aucun plancher de cabine (tag cabin_floor) sous le moteur sur {} blocs (réglage « hauteur maximale ») : posez la cabine au fond de la gaine, centrée sous le moteur.", reach))
+        problems.push(i18n.msg("mod.elevators.msg.scan.no_cabin_floor", reach))
         return result
     }
     let ex = el_floor_extent(mx, y0, mz, 1, 0)
@@ -249,13 +248,13 @@ fn el_scan(mx, my, mz) {
     let sz = el_floor_extent(mx, y0, mz, 0, 1)
     let nz = el_floor_extent(mx, y0, mz, 0, -1)
     if (wx != ex or sz != ex or nz != ex) {
-        problems.push(format("plancher de cabine décentré (est {}, ouest {}, sud {}, nord {} blocs depuis le centre) : le moteur doit être au-dessus du centre exact de la gaine.", ex, wx, sz, nz))
+        problems.push(i18n.msg("mod.elevators.msg.scan.floor_off_center", ex, wx, sz, nz))
         return result
     }
     let half = ex
     let g = el_geom(half)
     if (half < 1 or g.shaft < EL.settings.shaft_min or g.shaft > EL.settings.shaft_max) {
-        problems.push(format("cabine de {} × {} (gaine {} × {}) : la gaine doit être impaire, de {} × {} à {} × {} (réglages du mod).",
+        problems.push(i18n.msg("mod.elevators.msg.scan.cabin_size",
                              g.w, g.w, g.shaft, g.shaft, EL.settings.shaft_min, EL.settings.shaft_min, EL.settings.shaft_max, EL.settings.shaft_max))
         return result
     }
@@ -272,7 +271,7 @@ fn el_scan(mx, my, mz) {
         }
         lz += 1
     }
-    if (bad > 0) { problems.push(format("plancher de cabine incomplet : {} bloc(s) sans le tag cabin_floor.", bad)) }
+    if (bad > 0) { problems.push(i18n.msg("mod.elevators.msg.scan.floor_incomplete", bad)) }
     # 2. Le plafond (4 à 8 blocs de haut, plancher et plafond compris).
     let h = nil
     let yy = y0 + EL.CABIN_H_MIN - 1
@@ -281,7 +280,7 @@ fn el_scan(mx, my, mz) {
         yy += 1
     }
     if (h == nil) {
-        problems.push(format("aucun plafond de cabine (tag cabin_ceiling) au centre, de {} à {} blocs au-dessus du plancher.", EL.CABIN_H_MIN - 1, EL.CABIN_H_MAX - 1))
+        problems.push(i18n.msg("mod.elevators.msg.scan.no_ceiling", EL.CABIN_H_MIN - 1, EL.CABIN_H_MAX - 1))
         return result
     }
     bad = 0
@@ -295,7 +294,7 @@ fn el_scan(mx, my, mz) {
         }
         lz += 1
     }
-    if (bad > 0) { problems.push(format("plafond de cabine incomplet : {} bloc(s) sans le tag cabin_ceiling.", bad)) }
+    if (bad > 0) { problems.push(i18n.msg("mod.elevators.msg.scan.ceiling_incomplete", bad)) }
     # 3. Le contenu de la cabine : afficheurs, panneaux (parois libres).
     let cabin = {doors: [], displays: [], panels: []}
     let ly = 1
@@ -323,11 +322,11 @@ fn el_scan(mx, my, mz) {
                 let first = u + d.lo
                 let entry = {side: s, u: first, width: d.width, base: d.base}
                 if (d.error != nil) {
-                    problems.push(format("porte de cabine {} : {}.", el_door_label(entry), d.error))
+                    problems.push(i18n.msg("mod.elevators.msg.scan.cabin_door", el_door_label(entry), d.error))
                 } else if (first < -(half - 1) or first + d.width - 1 > half - 1) {
-                    problems.push(format("porte de cabine {} dans un angle : elle doit être au milieu d'une paroi.", el_door_label(entry)))
+                    problems.push(i18n.msg("mod.elevators.msg.scan.cabin_door_corner", el_door_label(entry)))
                 } else if (not world.get(c.x, y0 + 2, c.z).contains("_top")) {
-                    problems.push(format("porte de cabine {} sans son haut (2 blocs de haut).", el_door_label(entry)))
+                    problems.push(i18n.msg("mod.elevators.msg.scan.cabin_door_no_top", el_door_label(entry)))
                 } else {
                     cabin.doors.push(entry)
                 }
@@ -336,10 +335,10 @@ fn el_scan(mx, my, mz) {
         }
     }
     if (len(cabin.doors) == 0) {
-        problems.push("la cabine n'a pas de porte : posez une porte de cabine (simple ou double) dans une paroi, juste au-dessus du plancher, hors des angles.")
+        problems.push(i18n.msg("mod.elevators.msg.scan.no_cabin_door"))
     }
-    if (len(cabin.panels) == 0) { warnings.push("pas de panneau de commande dans la cabine : seuls les boutons d'appel et le tableau électrique la commandent.") }
-    if (len(cabin.displays) == 0) { info.push("pas d'afficheur dans la cabine (facultatif).") }
+    if (len(cabin.panels) == 0) { warnings.push(i18n.msg("mod.elevators.msg.scan.no_panel")) }
+    if (len(cabin.displays) == 0) { info.push(i18n.msg("mod.elevators.msg.scan.no_display")) }
     # 5. Les paliers : portes palières dans les murs de la gaine, toutes faces.
     let wall = g.wall
     let by_y = {}
@@ -356,10 +355,10 @@ fn el_scan(mx, my, mz) {
                     let p = el_face_cell(mx, mz, s, wall, first)
                     let entry = {side: s, u: first, width: d.width, base: d.base, x: p.x, y: y, z: p.z}
                     if (d.error != nil) {
-                        problems.push(format("porte palière y = {}, {} : {}.", y, el_door_label(entry), d.error))
+                        problems.push(i18n.msg("mod.elevators.msg.scan.landing_door", y, el_door_label(entry), d.error))
                     } else {
                         if (not world.get(c.x, y + 1, c.z).contains("_top")) {
-                            warnings.push(format("porte palière y = {}, {} sans son haut.", y, el_door_label(entry)))
+                            warnings.push(i18n.msg("mod.elevators.msg.scan.landing_door_no_top", y, el_door_label(entry)))
                         }
                         let k = str(y)
                         if (not has(by_y, k)) {
@@ -399,29 +398,29 @@ fn el_scan(mx, my, mz) {
             }
             row += 1
         }
-        if (len(f.calls) == 0) { warnings.push(format("étage {} (y = {}) : pas de bouton d'appel dans le mur de la gaine.", i, f.y + 1)) }
+        if (len(f.calls) == 0) { warnings.push(i18n.msg("mod.elevators.msg.scan.no_call", i, f.y + 1)) }
         # Sécurité : chaque porte palière a sa porte de cabine en face.
         for (d in f.doors) {
             if (el_cabin_door_facing({cabin: cabin}, d) == nil) {
-                problems.push(format("étage {} (y = {}) : porte palière {} sans porte de cabine alignée en face.", i, f.y + 1, el_door_label(d)))
+                problems.push(i18n.msg("mod.elevators.msg.scan.door_not_aligned", i, f.y + 1, el_door_label(d)))
             }
         }
         if (i > 0 and f.y - floors[i - 1].y < EL.settings.floor_gap) {
-            problems.push(format("étages {} et {} trop proches ({} blocs) : {} blocs au moins entre deux portes palières.",
+            problems.push(i18n.msg("mod.elevators.msg.scan.floors_too_close",
                                  i - 1, i, f.y - floors[i - 1].y, EL.settings.floor_gap))
         }
         i += 1
     }
     if (len(floors) == 0) {
-        problems.push(format("aucun palier : posez une porte palière dans un mur de la gaine (à {} blocs du centre), au-dessus du plancher de cabine, à chaque étage.", wall))
+        problems.push(i18n.msg("mod.elevators.msg.scan.no_landing", wall))
     } else if (current == nil) {
-        problems.push("la cabine n'est à la hauteur d'aucun palier (son plancher doit être un bloc sous le seuil des portes palières).")
+        problems.push(i18n.msg("mod.elevators.msg.scan.cabin_not_at_landing"))
     }
     let top = y0 + h - 1
     if (len(floors) > 0) {
         top = floors[len(floors) - 1].y + h - 1
         if (top >= my) {
-            problems.push(format("le moteur doit être au-dessus de la cabine au dernier étage (plafond à y = {}).", top))
+            problems.push(i18n.msg("mod.elevators.msg.scan.motor_too_low", top))
         }
         # 6. Trajectoire libre entre le plus bas et le plus haut arrêt.
         yy = floors[0].y
@@ -430,7 +429,7 @@ fn el_scan(mx, my, mz) {
             if (yy < y0 or yy > y0 + h - 1) {
                 let free = el_air_count(mx - half, yy, mz - half, mx + half, yy, mz + half)
                 if (free < g.w * g.w) {
-                    problems.push(format("obstacle dans la gaine à y = {} (l'emprise {} × {} doit être vide entre les étages).", yy, g.w, g.w))
+                    problems.push(i18n.msg("mod.elevators.msg.scan.obstacle", yy, g.w, g.w))
                     blocked += 1
                 }
             }
@@ -442,15 +441,15 @@ fn el_scan(mx, my, mz) {
             let a = el_face_cell(mx, mz, s, wall, -wall)
             let b = el_face_cell(mx, mz, s, wall, wall)
             let holes = el_air_count(math.min(a.x, b.x), lo, math.min(a.z, b.z), math.max(a.x, b.x), top, math.max(a.z, b.z))
-            if (holes > 0) { warnings.push(format("mur de gaine {} ouvert : {} cellule(s) vide(s) entre y = {} et y = {}.", EL_FACE_NAMES[s], holes, lo, top)) }
+            if (holes > 0) { warnings.push(i18n.msg("mod.elevators.msg.scan.wall_open", EL_FACE_NAMES[s], holes, lo, top)) }
         }
     }
     let names = []
     for (d in cabin.doors) { names.push(el_door_label(d)) }
-    info.push(format("gaine {} × {} (intérieur {} × {}), cabine {} × {} × {} (place utile {} × {}), style {}.",
+    info.push(i18n.msg("mod.elevators.msg.scan.summary",
                      g.shaft, g.shaft, g.w, g.w, g.w, h, g.w, g.useful, g.useful, style))
-    info.push(format("portes de cabine : {}.", join(names, ", ")))
-    info.push(format("{} palier(s) trouvé(s) sur {} blocs sous le moteur.", len(floors), reach))
+    info.push(i18n.msg("mod.elevators.msg.scan.cabin_doors", join(names, ", ")))
+    info.push(i18n.msg("mod.elevators.msg.scan.landings", len(floors), reach))
     if (len(problems) > 0) { return result }
     let side = cabin.doors[0].side
     result.record = {
@@ -465,7 +464,7 @@ fn el_register(mx, my, mz, quiet) {
     let r = el_scan(mx, my, mz)
     if (r.record == nil) {
         if (not quiet) {
-            for (p in r.problems) { el_say(format("à faire : {}", p)) }
+            for (p in r.problems) { el_say(i18n.msg("mod.elevators.msg.todo", p)) }
         }
         return nil
     }
@@ -492,8 +491,8 @@ fn el_register(mx, my, mz, quiet) {
     el_save()
     el_refresh_displays(rec)
     if (not quiet) {
-        for (w in r.warnings) { el_say(format("attention : {}", w)) }
-        el_say(format("en service : {} arrêt(s), cabine {} × {} {} à l'arrêt {}.", len(rec.floors), 2 * rec.half + 1, 2 * rec.half + 1,
+        for (w in r.warnings) { el_say(i18n.msg("mod.elevators.msg.warning", w)) }
+        el_say(i18n.msg("mod.elevators.msg.in_service", len(rec.floors), 2 * rec.half + 1, 2 * rec.half + 1,
                       rec.style, el_floor_label(rec, rec.floor)))
     }
     return rec

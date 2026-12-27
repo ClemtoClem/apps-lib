@@ -38,7 +38,7 @@ fn press_button(x, y, z) {
     push(pressed, {x: x, y: y, z: z, t: 1.0})
     game.sound("ui_click", x + 0.5, y + 0.5, z + 0.5)
     let n = toggle_lamps_around(x, y, z, 6)
-    game.say(format("Clic ! {} lampe(s) basculée(s)", n))
+    game.say(i18n.msg("mod.core.msg.button.lamps", n))
 }
 
 voxel.system("buttons", fn(dt) {
@@ -58,7 +58,7 @@ voxel.system("buttons", fn(dt) {
 fn pet_animal(ev) {
     if (ev.button != "right") { return true }
     entity.impulse(ev.entity, 0, 6, 0)
-    game.say(format("Vous caressez : {}", ev.kind))
+    game.say(i18n.msg("mod.core.msg.pet", name_message("entity", ev.kind)))
     return false
 }
 for (kind in ["core:pig", "core:cow", "core:sheep", "core:chicken", "core:cat", "core:dog", "core:fox", "core:llama", "core:rabbit_mob"]) {

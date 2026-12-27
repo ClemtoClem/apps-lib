@@ -99,11 +99,11 @@ voxel.system("dimension_restorations", fn(dt) {
 # ── Arrivée dans une dimension ──────────────────────────────────────────────
 
 let lore = {
-    inverted: "Le ciel violet tourne lentement. Les courants lumineux inversent la gravité ; les failles aussi, sans prévenir.",
-    living: "La forêt respire. Ce que vous lui prenez, elle s'en souviendra — ce que vous plantez aussi.",
-    fragmented: "Les époques se chevauchent : un Bâton chronique fait changer d'époque les blocs temporels.",
-    core: "Il fait chaud, et plus encore en descendant. Le noyau s'éteint : réparez ses machines, ou pillez son énergie.",
-    void: "Ne vous attardez pas : le Néant efface ce qui reste trop longtemps au même endroit."
+    inverted: i18n.msg("mod.core.msg.lore.inverted"),
+    living: i18n.msg("mod.core.msg.lore.living"),
+    fragmented: i18n.msg("mod.core.msg.lore.fragmented"),
+    core: i18n.msg("mod.core.msg.lore.core"),
+    void: i18n.msg("mod.core.msg.lore.void")
 }
 
 voxel.on("dimension_changed", fn(player, to, from) {
@@ -119,22 +119,18 @@ voxel.on("dimension_changed", fn(player, to, from) {
 fn awaken(actor, x, y, z, altar) {
     let key = altar.key
     if (entity.held(actor) != key and not creative_mode()) {
-        let item = content.get("item", key)
-        let label = key
-        if (item != nil and item.displayName != nil) { label = item.displayName }
-        game.say(format("L'autel attend : {}.", label))
+        game.say(i18n.msg("mod.core.msg.altar.waiting", item_message(key)))
         return nil
     }
     let around = world.entities(x, y, z, 64, altar.boss)
     if (len(around) > 0) {
-        game.say("Le gardien est déjà éveillé.")
+        game.say(i18n.msg("mod.core.msg.altar.already"))
         return nil
     }
     if (not creative_mode()) { entity.take(actor, key, 1) }
     let boss = world.spawn(altar.boss, x + 0.5, y + 2, z + 3.5)
     game.sound("explosion", x, y, z)
-    let def = content.get("entity", altar.boss)
-    game.say(format("{} s'éveille !", def.displayName))
+    game.say(i18n.msg("mod.core.msg.altar.awakens", name_message("entity", altar.boss)))
 }
 
 # ── Utilisation des blocs (autels, époques, machines, portes) ───────────────
@@ -158,7 +154,7 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
             # Le coffre-fort tel qu'il était dans le passé — pour un temps.
             world.set(x, y, z, "core:time_vault_past")
             push(restorations, {x: x, y: y, z: z, block: "core:time_vault", now: "core:time_vault_past", t: 60, dim: here()})
-            game.say("Le coffre-fort retrouve son passé… pour une minute. Fouillez-le !")
+            game.say(i18n.msg("mod.core.msg.vault.restored"))
             game.sound("teleport", x, y, z)
             return false
         }
@@ -171,17 +167,17 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
     if (block == "core:time_vault_past") {
         let key = format("vault_{}_{}_{}", x, y, z)
         if (world.data(key) == true) {
-            game.say("Le coffre du passé est vide : la clé a déjà été prise.")
+            game.say(i18n.msg("mod.core.msg.vault.past_empty"))
         } else {
             world.set_data(key, true)
             entity.give(actor, "core:temporal_key", 1)
-            game.say("Une clé temporelle ! Elle ouvre les coffres scellés… du présent.")
+            game.say(i18n.msg("mod.core.msg.vault.key"))
         }
         return false
     }
     if (block == "core:time_vault" or block == "core:sealed_chest") {
         if (held != "core:temporal_key") {
-            game.say("Scellé. Il faudrait la clé — peut-être dans le passé de ce coffre (Bâton chronique).")
+            game.say(i18n.msg("mod.core.msg.vault.sealed"))
             return false
         }
         entity.take(actor, "core:temporal_key", 1)
@@ -190,13 +186,13 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
             world.drop(loot[0], loot[1], x + 0.5, y + 1.2, z + 0.5)
         }
         game.sound("chest_open", x, y, z)
-        game.say("Le coffre s'ouvre : le passé a tenu sa promesse.")
+        game.say(i18n.msg("mod.core.msg.vault.opened"))
         return false
     }
     # Noyau : réparer une machine, ou en extraire l'énergie.
     if (block == "core:ancient_machine_broken") {
         if (held != "core:repair_kit") {
-            game.say("Une machine antique en panne : un nécessaire de réparation la remettrait en marche.")
+            game.say(i18n.msg("mod.core.msg.machine.broken"))
             return false
         }
         if (not creative_mode()) { entity.take(actor, "core:repair_kit", 1) }
@@ -205,8 +201,8 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
         world.set_data("energy", energy)
         let opened = open_seals(x, y, z, 8)
         game.sound("level_up", x, y, z)
-        game.say(format("La machine repart : le noyau reprend des forces ({} %).", math.floor(energy)))
-        if (opened > 0) { game.say("Des sceaux s'ouvrent dans les halles voisines.") }
+        game.say(i18n.msg("mod.core.msg.machine.repaired", math.floor(energy)))
+        if (opened > 0) { game.say(i18n.msg("mod.core.msg.machine.seals_open")) }
         return false
     }
     if (block == "core:ancient_machine" and held == "core:energy_extractor") {
@@ -215,7 +211,7 @@ voxel.on("block_use", fn(x, y, z, block, actor) {
         let energy = math.max(0, state("energy", 100) - 15)
         world.set_data("energy", energy)
         game.sound("fuse", x, y, z)
-        game.say(format("Cellule d'énergie extraite. Le noyau faiblit ({} %).", math.floor(energy)))
+        game.say(i18n.msg("mod.core.msg.core.cell_taken", math.floor(energy)))
         return false
     }
     # Néant : une porte dont l'intérieur est bien plus grand que l'extérieur.
@@ -245,9 +241,9 @@ voxel.on("entity_touch_block", fn(e, x, y, z, block, landed) {
         let cd = entity.prop(e, "spore_cd")
         if (cd != nil and world.time_here() - cd < 4) { return true }
         entity.set_prop(e, "spore_cd", world.time_here())
-        let effects = [["slowness", 2, "Les spores alourdissent vos jambes."], ["jump_boost", 3, "Les spores vous rendent léger !"],
-                       ["speed", 2, "Les spores accélèrent votre cœur."], ["poison", 1, "Spores toxiques !"],
-                       ["night_vision", 1, "Les spores aiguisent votre vue."], ["mining_fatigue", 2, "Les spores engourdissent vos bras."]]
+        let effects = [["slowness", 2, i18n.msg("mod.core.msg.spores.slowness")], ["jump_boost", 3, i18n.msg("mod.core.msg.spores.jump")],
+                       ["speed", 2, i18n.msg("mod.core.msg.spores.speed")], ["poison", 1, i18n.msg("mod.core.msg.spores.poison")],
+                       ["night_vision", 1, i18n.msg("mod.core.msg.spores.night_vision")], ["mining_fatigue", 2, i18n.msg("mod.core.msg.spores.fatigue")]]
         let pick = effects[math.floor(math.random() * len(effects))]
         entity.effect(e, pick[0], 10, pick[1])
         if (entity.kind(e) == "core:player") { game.say(e, pick[2]) }
@@ -321,7 +317,7 @@ voxel.system("inverted_sky_limit", fn(dt) {
     for (p in entity.players()) {
         if (entity.gravity(p) < 0 and entity.pos(p).y > 240) {
             entity.set_gravity(p, 1)
-            notice(p, "sky_limit", 10, "Trop haut : la gravité vous rattrape.")
+            notice(p, "sky_limit", 10, i18n.msg("mod.core.msg.gravity.sky_limit"))
         }
     }
 }, {each: "player"})
@@ -333,7 +329,7 @@ voxel.behavior("rift_pulse", fn(e, params, dt) {
     entity.set_prop(e, "pulse", 6 + math.random() * 6)
     let p = entity.pos(e)
     for (player in world.entities(p.x, p.y, p.z, 12, "player")) {
-        flip_gravity(player, "La faille vibre : la gravité s'inverse !")
+        flip_gravity(player, i18n.msg("mod.core.msg.gravity.rift"))
     }
     return true
 })
@@ -345,7 +341,7 @@ voxel.behavior("zenith_gravity", fn(e, params, dt) {
     entity.set_prop(e, "flip", 7)
     let target = entity.nearest_player(e, 40)
     if (target == nil) { return nil }
-    flip_gravity(target, "Le Gardien du Zénith renverse le ciel !")
+    flip_gravity(target, i18n.msg("mod.core.msg.gravity.zenith"))
     # Et il entraîne les débris : quelques blocs qui tombent autour de la cible.
     let p = entity.pos(target)
     for (i in range(0, 4)) {
@@ -355,17 +351,17 @@ voxel.behavior("zenith_gravity", fn(e, params, dt) {
 })
 
 voxel.on("entity_died", fn(e, kind) {
-    if (kind == "core:zenith_guardian") { game.say("Le Gardien du Zénith s'effondre. Le ciel se calme.") }
+    if (kind == "core:zenith_guardian") { game.say(i18n.msg("mod.core.msg.boss.zenith_dead")) }
     if (kind == "core:root_heart_boss") {
-        game.say("Le Cœur-Racine se tait. La forêt vous reconnaît.")
+        game.say(i18n.msg("mod.core.msg.boss.root_dead"))
         world.set_data("hostility", -30)
     }
-    if (kind == "core:chronophage") { game.say("Le Chronophage se dissout dans toutes les époques à la fois.") }
+    if (kind == "core:chronophage") { game.say(i18n.msg("mod.core.msg.boss.chronophage_dead")) }
     if (kind == "core:magma_titan") {
-        game.say("Le Titan magmatique s'éteint : son feu nourrit le noyau.")
+        game.say(i18n.msg("mod.core.msg.boss.titan_dead"))
         world.set_data("energy", math.min(100, state("energy", 100) + 40))
     }
-    if (kind == "core:eraser") { game.say("L'Effaceur s'efface lui-même.") }
+    if (kind == "core:eraser") { game.say(i18n.msg("mod.core.msg.boss.eraser_dead")) }
     return true
 })
 
@@ -379,11 +375,11 @@ fn add_hostility(amount) {
     let before = hostility()
     let after = math.max(-60, math.min(120, before + amount))
     world.set_data("hostility", after)
-    if (before < 20 and after >= 20) { game.say("La forêt vous observe… Les scarabées deviennent nerveux.") }
-    if (before < 40 and after >= 40) { game.say("La forêt devient hostile ! Des rôdeurs épineux sortent des fourrés.") }
-    if (before < 80 and after >= 80) { game.say("La forêt entière se dresse contre vous.") }
-    if (before > -15 and after <= -15) { game.say("La forêt vous accorde sa confiance : elle vous soigne quand vous foulez sa mousse.") }
-    if (before <= 0 and after > 0 and before < -15) { game.say("La forêt doute de vous.") }
+    if (before < 20 and after >= 20) { game.say(i18n.msg("mod.core.msg.forest.watching")) }
+    if (before < 40 and after >= 40) { game.say(i18n.msg("mod.core.msg.forest.hostile")) }
+    if (before < 80 and after >= 80) { game.say(i18n.msg("mod.core.msg.forest.rises")) }
+    if (before > -15 and after <= -15) { game.say(i18n.msg("mod.core.msg.forest.trust")) }
+    if (before <= 0 and after > 0 and before < -15) { game.say(i18n.msg("mod.core.msg.forest.doubt")) }
 }
 
 voxel.on("block_broken", fn(x, y, z, block, actor) {
@@ -396,14 +392,14 @@ voxel.on("block_broken", fn(x, y, z, block, actor) {
             add_hostility(amount)
         }
         if (block == "core:root_heart") {
-            game.say("Le cœur des racines se brise… quelque chose s'éveille sous la forêt !")
+            game.say(i18n.msg("mod.core.msg.forest.heart_broken"))
             world.spawn("core:root_heart_boss", x + 0.5, y + 1, z + 0.5)
             add_hostility(20)
         }
     }
     if (in_dim("core")) {
         if (block == "core:unstable_ore" and not entity.sneaking(actor) and not creative_mode()) {
-            game.say("Le minerai instable explose ! (Accroupissez-vous pour l'extraire avec précaution.)")
+            game.say(i18n.msg("mod.core.msg.ore.unstable"))
             explode(nil, x + 0.5, y + 0.5, z + 0.5, 2.5, 8)
         }
         if (has(block_tags(block), "molten") and not creative_mode()) {
@@ -412,7 +408,7 @@ voxel.on("block_broken", fn(x, y, z, block, actor) {
             if (held != nil) { def = content.get("item", held) }
             if (def == nil or def.tags == nil or not has(def.tags, "heat_resistant")) {
                 entity.damage(actor, 3)
-                game.say("Brûlant ! Il faut un outil en acier solaire.")
+                game.say(i18n.msg("mod.core.msg.ore.too_hot"))
                 return false
             }
         }
@@ -517,7 +513,7 @@ voxel.behavior("root_heart_powers", fn(e, params, dt) {
         if (world.get(x, y, z) == "core:air") { world.set(x, y, z, "core:thorn_bush") }
     }
     if (math.random() < 0.4) { world.spawn("core:thorn_stalker", p.x + 3, p.y + 1, p.z + 3) }
-    game.say("Des racines jaillissent autour de vous !")
+    game.say(i18n.msg("mod.core.msg.boss.roots"))
     return nil
 })
 
@@ -543,12 +539,12 @@ fn use_time_fragment(player, item) {
         }
     }
     if (fixed == 0) {
-        game.say("Aucune ruine à réparer ici.")
+        game.say(i18n.msg("mod.core.msg.chrono.no_ruin"))
         return nil
     }
     if (not creative_mode()) { entity.take(player, "core:time_fragment", 1) }
     game.sound("level_up", p.x, p.y, p.z)
-    game.say(format("{} bloc(s) retrouvent leur forme d'antan.", fixed))
+    game.say(i18n.msg("mod.core.msg.chrono.restored", fixed))
 }
 voxel.on("item_use", fn(actor, item) {
     if (item == "core:time_fragment") { use_time_fragment(actor, item); return false }
@@ -572,7 +568,7 @@ voxel.behavior("chronophage_aging", fn(e, params, dt) {
             }
         }
     }
-    if (gone > 0) { game.say("Le Chronophage dévore le temps : le sol s'efface !") }
+    if (gone > 0) { game.say(i18n.msg("mod.core.msg.boss.chronophage_devours")) }
     entity.effect(target, "slowness", 3, 2)
     return nil
 })
@@ -607,9 +603,9 @@ voxel.system("core_dimension", fn(dt) {
         let before = state("energy", 100)
         let after = math.max(0, before - 0.25)
         world.set_data("energy", after)
-        if (before > 50 and after <= 50) { game.say("Le soleil du noyau pâlit (50 %).") }
-        if (before > 20 and after <= 20) { game.say("Le noyau vacille : la chaleur devient erratique (20 %).") }
-        if (before > 0 and after <= 0) { game.say("Le noyau s'est éteint. Les cavernes plongent dans l'ombre.") }
+        if (before > 50 and after <= 50) { game.say(i18n.msg("mod.core.msg.core.half")) }
+        if (before > 20 and after <= 20) { game.say(i18n.msg("mod.core.msg.core.flickers")) }
+        if (before > 0 and after <= 0) { game.say(i18n.msg("mod.core.msg.core.dead")) }
     }
     core_timer -= dt
     if (core_timer > 0) { return nil }
@@ -622,13 +618,13 @@ voxel.system("core_dimension", fn(dt) {
         let protection = heat_protection(p)
         if (heat > 0.3 and protection < 2 and entity.has_effect(p, "fire_resistance") == 0 and not creative_mode()) {
             entity.damage(p, heat * 3)
-            notice(p, "heat", 30, "La chaleur est insoutenable : l'armure en acier solaire vous en protégerait.")
+            notice(p, "heat", 30, i18n.msg("mod.core.msg.core.heat"))
         }
         # Cavernes sans lumière (et noyau éteint) : l'obscurité, sauf lumière en main.
         let dark = world.biome(pos.x, pos.z) == "core:core_dark_caves" or energy < 10
         if (dark and not holds_light(p)) {
             entity.effect(p, "darkness", 2, 1)
-            notice(p, "dark", 40, "Il fait noir comme dans un four : une lanterne solaire en main éclairerait la caverne.")
+            notice(p, "dark", 40, i18n.msg("mod.core.msg.core.dark"))
         }
     }
 })
@@ -664,7 +660,7 @@ fn use_void_eraser(player, item) {
     let hit = eye_ray(player, 8)
     if (hit == nil) { return nil }
     if (hit.block == "core:bedrock" or has(block_tags(hit.block), "altar") or has(block_tags(hit.block), "portal")) {
-        game.say("Même le Néant n'efface pas cela.")
+        game.say(i18n.msg("mod.core.msg.void.unerasable"))
         return nil
     }
     world.set(hit.x, hit.y, hit.z, "core:air")
@@ -696,7 +692,7 @@ fn build_pocket(r) {
     world.set(ox, oy + 1, oz + 9, "core:void_door")
     world.set(ox + 6, oy + 1, oz - 6, "core:void_altar")
     world.drop("core:void_fragment", 3, ox, oy + 1.5, oz)
-    game.say("Vous entrez… la salle est infiniment plus grande que la porte.")
+    game.say(i18n.msg("mod.core.msg.room.enter"))
 }
 
 voxel.system("pocket_rooms", fn(dt) {
@@ -716,7 +712,7 @@ fn enter_pocket(actor, x, y, z) {
     let back = world.data(format("pocket_back_{}_{}_{}", x, y, z))
     if (back != nil) {
         entity.set_pos(actor, back[0], back[1], back[2])
-        game.say("Vous ressortez… la porte n'a toujours qu'un bloc de large.")
+        game.say(i18n.msg("mod.core.msg.room.leave"))
         return nil
     }
     let key = format("pocket_{}_{}_{}", x, y, z)
@@ -749,7 +745,7 @@ voxel.system("void_instability", fn(dt) {
         }
         t += 2
         entity.set_prop(p, "void_t", t)
-        if (t == 26) { game.say("Le Néant se resserre autour de vous… Partez avant qu'il n'efface tout.") }
+        if (t == 26) { game.say(i18n.msg("mod.core.msg.void.closing")) }
         if (t > 25 and not creative_mode()) {
             let count = 1 + math.floor((t - 25) / 10)
             let reach = 3 + math.min(6, math.floor((t - 25) / 8))
@@ -767,7 +763,7 @@ voxel.system("void_instability", fn(dt) {
         if (world.biome(pos.x, pos.z) == "core:void_erasure") {
             entity.effect(p, "mining_fatigue", 3, 2)
             entity.effect(p, "slowness", 3, 1)
-            notice(p, "erasure", 30, "Zone d'effacement : vos outils et vos jambes vous obéissent mal.")
+            notice(p, "erasure", 30, i18n.msg("mod.core.msg.void.erasure"))
         }
     }
 })
@@ -815,7 +811,7 @@ voxel.behavior("eraser_powers", fn(e, params, dt) {
     entity.set_prop(e, "ring", ring)
     if (math.random() < 0.3) {
         entity.set_pos(e, p.x + 6, p.y + 3, p.z)
-        game.say("L'Effaceur se déplace en effaçant l'espace entre vous !")
+        game.say(i18n.msg("mod.core.msg.boss.eraser_moves"))
     }
     return nil
 })

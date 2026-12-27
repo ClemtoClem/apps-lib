@@ -9,14 +9,22 @@ namespace voxelia::commands {
 
 namespace {
 
+constexpr std::string_view kCategories[] = {"general", "chat", "player", "creative", "world", "construction", "moderation", "server", "development"};
+
 std::string HelpEntry(const Game &g, const CommandDef &d) {
 	const Permissions &p = g.Rights();
 	std::string state;
 	if (!p.Enabled(d.id))
-		state = " (désactivée)";
+		state = " " + i18n::Msg("command.help.disabled");
 	else if (p.BlockedByCheats(d.id))
-		state = " (triches désactivées)";
-	return std::format("\n  {}\n      {}{}", d.usage, d.description, state);
+		state = " " + i18n::Msg("command.help.cheats_disabled");
+	return std::format("\n  {}\n      {}{}", CommandUsage(d), CommandDescription(d), state);
+}
+
+/// Catégorie tapée : son id, ou son nom dans la langue courante.
+bool IsCategory(std::string_view id, std::string_view typed) {
+	const String want = String(std::string(typed)).ToLower();
+	return want == String(std::string(id)) || want == String(i18n::Localize(CommandCategoryLabel(id))).ToLower();
 }
 
 std::string Help(Ctx &c) {
@@ -27,19 +35,25 @@ std::string Help(Ctx &c) {
 		if (const CommandDef *d = FindCommand(what)) {
 			std::string out = HelpEntry(g, *d).substr(1);
 			if (!d->aliases.empty())
-				out += std::format("\n      Autres noms : {}", d->aliases);
-			return out + std::format("\n      Rôles autorisés : {}", MaskText(g.Rights().Roles(d->id)));
+				out += "\n      " + i18n::Msg("command.help.aliases", d->aliases);
+			return out + "\n      " + i18n::Msg("command.help.roles", MaskText(g.Rights().Roles(d->id)));
 		}
 		if (g.Scripts())
 			for (const auto &m : g.Scripts()->Commands())
 				if (m.id == what)
-					return std::format("  {}\n      {}\n      Rôles autorisés : {}", m.usage.empty() ? "/" + m.id : m.usage, m.description, MaskText(g.Rights().Roles(m.id)));
+					return std::format("  {}\n      {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description, i18n::Msg("command.help.roles", MaskText(g.Rights().Roles(m.id))));
 		// Une catégorie ?
-		std::string list;
-		for (const CommandDef &d : AllCommands())
-			if (String(std::string(d.category)).ToLower() == String(what).ToLower() && g.Rights().Allowed(d.id, c.role))
-				list += HelpEntry(g, d);
-		return list.empty() ? std::format("commande inconnue : /{} (liste : /help)", what) : std::format("Commandes « {} »", what) + list;
+		for (const std::string_view cat : kCategories) {
+			if (!IsCategory(cat, what))
+				continue;
+			std::string list;
+			for (const CommandDef &d : AllCommands())
+				if (d.category == cat && g.Rights().Allowed(d.id, c.role))
+					list += HelpEntry(g, d);
+			if (!list.empty())
+				return i18n::Msg("command.help.category", CommandCategoryLabel(cat)) + list;
+		}
+		return i18n::Msg("command.common.unknown", what);
 	}
 	std::map<std::string_view, std::string> byCategory;
 	size_t hidden = 0;
@@ -53,30 +67,29 @@ std::string Help(Ctx &c) {
 		byCategory[d.category] += HelpEntry(g, d);
 	}
 	std::string out;
-	for (std::string_view cat : {"Général", "Discussion", "Joueur", "Créatif", "Monde", "Construction", "Modération", "Serveur", "Développement"})
+	for (std::string_view cat : kCategories)
 		if (const auto it = byCategory.find(cat); it != byCategory.end())
-			out += std::format("{}Commandes du jeu — {}{}", out.empty() ? "" : "\n\n", cat, it->second);
+			out += (out.empty() ? "" : "\n\n") + i18n::Msg("command.help.game_section", CommandCategoryLabel(cat)) + it->second;
 	if (g.Scripts()) {
 		std::map<std::string, std::string> byMod;
 		for (const auto &m : g.Scripts()->Commands())
 			if (all || g.Rights().Allowed(m.id, c.role))
-				byMod[m.mod] += std::format("\n  {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description.empty() ? "(sans description)" : m.description);
+				byMod[m.mod] += std::format("\n  {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description.empty() ? i18n::Msg("command.help.no_description") : m.description);
 		for (const auto &[mod, list] : byMod) {
 			const voxel::ModInfo *info = g.GetContent().mods.Find(mod);
-			out += std::format("\n\nCommandes du mod « {} »{}", info ? info->name : mod, list);
+			out += "\n\n" + i18n::Msg("command.help.mod_section", info ? ModName(*info) : mod) + list;
 		}
 	}
 	if (hidden)
-		out += std::format("\n\n{} commande(s) réservée(s) à d'autres rôles ou désactivée(s) : /help tout", hidden);
-	out += g.Control() ? "\nSans « / » au début, le message part dans la discussion." : "\nSans « / » au début, la ligne est du code script.";
-	return out + " Tab complète, les flèches remontent l'historique.";
+		out += "\n\n" + i18n::Msg("command.help.hidden", hidden);
+	return out + "\n" + i18n::Msg(g.Control() ? "command.help.footer_server" : "command.help.footer_local");
 }
 
 std::string List(Ctx &c) {
 	const auto players = c.game.Players();
-	std::string out = std::format("{} joueur(s) :", players.size());
+	std::string out = i18n::Msg("command.list.header", players.size());
 	for (const PlayerRef &p : players)
-		out += std::format("\n  {}   {}{}", p.name, RoleLabel(p.role), c.game.CommandMemory().afk[p.entity.Bits()] ? "   (absent)" : "");
+		out += std::format("\n  {}   {}{}", p.name, RoleText(p.role), c.game.CommandMemory().afk[p.entity.Bits()] ? "   " + i18n::Msg("command.list.away") : "");
 	return out;
 }
 
@@ -87,16 +100,16 @@ std::string Msg(Ctx &c) {
 	if (to.size() != 1)
 		return NoPlayer(c.Arg(0));
 	const std::string text = c.From(1);
-	c.game.Tell(to[0].entity, std::format("[{} → toi] {}", c.name, text), sdl3::Rgba(210, 150, 255));
+	c.game.Tell(to[0].entity, i18n::Msg("command.msg.received", c.name, text), sdl3::Rgba(210, 150, 255));
 	c.game.CommandMemory().lastPrivate[to[0].entity.Bits()] = c.name;
 	c.game.CommandMemory().lastPrivate[c.sender.Bits()] = to[0].name;
-	return std::format("[toi → {}] {}", to[0].name, text);
+	return i18n::Msg("command.msg.sent", to[0].name, text);
 }
 
 std::string Reply(Ctx &c) {
 	const auto it = c.game.CommandMemory().lastPrivate.find(c.sender.Bits());
 	if (it == c.game.CommandMemory().lastPrivate.end())
-		return "personne ne t'a écrit";
+		return i18n::Msg("command.reply.nobody");
 	if (c.args.empty())
 		return Usage(c);
 	c.args.insert(c.args.begin(), it->second);
@@ -108,12 +121,12 @@ std::string Time(Ctx &c) {
 	const std::string what = c.Arg(0);
 	auto show = [&] {
 		const int minutes = int(g.TimeOfDay() * 24.f * 60.f);
-		return std::format("il est {:02}:{:02}", minutes / 60 % 24, minutes % 60);
+		return i18n::Msg("command.time.now", minutes / 60 % 24, minutes % 60);
 	};
 	if (what.empty() || what == "query")
 		return show();
 	if (!g.Rights().Allowed("settime", c.role))
-		return "tu ne peux pas changer l'heure";
+		return i18n::Msg("command.time.denied");
 	const std::string value = what == "set" || what == "add" ? c.Arg(1) : what;
 	static constexpr std::pair<std::string_view, float> kNames[] = {{"day", 0.3f}, {"jour", 0.3f}, {"noon", 0.5f}, {"midi", 0.5f}, {"night", 0.85f}, {"nuit", 0.85f},
 																	{"midnight", 0.f}, {"minuit", 0.f}, {"sunrise", 0.25f}, {"aube", 0.25f}, {"sunset", 0.76f}, {"soir", 0.76f}};
@@ -134,16 +147,16 @@ std::string Time(Ctx &c) {
 std::string WeatherCommand(Ctx &c) {
 	Game &g = c.game;
 	if (c.args.empty())
-		return std::format("météo : {} (intensité {:.0f} %)", WeatherId(g.CurrentWeather()), double(g.WeatherIntensity()) * 100.0);
+		return i18n::Msg("command.weather.current", WeatherId(g.CurrentWeather()), double(g.WeatherIntensity()) * 100.0);
 	const auto kind = ParseWeather(c.Arg(0));
 	if (!kind)
-		return "météo inconnue : clear, rain, snow";
+		return i18n::Msg("command.weather.unknown", "clear, rain, snow");
 	if (!g.Rights().Allowed("settime", c.role))
-		return "tu ne peux pas changer la météo";
+		return i18n::Msg("command.weather.denied");
 	const float seconds = c.args.size() > 1 ? std::max(0.f, float(c.Number(1, 0))) : 0.f;
 	g.SetWeather(*kind, seconds);
-	return std::format("météo : {} ({} s)", WeatherId(*kind),
-					   int(seconds > 0.f ? seconds : (*kind == WeatherKind::Clear ? 0.f : float(g.GetContent().features.Number("core:weather", "duration", 120)))));
+	return i18n::Msg("command.weather.changed", WeatherId(*kind),
+					 int(seconds > 0.f ? seconds : (*kind == WeatherKind::Clear ? 0.f : float(g.GetContent().features.Number("core:weather", "duration", 120)))));
 }
 
 std::string LookCommand(Ctx &c) {
@@ -152,19 +165,19 @@ std::string LookCommand(Ctx &c) {
 	const float yaw = float(c.Number(0, 0)) * math::DEG2RAD;
 	const float pitch = float(c.Number(1, 0)) * math::DEG2RAD;
 	c.game.SetLook(yaw, pitch);
-	return std::format("regard : lacet {:.0f}°, tangage {:.0f}°", double(c.Number(0, 0)), double(c.Number(1, 0)));
+	return i18n::Msg("command.look.reply", double(c.Number(0, 0)), double(c.Number(1, 0)));
 }
 
 std::string Where(Ctx &c) {
 	const math::FVector3 p = c.Position();
-	return std::format("position : {}   biome : {}   dimension : {}", Coords(p), c.game.BiomeAt(math::FastFloor(p.x), math::FastFloor(p.z)), c.game.CurrentDimension().id);
+	return i18n::Msg("command.pos.reply", Coords(p), c.game.BiomeAt(math::FastFloor(p.x), math::FastFloor(p.z)), c.game.CurrentDimension().id);
 }
 
 std::string Mods(Ctx &c) {
-	std::string out = "mods :";
+	std::string out = i18n::Msg("command.mods.header");
 	for (const voxel::ModInfo &m : c.game.GetContent().mods.Mods())
 		if (m.enabled)
-			out += std::format("\n  {}   v{}   {} bloc(s)", m.name, m.version, m.blockCount);
+			out += std::format("\n  {}   v{}   {}", ModName(m), m.version, i18n::Msg("command.mods.blocks", m.blockCount));
 	return out;
 }
 
@@ -178,7 +191,7 @@ std::string Me(Ctx &c) {
 std::string Afk(Ctx &c) {
 	bool &afk = c.game.CommandMemory().afk[c.sender.Bits()];
 	afk = !afk;
-	c.game.Tell({}, std::format("{} {}", c.name, afk ? "s'absente un moment" : "est de retour"), sdl3::Rgba(170, 176, 188));
+	c.game.Tell({}, i18n::Msg(afk ? "command.afk.away" : "command.afk.back", c.name), sdl3::Rgba(170, 176, 188));
 	return {};
 }
 
@@ -189,17 +202,18 @@ std::string Perm(Ctx &c) {
 	if (const CommandDef *d = FindCommand(id))
 		id = d->id;
 	auto line = [&](std::string_view what) {
-		return std::format("{}   {}{}   rôles : {}{}", what, p.Enabled(what) ? "activée" : "désactivée", p.BlockedByCheats(what) ? " (coupée : triches désactivées)" : "",
-						   MaskText(p.Roles(what)), p.Modified(what) ? "   (modifiée)" : "");
+		return std::format("{}   {}{}   {}{}", what, i18n::Msg(p.Enabled(what) ? "command.perm.enabled" : "command.perm.disabled"),
+						   p.BlockedByCheats(what) ? " " + i18n::Msg("command.perm.blocked") : "", i18n::Msg("command.perm.roles", MaskText(p.Roles(what))),
+						   p.Modified(what) ? "   " + i18n::Msg("command.perm.modified") : "");
 	};
 	if (op == "list") {
 		if (!id.empty() && p.Known(id))
 			return line(id);
-		std::string out = "autorisations :";
+		std::string out = i18n::Msg("command.perm.header");
 		for (const AbilityInfo &a : Abilities())
 			out += "\n  " + line(a.id);
 		for (const CommandDef &d : AllCommands())
-			if (id.empty() || d.category == raw)
+			if (id.empty() || IsCategory(d.category, raw))
 				out += "\n  " + line(d.id);
 		if (id.empty() && c.game.Scripts())
 			for (const auto &m : c.game.Scripts()->Commands())
@@ -209,10 +223,10 @@ std::string Perm(Ctx &c) {
 	if (op == "reset" && (id == "all" || id == "tout")) {
 		p.ResetAll();
 		(void)p.Save();
-		return "toutes les autorisations sont revenues à leur valeur d'origine";
+		return i18n::Msg("command.perm.reset_all");
 	}
 	if (!p.Known(id))
-		return std::format("commande ou action inconnue : {}", raw);
+		return i18n::Msg("command.perm.unknown", raw);
 	if (op == "enable" || op == "disable") {
 		p.SetEnabled(id, op == "enable");
 	} else if (op == "reset") {
@@ -220,13 +234,13 @@ std::string Perm(Ctx &c) {
 	} else if (op == "allow" || op == "deny") {
 		const auto role = ParseRole(c.Arg(2));
 		if (!role)
-			return "rôles : visitor, survival, creative, developer, admin";
+			return i18n::Msg("command.perm.roles", "visitor, survival, creative, developer, admin");
 		const RoleMask mask = p.Roles(id);
 		p.SetRoles(id, op == "allow" ? RoleMask(mask | MaskOf(*role)) : RoleMask(mask & ~MaskOf(*role)));
 	} else if (op == "min") { // ce rôle et les plus puissants
 		const auto role = ParseRole(c.Arg(2));
 		if (!role)
-			return "rôles : visitor, survival, creative, developer, admin";
+			return i18n::Msg("command.perm.roles", "visitor, survival, creative, developer, admin");
 		p.SetRoles(id, RoleMask(kEveryone & ~(MaskOf(*role) - 1)));
 	} else {
 		return Usage(c);
@@ -243,67 +257,66 @@ std::string Cheats(Ctx &c) {
 		if (c.game.Control())
 			(void)c.game.Control()->Run(ServerControl::Op::SetProperty, {"cheats", v == "on" ? "true" : "false"}, c.name);
 	}
-	return std::format("commandes et triche : {}", c.game.Rights().cheats ? "activées" : "désactivées (les commandes de triche sont coupées)");
+	return i18n::Msg(c.game.Rights().cheats ? "command.cheats.enabled" : "command.cheats.disabled");
 }
 
 } // namespace
 
 void AddGeneral(std::vector<CommandDef> &out) {
-	const std::string_view G = "Général", D = "Discussion";
+	const std::string_view G = "general", D = "chat";
 	out.insert(out.end(), {
-		{"help", "? aide", "/help [commande | catégorie | tout]", "Montre les commandes que tu peux utiliser, ou une seule.", G, kEveryone, false, false, Help},
-		{"list", "players who joueurs", "/list", "Montre les joueurs présents et leur rôle.", G, kEveryone, false, false, List},
-		{"whoami", "role qui", "/whoami", "Dit ton pseudo et ton rôle.", G, kEveryone, false, false,
-		 [](Ctx &c) { return std::format("{} — {} : {}", c.name, RoleLabel(c.role), RoleHelp(c.role)); }},
-		{"roles", "", "/roles", "Explique les cinq rôles.", G, kEveryone, false, false,
+		{"help", "? aide", G, kEveryone, false, false, Help},
+		{"list", "players who joueurs", G, kEveryone, false, false, List},
+		{"whoami", "role qui", G, kEveryone, false, false,
+		 [](Ctx &c) { return i18n::Msg("command.whoami.reply", c.name, RoleText(c.role), RoleHelpText(c.role)); }},
+		{"roles", "", G, kEveryone, false, false,
 		 [](Ctx &) {
-			 std::string s = "rôles :";
+			 std::string s = i18n::Msg("command.roles.header");
 			 for (size_t i = 0; i < kRoleCount; ++i)
-				 s += std::format("\n  {}   {} : {}", RoleId(Role(i)), RoleLabel(Role(i)), RoleHelp(Role(i)));
+				 s += "\n  " + i18n::Msg("command.roles.entry", RoleId(Role(i)), RoleText(Role(i)), RoleHelpText(Role(i)));
 			 return s;
 		 }},
-		{"pos", "coords where position", "/pos", "Donne ta position, le biome et la dimension.", G, kEveryone, false, false, Where},
-		{"look", "regard", "/look lacet tangage", "Oriente le regard en degrés (0 0 : horizon ; 80 : vers le haut).", G, kEveryone, false, false, LookCommand},
-		{"time", "heure", "/time [jour | midi | nuit | 14:30 | 0.5]", "Donne l'heure, ou la change.", G, kEveryone, false, false, Time},
-		{"settime", "", "/settime heure", "Change l'heure (droit aussi demandé par /time).", "Monde", kBuilders, true, false,
+		{"pos", "coords where position", G, kEveryone, false, false, Where},
+		{"look", "regard", G, kEveryone, false, false, LookCommand},
+		{"time", "heure", G, kEveryone, false, false, Time},
+		{"settime", "", "world", kBuilders, true, false,
 		 [](Ctx &c) {
 			 c.args.insert(c.args.begin(), "set");
 			 return Time(c);
 		 }},
-		{"weather", "meteo", "/weather [clear | rain | snow] [secondes]", "Affiche la météo ou la change (pluie, neige, éclaircie).", "Monde", kBuilders, true, false, WeatherCommand},
-		{"mods", "", "/mods", "Liste les mods actifs.", G, kEveryone, false, false, Mods},
-		{"version", "about ver", "/version", "Donne la version du jeu.", G, kEveryone, false, false, [](Ctx &) { return std::format("Voxelia {}", kVersion); }},
-		{"seed", "", "/seed", "Donne la graine du monde.", G, kBuilders, false, false, [](Ctx &c) { return std::format("graine : {}", c.game.World().Config().seed); }},
-		{"clear", "cls", "/clear", "Vide le terminal (aussi : Ctrl+L).", G, kEveryone, false, false,
+		{"weather", "meteo", "world", kBuilders, true, false, WeatherCommand},
+		{"mods", "", G, kEveryone, false, false, Mods},
+		{"version", "about ver", G, kEveryone, false, false, [](Ctx &) { return std::format("Voxelia {}", kVersion); }},
+		{"seed", "", G, kBuilders, false, false, [](Ctx &c) { return i18n::Msg("command.seed.reply", c.game.World().Config().seed); }},
+		{"clear", "cls", G, kEveryone, false, false,
 		 [](Ctx &c) {
 			 c.game.ClearConsole();
 			 return std::string();
 		 }},
-		{"perm", "permission permissions auth", "/perm list|allow|deny|min|enable|disable|reset [commande] [rôle]", "Règle qui peut utiliser une commande, ou l'active et la désactive.",
-		 "Serveur", kAdmins, false, false, Perm},
-		{"cheats", "triche", "/cheats [on | off]", "Active ou coupe toutes les commandes de triche.", "Serveur", kAdmins, false, false, Cheats},
-		{"me", "", "/me action", "Raconte une action : « * Nom saute de joie ».", D, kEveryone, false, false, Me},
-		{"msg", "tell w mp", "/msg joueur message", "Écrit un message privé.", D, kEveryone, false, true, Msg},
-		{"reply", "r", "/reply message", "Répond au dernier message privé.", D, kEveryone, false, true, Reply},
-		{"afk", "absent", "/afk", "Signale ton absence, ou ton retour.", D, kEveryone, false, true, Afk},
-		{"say", "annonce", "/say message", "Annonce un message à tous.", D, kDevelopers, false, false,
+		{"perm", "permission permissions auth", "server", kAdmins, false, false, Perm},
+		{"cheats", "triche", "server", kAdmins, false, false, Cheats},
+		{"me", "", D, kEveryone, false, false, Me},
+		{"msg", "tell w mp", D, kEveryone, false, true, Msg},
+		{"reply", "r", D, kEveryone, false, true, Reply},
+		{"afk", "absent", D, kEveryone, false, true, Afk},
+		{"say", "annonce", D, kDevelopers, false, false,
 		 [](Ctx &c) {
 			 if (c.rest.empty())
 				 return Usage(c);
 			 c.game.Tell({}, std::format("[{}] {}", c.name, c.rest), sdl3::Rgba(255, 210, 120));
 			 return std::string();
 		 }},
-		{"rules", "regles", "/rules", "Affiche les règles du serveur.", G, kEveryone, false, true, [](Ctx &c) { return Server(c, ServerControl::Op::GetProperty, {"rules"}); }},
-		{"motd", "accueil", "/motd", "Affiche le message d'accueil.", G, kEveryone, false, true, [](Ctx &c) { return Server(c, ServerControl::Op::GetProperty, {"motd"}); }},
-		{"staff", "admins", "/staff", "Montre les administrateurs et développeurs présents.", G, kEveryone, false, true,
+		{"rules", "regles", G, kEveryone, false, true, [](Ctx &c) { return Server(c, ServerControl::Op::GetProperty, {"rules"}); }},
+		{"motd", "accueil", G, kEveryone, false, true, [](Ctx &c) { return Server(c, ServerControl::Op::GetProperty, {"motd"}); }},
+		{"staff", "admins", G, kEveryone, false, true,
 		 [](Ctx &c) {
 			 std::string s;
 			 for (const PlayerRef &p : c.game.Players())
 				 if (p.role >= Role::Developer)
-					 s += std::format("\n  {}   {}", p.name, RoleLabel(p.role));
-			 return s.empty() ? std::string("aucun responsable n'est présent") : "responsables présents :" + s;
+					 s += std::format("\n  {}   {}", p.name, RoleText(p.role));
+			 return s.empty() ? i18n::Msg("command.staff.none") : i18n::Msg("command.staff.header") + s;
 		 }},
-		{"ping", "", "/ping", "Vérifie que le serveur répond.", G, kEveryone, false, false, [](Ctx &) { return std::string("pong"); }},
+		{"ping", "", G, kEveryone, false, false, [](Ctx &) { return i18n::Msg("command.ping.reply"); }},
 	});
 }
 

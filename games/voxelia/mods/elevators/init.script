@@ -123,7 +123,8 @@ let EL_SIDES = {
     w: {dx: -1, dz: 0, ux: 0, uz: -1, ax: 0, az: 1, param: 1}
 }
 let EL_FACES = ["n", "s", "e", "w"]
-let EL_FACE_NAMES = {n: "nord", s: "sud", e: "est", w: "ouest"}
+let EL_FACE_NAMES = {n: i18n.msg("mod.elevators.msg.face.north"), s: i18n.msg("mod.elevators.msg.face.south"),
+                     e: i18n.msg("mod.elevators.msg.face.east"), w: i18n.msg("mod.elevators.msg.face.west")}
 
 # Cellule d'une paroi : face `side`, à `r` du centre (cx, cz), `u` le long de la paroi.
 fn el_face_cell(cx, cz, side, r, u) {
@@ -189,7 +190,7 @@ fn el_door_at(x, y, z, side, part) {
     let o = el_wide_offset(world.param(x, y, z))
     let sd = EL_SIDES[side]
     let along = o.x * sd.ax + o.z * sd.az
-    if (along == 0) { return {width: 2, lo: 0, base: el_door_base(b), error: "porte large tournée vers la gaine (elle doit suivre la paroi)"} }
+    if (along == 0) { return {width: 2, lo: 0, base: el_door_base(b), error: i18n.msg("mod.elevators.msg.door.wide_across")} }
     let lo = 0
     if (along < 0) { lo = -1 }
     return {width: 2, lo: lo, base: el_door_base(b), error: nil}
@@ -293,7 +294,7 @@ fn el_sort_by(list, key) {
     return out
 }
 
-fn el_say(text) { game.say(format("[Ascenseur] {}", text)) }
+fn el_say(text) { game.say(i18n.msg("mod.elevators.msg.say", text)) }
 
 # Trajet terminé : retiré de la table des trajets en cours.
 fn el_clear_active(id) {

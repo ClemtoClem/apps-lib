@@ -88,7 +88,7 @@ void Game::UpdatePuppets(float dt) {
 }
 
 void Game::ReceiveSay(std::string_view text, sdl3::Color color) {
-	m_ui.Notify(std::string(text), color);
+	m_ui.Notify(i18n::Localize(text), color);
 	Log(std::string(text));
 }
 

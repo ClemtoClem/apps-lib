@@ -49,7 +49,7 @@ struct Feature {
 	std::string mod; // mod déclarant (le dernier qui l'a redéfinie)
 	std::string name;
 	std::string description;
-	std::string category = "Général";
+	std::string category = "general";
 	bool defaultEnabled = true;
 	bool enabled = true;
 	bool hidden = false;				// non listée dans l'interface (réglage interne)
@@ -88,6 +88,19 @@ public:
 
 	[[nodiscard]] const std::vector<Feature> &All() const noexcept { return m_features; }
 	[[nodiscard]] std::vector<std::string> Categories() const;
+	/// Textes visibles, avec la fin de leur clé i18n (« core:hunger.param.decay.label »).
+	template <typename Fn> void VisitTexts(Fn &&visit) {
+		for (Feature &f : m_features) {
+			visit(f.id + ".name", f.name);
+			visit(f.id + ".description", f.description);
+			visit(f.id + ".category", f.category);
+			for (FeatureParam &p : f.params) {
+				if (p.label != p.key)
+					visit(f.id + ".param." + p.key + ".label", p.label);
+				visit(f.id + ".param." + p.key + ".description", p.description);
+			}
+		}
+	}
 	/// Incrémenté à chaque changement (activation, paramètre, déclaration).
 	[[nodiscard]] uint64_t Revision() const noexcept { return m_revision; }
 

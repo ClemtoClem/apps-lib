@@ -454,7 +454,7 @@ fn register(id) {
     let g = load_generator(id)
     let kinds = {noise: generate_noise, islands: generate_islands, caverns: generate_caverns}
     let make = kinds[g.kind]
-    if (make == nil) { print("générateur", id, ": sorte inconnue", g.kind) ; return false }
+    if (make == nil) { print(i18n.msg("mod.core.msg.generator.unknown_kind", id, g.kind)) ; return false }
     voxel.generator(id, fn(ox, oy, oz, seed) { make(g, ox, oy, oz, gen.size()) }, {
         spawn: fn(seed) { return spawn_point(g) },
         biome: fn(x, z, seed) { return biome_at(g, x, z).id }

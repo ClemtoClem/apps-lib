@@ -74,6 +74,13 @@ voxel.on("weather_changed", fn(weather, duration) {
     return true
 })
 
+# Nom d'une espèce, traduit par celui qui le lit.
+fn faune_name(kind) {
+    let key = format("entity.faune.{}.name", kind)
+    if (i18n.has(key)) { return i18n.msg(key) }
+    return content.get("entity", "faune:" .. kind).displayName
+}
+
 # Naturaliste : commerce des produits de la faune (clic droit).
 fn faune_naturalist(npc, player) {
     let def = content.get("entity", "faune:ranger")
@@ -81,8 +88,8 @@ fn faune_naturalist(npc, player) {
     let p = entity.pos(npc)
     game.sound("core:villager_idle", p.x, p.y, p.z)
     game.open_ui(player, "trade", {
-        title: def.displayName,
-        profession: def.profession,
+        title: faune_name("ranger"),
+        profession: i18n.msg("mod.faune.msg.profession.ranger"),
         offers: def.trades
     }, npc)
 }
@@ -124,37 +131,39 @@ fn faune_spawn(sender, kind, count) {
     return made
 }
 
+fn faune_weather() { return i18n.msg("game.weather." .. world.weather()) }
+
 fn faune_command(sender, args) {
     let what = "info"
     if (len(args) > 0) { what = args[0] }
     if (what == "info" or what == "list" or what == "liste") {
-        let out = "Faune sauvage :"
+        let out = i18n.msg("mod.faune.msg.info.title")
         for (kind in FAUNE_SPECIES) {
             let def = content.get("entity", "faune:" .. kind)
             let n = faune_count(kind)
-            if (def != nil) { out = out .. format("\n  {} ({}) — {} autour de toi", def.displayName, kind, n) }
+            if (def != nil) { out = out .. "\n  " .. i18n.msg("mod.faune.msg.info.species", faune_name(kind), kind, n) }
         }
-        return out .. format("\n  météo : {} — accroupis-toi (Maj) pour approcher un cerf ou une chouette.", world.weather())
+        return out .. "\n  " .. i18n.msg("mod.faune.msg.info.weather", faune_weather())
     }
     if (what == "spawn" or what == "peupler") {
         let kind = "deer"
         if (len(args) > 1) { kind = args[1] }
         let found = false
         for (k in FAUNE_SPAWNABLE) { if (k == kind) { found = true } }
-        if (not found) { return "espèce inconnue : " .. join(FAUNE_SPAWNABLE, ", ") }
+        if (not found) { return i18n.msg("mod.faune.msg.unknown_species", join(FAUNE_SPAWNABLE, ", ")) }
         let count = 1
         if (len(args) > 2) {
             let n = num(args[2])
             if (n != nil) { count = math.min(8, math.max(1, n)) }
         }
         let made = faune_spawn(sender, kind, count)
-        return format("{} {} apparu(s) dans les environs.", made, kind)
+        return i18n.msg("mod.faune.msg.spawned", made, kind)
     }
     if (what == "meteo" or what == "weather") {
         let pct = math.floor(world.weather_intensity() * 100)
-        return format("météo : {} (intensité {} %)", world.weather(), pct)
+        return i18n.msg("mod.faune.msg.weather", faune_weather(), pct)
     }
-    return "usage : /faune [info | spawn <deer|boar|owl|ranger> [1..8] | meteo]"
+    return i18n.msg("mod.faune.msg.usage")
 }
 
-voxel.command("faune", "/faune [info | spawn <deer|boar|owl|ranger> [nombre] | meteo]", "Observe les espèces sauvages ou peuple les environs.", {roles: "creative"}, faune_command)
+voxel.command("faune", i18n.msg("mod.faune.command.faune.usage"), i18n.msg("mod.faune.command.faune.description"), {roles: "creative"}, faune_command)

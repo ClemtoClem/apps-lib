@@ -2,33 +2,52 @@
 # Chargé après les définitions JSON du mod. Voir l'API dans voxel/scripting.hpp.
 
 voxel.on("player_join", fn(player) {
-    game.say("Bienvenue ! T : discussion — / : commandes — Échap : menu")
+    game.say(i18n.msg("mod.core.msg.welcome"))
 })
 
+# Nom d'une définition (« block », « item », « entity »…), traduit par celui qui le lit.
+fn name_message(category, id) {
+    let key = format("{}.{}.name", category, id.replace(":", "."))
+    if (i18n.has(key)) { return i18n.msg(key) }
+    let def = content.get(category, id)
+    if (def != nil and def.displayName != nil) { return def.displayName }
+    return id
+}
+fn item_message(id) {
+    if (content.get("item", id) != nil) { return name_message("item", id) }
+    return name_message("block", id)
+}
+
+# Titre d'une fenêtre : le nom traduit de son bloc, sinon le « title » de la définition.
+fn title_message(block, title) {
+    if (block != nil and i18n.has(format("block.{}.name", block.replace(":", ".")))) { return name_message("block", block) }
+    return title
+}
+
 # ── Commandes de console ────────────────────────────────────────────────────
-voxel.command("sethome", "/sethome", "Mémorise ta position actuelle.", fn(sender, args) {
+voxel.command("sethome", i18n.msg("mod.core.command.sethome.usage"), i18n.msg("mod.core.command.sethome.description"), fn(sender, args) {
     let p = entity.pos(sender)
     entity.set_prop(sender, "home", [p.x, p.y, p.z])
-    return "maison mémorisée"
+    return i18n.msg("mod.core.msg.home.saved")
 })
-voxel.command("home", "/home", "Te ramène à la position mémorisée.", fn(sender, args) {
+voxel.command("home", i18n.msg("mod.core.command.home.usage"), i18n.msg("mod.core.command.home.description"), fn(sender, args) {
     let home = entity.prop(sender, "home")
-    if (home == nil) { return "aucune maison : /sethome" }
+    if (home == nil) { return i18n.msg("mod.core.msg.home.none") }
     entity.set_pos(sender, home[0], home[1], home[2])
-    return "de retour à la maison"
+    return i18n.msg("mod.core.msg.home.back")
 })
-voxel.command("house", "/house", "Construit une maisonnette devant toi.", {roles: "creative", cheat: true}, fn(sender, args) {
+voxel.command("house", i18n.msg("mod.core.command.house.usage"), i18n.msg("mod.core.command.house.description"), {roles: "creative", cheat: true}, fn(sender, args) {
     let p = entity.pos(sender)
     let f = entity.forward(sender)
     world.structure("house", p.x + f.x * 6, p.y, p.z + f.z * 6)
-    return "maison construite"
+    return i18n.msg("mod.core.msg.house.built")
 })
 # Cuisson : recettes « cooking » du contenu, un charbon par cuisson.
-voxel.command("cook", "/cook <recette> [fois]", "Cuit (verre, lingots…) en brûlant du charbon.", fn(sender, args) {
-    if (len(args) == 0) { return "/cook <recette> [fois] — ex. /cook glass 4" }
+voxel.command("cook", i18n.msg("mod.core.command.cook.usage"), i18n.msg("mod.core.command.cook.description"), fn(sender, args) {
+    if (len(args) == 0) { return i18n.msg("mod.core.msg.cook.usage") }
     let id = args[0]
     let r = content.get("recipe", id)
-    if (r == nil or r.kind != "cooking") { return format("pas une recette de cuisson : {}", id) }
+    if (r == nil or r.kind != "cooking") { return i18n.msg("mod.core.msg.cook.not_a_recipe", id) }
     let times = 1
     if (len(args) > 1) { times = math.floor(num(args[1])) }
     let ingredient = r.ingredients[0]
@@ -43,8 +62,8 @@ voxel.command("cook", "/cook <recette> [fois]", "Cuit (verre, lingots…) en br�
         entity.give(sender, result, 1)
         made += 1
     }
-    if (made == 0) { return "il faut l'ingrédient et du charbon" }
-    return format("{} × {} cuit(s)", made, result)
+    if (made == 0) { return i18n.msg("mod.core.msg.cook.missing") }
+    return i18n.msg("mod.core.msg.cook.done", made, item_message(result))
 })
 
 # ── TNT : clic droit pour l'allumer, explosion après un délai ───────────────
@@ -53,7 +72,7 @@ fn ignite_tnt(x, y, z) {
     let def = content.get("block", "core:tnt")
     push(fuses, {x: x, y: y, z: z, t: def.gameplay.explosion.delay, r: def.gameplay.explosion.radius})
     game.sound("fuse", x + 0.5, y + 0.5, z + 0.5)
-    game.say("La mèche est allumée !")
+    game.say(i18n.msg("mod.core.msg.tnt.lit"))
 }
 voxel.on("block_use", fn(x, y, z, block, actor) {
     if (block != "core:tnt") { return true }

@@ -28,6 +28,10 @@ struct TerminalRow {
 [[nodiscard]] std::vector<TerminalRow> WrapTerminalLine(std::string_view line, int columns, int hang = -1);
 /// Script incomplet (accolade, parenthèse ou texte non fermé) : Entrée ajoute une ligne.
 [[nodiscard]] bool NeedsMoreInput(std::string_view source);
+/// Clé du premier message `i18n::Msg` contenu dans `text` (vide : aucun).
+[[nodiscard]] std::string_view MessageKey(std::string_view text) noexcept;
+/// Vrai si `text` porte un message d'erreur, d'après sa clé (« …error… », « …unknown… »).
+[[nodiscard]] bool IsErrorMessage(std::string_view text) noexcept;
 
 class Terminal {
 public:
@@ -78,7 +82,7 @@ private:
 	std::vector<Line> m_lines;
 	std::vector<Row> m_rows;
 	size_t m_inputStart = 0;
-	uint64_t m_revision = ~0ull;
+	uint64_t m_revision = ~0ull, m_language = 0;
 	int m_columns = 0;
 	std::string m_builtInput;
 	size_t m_selA = 0, m_selB = 0; // sélection dans `m_doc`

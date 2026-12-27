@@ -116,5 +116,5 @@ description = "Installe et lance l'APK sur le téléphone : cpp-maker cmd androi
 # toolchain = "armhf"
 
 [commands.i18n-check]
-command = "python3 tools/check_i18n.py"
+command = "python3 tools/i18n_check.py"
 description = "Vérifie les catalogues i18n/lang des applications (clés, langues, placeholders)"

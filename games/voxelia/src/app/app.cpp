@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdio>
 #include <format>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,7 @@ Options ParseArgs(int argc, char **argv) {
 		else if (a == "--exec") o.exec.push_back(next());
 		else if (a == "--no-input") o.noInput = true;
 		else if (a == "--check") o.check = true;
+		else if (a == "--i18n-dump") o.i18nDump = next();
 		else if (a == "--hold") { o.hold = next(); o.noInput = true; }
 		else if (a == "--studio") o.studio = true;
 		else if (a == "--studio-edit") { o.studio = true; o.studioEdit = true; }
@@ -69,8 +71,18 @@ Options ParseArgs(int argc, char **argv) {
 		else if (a == "--editor") o.editor = true;
 		else if (a == "--no-vsync") { o.vsyncOverride = true; o.vsync = false; }
 		else if (a == "--help" || a == "-h") {
-			std::puts("voxelia [--world DOSSIER] [--new] [--seed N] [--generator MOD:ID] [--mods DIR] [--data DIR] [--frames N] [--screenshot F.png]\n"
-					  "        [--screen main|new|worlds|world|mods|mod|modsettings|settings|pause] [--exec CMD] [--studio] [--servers] [--open F] [--studio-tab ID|3d] [--editor] [--check] [--no-input]\n        [--click x,y[,right|middle][,shift]] [--drag x0,y0,x1,y1] [--type TEXTE] [--key ctrl+shift+c]\n        [--hold primary,secondary,use,jump,sprint,crouch,forward,back,left,right] [--no-vsync]\n        [--server DOSSIER [--port N]] [--join ADRESSE[:PORT] --name PSEUDO [--role visitor|survival|creative|developer|admin]]\n        (mots de passe : variables VOXELIA_PASSWORD et VOXELIA_ROLE_PASSWORD)");
+			Content().ApplyLanguage(o.language); // seulement les catalogues du jeu
+			const std::string_view folder = ui::Tr("app.help.folder"), text = ui::Tr("app.help.text"), address = ui::Tr("app.help.address"), name = ui::Tr("app.help.name"),
+								   passwords = ui::Tr("app.help.passwords");
+			std::puts(std::vformat(R"(voxelia [--world {0}] [--new] [--seed N] [--generator MOD:ID] [--mods {0}] [--data {0}] [--lang=fr|en|ja|zh-CN] [--frames N] [--screenshot F.png]
+        [--screen main|new|worlds|world|mods|mod|modsettings|settings|pause] [--exec CMD] [--studio] [--servers] [--open F]
+        [--studio-tab ID|3d] [--editor] [--check] [--i18n-dump F] [--no-input] [--no-vsync]
+        [--click x,y[,right|middle][,shift]] [--drag x0,y0,x1,y1] [--type {1}] [--key ctrl+shift+c]
+        [--hold primary,secondary,use,jump,sprint,crouch,forward,back,left,right]
+        [--server {0} [--port N]] [--join {2}[:PORT] --name {3} [--role visitor|survival|creative|developer|admin]]
+        ({4}))",
+								   std::make_format_args(folder, text, address, name, passwords))
+						  .c_str());
 			std::exit(0);
 		}
 	}
@@ -157,7 +169,7 @@ bool App::StartGame(const std::string &folder, const std::optional<WorldSettings
 	}
 	game = std::make_unique<Game>(content, settings, modSettings, pool, renderer.get(), Ui());
 	if (!game->Open(dir, ws)) {
-		Ui().Notify("Impossible d'ouvrir le monde " + folder, Ui().Style().danger);
+		Ui().Notify(i18n::Fmt("app.error.open_world", folder), Ui().Style().danger);
 		ResetGame();
 		return false;
 	}
@@ -198,7 +210,7 @@ void App::UpdateClient(double now) {
 		if (!game->Open(dir, client->World(), o)) {
 			client.reset();
 			LeaveGame();
-			Ui().Notify("Impossible de préparer la partie", Ui().Style().danger);
+			Ui().Notify(std::string(ui::Tr("app.error.prepare_game")), Ui().Style().danger);
 			return;
 		}
 		client->Attach(*game);
@@ -232,23 +244,24 @@ void App::ApplyHotReload() {
 		// Blocs redéfinis dans le même registre (identifiants stables), textures et tables
 		// de maillage refaites, chunks remaillés : le monde reste ouvert.
 		content.ReloadDefinitions(pool);
+		ApplyLanguage(); // catalogues i18n des mods rechargés comme les autres JSON
 		content.UploadTextures(*renderer);
 		for (Game *g : {game.get(), background.get()})
 			if (g) {
 				g->World().SetMeshContext(content.meshContext);
 				g->World().RemeshAll();
 			}
-		parts.push_back(std::format("{} définition(s)", ch.definitions.size()));
+		parts.push_back(i18n::Msg("app.reload.definitions", ch.definitions.size()));
 	} else if (!ch.textures.empty()) {
 		const size_t layers = content.ReloadTextureFiles(ch.textures);
 		if (layers)
 			content.UploadTextures(*renderer);
-		parts.push_back(std::format("{} texture(s), {} couche(s)", ch.textures.size(), layers));
+		parts.push_back(i18n::Msg("app.reload.textures", ch.textures.size(), layers));
 	}
 	if (!ch.scripts.empty()) {
 		if (game && game->Scripts())
 			game->ReloadScripts(); // hooks, systèmes et commandes ; entités et blocs conservés
-		parts.push_back(std::format("{} script(s)", ch.scripts.size()));
+		parts.push_back(i18n::Msg("app.reload.scripts", ch.scripts.size()));
 	}
 	if (!ch.models.empty() || !ch.definitions.empty()) {
 		// Rigs des créatures et modèles articulés rechargés (édition dans le Studio) :
@@ -259,7 +272,7 @@ void App::ApplyHotReload() {
 				g->ReloadEntityModels();
 	}
 	if (!ch.models.empty())
-		parts.push_back(std::format("{} modèle(s)", ch.models.size()));
+		parts.push_back(i18n::Msg("app.reload.models", ch.models.size()));
 	if (studio)
 		studio->FilesChanged(ch);
 	std::string files;
@@ -273,11 +286,12 @@ void App::ApplyHotReload() {
 	std::string summary;
 	for (const std::string &p : parts)
 		summary += (summary.empty() ? "" : ", ") + p;
-	const std::string msg = std::format("[rechargement à chaud] {} — {}", summary, files);
-	core::log::Info("{}", msg);
+	const std::string msg = i18n::Msg("app.reload.summary", summary, files);
 	if (game)
 		game->Log(msg);
-	Ui().Notify(msg, Ui().Style().info);
+	else
+		core::log::Info("{}", i18n::Localize(msg));
+	Ui().Notify(i18n::Localize(msg), Ui().Style().info);
 	reloadLog.push_back(msg);
 	if (reloadLog.size() > 50)
 		reloadLog.erase(reloadLog.begin());
@@ -311,7 +325,7 @@ void App::EnsureBackground() {
 	// Aperçu du menu : monde partiel (surface seule), sans entités ni scripts,
 	// régénéré à chaque lancement (jamais sauvegardé).
 	WorldSettings ws;
-	ws.name = "Fond du menu";
+	ws.name = "menu";
 	ws.seed = 20261110;
 	ws.relief = 1.25f;
 	ws.creatures = false;
@@ -334,20 +348,7 @@ void App::EnsureBackground() {
 	SetSceneVisible(true);
 }
 
-void App::ApplyLanguage() {
-	i18n::SetupOptions setup;
-	setup.appName = "voxelia";
-	setup.source = "fr";
-	setup.fallback = "en";
-	setup.preferred = ui::SystemLanguages();
-	if (i18n::LanguageDirectory().empty())
-		(void)i18n::Setup(setup);
-	const std::string_view code = !opt.language.empty()		 ? std::string_view(opt.language)
-								  : !settings.language.empty() ? std::string_view(settings.language)
-															   : ui::PickLanguage(ui::SystemLanguages(), i18n::Languages(), "fr");
-	if (!i18n::LoadLanguage(code, i18n::LanguageDirectory(), "fr"))
-		core::log::Warn("langue « {} » indisponible", code);
-}
+void App::ApplyLanguage() { content.ApplyLanguage(!opt.language.empty() ? opt.language : settings.language); }
 
 void App::ApplySettings() {
 	ApplyLanguage();
@@ -425,10 +426,10 @@ void App::TitleButtons(std::vector<ui::FrameButton> &left, std::vector<ui::Frame
 	using ui::icons::MaterialIcons;
 	left.push_back({.id = "studio",
 					.icon = ui::icons::Codepoint(MaterialIcons::VIEW_IN_AR),
-					.tooltip = "Studio (F10)"});
+					.tooltip = std::string(ui::Tr("app.titlebar.studio"))});
 	left.push_back({.id = "servers",
 					.icon = ui::icons::Codepoint(MaterialIcons::DNS),
-					.tooltip = "Serveurs (F9)"});
+					.tooltip = std::string(ui::Tr("app.titlebar.servers"))});
 }
 
 void App::OnTitleButton(std::string_view id) {
@@ -531,7 +532,7 @@ void HandleEvents(App &app) {
 				}
 				if (app.game->FormOpen()) // formulaire : le clavier va aux champs
 					return;
-				if (justPressed(SDLK_TAB)) {
+				if (justPressed(SDLK_TAB) && !(app.game->InventoryOpen() && app.game->InventoryTextFocused())) {
 					app.game->ToggleInventory();
 					app.CaptureMouse(!app.game->InventoryOpen());
 					return;
@@ -558,7 +559,7 @@ void HandleEvents(App &app) {
 						app.editor = std::make_unique<InGameEditor>();
 					app.editor->Toggle(*app.game);
 					app.CaptureMouse(!app.editor->active);
-					app.Ui().Notify(app.editor->active ? "Éditeur du monde : caméra libre (F4 pour revenir au joueur)" : "Retour au joueur");
+					app.Ui().Notify(std::string(ui::Tr(app.editor->active ? "app.world_editor.on" : "app.world_editor.off")));
 					return;
 				}
 				if (app.editor && app.editor->active && !app.Ui().WantsKeyboard()) {
@@ -575,7 +576,7 @@ void HandleEvents(App &app) {
 										  (justPressed(SDLK_S) && (sdl3::keyboard::IsPressed(SDL_SCANCODE_LCTRL) || sdl3::keyboard::IsPressed(SDL_SCANCODE_RCTRL)));
 				if (saveShortcut && !app.game->Remote()) {
 					app.game->Save();
-					app.Ui().Notify("Monde sauvegardé");
+					app.Ui().Notify(std::string(ui::Tr("app.world_saved")));
 				}
 				if (justPressed(SDLK_F) && app.game->CanFly())
 					app.game->SetFlying(!app.game->Flying());
@@ -855,15 +856,23 @@ bool App::OnInit() {
 
 	SetSceneVisible(false);
 	content.Load(opt.mods, settings.disabledMods, pool);
+	ApplyLanguage(); // catalogues des mods chargés : superposition à chaud, sans redémarrage
 	content.UploadTextures(*renderer);
 	const fs::path coreMod = opt.mods / "core";
 	audio.Init(coreMod / "sounds" / "musics", coreMod / "sounds" / "UI");
 	audio.IndexSounds(content.mods);
+	if (!opt.i18nDump.empty()) { // --i18n-dump : textes visibles des mods (clé → texte du JSON), puis sortie
+		const dataio::NodePtr texts = dataio::Node::MakeObject();
+		for (const auto &[key, text] : content.sourceTexts)
+			texts->Set(key, dataio::Node::MakeString(text));
+		std::ofstream(opt.i18nDump, std::ios::binary) << dataio::WriteJson(texts, 1).CStr() << '\n';
+		RequestQuit();
+	}
 	if (opt.check) { // --check : erreurs des mods, une par ligne, puis sortie
 		const auto problems = content.Check([this](std::string_view id) { return audio.ResolveSound(id).has_value(); });
 		for (const std::string &p : problems)
-			std::puts(p.c_str());
-		std::printf("%zu problème(s) dans les mods\n", problems.size());
+			std::puts(i18n::Localize(p).c_str());
+		std::puts(i18n::TrN("app.check.problems", int64_t(problems.size())).c_str());
 		std::fflush(stdout);
 		RequestQuit();
 	}
@@ -1046,6 +1055,7 @@ int Run(int argc, char **argv) {
 		o.directory = app.opt.server;
 		o.mods = app.opt.mods;
 		o.port = app.opt.port;
+		o.language = app.opt.language;
 		int code = 75;
 		while (code == 75) // redémarrage demandé
 			code = net::RunServer(o);

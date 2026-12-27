@@ -150,7 +150,7 @@ fn el_cabin_cells(e, i) {
 fn el_floor_name(e, i) {
     let f = e.floors[i]
     if (has(f, "name") and f.name != nil and f.name != "") { return f.name }
-    return format("étage {}", el_floor_label(e, i))
+    return i18n.msg("mod.elevators.msg.floor.name", el_floor_label(e, i))
 }
 
 fn el_floor_label(e, i) {
@@ -159,6 +159,9 @@ fn el_floor_label(e, i) {
     if (has(f, "label") and f.label != nil) { return f.label }
     return str(i)
 }
+
+# État affiché, traduit par celui qui le lit.
+fn el_state_name(state) { return i18n.msg("mod.elevators.msg.state." + state) }
 
 # Nouvel état, seulement par une transition permise (sinon refusée et notée).
 fn el_set_state(e, next) {

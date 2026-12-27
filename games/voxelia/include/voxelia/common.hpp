@@ -13,12 +13,12 @@ namespace fs = std::filesystem;
 inline constexpr std::string_view kVersion = "1.1.0";
 
 // ── Choix partagés par les formulaires (menus + écrans retenus) ────────────
-inline constexpr std::string_view kGameModes[] = {"vox.survival", "vox.creative"};
-inline constexpr std::string_view kDifficulties[] = {"vox.peaceful", "vox.normal", "vox.hard"};
-inline constexpr std::string_view kGenerators[] = {"vox.normal.world.biomes", "vox.flat.world", "vox.amplified", "vox.archipelago", "vox.empty.mod.generator"};
-inline constexpr std::string_view kDayLengths[] = {"vox.5.min", "vox.10.min", "vox.20.min", "vox.40.min"};
+inline constexpr std::string_view kGameModes[] = {"game.mode.survival", "game.mode.creative"};
+inline constexpr std::string_view kDifficulties[] = {"world.difficulty.peaceful", "world.difficulty.normal", "world.difficulty.hard"};
+inline constexpr std::string_view kGenerators[] = {"world.generator.normal", "world.generator.flat", "world.generator.amplified", "world.generator.archipelago", "world.generator.empty"};
+inline constexpr std::string_view kDayLengths[] = {"world.day_length.minutes_5", "world.day_length.minutes_10", "world.day_length.minutes_20", "world.day_length.minutes_40"};
 inline constexpr int kDayLengthValues[] = {5, 10, 20, 40};
-inline constexpr std::string_view kStartTimes[] = {"vox.dawn", "vox.noon", "vox.dusk", "vox.night"};
+inline constexpr std::string_view kStartTimes[] = {"world.start_time.dawn", "world.start_time.noon", "world.start_time.dusk", "world.start_time.night"};
 inline constexpr float kStartTimeValues[] = {0.27f, 0.5f, 0.75f, 0.0f};
 
 /// Index de `v` dans `values` (taille `n`), repli sur 1.

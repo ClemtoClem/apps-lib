@@ -46,6 +46,7 @@ public:
 	void SendInput(double now);
 	void Leave();
 	[[nodiscard]] Stage GetStage() const noexcept { return m_stage; }
+	/// Message à traduire (`i18n::Localize`) ; `Status` est déjà dans la langue courante.
 	[[nodiscard]] const std::string &Error() const noexcept { return m_error; }
 	[[nodiscard]] std::string Status() const;
 	[[nodiscard]] const WorldSettings &World() const noexcept { return m_world; }

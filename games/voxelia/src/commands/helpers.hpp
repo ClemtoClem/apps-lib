@@ -9,6 +9,7 @@
 
 #include <core/string.hpp>
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/game/game.hpp"
@@ -33,10 +34,14 @@ struct Memory {
 
 inline std::string Usage(const Ctx &c) {
 	const CommandDef *d = FindCommand(c.label);
-	return d ? std::format("usage : {}", d->usage) : std::string("arguments manquants");
+	return d ? i18n::Msg("command.common.usage", CommandUsage(*d)) : i18n::Msg("command.common.missing_arguments");
 }
 
-inline std::string NoPlayer(std::string_view who) { return std::format("joueur introuvable : {}", who.empty() ? std::string_view("(personne)") : who); }
+inline std::string NoPlayer(std::string_view who) { return i18n::Msg("command.common.no_player", who.empty() ? i18n::Msg("command.common.nobody") : std::string(who)); }
+
+/// Texte d'un mod (nom, description) : traduit par le lecteur si le catalogue a la clé, sinon tel quel.
+inline std::string ModText(const std::string &key, const std::string &text) { return i18n::I18n().Contains(key) ? i18n::Msg(key) : text; }
+inline std::string ModName(const voxel::ModInfo &mod) { return ModText("mod." + mod.id + ".name", mod.name); }
 
 /// Agit sur chaque joueur désigné ; rend un compte rendu.
 template <typename Fn> std::string ForTargets(Ctx &c, std::string_view token, std::string_view done, Fn &&fn) {
@@ -48,7 +53,7 @@ template <typename Fn> std::string ForTargets(Ctx &c, std::string_view token, st
 		c.game.WithPlayer(p.entity, [&] { fn(p); });
 		names += (names.empty() ? "" : ", ") + p.name;
 	}
-	return std::format("{} : {}", done, names);
+	return i18n::Msg("command.common.targets", done, names);
 }
 
 /// Change de place, en retenant l'ancienne (/back).
@@ -60,7 +65,7 @@ inline void MoveTo(Game &g, ecs::Entity e, const math::FVector3 &at) {
 
 inline std::string Server(Ctx &c, ServerControl::Op op, std::vector<std::string> args) {
 	if (!c.game.Control())
-		return "cette commande n'existe que sur un serveur";
+		return i18n::Msg("command.common.server_only");
 	return c.game.Control()->Run(op, args, c.name);
 }
 

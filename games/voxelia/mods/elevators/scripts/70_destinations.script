@@ -103,11 +103,21 @@ fn el_dest(e, id) {
     return nil
 }
 
+# Nom d'une destination : clé i18n « mod.elevators.msg.destination.<id> » (catalogue du mod qui la
+# déclare), sinon son « label ».
 fn el_dest_label(id) {
+    let key = "mod.elevators.msg.destination." + id
+    if (i18n.has(key)) { return i18n.msg(key) }
     let d = el_destinations()[id]
     if (d == nil) { return id }
     if (has(d, "label")) { return d.label }
     return id
+}
+
+# Nom sur le panneau d'une cabine (« __back » porte le sien).
+fn el_dest_name(id, d) {
+    if (id == "__back") { return d.label }
+    return el_dest_label(id)
 }
 
 # Place libre au-delà de la cabine (sens dir) dans l'emprise de la gaine.
@@ -128,7 +138,7 @@ fn el_free_run(e, dir) {
 fn el_request_external(e, dest_id) {
     let d = el_dest(e, dest_id)
     if (d == nil) {
-        el_say("destination inconnue.")
+        el_say(i18n.msg("mod.elevators.msg.destination.unknown"))
         return false
     }
     if (len(entity.players()) == 0) { return false }
@@ -199,7 +209,7 @@ fn el_update_external(e, trip, dt) {
         trip: {D: trip.D, a: trip.a, vmax: trip.vmax, ta: trip.ta, tc: trip.tc, da: trip.da, T: trip.T, t: trip.t, dir: trip.dir, d2: x.d2},
         motor_channel: el_motor_channel(e),
         back: {dimension: world.dimension(), motor: [e.motor.x, e.motor.y, e.motor.z], floor: e.floor,
-               label: format("Retour ({})", el_floor_name(e, e.floor)), direction: d.direction}
+               label: i18n.msg("mod.elevators.msg.destination.back", el_floor_name(e, e.floor)), direction: d.direction}
     }
     # La cabine de départ reste dans sa gaine (à son étage), en blocs.
     entity.remove(trip.cab)
@@ -251,7 +261,7 @@ fn el_arrive(player) {
     if (e == nil) {
         # Arrivée impossible : le joueur reste en sécurité (posé au sol).
         game.stop_ambient(tr.motor_channel, 1)
-        el_say("la cabine n'a pas trouvé de gaine à l'arrivée : vous voilà dehors.")
+        el_say(i18n.msg("mod.elevators.msg.destination.no_shaft"))
         return nil
     }
     let i = 0
@@ -366,7 +376,7 @@ fn el_build_kiosk(player, tr) {
     world.fill(cx - wall, y0 - 1, cz - wall, cx + wall, top, cz + wall, "elevators:shaft_wall")
     world.fill(cx - half, y0, cz - half, cx + half, top - 1, cz + half, "core:air")
     world.set(cx, top, cz, "elevators:motor")
-    let f = {y: y0, name: "Surface", label: "0", doors: [], calls: [], displays: [], arrows: []}
+    let f = {y: y0, name: i18n.tr("mod.elevators.msg.floor.surface"), label: "0", doors: [], calls: [], displays: [], arrows: []}
     for (d in tr.cabin.doors) {
         # Dégagé devant la porte.
         let a = el_face_cell(cx, cz, d.side, wall + 1, d.u - 1)

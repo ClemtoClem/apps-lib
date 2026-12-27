@@ -6,6 +6,7 @@
 #include <format>
 
 #include <core/string.hpp>
+#include <i18n/i18n.hpp>
 
 namespace voxelia {
 
@@ -75,40 +76,40 @@ std::string FreeWorldFolder(const fs::path &dir, std::string_view name) {
 Result<bool, std::string> RenameWorld(const fs::path &dir, std::string_view folder, std::string_view name) {
 	const std::string clean(StringView(name).Trim());
 	if (!SafeFolder(folder) || !fs::is_directory(dir / std::string(folder)))
-		return Err(std::string("monde introuvable"));
+		return Err(i18n::Msg("world.error.not_found"));
 	if (clean.empty())
-		return Err(std::string("le nom ne peut pas être vide"));
+		return Err(i18n::Msg("world.error.empty_name"));
 	WorldSettings w = WorldSettings::Load(dir / std::string(folder)).value_or(WorldSettings{});
 	w.name = clean;
 	if (!w.Save(dir / std::string(folder)))
-		return Err(std::string("écriture impossible"));
+		return Err(i18n::Msg("world.error.write_failed"));
 	return Ok(true);
 }
 
 Result<std::string, std::string> DuplicateWorld(const fs::path &dir, std::string_view folder) {
 	const fs::path from = dir / std::string(folder);
 	if (!SafeFolder(folder) || !fs::is_directory(from))
-		return Err(std::string("monde introuvable"));
+		return Err(i18n::Msg("world.error.not_found"));
 	WorldSettings w = WorldSettings::Load(from).value_or(WorldSettings{});
-	w.name = std::format("{} (copie)", w.name.empty() ? std::string(folder) : w.name);
+	w.name = i18n::Fmt("world.copy_name", w.name.empty() ? std::string(folder) : w.name);
 	const std::string target = FreeWorldFolder(dir, w.name);
 	std::error_code ec;
 	fs::copy(from, dir / target, fs::copy_options::recursive, ec);
 	if (ec) {
 		std::error_code ignored;
 		fs::remove_all(dir / target, ignored); // pas de copie à moitié faite
-		return Err(std::format("copie impossible : {}", ec.message()));
+		return Err(i18n::Msg("world.error.copy_failed", ec.message()));
 	}
 	w.created = NowText();
 	if (!w.Save(dir / target))
-		return Err(std::string("écriture impossible"));
+		return Err(i18n::Msg("world.error.write_failed"));
 	return Ok(target);
 }
 
 Result<fs::path, std::string> TrashWorld(const fs::path &dir, std::string_view folder) {
 	const fs::path from = dir / std::string(folder);
 	if (!SafeFolder(folder) || !fs::is_directory(from))
-		return Err(std::string("monde introuvable"));
+		return Err(i18n::Msg("world.error.not_found"));
 	const fs::path trash = dir.parent_path() / "trash";
 	std::error_code ec;
 	fs::create_directories(trash, ec);
@@ -117,13 +118,13 @@ Result<fs::path, std::string> TrashWorld(const fs::path &dir, std::string_view f
 		to = trash / std::format("{}-{}", folder, n);
 	fs::rename(from, to, ec);
 	if (ec)
-		return Err(std::format("suppression impossible : {}", ec.message()));
+		return Err(i18n::Msg("world.error.delete_failed", ec.message()));
 	return Ok(std::move(to));
 }
 
 Result<bool, std::string> RestoreWorld(const fs::path &trashed, const fs::path &dir, std::string_view folder) {
 	if (!SafeFolder(folder) || !fs::is_directory(trashed) || fs::exists(dir / std::string(folder)))
-		return Err(std::string("restauration impossible"));
+		return Err(i18n::Msg("world.error.restore_failed"));
 	std::error_code ec;
 	fs::rename(trashed, dir / std::string(folder), ec);
 	if (ec)
@@ -131,19 +132,13 @@ Result<bool, std::string> RestoreWorld(const fs::path &trashed, const fs::path &
 	return Ok(true);
 }
 
-std::string SizeText(uint64_t bytes) {
-	if (bytes < 1024 * 1024)
-		return std::format("{} Ko", (bytes + 1023) / 1024);
-	std::string s = std::format("{:.1f} Mo", double(bytes) / (1024.0 * 1024.0));
-	std::ranges::replace(s, '.', ',');
-	return s;
-}
+std::string SizeText(uint64_t bytes) { return i18n::FormatBytes(bytes); }
 
 bool WorldMatches(const WorldSettings &w, std::string_view query) {
 	const std::string q(String(StringView(query).Trim()).ToLower());
 	if (q.empty())
 		return true;
-	const std::string text(String(std::format("{} {} {} {}", w.name, w.description, w.seed, kGameModes[size_t(std::clamp(w.gameMode, 0, 1))])).ToLower());
+	const std::string text(String(std::format("{} {} {} {}", w.name, w.description, w.seed, i18n::Tr(kGameModes[size_t(std::clamp(w.gameMode, 0, 1))]))).ToLower());
 	return text.find(q) != std::string::npos;
 }
 

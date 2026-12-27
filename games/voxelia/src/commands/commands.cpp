@@ -2,9 +2,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <format>
 #include <unordered_map>
 
 #include <core/string.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/game/game.hpp"
@@ -32,6 +34,10 @@ std::vector<std::string> SplitWords(std::string_view line) {
 		out.push_back(std::move(word));
 	return out;
 }
+
+std::string CommandUsage(const CommandDef &command) { return i18n::Msg(std::format("command.{}.usage", command.id)); }
+std::string CommandDescription(const CommandDef &command) { return i18n::Msg(std::format("command.{}.description", command.id)); }
+std::string CommandCategoryLabel(std::string_view category) { return i18n::Msg(std::format("command.category.{}", category)); }
 
 const std::vector<CommandDef> &AllCommands() {
 	static const std::vector<CommandDef> all = [] {

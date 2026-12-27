@@ -51,7 +51,7 @@ voxel.on("block_broken", fn(x, y, z, block, item, actor) {
     if (not features.enabled("core:block_drops")) { return true }
     if (player.creative() and not drop_rule("creative", false)) { return true }
     for (l in loot_of(block, item)) {
-        if (drop_rule("toInventory", false)) { player.give(l[0], l[1]) }
+        if (drop_rule("toInventory", false) and actor != nil) { entity.give(actor, l[0], l[1]) }
         else { world.drop(l[0], l[1], x + 0.5, y + 0.4, z + 0.5) }
     }
     return true

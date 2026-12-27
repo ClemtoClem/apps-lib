@@ -49,9 +49,9 @@ void Connect(App &app) {
 	MultiplayerState &m = app.multiplayer;
 	net::JoinRequest r;
 	if (!net::ValidName(m.name))
-		m.problem = "vox.pseudo.validation";
+		m.problem = "ui.pseudo.validation";
 	else if (!net::ParseAddress(m.address, r.host, r.port))
-		m.problem = "vox.address.unreadable.example";
+		m.problem = "net.error.address_example";
 	else
 		m.problem.clear();
 	if (!m.problem.empty()) {
@@ -74,7 +74,7 @@ void SaveServer(App &app) {
 	MultiplayerState &m = app.multiplayer;
 	net::SavedServer s;
 	if (!net::ParseAddress(m.address, s.host, s.port)) {
-		m.problem = "vox.address.unreadable";
+		m.problem = "net.error.address_unreadable";
 	} else {
 		s.label = m.address;
 		if (m.lan)
@@ -99,7 +99,7 @@ ui::WidgetBuilder SavedList(App &app) {
 	MultiplayerState &m = app.multiplayer;
 	ui::WidgetBuilder list = ui::Column().Gap(4);
 	if (m.saved.empty())
-		list.Child(ui::EmptyState(Icon(MI::DNS), ui::Tr("vox.no.saved.server"), ui::Tr("vox.enter.an.address.on.the.right.then.save")));
+		list.Child(ui::EmptyState(Icon(MI::DNS), ui::Tr("net.no.saved.server"), ui::Tr("net.enter.an.address.on.the.right.then.save")));
 	for (size_t i = 0; i < m.saved.size(); ++i) {
 		const net::SavedServer s = m.saved[i];
 		list.Child(ui::Row().Gap(6).AlignItems(ui::Align::Center).Children({
@@ -109,7 +109,7 @@ ui::WidgetBuilder SavedList(App &app) {
 					app.multiplayer.name = s.name;
 				Pick(app, s.host, s.port);
 			}),
-			ui::ToolButton(Icon(MI::DELETE)).Tooltip(std::string(ui::Tr("vox.remove.from.list"))).OnClick([&app, i] {
+			ui::ToolButton(Icon(MI::DELETE)).Tooltip(std::string(ui::Tr("ui.remove.from.list"))).OnClick([&app, i] {
 				auto &saved = app.multiplayer.saved;
 				if (i < saved.size())
 					saved.erase(saved.begin() + ptrdiff_t(i));
@@ -125,12 +125,12 @@ ui::WidgetBuilder LanList(App &app) {
 	ui::WidgetBuilder list = ui::Column().Gap(4);
 	const auto *lan = app.multiplayer.lan.get();
 	if (!lan || lan->Found().empty()) {
-		list.Child(ui::EmptyState(Icon(MI::LAN), ui::Tr("vox.no.server.on.the.network"), ui::Tr("vox.search.continues.automatically")));
+		list.Child(ui::EmptyState(Icon(MI::LAN), ui::Tr("net.no.server.on.the.network"), ui::Tr("ui.search.continues.automatically")));
 		return list;
 	}
 	for (size_t i = 0; i < lan->Found().size(); ++i) {
 		const net::ServerBeacon b = lan->Found()[i];
-		list.Child(ui::MenuButton(b.name, std::format("{} · {}/{} {}{}", AddressText(b.address, b.port), b.players, b.maxPlayers, ui::Tr("vox.players.2"), b.motd.empty() ? "" : " · " + b.motd),
+		list.Child(ui::MenuButton(b.name, std::format("{} · {}{}", AddressText(b.address, b.port), i18n::Fmt("net.lan.players", b.players, b.maxPlayers), b.motd.empty() ? "" : " · " + b.motd),
 								  Icon(b.whitelist ? MI::LOCK : MI::LAN))
 					   .Id(std::format("multi.lan.{}", i))
 					   .OnClick([&app, b] { Pick(app, b.address, b.port); }));
@@ -144,29 +144,29 @@ ui::WidgetBuilder BuildMultiplayerModal(App &app) {
 	Open(app);
 	MultiplayerState &m = app.multiplayer;
 	ui::WidgetBuilder left = ui::Column().Class("page").Gap(14).Children({
-		ui::Column().Gap(6).Children({ui::Section(ui::Tr("vox.my.servers"), Icon(MI::DNS)), ui::Column().Class("card").Child(SavedList(app))}),
-		ui::Column().Gap(6).Children({ui::Section(ui::Tr("vox.on.local.network"), Icon(MI::LAN)), ui::Column().Class("card").Child(LanList(app))}),
+		ui::Column().Gap(6).Children({ui::Section(ui::Tr("net.my.servers"), Icon(MI::DNS)), ui::Column().Class("card").Child(SavedList(app))}),
+		ui::Column().Gap(6).Children({ui::Section(ui::Tr("net.on.local.network"), Icon(MI::LAN)), ui::Column().Class("card").Child(LanList(app))}),
 	});
 	ui::WidgetBuilder form = ui::Column().Class("card").Gap(10).Children({
-		Field(ui::Tr("vox.server.address"), ui::LineEdit().Id("multi.address").Bind(m.address).Placeholder("192.168.1.20:25650").OnSubmit([&app] { Connect(app); })),
-		Field(ui::Tr("vox.username"), ui::LineEdit().Id("multi.name").Bind(m.name).Placeholder(std::string(ui::Tr("vox.2.to.20.letters.or.digits"))).OnSubmit([&app] { Connect(app); })),
-		Field(ui::Tr("vox.account.password"), ui::LineEdit().Id("multi.password").Bind(m.accountPassword).Password().Placeholder(std::string(ui::Tr("vox.optional.protects.your.username"))).OnSubmit([&app] { Connect(app); })),
-		Field(ui::Tr("vox.join.as"), ui::ComboBox().Id("multi.role").Options(RoleNames()).FitWidth().MinWidth(150.f).MaxWidth(340.f).Bind(m.role)),
+		Field(ui::Tr("net.server.address"), ui::LineEdit().Id("multi.address").Bind(m.address).Placeholder("192.168.1.20:25650").OnSubmit([&app] { Connect(app); })),
+		Field(ui::Tr("ui.username"), ui::LineEdit().Id("multi.name").Bind(m.name).Placeholder(std::string(ui::Tr("ui.username_placeholder"))).OnSubmit([&app] { Connect(app); })),
+		Field(ui::Tr("net.account_password"), ui::LineEdit().Id("multi.password").Bind(m.accountPassword).Password().Placeholder(std::string(ui::Tr("ui.optional.protects.your.username"))).OnSubmit([&app] { Connect(app); })),
+		Field(ui::Tr("net.join.as"), ui::ComboBox().Id("multi.role").Options(RoleNames()).FitWidth().MinWidth(150.f).MaxWidth(340.f).Bind(m.role)),
 		ui::Label(ui::Tr(RoleHelp(Role(std::clamp(m.role, 0, int(kRoleCount) - 1))))).Id("multi.rolehelp").Class("muted").FontSize(12).WordWrap().Height(52),
-		Field(ui::Tr("vox.role.password"), ui::LineEdit().Id("multi.rolepassword").Bind(m.rolePassword).Password().Placeholder(std::string(ui::Tr("vox.if.the.server.requires.one"))).OnSubmit([&app] { Connect(app); })),
+		Field(ui::Tr("net.role.password"), ui::LineEdit().Id("multi.rolepassword").Bind(m.rolePassword).Password().Placeholder(std::string(ui::Tr("net.if.the.server.requires.one"))).OnSubmit([&app] { Connect(app); })),
 	});
 	if (!m.problem.empty())
 		form.Child(ui::Label(ui::Tr(m.problem)).Color(app.Ui().Style().danger).FontSize(13).WordWrap());
-	return ui::Modal().Title(std::string(ui::Tr("vox.multiplayer"))).Id("multiplayer").OnClose([&app] { app.screen = Screen::Main; }).Width(1000).Height(640)
+	return ui::Modal().Title(std::string(ui::Tr("ui.menu.multiplayer"))).Id("multiplayer").OnClose([&app] { app.screen = Screen::Main; }).Width(1000).Height(640)
 		.Child(ui::Column().Gap(10).Children({
 			ui::Row().Gap(16).Grow().Children({ui::Scroll().Grow().Child(std::move(left)), ui::Scroll().Width(380).Child(std::move(form))}),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).AlignItems(ui::Align::Center).Children({
-				ui::Button(ui::Tr("vox.manage.my.servers")).Id("multi.manage").OnClick([&app] { app.OpenServers(); }),
+				ui::Button(ui::Tr("net.manage.my.servers")).Id("multi.manage").OnClick([&app] { app.OpenServers(); }),
 				ui::Spacer(),
-				ui::Button(ui::Tr("vox.close")).OnClick([&app] { app.screen = Screen::Main; }),
-				ui::Button(ui::Tr("vox.save")).Id("multi.save").OnClick([&app] { SaveServer(app); }),
-				ui::PrimaryButton(ui::Tr("vox.connect")).Id("multi.join").OnClick([&app] { Connect(app); }),
+				ui::Button(ui::Tr("ui.action.close")).OnClick([&app] { app.screen = Screen::Main; }),
+				ui::Button(ui::Tr("ui.action.save")).Id("multi.save").OnClick([&app] { SaveServer(app); }),
+				ui::PrimaryButton(ui::Tr("ui.action.connect")).Id("multi.join").OnClick([&app] { Connect(app); }),
 			}),
 		}));
 }
@@ -178,15 +178,15 @@ ui::WidgetBuilder BuildConnectingModal(App &app) {
 		app.screen = Screen::Multiplayer;
 	};
 	ui::WidgetBuilder body = ui::Column().Gap(12).Children({
-		ui::Label(app.client ? app.client->Status() : std::string(ui::Tr("vox.disconnected"))).Id("connect.status").WordWrap(),
+		ui::Label(app.client ? app.client->Status() : std::string(ui::Tr("net.disconnected"))).Id("connect.status").WordWrap(),
 	});
 	if (!closed)
 		body.Child(ui::ProgressBar().Indeterminate());
-	ui::WidgetBuilder buttons = ui::Row().Class("footer").Gap(8).Children({ui::Spacer(), ui::Button(ui::Tr(closed ? "Retour" : "Annuler")).Id("connect.back").OnClick(back)});
+	ui::WidgetBuilder buttons = ui::Row().Class("footer").Gap(8).Children({ui::Spacer(), ui::Button(ui::Tr(closed ? "net.connecting.back" : "ui.action.cancel")).Id("connect.back").OnClick(back)});
 	if (closed && app.client)
-		buttons.Child(ui::PrimaryButton(ui::Tr("vox.retry")).Id("connect.retry").OnClick(back).Hidden());
+		buttons.Child(ui::PrimaryButton(ui::Tr("ui.action.retry")).Id("connect.retry").OnClick(back).Hidden());
 	body.Child(std::move(buttons));
-	return ui::Modal().Title(std::string(ui::Tr(closed ? "Partie terminée" : "Connexion"))).Id("connecting").OnClose(back).Width(480).Child(std::move(body));
+	return ui::Modal().Title(std::string(ui::Tr(closed ? "net.connecting.ended" : "net.connecting.title"))).Id("connecting").OnClose(back).Width(480).Child(std::move(body));
 }
 
 ui::WidgetBuilder BuildRemotePauseModal(App &app) {
@@ -198,19 +198,19 @@ ui::WidgetBuilder BuildRemotePauseModal(App &app) {
 		app.screen = Screen::Playing;
 		app.CaptureMouse(true);
 	};
-	return ui::Modal().Title(std::string(ui::Tr("vox.pause"))).Id("pause").OnClose(resume).Width(460)
+	return ui::Modal().Title(std::string(ui::Tr("ui.pause"))).Id("pause").OnClose(resume).Width(460)
 		.Child(ui::Column().Gap(6).Children({
-			ui::Text(app.client ? std::format("« {} » — {}", app.client->ServerName(), ui::Tr(RoleLabel(app.game ? app.game->PlayerRole(app.game->Player()) : Role::Survival))) : std::string{}).Class("muted").FontSize(13),
+			ui::Text(app.client ? i18n::Fmt("net.pause.server_role", app.client->ServerName(), ui::Tr(RoleLabel(app.game ? app.game->PlayerRole(app.game->Player()) : Role::Survival))) : std::string{}).Class("muted").FontSize(13),
 			ui::Label(players).Class("muted").FontSize(13).WordWrap(),
-			ui::MenuButton(ui::Tr("vox.resume"), ui::Tr("vox.the.game.continues.while.paused"), Icon(MI::PLAY_ARROW)).Id("pause.resume").OnClick(resume),
-			ui::MenuButton(ui::Tr("vox.settings"), ui::Tr("vox.graphics.controls.audio.interface"), Icon(MI::SETTINGS)).Id("pause.settings").OnClick([&app] {
+			ui::MenuButton(ui::Tr("ui.resume"), ui::Tr("ui.the.game.continues.while.paused"), Icon(MI::PLAY_ARROW)).Id("pause.resume").OnClick(resume),
+			ui::MenuButton(ui::Tr("ui.menu.settings"), ui::Tr("ui.graphics.controls.audio.interface"), Icon(MI::SETTINGS)).Id("pause.settings").OnClick([&app] {
 				app.draft = app.settings;
 				app.settingsReturn = Screen::Paused;
 				app.screen = Screen::Settings;
 			}),
-			ui::MenuButton(ui::Tr("vox.open.the.studio"), "F10", Icon(MI::VIEW_IN_AR)).Id("pause.studio").OnClick([&app] { app.OpenStudio(); }),
-			ui::MenuButton(ui::Tr("vox.my.servers"), "F9", Icon(MI::DNS)).Id("pause.servers").OnClick([&app] { app.OpenServers(); }),
-			ui::MenuButton(ui::Tr("vox.leave.server"), ui::Tr("vox.your.character.is.kept.by.the.server"), Icon(MI::EXIT_TO_APP)).Id("pause.quit").OnClick([&app] { app.LeaveGame(); }),
+			ui::MenuButton(ui::Tr("ui.menu.open_studio"), "F10", Icon(MI::VIEW_IN_AR)).Id("pause.studio").OnClick([&app] { app.OpenStudio(); }),
+			ui::MenuButton(ui::Tr("net.my.servers"), "F9", Icon(MI::DNS)).Id("pause.servers").OnClick([&app] { app.OpenServers(); }),
+			ui::MenuButton(ui::Tr("net.leave.server"), ui::Tr("net.your.character.is.kept.by.the.server"), Icon(MI::EXIT_TO_APP)).Id("pause.quit").OnClick([&app] { app.LeaveGame(); }),
 		}));
 }
 

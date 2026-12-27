@@ -28,7 +28,7 @@ script::Value StdlibModuleTable(std::string_view name) {
 	}();
 	if (!stdlib::Allowed(session->options, name))
 		return {};
-	auto r = probe.Run(std::format("[import \"{}\"]", name), "<complétion>");
+	auto r = probe.Run(std::format("[import \"{}\"]", name), "<complétion>");  // i18n: nom de source interne
 	return r && r.Value().IsList() && !r.Value().AsList()->empty() ? (*r.Value().AsList())[0] : script::Value();
 }
 
@@ -107,7 +107,7 @@ ConsoleCompletion CompleteConsole(Game *game, std::string_view line) {
 			} else if (cmd == "perm") {
 				names = {"list", "allow", "deny", "min", "enable", "disable", "reset"};
 			} else if (cmd == "gamemode" || cmd == "gm") {
-				names = {"survie", "créatif", "visiteur"};
+				names = {"survival", "creative", "visitor"};
 			} else if (cmd == "setblock" || cmd == "sphere" || cmd == "replace") {
 				for (size_t b = 1; b < game->GetContent().blocks.Count(); ++b)
 					names.push_back(game->GetContent().blocks.Get(voxel::BlockId(b)).name);

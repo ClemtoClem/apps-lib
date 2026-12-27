@@ -194,7 +194,7 @@ voxel.on("item_use", fn(actor, item) {
 voxel.on("player_sleep", fn(x, y, z) {
     if (on("core:bed_spawn")) {
         player.set_spawn(x + 0.5, y + 1.6, z + 0.5)
-        game.say("Point de réapparition fixé.")
+        game.say(i18n.msg("mod.core.msg.bed_spawn"))
     }
     return true
 })
@@ -208,6 +208,6 @@ voxel.on("block_broken", fn(block, actor) {
 })
 
 voxel.on("player_level_up", fn(level) {
-    game.say(format("Niveau {} atteint !", level))
+    game.say(i18n.msg("mod.core.msg.level_up", level))
     return true
 })

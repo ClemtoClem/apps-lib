@@ -68,7 +68,7 @@ fn el_check_landing_doors(e) {
             if (d.width == 2 and not world.get(d.x + sd.ax, d.y, d.z + sd.az).contains("landing_door")) { missing = true }
             if (missing) {
                 el_place_door(d.x, d.y, d.z, d.side, d.base)
-                el_say("porte palière remise en place : on ne laisse pas une gaine ouverte.")
+                el_say(i18n.msg("mod.elevators.msg.landing_door_restored"))
             }
         }
     }

@@ -15,7 +15,7 @@ fn creative() { return game.mode() == "creative" }
 fn use_bow(player, item) {
     if (not creative()) {
         if (entity.count(player, "core:arrow") < 1) {
-            game.say("Il te faut des flèches.")
+            game.say(i18n.msg("mod.core.msg.bow.no_arrow"))
             return nil
         }
         entity.take(player, "core:arrow", 1)
@@ -55,12 +55,12 @@ let fishing = []
 fn use_fishing_rod(player, item) {
     let hit = aim(player, 12)
     if (hit == nil or (hit.block != "core:water" and hit.block != "core:hot_spring_water")) {
-        game.say("Vise l'eau pour pêcher.")
+        game.say(i18n.msg("mod.core.msg.fishing.aim"))
         return nil
     }
     game.sound("splash", hit.x, hit.y, hit.z)
     push(fishing, {player: player, t: 2 + math.random() * 4})
-    game.say("La ligne est à l'eau…")
+    game.say(i18n.msg("mod.core.msg.fishing.cast"))
 }
 voxel.system("fishing", fn(dt) {
     let still = []
@@ -75,7 +75,7 @@ voxel.system("fishing", fn(dt) {
         if (r > 0.96) { catch = "core:nautilus_shell" }
         entity.give(f.player, catch, 1)
         entity.add_xp(f.player, 2)
-        game.say("Ça mord ! " .. catch)
+        game.say(i18n.msg("mod.core.msg.fishing.catch", item_message(catch)))
     }
     fishing = still
 })
@@ -88,7 +88,7 @@ fn use_xp_bottle(player, item) {
 fn use_knowledge_book(player, item) {
     entity.take(player, "core:book_of_knowledge", 1)
     entity.add_xp(player, 40)
-    game.say("Tu as appris de nouvelles recettes.")
+    game.say(i18n.msg("mod.core.msg.book.learned"))
 }
 
 # Graine magique : fait pousser un arbre fabuleux là où l'on vise.

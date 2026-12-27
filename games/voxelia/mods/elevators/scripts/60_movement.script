@@ -50,7 +50,7 @@ fn el_remove_from_queue(e, i) {
 fn el_request(e, i) {
     if (i == nil or i < 0 or i >= len(e.floors)) { return false }
     if (e.state == "maintenance" or e.state == "failed") {
-        el_say("hors service.")
+        el_say(i18n.msg("mod.elevators.msg.out_of_service"))
         return false
     }
     if (i == e.floor and (e.state == "idle" or e.state == "doors_open" or e.state == "doors_closing")) {

@@ -7,6 +7,7 @@
 
 #include <core/string.hpp>
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/net/protocol.hpp"
 #include "voxelia/net/server_files.hpp"
@@ -83,7 +84,7 @@ bool SafeId(std::string_view id) {
 
 int64_t UnixNow() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
-ServerConfig::ServerConfig() {
+ServerConfig::ServerConfig() : name(i18n::Tr("server.default.name")), motd(i18n::Tr("server.default.motd")), rules(i18n::Tr("server.default.rules")) {
 	roles[size_t(Role::Visitor)].open = true;
 	roles[size_t(Role::Survival)].open = true;
 }
@@ -177,13 +178,13 @@ void ServerConfig::SetRolePassword(Role role, std::string_view password) {
 }
 
 std::vector<std::pair<std::string_view, std::string_view>> ServerConfig::Keys() {
-	return {{"name", "nom du serveur"}, {"motd", "message d'accueil"}, {"rules", "règles affichées par /rules"}, {"port", "port réseau (au prochain démarrage)"},
-			{"maxPlayers", "nombre de joueurs au plus"}, {"viewDistance", "distance de vue"}, {"difficulty", "0 paisible, 1 normale, 2 difficile"},
-			{"cheats", "commandes et triche"}, {"pvp", "combats entre joueurs"}, {"whitelist", "liste blanche"}, {"announce", "visible sur le réseau local"},
-			{"requirePassword", "mot de passe obligatoire pour chaque joueur"}, {"autoSaveMinutes", "minutes entre deux enregistrements"},
-			{"backupHours", "heures entre deux sauvegardes (0 : jamais)"}, {"keepBackups", "sauvegardes gardées"}, {"idleStopMinutes", "arrêt si personne (minutes, 0 : jamais)"},
-			{"open.visitor", "rôle visiteur ouvert à tous"}, {"open.survival", "rôle survie ouvert à tous"}, {"open.creative", "rôle créatif ouvert à tous"},
-			{"open.developer", "rôle développeur ouvert à tous"}, {"open.admin", "rôle administrateur ouvert à tous"}};
+	return {{"name", "server.property.name"}, {"motd", "server.property.motd"}, {"rules", "server.property.rules"}, {"port", "server.property.port"},
+			{"maxPlayers", "server.property.max_players"}, {"viewDistance", "server.property.view_distance"}, {"difficulty", "world.difficulty.order"},
+			{"cheats", "server.property.cheats"}, {"pvp", "server.property.pvp"}, {"whitelist", "server.property.whitelist"}, {"announce", "server.property.announce"},
+			{"requirePassword", "server.property.require_password"}, {"autoSaveMinutes", "server.property.auto_save_minutes"},
+			{"backupHours", "server.property.backup_hours"}, {"keepBackups", "server.property.keep_backups"}, {"idleStopMinutes", "server.property.idle_stop_minutes"},
+			{"open.visitor", "server.property.open_visitor"}, {"open.survival", "server.property.open_survival"}, {"open.creative", "server.property.open_creative"},
+			{"open.developer", "server.property.open_developer"}, {"open.admin", "server.property.open_admin"}};
 }
 
 bool ServerConfig::Set(std::string_view key, std::string_view value) {
@@ -407,7 +408,7 @@ std::vector<BackupInfo> ListBackups(const fs::path &dir) {
 Result<std::string, std::string> MakeBackup(const fs::path &dir, std::string_view name, int keep) {
 	std::error_code ec;
 	if (!fs::exists(dir / "world", ec))
-		return Err(std::string("le monde n'existe pas encore"));
+		return Err(i18n::Msg("server.backup.error.no_world"));
 	std::string id = DateId();
 	if (const std::string s = Slug(name); !s.empty())
 		id += "-" + s;
@@ -417,7 +418,7 @@ Result<std::string, std::string> MakeBackup(const fs::path &dir, std::string_vie
 	if (ec) {
 		const std::string why = ec.message();
 		fs::remove_all(tmp, ec);
-		return Err(std::format("copie impossible : {}", why));
+		return Err(i18n::Msg("server.backup.error.copy", why));
 	}
 	dataio::NodePtr o = N::MakeObject();
 	o->Set("name", N::MakeString(name));
@@ -425,7 +426,7 @@ Result<std::string, std::string> MakeBackup(const fs::path &dir, std::string_vie
 	(void)WriteAll(tmp / "backup.json", dataio::WriteJson(o, 2).CStr());
 	fs::rename(tmp, dest, ec);
 	if (ec)
-		return Err(std::format("sauvegarde impossible : {}", ec.message()));
+		return Err(i18n::Msg("server.backup.error.save", ec.message()));
 	const std::vector<BackupInfo> all = ListBackups(dir);
 	for (size_t i = size_t(std::max(1, keep)); i < all.size(); ++i)
 		(void)DeleteBackup(dir, all[i].id);
@@ -436,7 +437,7 @@ Result<bool, std::string> RestoreBackup(const fs::path &dir, std::string_view id
 	std::error_code ec;
 	const fs::path from = dir / "backups" / std::string(id) / "world";
 	if (!SafeId(id) || !fs::exists(from, ec))
-		return Err(std::string("sauvegarde introuvable"));
+		return Err(i18n::Msg("server.backup.error.not_found"));
 	// L'ancien monde est gardé à côté jusqu'à la fin de la copie.
 	const fs::path world = dir / "world", old = dir / "world.avant_restauration";
 	fs::remove_all(old, ec);
@@ -448,7 +449,7 @@ Result<bool, std::string> RestoreBackup(const fs::path &dir, std::string_view id
 		fs::remove_all(world, ec);
 		if (fs::exists(old, ec))
 			fs::rename(old, world, ec);
-		return Err(std::format("restauration impossible : {}", why));
+		return Err(i18n::Msg("server.backup.error.restore", why));
 	}
 	return Ok(true);
 }
@@ -456,7 +457,7 @@ Result<bool, std::string> RestoreBackup(const fs::path &dir, std::string_view id
 Result<bool, std::string> DeleteBackup(const fs::path &dir, std::string_view id) {
 	std::error_code ec;
 	if (!SafeId(id) || !fs::exists(dir / "backups" / std::string(id), ec))
-		return Err(std::string("sauvegarde introuvable"));
+		return Err(i18n::Msg("server.backup.error.not_found"));
 	fs::remove_all(dir / "backups" / std::string(id), ec);
 	return ec ? Result<bool, std::string>(Err(ec.message())) : Result<bool, std::string>(Ok(true));
 }

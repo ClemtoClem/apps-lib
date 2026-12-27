@@ -9,7 +9,11 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <span>
+#include <utility>
 
+#include <i18n/i18n.hpp>
+#include <ui/i18n.hpp>
 #include <ui/icons.hpp>
 #include <ui/retained.hpp>
 
@@ -20,7 +24,6 @@ namespace voxelia {
 
 namespace {
 
-constexpr std::string_view kCategoryTabs[] = {"Graphismes", "Commandes", "Audio", "Interface", "Performances"};
 constexpr ui::icons::MaterialIcons kCategoryIcons[] = {ui::icons::MaterialIcons::MONITOR, ui::icons::MaterialIcons::SPORTS_ESPORTS,
 													   ui::icons::MaterialIcons::VOLUME_UP, ui::icons::MaterialIcons::DASHBOARD,
 													   ui::icons::MaterialIcons::SPEED};
@@ -28,33 +31,35 @@ constexpr float kControlW = 260.f; ///< largeur commune des contrôles (colonne 
 
 [[nodiscard]] char32_t Icon(ui::icons::MaterialIcons i) { return ui::icons::Codepoint(i); }
 
+// Un widget sans texte ici le reçoit du catalogue par son `Id` : clé `id` (titre), `id.placeholder`
+// (description, absente : aucune).
+
 /// Groupe de réglages : en-tête de section (icône, titre en capitales, filet) puis carte des lignes.
-ui::WidgetBuilder Group(const char *id, std::string_view title, ui::icons::MaterialIcons icon, std::initializer_list<ui::WidgetBuilder> rows) {
-	return ui::Column().Gap(6).Children({ui::Section(title, Icon(icon)).Id(id), ui::Column().Class("card").Gap(0).Children(rows)});
+ui::WidgetBuilder Group(const char *id, ui::icons::MaterialIcons icon, std::initializer_list<ui::WidgetBuilder> rows) {
+	return ui::Column().Gap(6).Children({ui::Section("", Icon(icon)).Id(id), ui::Column().Class("card").Gap(0).Children(rows)});
 }
 
-/// Variante pour un contenu construit dynamiquement (`card` : colonne d'éléments).
-ui::WidgetBuilder GroupCard(std::string id, std::string_view title, ui::icons::MaterialIcons icon, ui::WidgetBuilder card) {
+/// Variante pour un contenu construit dynamiquement (`card` : colonne d'éléments) ; `title` : texte d'un mod.
+ui::WidgetBuilder GroupCard(std::string id, ui::icons::MaterialIcons icon, ui::WidgetBuilder card, std::string_view title = {}) {
 	return ui::Column().Gap(6).Children({ui::Section(title, Icon(icon)).Id(std::move(id)), std::move(card).Class("card")});
 }
 
+ui::WidgetBuilder SettingLine(std::string id, ui::WidgetBuilder control) { return ui::SettingRow("").Id(std::move(id)).Child(std::move(control)); }
+
 /// Ligne de réglage entier : le `Slider` retenu lie un `float` ; `OnChange` arrondit,
 /// `SyncFormScreens` relit la valeur (réinitialisation « Valeurs par défaut »).
-ui::WidgetBuilder IntSetting(const char *id, int &field, float min, float max, std::string_view title, std::string_view desc,
-							 std::string_view suffix = {}) {
-	return ui::SettingRow(title, desc).Id(id).Child(
-		ui::Slider(min, max).Id(std::string(id) + ".slider").ShowValue(0, suffix).OnChange([&field](float v) { field = int(std::lround(v)); }).Width(kControlW));
+ui::WidgetBuilder IntSetting(const char *id, int &field, float min, float max, std::string_view suffix = {}) {
+	return SettingLine(id, ui::Slider(min, max).Id(std::string(id) + ".slider").ShowValue(0, suffix).OnChange([&field](float v) { field = int(std::lround(v)); }).Width(kControlW));
 }
 
 /// Ligne de réglage flottant (liée directement), valeur affichée avec `decimals` décimales.
-ui::WidgetBuilder FloatSetting(const char *id, float &field, float min, float max, std::string_view title, std::string_view desc, int decimals = 2,
-							   std::string_view suffix = {}) {
-	return ui::SettingRow(title, desc).Id(id).Child(ui::Slider(min, max).Bind(field).ShowValue(decimals, suffix).Width(kControlW));
+ui::WidgetBuilder FloatSetting(const char *id, float &field, float min, float max, int decimals = 2, std::string_view suffix = {}) {
+	return SettingLine(id, ui::Slider(min, max).Bind(field).ShowValue(decimals, suffix).Width(kControlW));
 }
 
 /// Ligne de réglage booléen (interrupteur).
-ui::WidgetBuilder BoolSetting(const char *id, bool &field, std::string_view title, std::string_view desc) {
-	return ui::SettingRow(title, desc).Id(id).Child(ui::Switch().Bind(field));
+ui::WidgetBuilder BoolSetting(const char *id, bool &field) {
+	return SettingLine(id, ui::Switch().Bind(field));
 }
 
 // ── Catégories ─────────────────────────────────────────────────────────────
@@ -62,25 +67,22 @@ ui::WidgetBuilder BoolSetting(const char *id, bool &field, std::string_view titl
 ui::WidgetBuilder GraphicsCategory(App &app) {
 	Settings &s = app.draft;
 	return ui::Column().Gap(14).Children({
-		Group("settings.sec.display", "Affichage", ui::icons::MaterialIcons::MONITOR, {
-			IntSetting("settings.viewDistance", s.viewDistance, 2.f, 24.f, "Distance de vue", "Rayon horizontal des chunks chargés et affichés."),
-			IntSetting("settings.verticalDistance", s.verticalDistance, 1.f, 6.f, "Distance verticale", "Couches de chunks au-dessus et au-dessous du joueur."),
-			FloatSetting("settings.fov", s.fov, 50.f, 110.f, "Champ de vision", "", 0, "°"),
-			BoolSetting("settings.vsync", s.vsync, "Synchronisation verticale", "Limite les images par seconde au rafraîchissement de l'écran."),
+		Group("settings.sec.display", ui::icons::MaterialIcons::MONITOR, {
+			IntSetting("settings.viewDistance", s.viewDistance, 2.f, 24.f),
+			IntSetting("settings.verticalDistance", s.verticalDistance, 1.f, 6.f),
+			FloatSetting("settings.fov", s.fov, 50.f, 110.f, 0, "°"),
+			BoolSetting("settings.vsync", s.vsync),
 		}),
-		Group("settings.sec.ambiance", "Ambiance", ui::icons::MaterialIcons::WB_SUNNY, {
-			FloatSetting("settings.fogStart", s.fogStart, 0.1f, 0.95f, "Début du brouillard", "Fraction de la distance de vue où le brouillard commence."),
-			FloatSetting("settings.brightness", s.brightness, 0.5f, 1.6f, "Luminosité", ""),
-			FloatSetting("settings.textureLod", s.textureLodInterval, 2.f, 64.f, "Distance de détail des textures",
-						 "Au-delà de N blocs, on saute un pixel de plus tous les N blocs (plus la valeur est grande, plus les textures restent nettes loin).", 0),
-			FloatSetting("settings.reflections", s.reflectionBounces, 0.f, 6.f, "Réflexions (rebonds)",
-						 "Intensité des reflets sur les matériaux réfléchissants (métaux, verre, glace).", 1),
+		Group("settings.sec.ambiance", ui::icons::MaterialIcons::WB_SUNNY, {
+			FloatSetting("settings.fogStart", s.fogStart, 0.1f, 0.95f),
+			FloatSetting("settings.brightness", s.brightness, 0.5f, 1.6f),
+			FloatSetting("settings.textureLod", s.textureLodInterval, 2.f, 64.f, 0),
+			FloatSetting("settings.reflections", s.reflectionBounces, 0.f, 6.f, 1),
 		}),
-		Group("settings.sec.entities", "Entités", ui::icons::MaterialIcons::PETS, {
-			BoolSetting("settings.showEntities", s.showEntities, "Afficher les entités", "Créatures et objets mobiles."),
-			IntSetting("settings.entityRadius", s.entityRenderRadius, 0.f, 6.f, "Rayon d'affichage des entités", "En chunks autour du joueur."),
-			IntSetting("settings.maxEntities", s.maxEntities, 8.f, 256.f, "Maximum d'entités",
-					   "Nombre maximal de pnj, animaux et monstres qui peuvent apparaître autour du joueur."),
+		Group("settings.sec.entities", ui::icons::MaterialIcons::PETS, {
+			BoolSetting("settings.showEntities", s.showEntities),
+			IntSetting("settings.entityRadius", s.entityRenderRadius, 0.f, 6.f),
+			IntSetting("settings.maxEntities", s.maxEntities, 8.f, 256.f),
 		}),
 	});
 }
@@ -88,34 +90,34 @@ ui::WidgetBuilder GraphicsCategory(App &app) {
 ui::WidgetBuilder ControlsCategory(App &app) {
 	Settings &s = app.draft;
 	// Raccourcis : touche(s) à gauche, action à droite.
-	const auto key = [](const char *id, std::string_view keys, std::string_view action) {
+	const auto key = [](const std::string &id) {
 		return ui::Row().Class("keyrow").Gap(12).AlignItems(ui::Align::Center).Children({
-			ui::Label(keys).Class("key").Width(200),
-			ui::Label(action).Id(id).Class("muted").Grow().Ellipsis(),
+			ui::Label(ui::Tr(id + ".keys")).Class("key").Width(200),
+			ui::Label("").Id(id).Class("muted").Grow().Ellipsis(),
 		});
 	};
 	return ui::Column().Gap(14).Children({
-		Group("settings.sec.mouse", "Souris", ui::icons::MaterialIcons::MOUSE, {
-			FloatSetting("settings.sensitivity", s.sensitivity, 0.5f, 8.f, "Sensibilité", ""),
-			BoolSetting("settings.invertY", s.invertY, "Inverser l'axe vertical", ""),
+		Group("settings.sec.mouse", ui::icons::MaterialIcons::MOUSE, {
+			FloatSetting("settings.sensitivity", s.sensitivity, 0.5f, 8.f),
+			BoolSetting("settings.invertY", s.invertY),
 		}),
-		Group("settings.sec.movement", "Déplacement", ui::icons::MaterialIcons::DIRECTIONS_RUN, {
-			FloatSetting("settings.flySpeed", s.flySpeed, 4.f, 40.f, "Vitesse de vol", "Blocs par seconde.", 0),
-			FloatSetting("settings.sprintSpeed", s.sprintFlySpeed, 10.f, 120.f, "Vitesse de vol rapide", "Avec Ctrl.", 0),
+		Group("settings.sec.movement", ui::icons::MaterialIcons::DIRECTIONS_RUN, {
+			FloatSetting("settings.flySpeed", s.flySpeed, 4.f, 40.f, 0),
+			FloatSetting("settings.sprintSpeed", s.sprintFlySpeed, 10.f, 120.f, 0),
 		}),
-		Group("settings.sec.keys", "Touches", ui::icons::MaterialIcons::KEYBOARD, {
-			key("settings.key.move", "ZQSD / WASD", "se déplacer"),
-			key("settings.key.updown", "Espace / Maj", "monter, sauter / descendre, s'accroupir"),
-			key("settings.key.sprint", "Ctrl / double-W", "courir"),
-			key("settings.key.use", "Clic gauche / droit / E", "casser / poser / utiliser"),
-			key("settings.key.pick", "Clic du milieu", "prélever le bloc visé dans la barre d'outils"),
-			key("settings.key.drop", "Q / Ctrl+Q", "jeter un objet / toute la pile"),
-			key("settings.key.hotbar", "1–9, molette", "barre d'outils"),
-			key("settings.key.fly", "F / double-Espace", "vol"),
-			key("settings.key.hud", "F1", "masquer / afficher l'interface"),
-			key("settings.key.console", "T, Entrée, /", "console"),
-			key("settings.key.fkeys", "F2 · F3 · F4 · F5", "capture · statistiques · éditeur · sauvegarde"),
-			key("settings.key.studio", "F10 · F11", "Voxelia Studio · plein écran"),
+		Group("settings.sec.keys", ui::icons::MaterialIcons::KEYBOARD, {
+			key("settings.key.move"),
+			key("settings.key.updown"),
+			key("settings.key.sprint"),
+			key("settings.key.use"),
+			key("settings.key.pick"),
+			key("settings.key.drop"),
+			key("settings.key.hotbar"),
+			key("settings.key.fly"),
+			key("settings.key.hud"),
+			key("settings.key.console"),
+			key("settings.key.fkeys"),
+			key("settings.key.studio"),
 		}),
 	});
 }
@@ -123,22 +125,21 @@ ui::WidgetBuilder ControlsCategory(App &app) {
 ui::WidgetBuilder AudioCategory(App &app) {
 	Settings &s = app.draft;
 	// Volume en pourcentage, appliqué immédiatement (aperçu) ; « Annuler » rétablit l'ancien.
-	const auto volume = [&app, &s](const char *id, float &field, std::string_view title) {
-		return ui::SettingRow(title, "").Id(id).Child(ui::Slider(0.f, 1.f).Bind(field).ShowValue(2).Width(kControlW).OnChange([&app, &s](float) {
+	const auto volume = [&app, &s](const char *id, float &field) {
+		return SettingLine(id, ui::Slider(0.f, 1.f).Bind(field).ShowValue(2).Width(kControlW).OnChange([&app, &s](float) {
 			app.audio.SetVolumes(s.masterVolume, s.musicVolume, s.effectsVolume);
 		}));
 	};
 	return ui::Column().Gap(14).Children({
-		Group("settings.sec.volumes", "Volumes", ui::icons::MaterialIcons::VOLUME_UP, {
-			volume("settings.masterVolume", s.masterVolume, "Volume général"),
-			volume("settings.musicVolume", s.musicVolume, "Musique"),
-			volume("settings.effectsVolume", s.effectsVolume, "Effets et interface"),
+		Group("settings.sec.volumes", ui::icons::MaterialIcons::VOLUME_UP, {
+			volume("settings.masterVolume", s.masterVolume),
+			volume("settings.musicVolume", s.musicVolume),
+			volume("settings.effectsVolume", s.effectsVolume),
 		}),
-		Group("settings.sec.music", "Musique", ui::icons::MaterialIcons::MUSIC_NOTE, {
-			BoolSetting("settings.menuMusic", s.menuMusic, "Musique dans les menus", "Thème principal derrière les menus."),
-			BoolSetting("settings.shuffleMusic", s.shuffleMusic, "Lecture aléatoire en jeu", "Sinon, les pistes s'enchaînent dans l'ordre."),
-			ui::SettingRow("Piste en cours", "").Id("settings.track").Child(
-				ui::Button("Piste suivante").Id("settings.nextTrack").Width(kControlW).OnClick([&app] { app.audio.Next(); })),
+		Group("settings.sec.music", ui::icons::MaterialIcons::MUSIC_NOTE, {
+			BoolSetting("settings.menuMusic", s.menuMusic),
+			BoolSetting("settings.shuffleMusic", s.shuffleMusic),
+			SettingLine("settings.track", ui::Button("").Id("settings.nextTrack").Width(kControlW).OnClick([&app] { app.audio.Next(); })),
 		}),
 	});
 }
@@ -154,22 +155,17 @@ ui::WidgetBuilder InterfaceCategory(App &app) {
 			current = int(i) + 1;
 	}
 	return ui::Column().Gap(14).Children({
-		Group("settings.sec.interface", "Interface", ui::icons::MaterialIcons::DASHBOARD, {
-			ui::SettingRow("Langue", "Appliquée à l'enregistrement des paramètres.")
-				.Id("settings.language")
-				.Child(ui::ComboBox().Id("settings.language.combo").Options(std::move(languages)).SelectedIndex(current).Width(kControlW).OnIndexChanged([&app](int i) {
-					app.draft.language = i <= 0 ? std::string() : i18n::Languages()[size_t(i - 1)].code;
-				})),
-			FloatSetting("settings.uiScale", s.uiScale, 0.75f, 1.75f, "Échelle de l'interface", "Multiplie l'échelle de l'écran.", 2, "×"),
-			BoolSetting("settings.showDebug", s.showDebug, "Statistiques de débogage (F3)", ""),
-			BoolSetting("settings.showTips", s.showTips, "Astuces du menu", ""),
-			BoolSetting("settings.menuBackground", s.menuBackground, "Monde animé derrière les menus",
-						"Un monde de démonstration tourne lentement en arrière-plan."),
+		Group("settings.sec.interface", ui::icons::MaterialIcons::DASHBOARD, {
+			SettingLine("settings.language", ui::ComboBox().Id("settings.language.combo").Options(std::move(languages)).SelectedIndex(current).Width(kControlW).OnIndexChanged([&app](int i) {
+				app.draft.language = i <= 0 ? std::string() : i18n::Languages()[size_t(i - 1)].code;
+			})),
+			FloatSetting("settings.uiScale", s.uiScale, 0.75f, 1.75f, 2, "×"),
+			BoolSetting("settings.showDebug", s.showDebug),
+			BoolSetting("settings.showTips", s.showTips),
+			BoolSetting("settings.menuBackground", s.menuBackground),
 		}),
-		Group("settings.sec.gameplay", "Jouabilité", ui::icons::MaterialIcons::SPORTS_ESPORTS, {
-			ui::SettingRow("Difficulté", "Difficile : les créatures ont plus de vie et infligent plus de dégâts (exposé aux scripts via game.difficulty).")
-				.Id("settings.difficulty")
-				.Child(ui::ComboBox().Id("settings.difficulty.combo").Options({"Normale", "Difficile"}).Bind(s.difficulty).Width(kControlW)),
+		Group("settings.sec.gameplay", ui::icons::MaterialIcons::SPORTS_ESPORTS, {
+			SettingLine("settings.difficulty", ui::ComboBox().Id("settings.difficulty.combo").Options({ui::Tr(kDifficulties[1]), ui::Tr(kDifficulties[2])}).Bind(s.difficulty).Width(kControlW)),
 		}),
 	});
 }
@@ -177,14 +173,14 @@ ui::WidgetBuilder InterfaceCategory(App &app) {
 ui::WidgetBuilder PerformanceCategory(App &app) {
 	Settings &s = app.draft;
 	return ui::Column().Gap(14).Children({
-		Group("settings.sec.simulation", "Simulation", ui::icons::MaterialIcons::PETS, {
-			IntSetting("settings.simDistance", s.simulationDistance, 1.f, 12.f, "Distance de simulation", "Chunks où les créatures bougent."),
-			IntSetting("settings.queryRadius", s.entityQueryRadius, 0.f, 6.f, "Rayon de recherche d'entités", "Chunks voisins interrogés par la grille spatiale."),
+		Group("settings.sec.simulation", ui::icons::MaterialIcons::PETS, {
+			IntSetting("settings.simDistance", s.simulationDistance, 1.f, 12.f),
+			IntSetting("settings.queryRadius", s.entityQueryRadius, 0.f, 6.f),
 		}),
-		Group("settings.sec.loading", "Chargement", ui::icons::MaterialIcons::MEMORY, {
-			IntSetting("settings.maxLoads", s.maxPendingLoads, 4.f, 256.f, "Chargements simultanés", "Requêtes base / génération en vol sur le pool."),
-			IntSetting("settings.maxMeshes", s.maxPendingMeshes, 2.f, 128.f, "Maillages simultanés", ""),
-			IntSetting("settings.uploadBudget", s.uploadBudgetMB, 1.f, 128.f, "Budget de téléversement GPU", "Par image.", " Mo"),
+		Group("settings.sec.loading", ui::icons::MaterialIcons::MEMORY, {
+			IntSetting("settings.maxLoads", s.maxPendingLoads, 4.f, 256.f),
+			IntSetting("settings.maxMeshes", s.maxPendingMeshes, 2.f, 128.f),
+			IntSetting("settings.uploadBudget", s.uploadBudgetMB, 1.f, 128.f, ui::Tr("settings.uploadBudget.unit")),
 		}),
 	});
 }
@@ -194,20 +190,20 @@ ui::WidgetBuilder BuildSettingsModal(App &app) {
 	// évidence par `SyncFormScreens`, le contenu défile à droite.
 	ui::WidgetBuilder nav = ui::Column().Class("nav").Gap(4).Width(210);
 	for (int i = 0; i < 5; ++i)
-		nav.Child(ui::Selectable(kCategoryTabs[size_t(i)]).Id(std::format("settings.tabs.{}", i)).Icon(Icon(kCategoryIcons[size_t(i)])).Height(40).OnClick([&app, i] {
+		nav.Child(ui::Selectable("").Id(std::format("settings.tabs.{}", i)).Icon(Icon(kCategoryIcons[size_t(i)])).Height(40).OnClick([&app, i] {
 			app.settingsCategory = i;
 			if (ui::Widget scroll = app.formsUi->Find("settings.scroll"))
 				scroll.Get()->scroll.y = 0.f; // nouvelle catégorie : en haut
 		}));
 	nav.Child(ui::Spacer());
 	nav.Child(ui::Label(std::format("Voxelia {}", kVersion)).Class("muted").FontSize(12));
-	return ui::Modal().Title("Paramètres").Id("settings").OnClose([&app] {
+	return ui::Modal().Id("settings").OnClose([&app] {
 		app.audio.SetVolumes(app.settings.masterVolume, app.settings.musicVolume, app.settings.effectsVolume);
 		app.screen = app.settingsReturn;
 	})
 		.Width(980).Height(680)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text("Graphismes, commandes, audio, interface et performances").Id("settings.subtitle").Class("muted").FontSize(13),
+			ui::Text("").Id("settings.subtitle").Class("muted").FontSize(13),
 			ui::Row().Gap(18).Grow().Children({
 				std::move(nav),
 				ui::Scroll().Id("settings.scroll").Grow().Child(ui::Column().Class("page").Gap(0).Children({
@@ -220,7 +216,7 @@ ui::WidgetBuilder BuildSettingsModal(App &app) {
 			}),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
-				ui::Button("Valeurs par défaut").Id("settings.defaults").OnClick([&app] {
+				ui::Button("").Id("settings.defaults").OnClick([&app] {
 					const std::string lastWorld = app.draft.lastWorld;
 					const auto disabled = app.draft.disabledMods;
 					const std::string language = app.draft.language;
@@ -231,15 +227,15 @@ ui::WidgetBuilder BuildSettingsModal(App &app) {
 					app.audio.SetVolumes(app.draft.masterVolume, app.draft.musicVolume, app.draft.effectsVolume);
 				}),
 				ui::Spacer(),
-				ui::Button("Annuler").Id("settings.cancel").OnClick([&app] {
+				ui::Button("").Id("settings.cancel").OnClick([&app] {
 					app.audio.SetVolumes(app.settings.masterVolume, app.settings.musicVolume, app.settings.effectsVolume);
 					app.screen = app.settingsReturn;
 				}),
-				ui::PrimaryButton("Enregistrer").Id("settings.save").OnClick([&app] {
+				ui::PrimaryButton("").Id("settings.save").OnClick([&app] {
 					app.settings = app.draft;
 					app.ApplySettings();
 					app.settings.Save(app.settingsFile);
-					app.Ui().Notify("Paramètres enregistrés", app.Ui().Style().success);
+					app.Ui().Notify(std::string(ui::Tr("settings.saved")), app.Ui().Style().success);
 					app.screen = app.settingsReturn;
 				}),
 			}),
@@ -252,21 +248,25 @@ ui::WidgetBuilder BuildSettingsModal(App &app) {
 
 namespace {
 
-/// Ligne de saisie de texte.
-ui::WidgetBuilder TextSetting(const char *id, std::string &field, std::string_view title, std::string_view desc,
-							  std::string_view placeholder) {
-	return ui::SettingRow(title, desc).Id(id).Child(
-		ui::LineEdit().Bind(field).Placeholder(std::string(placeholder)).Width(kControlW));
+/// Ligne de saisie de texte ; `id.example` (facultative) : exemple affiché dans le champ vide.
+ui::WidgetBuilder TextSetting(const char *id, std::string &field) {
+	return SettingLine(id, ui::LineEdit().Bind(field).Placeholder(ui::TrOr(std::string(id) + ".example", "")).Width(kControlW));
 }
 
-/// Ligne de choix (index lié directement).
-ui::WidgetBuilder ChoiceSetting(const char *id, int &index, std::initializer_list<std::string_view> options,
-								std::string_view title, std::string_view desc) {
-	return ui::SettingRow(title, desc).Id(id).Child(
-		ui::ComboBox().Id(std::string(id) + ".combo").Options(options).Bind(index).Width(kControlW));
+/// Libellés traduits d'une liste de clés.
+std::vector<std::string> TrOptions(std::span<const std::string_view> keys) {
+	std::vector<std::string> out;
+	for (const std::string_view key : keys)
+		out.emplace_back(ui::Tr(key));
+	return out;
 }
 
-/// Ligne d'information (libellé / valeur) pour les paramètres figés d'un monde.
+/// Ligne de choix (index lié directement) ; `options` : clés i18n.
+ui::WidgetBuilder ChoiceSetting(const char *id, int &index, std::span<const std::string_view> options) {
+	return SettingLine(id, ui::ComboBox().Id(std::string(id) + ".combo").Options(TrOptions(options)).Bind(index).Width(kControlW));
+}
+
+/// Ligne d'information (clé du libellé / valeur) pour les paramètres figés d'un monde.
 ui::WidgetBuilder InfoRow(std::string_view label, std::string value) {
 	return ui::Row().Class("keyrow").Gap(10).AlignItems(ui::Align::Center).Children({
 		ui::Label(ui::Tr(label)).Class("muted").Width(190),
@@ -276,10 +276,10 @@ ui::WidgetBuilder InfoRow(std::string_view label, std::string value) {
 
 /// Ligne « graine » : champ de saisie + bouton de graine aléatoire.
 ui::WidgetBuilder SeedRow(App &app) {
-	return ui::SettingRow("Graine", "Un même nombre redonne le même monde.").Id("newworld.seed").Child(
+	return SettingLine("newworld.seed",
 		ui::Row().Gap(8).Children({
 			ui::LineEdit().Bind(app.newSeedText).Width(kControlW - 44.f),
-			ui::ToolButton(ui::icons::Codepoint(ui::icons::MaterialIcons::REFRESH)).Tooltip("Nouvelle graine aléatoire").OnClick([&app] {
+			ui::ToolButton(ui::icons::Codepoint(ui::icons::MaterialIcons::REFRESH)).Tooltip(ui::Tr("newworld.seed.random")).OnClick([&app] {
 				app.newSeedText = std::to_string(core::Mix64(sdl3::GetTicksMS() ^ core::HashString(app.newSeedText)) % 1000000000);
 			}),
 		}));
@@ -287,7 +287,7 @@ ui::WidgetBuilder SeedRow(App &app) {
 
 /// Ligne « générateur de mod » : générateurs déclarés par les mods activés (mod.json).
 ui::WidgetBuilder ModGeneratorRow(App &app) {
-	std::vector<std::string> names{"Aucun"};
+	std::vector<std::string> names{std::string(ui::Tr("ui.none.2"))};
 	std::vector<const voxel::ModGenerator *> generators{nullptr};
 	for (const voxel::ModInfo &m : app.content.mods.Mods())
 		if (m.enabled)
@@ -299,9 +299,7 @@ ui::WidgetBuilder ModGeneratorRow(App &app) {
 	for (size_t i = 1; i < generators.size(); ++i)
 		if (generators[i]->id == app.newWorld.scriptGenerator)
 			current = int(i);
-	return ui::SettingRow("Générateur de mod", "Terrain écrit en script par un mod (îles flottantes…), appliqué après le type de génération.")
-		.Id("newworld.modgen")
-		.Child(ui::ComboBox().Id("newworld.modgen.combo").Options(std::move(names)).SelectedIndex(current)
+	return SettingLine("newworld.modgen", ui::ComboBox().Id("newworld.modgen.combo").Options(std::move(names)).SelectedIndex(current)
 				   .OnChange([&app, generators](int idx) {
 					   if (idx <= 0 || size_t(idx) >= generators.size())
 						   app.newWorld.scriptGenerator.clear();
@@ -317,48 +315,45 @@ ui::WidgetBuilder BuildNewWorldModal(App &app) {
 	WorldSettings &w = app.newWorld;
 	using MI = ui::icons::MaterialIcons;
 	ui::WidgetBuilder left = ui::Column().Class("page").Gap(14).Children({
-		Group("newworld.sec.general", "Général", MI::TEXT_FIELDS, {
-			TextSetting("newworld.name", w.name, "Nom du monde", "Nom affiché dans la liste des mondes.", "Nouveau monde"),
-			TextSetting("newworld.desc", w.description, "Description", "Facultative.", "Une vallée paisible, un défi de survie…"),
+		Group("newworld.sec.general", MI::TEXT_FIELDS, {
+			TextSetting("newworld.name", w.name),
+			TextSetting("newworld.desc", w.description),
 		}),
-		Group("newworld.sec.rules", "Mode de jeu et règles", MI::GAVEL, {
-			ChoiceSetting("newworld.gamemode", w.gameMode, {kGameModes[0], kGameModes[1]}, "Mode de jeu",
-						  "Survie : gravité et marche. Créatif : vol et blocs illimités."),
-			ChoiceSetting("newworld.difficulty", w.difficulty, {kDifficulties[0], kDifficulties[1], kDifficulties[2]}, "Difficulté",
-						  "Paisible : aucun monstre. Difficile : monstres plus nombreux et plus résistants."),
-			ui::SettingRow("Commandes et triche", "Autorise /tp, /time, /summon, /fly (modifiable plus tard).").Id("newworld.cheats").Child(ui::Switch().Bind(w.cheats)),
+		Group("newworld.sec.rules", MI::GAVEL, {
+			ChoiceSetting("newworld.gamemode", w.gameMode, kGameModes),
+			ChoiceSetting("newworld.difficulty", w.difficulty, kDifficulties),
+			SettingLine("newworld.cheats", ui::Switch().Bind(w.cheats)),
 		}),
-		Group("newworld.sec.gen", "Génération du terrain", MI::TERRAIN, {
-			ChoiceSetting("newworld.generator", w.generator, {kGenerators[0], kGenerators[1], kGenerators[2], kGenerators[3], kGenerators[4]},
-						  "Type de génération", "Biomes et relief, monde plat, relief amplifié, archipel, ou vide pour un générateur de mod."),
+		Group("newworld.sec.gen", MI::TERRAIN, {
+			ChoiceSetting("newworld.generator", w.generator, kGenerators),
 			ModGeneratorRow(app),
 			SeedRow(app),
-			ui::SettingRow("Relief", "Amplitude des collines et des montagnes.").Id("newworld.relief").Child(
+			SettingLine("newworld.relief",
 				ui::Slider(0.2f, 2.5f).Bind(w.relief).ShowValue(2, "×").Width(kControlW)),
-			ui::SettingRow("Arbres", "Forêts, taïgas et cactus.").Id("newworld.trees").Child(ui::Switch().Bind(w.trees)),
+			SettingLine("newworld.trees", ui::Switch().Bind(w.trees)),
 		}),
 	});
 	ui::WidgetBuilder right = ui::Column().Class("page").Gap(14).Children({
-		Group("newworld.sec.creatures", "Créatures et événements", MI::PETS, {
-			ui::SettingRow("Apparition des créatures", "Moutons, renards et lamas dans les chunks générés.").Id("newworld.creatures").Child(ui::Switch().Bind(w.creatures)),
+		Group("newworld.sec.creatures", MI::PETS, {
+			SettingLine("newworld.creatures", ui::Switch().Bind(w.creatures)),
 		}),
-		Group("newworld.sec.time", "Temps", MI::SCHEDULE, {
-			ui::SettingRow("Cycle jour / nuit", "Le soleil avance ; désactivé, l'heure reste figée.").Id("newworld.daycycle").Child(ui::Switch().Bind(w.dayCycle)),
-			ui::SettingRow("Durée d'une journée", "Durée réelle d'un cycle jour / nuit.").Id("newworld.daylen").Child(
-				ui::ComboBox().Id("newworld.daylen.combo").Options({kDayLengths[0], kDayLengths[1], kDayLengths[2], kDayLengths[3]})
+		Group("newworld.sec.time", MI::SCHEDULE, {
+			SettingLine("newworld.daycycle", ui::Switch().Bind(w.dayCycle)),
+			SettingLine("newworld.daylen",
+				ui::ComboBox().Id("newworld.daylen.combo").Options(TrOptions(kDayLengths))
 					.OnChange([&w](int idx) { w.dayLengthMinutes = kDayLengthValues[idx]; }).Width(kControlW)),
-			ui::SettingRow("Heure de départ", "Moment de la journée à la création.").Id("newworld.start").Child(
-				ui::ComboBox().Id("newworld.start.combo").Options({kStartTimes[0], kStartTimes[1], kStartTimes[2], kStartTimes[3]})
+			SettingLine("newworld.start",
+				ui::ComboBox().Id("newworld.start.combo").Options(TrOptions(kStartTimes))
 					.OnChange([&w](int idx) { w.startTime = kStartTimeValues[idx]; }).Width(kControlW)),
 		}),
-		Group("newworld.sec.summary", "Résumé", MI::INFO, {
+		Group("newworld.sec.summary", MI::INFO, {
 			ui::Label("").Id("newworld.summary").WordWrap().Class("keyrow"),
 			ui::Label("").Id("newworld.folder").Class("muted").FontSize(12).WordWrap().Class("keyrow"),
 		}),
 	});
-	return ui::Modal().Title("Créer un nouveau monde").Id("newworld").OnClose([&app] { app.screen = Screen::Main; }).Width(1120).Height(700)
+	return ui::Modal().Id("newworld").OnClose([&app] { app.screen = Screen::Main; }).Width(1120).Height(700)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text("Toutes les options se modifient plus tard, sauf la génération du terrain.").Id("newworld.subtitle").Class("muted").FontSize(13),
+			ui::Text("").Id("newworld.subtitle").Class("muted").FontSize(13),
 			ui::Row().Gap(18).Grow().Children({
 				ui::Scroll().Grow().Child(std::move(left)),
 				ui::Scroll().Grow().Child(std::move(right)),
@@ -366,8 +361,8 @@ ui::WidgetBuilder BuildNewWorldModal(App &app) {
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
 				ui::Spacer(),
-				ui::Button("Retour").Id("newworld.back").OnClick([&app] { app.screen = Screen::Main; }),
-				ui::PrimaryButton("Créer le monde").Id("newworld.create").OnClick([&app] {
+				ui::Button("").Id("newworld.back").OnClick([&app] { app.screen = Screen::Main; }),
+				ui::PrimaryButton("").Id("newworld.create").OnClick([&app] {
 					if (app.newWorld.name.empty())
 						return;
 					uint64_t seed = 0;
@@ -390,54 +385,52 @@ ui::WidgetBuilder BuildWorldSettingsModal(App &app) {
 	WorldSettings &w = app.editWorld;
 	const bool live = app.game && app.game->WorldDir().filename() == app.editWorldFolder;
 	const Screen back = live ? Screen::Paused : Screen::Worlds;
-	return ui::Modal().Title(std::format("Paramètres du monde — {}", w.name)).Id("worldsettings").OnClose([&app, back] { app.screen = back; }).Width(860).Height(680)
+	return ui::Modal().Title(i18n::Fmt("worldsettings.title", w.name)).Id("worldsettings").OnClose([&app, back] { app.screen = back; }).Width(860).Height(680)
 		.Child(ui::Column().Gap(8).Children({
-			ui::Text(live ? "Partie en cours : les changements s'appliquent immédiatement." : std::format("Monde enregistré dans {}.", app.WorldsDir().string()))
+			ui::Text(live ? std::string(ui::Tr("worldsettings.live")) : i18n::Fmt("worldsettings.saved_in", app.WorldsDir().string()))
 				.Id("worldsettings.subtitle").Class("muted").FontSize(13),
 			ui::Scroll().Grow().Child(ui::Column().Class("page").Gap(14).Children({
-				Group("worldsettings.sec.general", "Général", ui::icons::MaterialIcons::TEXT_FIELDS, {
-					TextSetting("worldsettings.name", w.name, "Nom du monde", "", ""),
-					TextSetting("worldsettings.desc", w.description, "Description", "", ""),
+				Group("worldsettings.sec.general", ui::icons::MaterialIcons::TEXT_FIELDS, {
+					TextSetting("worldsettings.name", w.name),
+					TextSetting("worldsettings.desc", w.description),
 				}),
-				Group("worldsettings.sec.rules", "Mode de jeu et règles", ui::icons::MaterialIcons::GAVEL, {
-					ChoiceSetting("worldsettings.gamemode", w.gameMode, {kGameModes[0], kGameModes[1]}, "Mode de jeu",
-								  "Survie : gravité et marche. Créatif : vol et blocs illimités."),
-					ChoiceSetting("worldsettings.difficulty", w.difficulty, {kDifficulties[0], kDifficulties[1], kDifficulties[2]}, "Difficulté",
-								  "Paisible : aucun monstre. Difficile : monstres plus nombreux et plus résistants."),
-					ui::SettingRow("Commandes et triche", "Autorise /tp, /time, /summon, /fly.").Id("worldsettings.cheats").Child(ui::Switch().Bind(w.cheats)),
+				Group("worldsettings.sec.rules", ui::icons::MaterialIcons::GAVEL, {
+					ChoiceSetting("worldsettings.gamemode", w.gameMode, kGameModes),
+					ChoiceSetting("worldsettings.difficulty", w.difficulty, kDifficulties),
+					SettingLine("worldsettings.cheats", ui::Switch().Bind(w.cheats)),
 				}),
-				Group("worldsettings.sec.time", "Temps", ui::icons::MaterialIcons::SCHEDULE, {
-					ui::SettingRow("Cycle jour / nuit", "Le soleil avance ; désactivé, l'heure reste figée.").Id("worldsettings.daycycle").Child(ui::Switch().Bind(w.dayCycle)),
-					ui::SettingRow("Durée d'une journée", "Durée réelle d'un cycle jour / nuit.").Id("worldsettings.daylen").Child(
-						ui::ComboBox().Id("worldsettings.daylen.combo").Options({kDayLengths[0], kDayLengths[1], kDayLengths[2], kDayLengths[3]})
+				Group("worldsettings.sec.time", ui::icons::MaterialIcons::SCHEDULE, {
+					SettingLine("worldsettings.daycycle", ui::Switch().Bind(w.dayCycle)),
+					SettingLine("worldsettings.daylen",
+						ui::ComboBox().Id("worldsettings.daylen.combo").Options(TrOptions(kDayLengths))
 							.SelectedIndex(IndexOf(kDayLengthValues, 4, w.dayLengthMinutes))
 							.OnChange([&w](int idx) { w.dayLengthMinutes = kDayLengthValues[idx]; }).Width(kControlW)),
 				}),
-				Group("worldsettings.sec.gen", "Génération (figée à la création)", ui::icons::MaterialIcons::TERRAIN, {
-					InfoRow("Type", std::string(ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))]))),
-					InfoRow("Graine", std::to_string(w.seed)),
-					InfoRow("Relief", std::format("×{:.2f}", w.relief)),
-					InfoRow("Créatures / arbres", std::format("{} / {}", ui::Tr(w.creatures ? "oui" : "non"), ui::Tr(w.trees ? "oui" : "non"))),
+				Group("worldsettings.sec.gen", ui::icons::MaterialIcons::TERRAIN, {
+					InfoRow("worldsettings.info.type", std::string(ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))]))),
+					InfoRow("newworld.seed", std::to_string(w.seed)),
+					InfoRow("newworld.relief", std::format("×{:.2f}", w.relief)),
+					InfoRow("world.creatures.trees", std::format("{} / {}", ui::Tr(w.creatures ? "ui.yes" : "ui.no"), ui::Tr(w.trees ? "ui.yes" : "ui.no"))),
 				}),
-				Group("worldsettings.sec.data", "Données", ui::icons::MaterialIcons::STORAGE, {
-					InfoRow("Créé le", w.created.empty() ? "?" : w.created),
-					InfoRow("Dernière partie", w.lastPlayed.empty() ? std::string(ui::Tr("vox.never")) : w.lastPlayed),
-					InfoRow("Temps de jeu", std::format("{} h {:02} min", int(w.playSeconds / 3600), int(std::fmod(w.playSeconds / 60, 60)))),
-					InfoRow("Dossier", (app.WorldsDir() / app.editWorldFolder).string()),
+				Group("worldsettings.sec.data", ui::icons::MaterialIcons::STORAGE, {
+					InfoRow("ui.created.on", w.created.empty() ? "?" : w.created),
+					InfoRow("ui.last.played", w.lastPlayed.empty() ? std::string(ui::Tr("ui.never")) : w.lastPlayed),
+					InfoRow("world.play.time", i18n::Fmt("ui.duration.hours_minutes", int(w.playSeconds / 3600), int(std::fmod(w.playSeconds / 60, 60)))),
+					InfoRow("ui.folder.2", (app.WorldsDir() / app.editWorldFolder).string()),
 				}),
 			})),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
 				ui::Spacer(),
-				ui::Button("Annuler").Id("worldsettings.cancel").OnClick([&app, back] { app.screen = back; }),
-				ui::PrimaryButton("Enregistrer").Id("worldsettings.save").OnClick([&app, live, back] {
+				ui::Button("").Id("worldsettings.cancel").OnClick([&app, back] { app.screen = back; }),
+				ui::PrimaryButton("").Id("worldsettings.save").OnClick([&app, live, back] {
 					if (live) {
 						app.game->ApplyWorldSettings(app.editWorld);
 						app.game->WorldInfo().Save(app.game->WorldDir());
 					} else {
 						app.editWorld.Save(app.WorldsDir() / app.editWorldFolder);
 					}
-					app.Ui().Notify("Paramètres du monde enregistrés", app.Ui().Style().success);
+					app.Ui().Notify(std::string(ui::Tr("worldsettings.saved")), app.Ui().Style().success);
 					app.screen = back;
 				}),
 			}),
@@ -505,23 +498,23 @@ ui::WidgetBuilder BuildModSettingsModal(App &app) {
 			}
 		}
 		body.Child(ui::Column().Gap(6).Children({
-			ui::Section(group.empty() ? std::string_view("Général") : std::string_view(group), Icon(ui::icons::MaterialIcons::TUNE)).Id("modsettings.sec." + group),
+			ui::Section(group, Icon(ui::icons::MaterialIcons::TUNE)).Id("modsettings.sec." + group),
 			std::move(card),
 		}));
 	}
-	return ui::Modal().Title(std::format("Configuration — {}", m->name)).Id("modsettings").OnClose([&app] { app.screen = app.modReturn; }).Width(900).Height(660)
+	return ui::Modal().Title(i18n::Fmt("ui.mods.settings_title", m->name)).Id("modsettings").OnClose([&app] { app.screen = app.modReturn; }).Width(900).Height(660)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text("Valeurs par défaut pour tous les mondes").Id("modsettings.subtitle").Class("muted").FontSize(13),
+			ui::Text("").Id("modsettings.subtitle").Class("muted").FontSize(13),
 			ui::Scroll().Grow().Child(std::move(body)),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
-				ui::Button("Valeurs par défaut").Id("modsettings.defaults").OnClick([&app, m] { app.modDraft.ResetMod(m->id); }),
+				ui::Button("").Id("modsettings.defaults").OnClick([&app, m] { app.modDraft.ResetMod(m->id); }),
 				ui::Spacer(),
-				ui::Button("Annuler").Id("modsettings.cancel").OnClick([&app] { app.screen = app.modReturn; }),
-				ui::PrimaryButton("Enregistrer").Id("modsettings.save").OnClick([&app] {
+				ui::Button("").Id("modsettings.cancel").OnClick([&app] { app.screen = app.modReturn; }),
+				ui::PrimaryButton("").Id("modsettings.save").OnClick([&app] {
 					app.modSettings = app.modDraft;
 					app.modSettings.Save(app.modSettingsFile);
-					app.Ui().Notify(std::format("Paramètres de « {} » enregistrés", app.content.mods.Find(app.selectedMod)->name), app.Ui().Style().success);
+					app.Ui().Notify(i18n::Fmt("ui.mods.settings_saved", app.content.mods.Find(app.selectedMod)->name), app.Ui().Style().success);
 					app.screen = app.modReturn;
 				}),
 			}),
@@ -538,10 +531,10 @@ ui::MenuItem Item(std::string label, std::function<void()> action) {
 	return m;
 }
 
-/// Durée lisible : « 1 h 21 min ».
+/// Durée lisible : « 1 h 21 min », dans la langue courante.
 std::string PlayTime(double seconds) {
 	const int minutes = int(seconds / 60.0);
-	return minutes >= 60 ? std::format("{} h {:02} min", minutes / 60, minutes % 60) : std::format("{} min", minutes);
+	return minutes >= 60 ? i18n::Fmt("ui.duration.hours_minutes", minutes / 60, minutes % 60) : i18n::Fmt("ui.duration.minutes", minutes);
 }
 
 /// Vignette d'un monde (image recadrée), ou icône de terrain.
@@ -562,13 +555,13 @@ ui::WidgetBuilder WorldCard(App &app, const WorldEntry &w, size_t index) {
 	const bool renaming = app.renameFolder == f, deleting = app.deleteFolder == f;
 	if (renaming) {
 		title.Child(ui::LineEdit().Id("world.rename").Bind(app.renameText).Width(260));
-		title.Child(ui::PrimaryButton("Renommer").OnClick([&app, f] {
+		title.Child(ui::PrimaryButton(ui::Tr("studio.explorer.rename")).OnClick([&app, f] {
 			if (auto r = RenameWorld(app.WorldsDir(), f, app.renameText); !r)
-				app.Ui().Notify(r.Error(), app.Ui().Style().danger);
+				app.Ui().Notify(i18n::Localize(r.Error()), app.Ui().Style().danger);
 			app.renameFolder.clear();
 			app.formsDirty = true;
 		}));
-		title.Child(ui::Button("Annuler").OnClick([&app] {
+		title.Child(ui::Button(ui::Tr("ui.action.cancel")).OnClick([&app] {
 			app.renameFolder.clear();
 			app.formsDirty = true;
 		}));
@@ -578,8 +571,8 @@ ui::WidgetBuilder WorldCard(App &app, const WorldEntry &w, size_t index) {
 		if (s.gameMode == 0)
 			title.Child(ui::Badge(ui::Tr(kDifficulties[size_t(std::clamp(s.difficulty, 0, 2))]), sdl3::Rgba(150, 160, 180)));
 	}
-	const std::string details = std::format("{} · {} · {} · {} {}", s.lastPlayed.empty() ? std::string(ui::Tr("vox.never.played")) : s.lastPlayed, PlayTime(s.playSeconds),
-											SizeText(w.bytes), ui::Tr("vox.seed"), s.seed);
+	const std::string details = std::format("{} · {} · {} · {}", s.lastPlayed.empty() ? std::string(ui::Tr("ui.never.played")) : s.lastPlayed, PlayTime(s.playSeconds),
+											i18n::Localize(SizeText(w.bytes)), i18n::Fmt("ui.worlds.seed", s.seed));
 	ui::WidgetBuilder info = ui::Column().Gap(4).Grow().Children({
 		std::move(title),
 		ui::Label(details).Class("muted").FontSize(12).Ellipsis(),
@@ -587,47 +580,47 @@ ui::WidgetBuilder WorldCard(App &app, const WorldEntry &w, size_t index) {
 	});
 	ui::WidgetBuilder actions = ui::Row().Gap(4).AlignItems(ui::Align::Center);
 	if (deleting) { // confirmation sur place : rien ne disparaît par erreur
-		actions.Child(ui::Label(ui::Tr("vox.delete.this.world")).FontSize(13));
-		actions.Child(ui::DangerButton("Oui, supprimer").Id(std::format("world.{}.confirm", index)).OnClick([&app, f, s] {
+		actions.Child(ui::Label(ui::Tr("world.delete.this.world")).FontSize(13));
+		actions.Child(ui::DangerButton(ui::Tr("ui.worlds.delete.confirm")).Id(std::format("world.{}.confirm", index)).OnClick([&app, f, s] {
 			if (auto r = TrashWorld(app.WorldsDir(), f); r) {
 				app.trashedWorld = r.Value();
 				app.trashedFolder = f;
-				app.Ui().Notify(std::format("« {} » est à la corbeille (Annuler en bas de la liste)", s.name), app.Ui().Style().warning);
+				app.Ui().Notify(i18n::Fmt("ui.worlds.trashed", s.name), app.Ui().Style().warning);
 			} else {
-				app.Ui().Notify(r.Error(), app.Ui().Style().danger);
+				app.Ui().Notify(i18n::Localize(r.Error()), app.Ui().Style().danger);
 			}
 			app.deleteFolder.clear();
 			app.formsDirty = true;
 		}));
-		actions.Child(ui::Button("Non").OnClick([&app] {
+		actions.Child(ui::Button(ui::Tr("ui.worlds.delete.keep")).OnClick([&app] {
 			app.deleteFolder.clear();
 			app.formsDirty = true;
 		}));
 	} else {
-		actions.Child(tool(MI::TUNE, "Réglages du monde", "settings", [&app, f, s] {
+		actions.Child(tool(MI::TUNE, "pause.worldsettings", "settings", [&app, f, s] {
 			app.editWorld = s;
 			app.editWorldFolder = f;
 			app.screen = Screen::WorldSettings;
 		}));
-		actions.Child(tool(MI::EDIT, "Renommer", "rename", [&app, f, s] {
+		actions.Child(tool(MI::EDIT, "studio.explorer.rename", "rename", [&app, f, s] {
 			app.renameFolder = f;
 			app.renameText = s.name;
 			app.deleteFolder.clear();
 			app.formsDirty = true;
 		}));
-		actions.Child(tool(MI::CONTENT_COPY, "Dupliquer", "duplicate", [&app, f, s] {
+		actions.Child(tool(MI::CONTENT_COPY, "studio.explorer.duplicate", "duplicate", [&app, f, s] {
 			if (auto r = DuplicateWorld(app.WorldsDir(), f); r)
-				app.Ui().Notify(std::format("« {} » dupliqué", s.name), app.Ui().Style().success);
+				app.Ui().Notify(i18n::Fmt("ui.worlds.duplicated", s.name), app.Ui().Style().success);
 			else
-				app.Ui().Notify(r.Error(), app.Ui().Style().danger);
+				app.Ui().Notify(i18n::Localize(r.Error()), app.Ui().Style().danger);
 			app.formsDirty = true;
 		}));
-		actions.Child(tool(MI::DELETE, "Supprimer", "delete", [&app, f] {
+		actions.Child(tool(MI::DELETE, "ui.action.delete", "delete", [&app, f] {
 			app.deleteFolder = f;
 			app.renameFolder.clear();
 			app.formsDirty = true;
 		}));
-		actions.Child(ui::PrimaryButton("Jouer").Id(std::format("world.{}.play", index)).OnClick([&app, f] { app.StartGame(f, std::nullopt); }));
+		actions.Child(ui::PrimaryButton(ui::Tr("ui.menu.play")).Id(std::format("world.{}.play", index)).OnClick([&app, f] { app.StartGame(f, std::nullopt); }));
 	}
 	return ui::Row().Id(std::format("world.card.{}", index)).Class("card").Gap(14).AlignItems(ui::Align::Center).Children({
 		WorldThumbnail(w),
@@ -640,36 +633,37 @@ ui::WidgetBuilder BuildWorldsModal(App &app) {
 	app.worldList = ListWorlds(app.WorldsDir(), app.worldSort);
 	ui::WidgetBuilder list = ui::Column().Gap(8);
 	if (app.worldList.empty())
-		list.Child(ui::EmptyState(ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC), "Aucun monde", "Créez votre premier monde avec le bouton « Nouveau monde »."));
+		list.Child(ui::EmptyState(ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC), ui::Tr("ui.worlds.empty"), ui::Tr("ui.worlds.empty.hint")));
 	for (size_t i = 0; i < app.worldList.size(); ++i)
 		list.Child(WorldCard(app, app.worldList[i], i));
 	ui::WidgetBuilder footer = ui::Row().Class("footer").Gap(8).AlignItems(ui::Align::Center);
-	footer.Child(ui::Label(std::format("{} · {}", app.worldList.size() == 1 ? std::string(ui::Tr("vox.1.world")) : std::format("{} {}", app.worldList.size(), ui::Tr("vox.worlds.2")), app.WorldsDir().string()))
+	footer.Child(ui::Label(std::format("{} · {}", i18n::TrN("ui.worlds.total", int64_t(app.worldList.size())), app.WorldsDir().string()))
 					 .Class("muted").FontSize(12).Grow().Ellipsis());
 	if (!app.trashedWorld.empty())
-		footer.Child(ui::Button("Annuler la suppression").Id("worlds.undo").OnClick([&app] {
+		footer.Child(ui::Button(ui::Tr("ui.worlds.undo_delete")).Id("worlds.undo").OnClick([&app] {
 			if (auto r = RestoreWorld(app.trashedWorld, app.WorldsDir(), app.trashedFolder); !r)
-				app.Ui().Notify(r.Error(), app.Ui().Style().danger);
+				app.Ui().Notify(i18n::Localize(r.Error()), app.Ui().Style().danger);
 			app.trashedWorld.clear();
 			app.formsDirty = true;
 		}));
-	footer.Child(ui::Button("Fermer").OnClick([&app] { app.screen = Screen::Main; }));
-	footer.Child(ui::PrimaryButton("Nouveau monde").Id("worlds.new").OnClick([&app] {
+	footer.Child(ui::Button(ui::Tr("ui.action.close")).OnClick([&app] { app.screen = Screen::Main; }));
+	footer.Child(ui::PrimaryButton("").Id("worlds.new").OnClick([&app] {
 		app.newWorld = WorldSettings{};
+		app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
 		app.newWorld.seed = core::Mix64(sdl3::GetTicksMS()) % 1000000000;
 		app.newSeedText = std::to_string(app.newWorld.seed);
 		app.screen = Screen::NewWorld;
 	}));
-	return ui::Modal().Title("Mondes").Id("worlds").OnClose([&app] { app.screen = Screen::Main; }).Width(1040).Height(660)
+	return ui::Modal().Id("worlds").OnClose([&app] { app.screen = Screen::Main; }).Width(1040).Height(660)
 		.Child(ui::Column().Gap(10).Children({
 			ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-				ui::LineEdit().Id("worlds.search").Bind(app.worldQuery).Placeholder(std::string(ui::Tr("vox.search.name.description.seed"))).Grow(),
-				ui::ComboBox().Id("worlds.sort").Options({"Dernière partie", "Nom", "Date de création", "Taille"}).SelectedIndex(int(app.worldSort))
+				ui::LineEdit().Id("worlds.search").Bind(app.worldQuery).Placeholder(std::string(ui::Tr("world.search.name.description.seed"))).Grow(),
+				ui::ComboBox().Id("worlds.sort").Options({ui::Tr("ui.last.played"), ui::Tr("ui.name"), ui::Tr("ui.worlds.sort.created"), ui::Tr("ui.worlds.sort.size")}).SelectedIndex(int(app.worldSort))
 					.OnChange([&app](int i) {
 						app.worldSort = WorldSort(std::clamp(i, 0, 3));
 						app.formsDirty = true;
 					}).Width(190),
-				ui::ComboBox().Id("worlds.mode").Options({"Tous les modes", "Survie", "Créatif"}).SelectedIndex(app.worldMode)
+				ui::ComboBox().Id("worlds.mode").Options({ui::Tr("ui.worlds.mode.all"), ui::Tr(kGameModes[0]), ui::Tr(kGameModes[1])}).SelectedIndex(app.worldMode)
 					.OnChange([&app](int i) { app.worldMode = i; }).Width(170),
 			}),
 			ui::Scroll().Grow().Child(std::move(list).Class("page")),
@@ -684,8 +678,9 @@ ui::WidgetBuilder BuildModsModal(App &app) {
 	for (const voxel::ModInfo &m : mods) {
 		const bool on = !app.settings.disabledMods.contains(m.id);
 		const std::string id = m.id;
-		const std::string subtitle = std::format("{} · v{} · {} bloc(s) · {} script(s){}", m.author.empty() ? "inconnu" : m.author, m.version,
-												 m.blockCount, m.scripts.size(), on ? "" : " · désactivé");
+		const std::string subtitle = std::format("{} · v{} · {} · {}{}", m.author.empty() ? std::string(ui::Tr("ui.mods.unknown_author")) : m.author, m.version,
+												 i18n::TrN("ui.count.blocks", int64_t(m.blockCount)), i18n::TrN("ui.count.scripts", int64_t(m.scripts.size())),
+												 on ? std::string() : std::format(" · {}", ui::Tr("studio.right.inactive")));
 		// Entrée cliquable (détails) + interrupteur d'activation (le contenu de base reste actif).
 		const voxel::ModInfo *mp = &m;
 		list.Child(ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({
@@ -695,31 +690,31 @@ ui::WidgetBuilder BuildModsModal(App &app) {
 						   app.screen = Screen::ModDetail;
 					   })
 					   .ContextMenu({
-						   Item("Détails", [&app, id] {
+						   Item(std::string(ui::Tr("ui.mods.details")), [&app, id] {
 							   app.selectedMod = id;
 							   app.screen = Screen::ModDetail;
 						   }),
-						   Item("Configurer", [&app, id] {
+						   Item(std::string(ui::Tr("moddetail.config")), [&app, id] {
 							   app.selectedMod = id;
 							   app.modDraft = app.modSettings;
 							   app.modReturn = Screen::Mods;
 							   app.screen = Screen::ModSettings;
 						   }),
-						   Item(on ? "Désactiver" : "Activer", [&app, m, on] { app.ToggleMod(m, !on); }),
+						   Item(std::string(ui::Tr(on ? "ui.mods.disable" : "ui.mods.enable")), [&app, m, on] { app.ToggleMod(m, !on); }),
 					   }),
-			ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "Contenu de base : toujours actif" : "Activer ou désactiver le mod")))
+			ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "ui.base.content.always.enabled" : "studio.enable.or.disable.the.mod")))
 				.OnClick([&app, mp] { app.ToggleMod(*mp, app.settings.disabledMods.contains(mp->id)); }),
 		}));
 	}
-	return ui::Modal().Title("Mods").Id("mods").OnClose([&app] { app.screen = Screen::Main; }).Width(820).Height(620)
+	return ui::Modal().Id("mods").OnClose([&app] { app.screen = Screen::Main; }).Width(820).Height(620)
 		.Child(ui::Column().Gap(8).Children({
-			ui::Text(std::format("{} mod(s) · les changements s'appliquent au prochain monde", mods.size())).Id("mods.subtitle").Class("muted").FontSize(13),
+			ui::Text(i18n::TrN("ui.mods.changes_next_world", int64_t(mods.size()))).Class("muted").FontSize(13),
 			ui::Scroll().Grow().Child(std::move(list).Class("page")),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).AlignItems(ui::Align::Center).Children({
-				ui::Label(ui::Tr("vox.click.details.right.click.configure.enable.or.disable")).Class("muted").FontSize(12).Grow().Ellipsis(),
-				ui::Button(ui::Tr("vox.open.the.studio")).OnClick([&app] { app.OpenStudio(); }),
-				ui::PrimaryButton(ui::Tr("vox.close")).OnClick([&app] { app.screen = Screen::Main; }),
+				ui::Label(ui::Tr("ui.click.details.right.click.configure.enable.or.disable")).Class("muted").FontSize(12).Grow().Ellipsis(),
+				ui::Button(ui::Tr("ui.menu.open_studio")).OnClick([&app] { app.OpenStudio(); }),
+				ui::PrimaryButton(ui::Tr("ui.action.close")).OnClick([&app] { app.screen = Screen::Main; }),
 			}),
 		}));
 }
@@ -727,39 +722,39 @@ ui::WidgetBuilder BuildModsModal(App &app) {
 // ── « Pause » (menu d'actions) ────────────────────────────────────────────
 ui::WidgetBuilder BuildPauseModal(App &app) {
 	// Hauteur selon le contenu (pas de vide sous les actions).
-	return ui::Modal().Title("Pause").Id("pause").OnClose([&app] { app.screen = Screen::Playing; app.CaptureMouse(true); }).Width(460)
+	return ui::Modal().Id("pause").OnClose([&app] { app.screen = Screen::Playing; app.CaptureMouse(true); }).Width(460)
 		.Child(ui::Column().Gap(6).Children({
-			ui::Text(app.game ? std::format("« {} »", app.game->WorldInfo().name) : std::string{}).Id("pause.world").Class("muted").FontSize(13),
-			ui::MenuButton("Reprendre", "Échap", ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW)).Id("pause.resume").OnClick([&app] {
+			ui::Text(app.game ? i18n::Fmt("ui.quoted", app.game->WorldInfo().name) : std::string{}).Id("pause.world").Class("muted").FontSize(13),
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW)).Id("pause.resume").OnClick([&app] {
 				app.screen = Screen::Playing;
 				app.CaptureMouse(true);
 			}),
-			ui::MenuButton("Paramètres", "Graphismes, commandes, audio, interface", ui::icons::Codepoint(ui::icons::MaterialIcons::SETTINGS)).Id("pause.settings").OnClick([&app] {
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::SETTINGS)).Id("pause.settings").OnClick([&app] {
 				app.draft = app.settings;
 				app.settingsReturn = Screen::Paused;
 				app.screen = Screen::Settings;
 			}),
-			ui::MenuButton("Skin du personnage", "Choisir votre apparence", ui::icons::Codepoint(ui::icons::MaterialIcons::PERSON)).Id("pause.skin").OnClick([&app] {
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PERSON)).Id("pause.skin").OnClick([&app] {
 				app.selectedSkin = app.settings.playerSkin;
 				app.skinQuery.clear();
 				app.skinPage = 0;
 				app.skinReturn = Screen::Paused;
 				app.screen = Screen::Skins;
 			}),
-			ui::MenuButton("Paramètres du monde", "Mode de jeu, triche, temps", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC)).Id("pause.worldsettings").OnClick([&app] {
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC)).Id("pause.worldsettings").OnClick([&app] {
 				app.editWorld = app.game->WorldInfo();
 				app.editWorldFolder = app.game->WorldDir().filename().string();
 				app.screen = Screen::WorldSettings;
 			}),
-			ui::MenuButton("Règles du monde", "Faim, chute, créatures, physique… (mods)", ui::icons::Codepoint(ui::icons::MaterialIcons::TUNE)).Id("pause.features").OnClick([&app] {
+			ui::MenuButton(ui::Tr("ui.features"), ui::Tr("ui.features.hint"), ui::icons::Codepoint(ui::icons::MaterialIcons::TUNE)).Id("pause.features").OnClick([&app] {
 				app.screen = Screen::Features;
 			}),
-			ui::MenuButton("Ouvrir le studio", "F10", ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR)).Id("pause.studio").OnClick([&app] { app.OpenStudio(); }),
-			ui::MenuButton("Sauvegarder", "F5", ui::icons::Codepoint(ui::icons::MaterialIcons::SAVE)).Id("pause.save").OnClick([&app] {
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR)).Id("pause.studio").OnClick([&app] { app.OpenStudio(); }),
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::SAVE)).Id("pause.save").OnClick([&app] {
 				app.game->Save();
-				app.Ui().Notify("Monde sauvegardé", app.Ui().Style().success);
+				app.Ui().Notify(std::string(ui::Tr("ui.world_saved")), app.Ui().Style().success);
 			}),
-			ui::MenuButton("Quitter vers le menu", "Le monde est sauvegardé", ui::icons::Codepoint(ui::icons::MaterialIcons::EXIT_TO_APP)).Id("pause.quit").OnClick([&app] { app.LeaveGame(); }),
+			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::EXIT_TO_APP)).Id("pause.quit").OnClick([&app] { app.LeaveGame(); }),
 		}));
 }
 
@@ -800,7 +795,7 @@ ui::WidgetBuilder BuildFeaturesModal(App &app) {
 			std::string desc = f.description;
 			if (!f.dependencies.empty()) {
 				desc += "\n";
-				desc += ui::Tr("vox.requires");
+				desc += ui::Tr("ui.requires");
 				for (const std::string &d : f.dependencies) {
 					const Feature *dep = reg.Find(d);
 					desc += " " + (dep ? dep->name : d);
@@ -849,22 +844,22 @@ ui::WidgetBuilder BuildFeaturesModal(App &app) {
 				card.Child(ui::SettingRow(std::format("    {}", p.label), p.description).Id(wid + ".row").Child(std::move(control)));
 			}
 		}
-		body.Child(GroupCard("features.sec." + category, category, ui::icons::MaterialIcons::TUNE, std::move(card)));
+		body.Child(GroupCard("features.sec." + category, ui::icons::MaterialIcons::TUNE, std::move(card), category));
 	}
-	return ui::Modal().Title(std::format("Règles du monde — {}", app.game->WorldInfo().name)).Id("features").OnClose([&app] { app.screen = Screen::Paused; })
+	return ui::Modal().Title(i18n::Fmt("ui.features.title", app.game->WorldInfo().name)).Id("features").OnClose([&app] { app.screen = Screen::Paused; })
 		.Width(920).Height(700)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text("Fonctionnalités déclarées par les mods (features/*.json). Les changements s'appliquent tout de suite et sont enregistrés avec ce monde.")
+			ui::Text(ui::Tr("ui.features.subtitle"))
 				.Id("features.subtitle").Class("muted").FontSize(13).WordWrap(),
 			ui::Scroll().Grow().Child(std::move(body)),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
-				ui::Button("Valeurs par défaut").Id("features.defaults").OnClick([&app] {
+				ui::Button(ui::Tr("settings.defaults")).Id("features.defaults").OnClick([&app] {
 					app.game->Features().Reset();
 					NotifyFeature(app, "*", {{"reset", script::Value(true)}});
 				}),
 				ui::Spacer(),
-				ui::PrimaryButton("Fermer").Id("features.close").OnClick([&app] {
+				ui::PrimaryButton(ui::Tr("ui.action.close")).Id("features.close").OnClick([&app] {
 					app.game->Save();
 					app.screen = Screen::Paused;
 				}),
@@ -889,61 +884,61 @@ ui::WidgetBuilder BuildModDetailModal(App &app) {
 		return l;
 	};
 	ui::WidgetBuilder scripts = ui::Column().Gap(0);
-	scripts.Child(line(std::format("{} bloc(s) · {} script(s){}", m->blockCount, m->scripts.size(), m->hasConfig ? " · config.json" : ""), true));
+	scripts.Child(line(std::format("{} · {}{}", i18n::TrN("ui.count.blocks", int64_t(m->blockCount)), i18n::TrN("ui.count.scripts", int64_t(m->scripts.size())), m->hasConfig ? " · config.json" : ""), true));
 	for (const auto &sc : m->scripts)
 		scripts.Child(line(fs::relative(sc, m->directory).string()));
 	ui::WidgetBuilder left = ui::Column().Class("page").Gap(14);
-	left.Child(GroupCard("moddetail.sec.desc", "Description", MI::INFO,
-						 ui::Column().Child(ui::Label(m->description.empty() ? std::string(ui::Tr("vox.no.description")) : m->description).WordWrap().Class("keyrow"))));
-	left.Child(GroupCard("moddetail.sec.content", "Contenu", MI::CATEGORY, std::move(scripts)));
+	left.Child(GroupCard("moddetail.sec.desc", MI::INFO,
+						 ui::Column().Child(ui::Label(m->description.empty() ? std::string(ui::Tr("studio.no.description")) : m->description).WordWrap().Class("keyrow"))));
+	left.Child(GroupCard("moddetail.sec.content", MI::CATEGORY, std::move(scripts)));
 	if (!m->tags.empty()) {
 		ui::WidgetBuilder tags = ui::Row().Gap(6).Wrap().Class("keyrow");
 		for (const auto &t : m->tags)
 			tags.Child(ui::Badge(t, th.info));
-		left.Child(GroupCard("moddetail.sec.tags", "Mots-clés", MI::LIGHTBULB, ui::Column().Child(std::move(tags))));
+		left.Child(GroupCard("moddetail.sec.tags", MI::LIGHTBULB, ui::Column().Child(std::move(tags))));
 	}
 
 	ui::WidgetBuilder deps = ui::Column().Gap(0);
 	if (m->dependencies.empty())
-		deps.Child(line(std::string(ui::Tr("vox.none")), true));
+		deps.Child(line(std::string(ui::Tr("ui.none")), true));
 	for (const auto &d : m->dependencies) {
 		const voxel::ModInfo *dep = app.content.mods.Find(d);
 		const bool depOn = dep && !app.settings.disabledMods.contains(d);
 		deps.Child(ui::Row().Class("keyrow").Gap(10).AlignItems(ui::Align::Center).Children({
 			ui::Label(dep ? dep->name : d).Grow().Ellipsis(),
-			ui::Badge(std::string(ui::Tr(!dep ? "manquante" : (depOn ? "installée" : "désactivée"))), !dep ? th.danger : (depOn ? th.success : th.warning)),
+			ui::Badge(std::string(ui::Tr(!dep ? "ui.missing" : (depOn ? "ui.installed" : "ui.disabled"))), !dep ? th.danger : (depOn ? th.success : th.warning)),
 		}));
 	}
 	ui::WidgetBuilder params = ui::Column().Gap(0);
 	if (m->settings.empty())
-		params.Child(line(std::string(ui::Tr("vox.none.2")), true));
+		params.Child(line(std::string(ui::Tr("ui.none.2")), true));
 	for (const auto &st : m->settings)
 		params.Child(line(st.label));
 	ui::WidgetBuilder info = ui::Column().Gap(0);
 	for (const auto &[k, v] : std::initializer_list<std::pair<std::string_view, std::string>>{
-			 {"Identifiant", m->id}, {"Version", m->version}, {"Priorité", std::to_string(m->priority)}, {"Dossier", m->directory.string()}})
+			 {"ui.identifier", m->id}, {"ui.version", m->version}, {"ui.priority", std::to_string(m->priority)}, {"ui.folder.2", m->directory.string()}})
 		info.Child(InfoRow(k, v));
 	ui::WidgetBuilder right = ui::Column().Class("page").Gap(14);
-	right.Child(GroupCard("moddetail.sec.deps", "Dépendances", MI::EXTENSION, std::move(deps)));
-	right.Child(GroupCard("moddetail.sec.settings", "Paramètres configurables", MI::TUNE, std::move(params)));
-	right.Child(GroupCard("moddetail.sec.info", "Informations techniques", MI::MEMORY, std::move(info)));
+	right.Child(GroupCard("moddetail.sec.deps", MI::EXTENSION, std::move(deps)));
+	right.Child(GroupCard("moddetail.sec.settings", MI::TUNE, std::move(params)));
+	right.Child(GroupCard("moddetail.sec.info", MI::MEMORY, std::move(info)));
 
 	return ui::Modal().Title(m->name).Id("moddetail").OnClose([&app] { app.screen = Screen::Mods; }).Width(1000).Height(680)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text(std::format("par {} · identifiant « {} »", m->author.empty() ? "inconnu" : m->author, m->id)).Class("muted").FontSize(13),
+			ui::Text(i18n::Fmt("ui.mods.author_id", m->author.empty() ? std::string(ui::Tr("ui.mods.unknown_author")) : m->author, m->id)).Class("muted").FontSize(13),
 			ui::Row().Gap(8).Children({
-				ui::Badge(m->category.empty() ? "mod" : m->category, th.info),
-				ui::Badge(std::format("{} · v{}", on ? "Activé" : "Désactivé", m->version), on ? th.success : th.warning),
+				ui::Badge(m->category.empty() ? ui::Tr("ui.mods.default_category") : std::string_view(m->category), th.info),
+				ui::Badge(std::format("{} · v{}", ui::Tr(on ? "ui.mods.state.enabled" : "ui.mods.state.disabled"), m->version), on ? th.success : th.warning),
 				ui::Spacer(),
-				ui::Button("Configurer").Id("moddetail.config").Disabled(m->settings.empty()).OnClick([&app] {
+				ui::Button("").Id("moddetail.config").Disabled(m->settings.empty()).OnClick([&app] {
 					app.modDraft = app.modSettings;
 					app.modReturn = Screen::ModDetail;
 					app.screen = Screen::ModSettings;
 				}),
 				(m->id == "core")
 					? ui::WidgetBuilder(ui::Box())
-					: (on ? ui::DangerButton("Désactiver").Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, false); })
-						  : ui::PrimaryButton("Activer").Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, true); })),
+					: (on ? ui::DangerButton(ui::Tr("ui.mods.disable")).Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, false); })
+						  : ui::PrimaryButton(ui::Tr("ui.mods.enable")).Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, true); })),
 			}),
 			ui::Row().Gap(18).Grow().Children({
 				ui::Scroll().Grow().Child(std::move(left)),
@@ -955,19 +950,18 @@ ui::WidgetBuilder BuildModDetailModal(App &app) {
 } // namespace
 
 void App::BuildFormScreens() {
-	formsUi = std::make_unique<ui::Ui>(Canvas(), Events());
-	formsUi->SetImmediateContext(&Ui());
-	formsUi->SetTranslator(&ui::I18n());
-	style::Apply(*formsUi, Ui().Style()); // style unique de Voxelia (thème + feuille générée)
-	formsUi->SetWindow(Window().GetId());
+	formsUi = style::MakeUi(Ui(), Window().GetId());
 	// L'arbre est (re)construit à chaque changement d'écran dans `SyncFormScreens`.
 }
 
 void App::SyncFormScreens() {
 	if (!formsUi)
 		return;
-	// (Re)construit la modale de l'écran actif quand il change (données fraîches).
-	if (screen != m_builtForm || formsDirty) {
+	// (Re)construit la modale de l'écran actif quand il change (données fraîches) ou que la langue
+	// change (les textes composés ne sont pas retraduits par leur `Id`).
+	static uint64_t language = 0;
+	const bool translated = std::exchange(language, ui::I18n().Version()) != ui::I18n().Version();
+	if (screen != m_builtForm || formsDirty || translated) {
 		if (screen != m_builtForm) { // on entre dans l'écran : rien en cours
 			renameFolder.clear();
 			deleteFolder.clear();
@@ -1037,9 +1031,9 @@ void App::SyncFormScreens() {
 		if (ui::Widget b = formsUi->Find("newworld.create"))
 			b.SetEnabled(!w.name.empty());
 		if (ui::Widget t = formsUi->Find("newworld.folder"))
-			t.SetText(w.name.empty() ? std::string{} : ui::TrArg("vox.folder", (WorldsDir() / WorldFolderName(w.name)).string()));
+			t.SetText(w.name.empty() ? std::string{} : ui::TrArg("ui.folder", (WorldsDir() / WorldFolderName(w.name)).string()));
 		if (ui::Widget t = formsUi->Find("newworld.summary"))
-			t.SetText(std::format("{} · {} · {}", w.name.empty() ? std::string(ui::Tr("vox.unnamed")) : w.name, ui::Tr(kGameModes[size_t(std::clamp(w.gameMode, 0, 1))]),
+			t.SetText(std::format("{} · {} · {}", w.name.empty() ? std::string(ui::Tr("ui.unnamed")) : w.name, ui::Tr(kGameModes[size_t(std::clamp(w.gameMode, 0, 1))]),
 								  ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))])));
 		break;
 	}

@@ -5,6 +5,8 @@
 #include <cmath>
 #include <format>
 
+#include <i18n/i18n.hpp>
+
 namespace voxelia {
 
 namespace {
@@ -104,10 +106,10 @@ void FeatureRegistry::Clear() {
 
 Result<std::string, std::string> FeatureRegistry::Declare(const dataio::NodePtr &def, std::string_view mod) {
 	if (!def || !def->IsObject())
-		return Err(std::string("fonctionnalité : objet JSON attendu"));
+		return Err(i18n::Msg("game.feature.error.not_object"));
 	const std::string_view rawId = (*def)["id"]->AsString();
 	if (rawId.empty())
-		return Err(std::string("fonctionnalité sans « id »"));
+		return Err(i18n::Msg("game.feature.error.no_id"));
 	Feature f;
 	f.id = QualifyFeature(rawId, mod);
 	f.mod = std::string(mod);
@@ -223,12 +225,12 @@ Result<dataio::NodePtr, std::string> FeatureRegistry::SetParam(std::string_view 
 															   std::string_view mod) {
 	Feature *f = Find(id, mod);
 	if (!f)
-		return Err(std::format("fonctionnalité inconnue : {}", id));
+		return Err(i18n::Msg("game.feature.error.unknown", id));
 	FeatureParam *p = f->Param(key);
 	if (!p)
-		return Err(std::format("{} : paramètre inconnu « {} »", f->id, key));
+		return Err(i18n::Msg("game.feature.error.unknown_param", f->id, key));
 	if (!value)
-		return Err(std::format("{}.{} : valeur manquante", f->id, key));
+		return Err(i18n::Msg("game.feature.error.missing_value", f->id, key));
 	dataio::NodePtr v;
 	if (p->defaultValue->IsNumber()) {
 		double d = 0;
@@ -239,11 +241,11 @@ Result<dataio::NodePtr, std::string> FeatureRegistry::SetParam(std::string_view 
 			char *end = nullptr;
 			d = std::strtod(text.c_str(), &end);
 			if (end == text.c_str())
-				return Err(std::format("{}.{} : nombre attendu", f->id, key));
+				return Err(i18n::Msg("game.feature.error.expected_number", f->id, key));
 		} else
-			return Err(std::format("{}.{} : nombre attendu", f->id, key));
+			return Err(i18n::Msg("game.feature.error.expected_number", f->id, key));
 		if (!std::isfinite(d))
-			return Err(std::format("{}.{} : nombre invalide", f->id, key));
+			return Err(i18n::Msg("game.feature.error.invalid_number", f->id, key));
 		if (p->step > 0)
 			d = std::round(d / p->step) * p->step;
 		d = std::clamp(d, p->min, p->max);
@@ -260,15 +262,15 @@ Result<dataio::NodePtr, std::string> FeatureRegistry::SetParam(std::string_view 
 			else if (t == "false" || t == "off" || t == "non" || t == "0")
 				v = dataio::Node::MakeBool(false);
 			else
-				return Err(std::format("{}.{} : booléen attendu", f->id, key));
+				return Err(i18n::Msg("game.feature.error.expected_bool", f->id, key));
 		} else
-			return Err(std::format("{}.{} : booléen attendu", f->id, key));
+			return Err(i18n::Msg("game.feature.error.expected_bool", f->id, key));
 	} else {
 		if (!value->IsScalar())
-			return Err(std::format("{}.{} : texte attendu", f->id, key));
+			return Err(i18n::Msg("game.feature.error.expected_text", f->id, key));
 		std::string text = value->IsString() ? std::string(value->AsString()) : (value->IsBool() ? (value->AsBool() ? "true" : "false") : std::format("{}", value->AsNumber()));
 		if (!p->options.empty() && std::ranges::find(p->options, text) == p->options.end())
-			return Err(std::format("{}.{} : choix possibles {}", f->id, key, [&] {
+			return Err(i18n::Msg("game.feature.error.expected_choice", f->id, key, [&] {
 				std::string s;
 				for (const std::string &o : p->options)
 					s += (s.empty() ? "" : ", ") + o;

@@ -9,6 +9,7 @@
 
 #include <core/string.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 #include <ui/layout.hpp>
 
 #include "voxelia/game/game.hpp"
@@ -19,20 +20,20 @@ namespace voxelia {
 namespace {
 
 /// Nom affiché d'un effet de statut (identifiants des mods, en anglais).
-std::string_view EffectLabel(std::string_view id) noexcept {
+std::string EffectLabel(std::string_view id) {
 	static constexpr std::pair<std::string_view, std::string_view> kNames[] = {
-		{"regeneration", "Régénération"}, {"poison", "Poison"}, {"wither", "Flétrissement"}, {"speed", "Vitesse"},
-		{"slowness", "Lenteur"}, {"jump_boost", "Saut amélioré"}, {"haste", "Célérité"}, {"mining_fatigue", "Fatigue"},
-		{"fire_resistance", "Résistance au feu"}, {"resistance", "Résistance"}, {"night_vision", "Vision nocturne"},
-		{"darkness", "Obscurité"}, {"hunger", "Faim"}, {"saturation", "Saturation"}, {"absorption", "Absorption"},
-		{"water_breathing", "Apnée"}, {"strength", "Force"}, {"weakness", "Faiblesse"}, {"levitation", "Lévitation"},
-		{"slow_falling", "Chute lente"}, {"instant_health", "Soin"}, {"instant_damage", "Dégâts"}, {"nausea", "Nausée"},
-		{"blindness", "Cécité"}, {"luck", "Chance"},
+		{"regeneration", "effect.regeneration.name"}, {"poison", "effect.poison.name"}, {"wither", "effect.wither.name"}, {"speed", "effect.speed.name"},
+		{"slowness", "effect.slowness.name"}, {"jump_boost", "effect.jump_boost.name"}, {"haste", "effect.haste.name"}, {"mining_fatigue", "effect.mining_fatigue.name"},
+		{"fire_resistance", "effect.fire_resistance.name"}, {"resistance", "effect.resistance.name"}, {"night_vision", "effect.night_vision.name"},
+		{"darkness", "effect.darkness.name"}, {"hunger", "effect.hunger.name"}, {"saturation", "effect.saturation.name"}, {"absorption", "effect.absorption.name"},
+		{"water_breathing", "effect.water_breathing.name"}, {"strength", "effect.strength.name"}, {"weakness", "effect.weakness.name"}, {"levitation", "effect.levitation.name"},
+		{"slow_falling", "effect.slow_falling.name"}, {"instant_health", "effect.instant_health.name"}, {"instant_damage", "effect.instant_damage.name"},
+		{"nausea", "effect.nausea.name"}, {"blindness", "effect.blindness.name"}, {"luck", "effect.luck.name"},
 	};
 	for (const auto &[k, v] : kNames)
 		if (k == id)
-			return v;
-	return id;
+			return std::string(ui::Tr(v));
+	return std::string(id);
 }
 
 /// Effet néfaste (affiché en rouge).
@@ -192,7 +193,7 @@ void Game::Respawn() {
 	m_air = 10.f;
 	m_effects.clear();
 	m_fallStartY = at.y;
-	Say("Vous êtes réapparu.");
+	Say(i18n::Msg("game.respawned"));
 	Emit("player_respawn", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}}));
 }
 
@@ -475,21 +476,21 @@ void Game::DrawSurvivalOverlay(sdl3::Canvas &c, float s) {
 		const float k = std::clamp((total - m_deathTimer) / 1.f, 0.f, 1.f);
 		c.FillRect(screen, sdl3::Rgba(90, 8, 8, uint8_t(150.f * k)));
 		const sdl3::FRect title = ui::Place(screen, 600 * s, 60 * s, ui::Anchor::Center, 0, -40 * s);
-		c.TextCentered(title, "Vous êtes mort", sdl3::Rgba(255, 236, 236, uint8_t(255.f * k)), 40 * s, sdl3::CanvasFont::Bold);
-		std::string cause = m_deathCause == "fall"		 ? "Chute mortelle"
-							: m_deathCause == "lava"	 ? "Brûlé"
-							: m_deathCause == "drown"	 ? "Noyé"
-							: m_deathCause == "starve"	 ? "Mort de faim"
-							: m_deathCause == "magic"	 ? "Empoisonné"
-							: m_deathCause == "explosion" ? "Pris dans une explosion"
-														 : "Tué";
-		// Agresseur : nom affiché de sa définition (« Tué par Zombie »).
+		c.TextCentered(title, ui::Tr("hud.death.title"), sdl3::Rgba(255, 236, 236, uint8_t(255.f * k)), 40 * s, sdl3::CanvasFont::Bold);
+		const std::string cause = m_deathCause == "fall"		? std::string(ui::Tr("hud.death.cause.fall"))
+								  : m_deathCause == "lava"		? std::string(ui::Tr("hud.death.cause.lava"))
+								  : m_deathCause == "drown"		? std::string(ui::Tr("hud.death.cause.drown"))
+								  : m_deathCause == "starve"	? std::string(ui::Tr("hud.death.cause.starve"))
+								  : m_deathCause == "magic"		? std::string(ui::Tr("hud.death.cause.magic"))
+								  : m_deathCause == "explosion" ? std::string(ui::Tr("hud.death.cause.explosion"))
+																: std::string(ui::Tr("hud.death.cause.generic"));
+		std::string killedBy;
 		if (const auto it = m_content.contentDefs.find("entity:" + m_deathCause); it != m_content.contentDefs.end() && it->second)
-			cause = std::format("Tué par {}", std::string_view((*it->second)["displayName"]->AsString(m_deathCause)));
+			killedBy = i18n::Fmt("hud.death.killed_by", std::string_view((*it->second)["displayName"]->AsString(m_deathCause)));
 		const bool keep = m_content.features.Flag("core:death", "keepInventory", true);
-		c.TextCentered({title.x, title.y + 58 * s, title.w, 28 * s},
-					   std::format("{} — réapparition dans {:.0f} s{}", cause, std::ceil(std::max(0.f, m_deathTimer)), keep ? " (inventaire conservé)" : ""),
-					   sdl3::Rgba(250, 210, 210, uint8_t(230.f * k)), 17 * s);
+		const std::string line = i18n::Fmt("hud.death.respawn", !killedBy.empty() ? killedBy : cause, std::ceil(std::max(0.f, m_deathTimer)),
+										   keep ? std::string(ui::Tr("hud.death.keep_inventory")) : std::string());
+		c.TextCentered({title.x, title.y + 58 * s, title.w, 28 * s}, line, sdl3::Rgba(250, 210, 210, uint8_t(230.f * k)), 17 * s);
 	}
 }
 

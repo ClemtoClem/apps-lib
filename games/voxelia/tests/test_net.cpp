@@ -9,6 +9,8 @@
 
 #include <unistd.h>
 
+#include <i18n/i18n.hpp>
+
 #include "voxelia/net/protocol.hpp"
 #include "voxelia/net/server_files.hpp"
 
@@ -179,4 +181,48 @@ TEST(Net_BeaconRoundTrip) {
 	CHECK(dec->whitelist);
 	// Données invalides refusées.
 	CHECK(!DecodeBeacon({}).has_value());
+}
+
+TEST(Net_MessageLocalizedByReader) {
+	i18n::I18n().Add("net_test.joined", "{} joined as {}");
+	i18n::I18n().Add("net_test.role", "Admin");
+	Writer w;
+	w.Text(i18n::Msg("net_test.joined", "Bob", i18n::Msg("net_test.role")));
+	i18n::I18n().Add("net_test.joined", "{1} : {0}"); // langue du lecteur, autre ordre
+	Reader r(w.Data());
+	const std::string text = r.Text();
+	CHECK(r.Ok() && r.AtEnd());
+	CHECK_EQ(i18n::Localize(text), std::string("Admin : Bob"));
+}
+
+TEST(Net_PlayerTextCannotForgeMessage) {
+	i18n::I18n().Add("net_test.kicked", "{} was kicked");
+	const std::string forged = "salut " + i18n::Msg("net_test.kicked", "Bob");
+	CHECK_EQ(i18n::Localize(forged), std::string("salut Bob was kicked"));
+	const std::string clean = i18n::StripControls(forged);
+	CHECK_EQ(i18n::Localize(clean), std::string("salut net_test.kickedBob"));
+	// Dans un argument non plus : le texte reste celui du joueur.
+	i18n::I18n().Add("net_test.reason", "Reason: {}");
+	CHECK_EQ(i18n::Localize(i18n::Msg("net_test.reason", clean)), "Reason: " + clean);
+}
+
+TEST(Net_ActivityKeepsMessages) {
+	const fs::path dir = TempDir("activity");
+	i18n::I18n().Add("net_test.ban", "Ban");
+	i18n::I18n().Add("net_test.ban_timed", "{} for {:.0f} min");
+	const std::string by = i18n::Msg("net_test.console"), action = i18n::Msg("net_test.ban"), detail = i18n::Msg("net_test.ban_timed", "Eve", 30.0) + " — « triche »";
+	AppendActivity(dir, by, action, detail);
+	AppendActivity(dir, "Bob", action, "");
+	{ // les marques sont échappées dans le fichier
+		std::ifstream in(dir / "logs" / "activity.jsonl", std::ios::binary);
+		const std::string raw{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+		CHECK(raw.find('\x1E') == std::string::npos && raw.find('\x1F') == std::string::npos && raw.find('\x1D') == std::string::npos);
+	}
+	const auto all = ReadActivity(dir, 10);
+	REQUIRE(all.size() == 2);
+	CHECK(all[0].by == "Bob"); // plus récents d'abord
+	CHECK(all[1].by == by && all[1].action == action && all[1].detail == detail);
+	CHECK_EQ(i18n::Localize(all[1].action), std::string("Ban"));
+	CHECK_EQ(i18n::Localize(all[1].detail), std::string("Eve for 30 min — « triche »"));
+	fs::remove_all(dir);
 }

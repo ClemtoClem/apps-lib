@@ -22,16 +22,16 @@ fn skin_id(name) {
     return "core:skins/skin_" .. name
 }
 
-voxel.command("skin", "/skin [n° | nom | id]", "Change ton apparence (sans argument : la liste).", fn(sender, args) {
+voxel.command("skin", i18n.msg("mod.core.command.skin.usage"), i18n.msg("mod.core.command.skin.description"), fn(sender, args) {
     if (len(args) == 0) {
-        return "Skins : " .. join(featured_skins(), ", ") .. " — ou /skin <1..1958>"
+        return i18n.msg("mod.core.msg.skin.list", join(featured_skins(), ", "))
     }
     let id = skin_id(args[0])
-    if (not entity.set_skin(sender, id)) { return "pas de skin pour cette entité" }
-    return "skin : " .. id
+    if (not entity.set_skin(sender, id)) { return i18n.msg("mod.core.msg.skin.unsupported") }
+    return i18n.msg("mod.core.msg.skin.current", id)
 })
 
-voxel.command("skinnext", "/skinnext", "Passe à l'apparence suivante.", fn(sender, args) {
+voxel.command("skinnext", i18n.msg("mod.core.command.skinnext.usage"), i18n.msg("mod.core.command.skinnext.description"), fn(sender, args) {
     let list = featured_skins()
     let current = entity.skin(sender)
     let next = list[0]
@@ -39,5 +39,5 @@ voxel.command("skinnext", "/skinnext", "Passe à l'apparence suivante.", fn(send
         if (list[i] == current) { next = list[(i + 1) % len(list)] }
     }
     entity.set_skin(sender, next)
-    return "skin : " .. next
+    return i18n.msg("mod.core.msg.skin.current", next)
 })

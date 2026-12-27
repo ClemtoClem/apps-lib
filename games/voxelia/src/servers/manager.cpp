@@ -13,6 +13,7 @@
 #include <core/log.hpp>
 #include <core/string.hpp>
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
 #include <sdl3/sdl3.hpp>
 
 #include "voxelia/commands/commands.hpp"
@@ -101,9 +102,9 @@ std::vector<CommandRow> CommandRows(const Permissions &p) {
 		out.push_back(std::move(r));
 	};
 	for (const AbilityInfo &a : Abilities())
-		add(std::string(a.id), std::string(a.label), std::string(a.description), "Actions des joueurs");
+		add(std::string(a.id), i18n::Msg(a.label), i18n::Msg(a.description), i18n::Msg("server.category.player_actions"));
 	for (const CommandDef &d : AllCommands())
-		add(std::string(d.id), std::string(d.usage), std::string(d.description), std::string(d.category));
+		add(std::string(d.id), CommandUsage(d), CommandDescription(d), CommandCategoryLabel(d.category));
 	return out;
 }
 
@@ -324,14 +325,14 @@ void Manager::UpdateLink(Server &s, double now) {
 				}
 			if (s.state == State::Starting && now - s.since > 60.0) {
 				s.state = State::Failed;
-				s.problem = "Le serveur ne répond pas. " + LogTail(s.dir, 4);
+				s.problem = i18n::Msg("server.problem.no_response", LogTail(s.dir, 4));
 				Changed(s);
 			}
 			if (s.state == State::Running || (s.state == State::Stopping && !IsOurServer(s.runtime.pid, s.dir))) {
 				// Arrêté : proprement (plus de runtime.json) ou brutalement.
 				s.state = runtime ? State::Failed : State::Stopped;
 				if (runtime) {
-					s.problem = "Le serveur s'est arrêté d'un coup. " + LogTail(s.dir, 3);
+					s.problem = i18n::Msg("server.problem.crashed", LogTail(s.dir, 3));
 					std::error_code ec;
 					fs::remove(s.dir / "runtime.json", ec);
 				}
@@ -367,7 +368,7 @@ void Manager::UpdateLink(Server &s, double now) {
 		net::Reader r(f->data);
 		switch (net::ToClient(f->type)) {
 		case net::ToClient::ConsoleLine: {
-			for (const String &line : String(r.Text()).Split('\n'))
+			for (const String &line : String(i18n::Localize(r.Text())).Split('\n'))
 				s.console.emplace_back(line);
 			while (s.console.size() > 1500)
 				s.console.pop_front();
@@ -444,21 +445,21 @@ const Server *Manager::PortUser(uint16_t port, std::string_view except) const {
 
 Result<std::string, std::string> Manager::Create(const NewServer &spec) {
 	if (spec.name.empty())
-		return Err(std::string("Donne un nom au serveur."));
+		return Err(i18n::Msg("server.create.error.no_name"));
 	if (!spec.adminPassword.empty() && spec.adminPassword.size() < 4)
-		return Err(std::string("Mot de passe : quatre caractères au moins."));
+		return Err(i18n::Msg("server.create.error.password_short"));
 	std::error_code ec;
 	const std::string id = FreeWorldFolder(m_root, spec.name);
 	const fs::path dir = m_root / id, world = dir / "world";
 	fs::create_directories(dir, ec);
 	if (ec)
-		return Err(std::format("Dossier impossible à créer : {}", ec.message()));
+		return Err(i18n::Msg("server.create.error.folder", ec.message()));
 	if (!spec.copyWorld.empty()) {
 		fs::copy(spec.copyWorld, world, fs::copy_options::recursive, ec);
 		if (ec) {
 			const std::string why = ec.message();
 			fs::remove_all(dir, ec);
-			return Err(std::format("Copie du monde impossible : {}", why));
+			return Err(i18n::Msg("server.create.error.copy_world", why));
 		}
 	} else {
 		fs::create_directories(world, ec);
@@ -493,8 +494,8 @@ Result<std::string, std::string> Manager::Create(const NewServer &spec) {
 	if (!spec.adminPassword.empty())
 		c.SetRolePassword(Role::Admin, spec.adminPassword);
 	if (!w.Save(world) || !c.Save(dir))
-		return Err(std::string("Écriture impossible dans le dossier du serveur."));
-	net::AppendActivity(dir, "fenêtre", "Création", spec.name);
+		return Err(i18n::Msg("server.create.error.write"));
+	net::AppendActivity(dir, i18n::Msg("server.by.window"), i18n::Msg("server.activity.create"), spec.name);
 	m_nextScan = 0;
 	Scan(0);
 	return Ok(id);
@@ -507,7 +508,7 @@ void Manager::Start(Server &s) {
 	for (const auto &o : m_servers)
 		if (o->id != s.id && o->Online() && o->runtime.port == s.config.port) {
 			s.state = State::Failed;
-			s.problem = std::format("Le port {} est déjà pris par « {} ». Change-le dans Paramètres.", s.config.port, o->config.name);
+			s.problem = i18n::Msg("server.problem.port_in_use", s.config.port, o->config.name);
 			Changed(s);
 			return;
 		}
@@ -515,14 +516,14 @@ void Manager::Start(Server &s) {
 	if (const auto old = net::RuntimeInfo::Load(s.dir); old && !IsOurServer(old->pid, s.dir))
 		fs::remove(s.dir / "runtime.json", ec);
 	sdl3::ProcessOptions o;
-	o.args = {String(SelfPath()), "--server", String(s.dir.string()), "--mods", String(m_mods.string())};
+	o.args = {String(SelfPath()), "--server", String(s.dir.string()), "--mods", String(m_mods.string()), String(std::format("--lang={}", i18n::CurrentLanguage()))};
 	o.stdinMode = sdl3::ProcessIO::Null;
 	o.stdoutMode = sdl3::ProcessIO::Null;
 	o.background = true; // continue si le jeu se ferme
 	auto p = sdl3::Process::Create(o);
 	if (!p) {
 		s.state = State::Failed;
-		s.problem = std::format("Lancement impossible : {}", std::string_view(p.Error()));
+		s.problem = i18n::Msg("server.problem.launch_failed", std::string_view(p.Error()));
 	} else {
 		s.process.emplace(std::move(p.Value()));
 		s.state = State::Starting;
@@ -565,20 +566,20 @@ void Manager::Kill(Server &s) {
 	fs::remove(s.dir / "runtime.json", ec);
 	s.process.reset();
 	s.state = State::Stopped;
-	net::AppendActivity(s.dir, "fenêtre", "Arrêt forcé", "");
+	net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg("server.activity.force_stop"), "");
 	Closed(s, double(sdl3::GetTicksMS()) / 1000.0);
 }
 
 Result<bool, std::string> Manager::Trash(Server &s) {
 	if (s.state == State::Starting || s.Online())
-		return Err(std::string("Arrête d'abord le serveur."));
+		return Err(i18n::Msg("server.trash.error.running"));
 	std::error_code ec;
 	const fs::path bin = m_root.parent_path() / "servers_trash";
 	fs::create_directories(bin, ec);
 	const fs::path dest = bin / FreeWorldFolder(bin, s.id);
 	fs::rename(s.dir, dest, ec);
 	if (ec)
-		return Err(std::format("Suppression impossible : {}", ec.message()));
+		return Err(i18n::Msg("server.trash.error.failed", ec.message()));
 	m_nextScan = 0; // la liste est relue à la prochaine image
 	return Ok(true);
 }
@@ -598,7 +599,7 @@ void Manager::SetProperty(Server &s, std::string_view key, std::string_view valu
 		return Changed(s);
 	if (!Command(s, std::format("/property {} {}", key, Quoted(value)))) {
 		(void)s.config.Save(s.dir);
-		net::AppendActivity(s.dir, "fenêtre", "Réglage", std::format("{} = {}", key, value));
+		net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg("server.activity.setting"), std::format("{} = {}", key, value));
 		if (key == "cheats")
 			s.commands = CommandRows(LoadPermissions(s));
 	}
@@ -609,7 +610,7 @@ void Manager::SetRolePassword(Server &s, Role role, std::string_view password) {
 	if (!Command(s, std::format("/rolepassword {} {}", RoleId(role), password.empty() ? std::string() : Quoted(password)))) {
 		s.config.SetRolePassword(role, password);
 		(void)s.config.Save(s.dir);
-		net::AppendActivity(s.dir, "fenêtre", "Mot de passe de rôle", RoleLabel(role));
+		net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg("server.activity.role_password"), RoleText(role));
 	}
 	Changed(s);
 }
@@ -660,7 +661,7 @@ void Manager::SetMod(Server &s, std::string_view mod, bool on) {
 		s.config.disabledMods.emplace_back(mod);
 	// Le serveur en marche ne relit pas ce champ : il garde le sien jusqu'au redémarrage.
 	(void)s.config.Save(s.dir);
-	net::AppendActivity(s.dir, "fenêtre", on ? "Mod activé" : "Mod désactivé", mod);
+	net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg(on ? "server.activity.mod_enabled" : "server.activity.mod_disabled"), mod);
 	Changed(s);
 }
 

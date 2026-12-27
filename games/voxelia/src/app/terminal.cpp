@@ -7,6 +7,7 @@
 #include <sdl3/sdl3.hpp>
 
 #include <core/string.hpp>
+#include <i18n/i18n.hpp>
 #include <ui/i18n.hpp>
 #include <ui/ui.hpp>
 
@@ -146,6 +147,20 @@ bool NeedsMoreInput(std::string_view source) {
 		}
 	}
 	return depth > 0;
+}
+
+std::string_view MessageKey(std::string_view text) noexcept {
+	const size_t at = text.find('\x1E');
+	if (at == std::string_view::npos)
+		return {};
+	const size_t end = std::min(text.find_first_of("\x1D\x1E\x1F", at + 1), text.size());
+	return text.substr(at + 1, end - at - 1);
+}
+
+bool IsErrorMessage(std::string_view text) noexcept {
+	const std::string_view key = MessageKey(text);
+	return std::ranges::any_of(std::initializer_list<std::string_view>{"error", "unknown", "not_found", "failed", "missing", "invalid"},
+							   [key](std::string_view word) { return key.find(word) != std::string_view::npos; });
 }
 
 // ── Historique ──────────────────────────────────────────────────────────────
@@ -315,7 +330,7 @@ void Terminal::Complete(Game *game) {
 			out += std::format("{:<{}}", done.candidates[i], width);
 		}
 		if (done.candidates.size() > 120)
-			out += std::format("\n  … {} de plus", done.candidates.size() - 120);
+			out += "\n  " + i18n::Msg("ui.terminal.more", done.candidates.size() - 120);
 		game->Log(out);
 	}
 	m_lastTab = input;
@@ -468,12 +483,14 @@ bool Terminal::HandleKey(uint32_t key, bool ctrl, bool shift, bool alt, Game *ga
 // ── Mise en page ────────────────────────────────────────────────────────────
 void Terminal::Rebuild(Game &game, int columns) {
 	const uint64_t revision = game.ConsoleRevision() * 4096 + game.ConsoleLines().size();
-	const std::string world = game.WorldInfo().name.empty() ? std::string("monde") : game.WorldInfo().name;
+	const std::string world = game.WorldInfo().name.empty() ? std::string(ui::Tr("ui.terminal.prompt.world")) : game.WorldInfo().name;
 	const std::string dimension = game.CurrentDimension().id;
-	const std::string prompt = std::format("{}@{}:{}$ ", game.Remote() ? game.Link()->PlayerName() : std::string("joueur"), Slug(world), dimension.substr(dimension.find(':') == std::string::npos ? 0 : dimension.find(':') + 1));
-	if (revision == m_revision && columns == m_columns && prompt == m_prompt && input == m_builtInput)
+	const std::string prompt = std::format("{}@{}:{}$ ", game.Remote() ? game.Link()->PlayerName() : std::string(ui::Tr("ui.terminal.prompt.player")), Slug(world), dimension.substr(dimension.find(':') == std::string::npos ? 0 : dimension.find(':') + 1));
+	const uint64_t language = ui::I18n().Version();
+	if (revision == m_revision && language == m_language && columns == m_columns && prompt == m_prompt && input == m_builtInput)
 		return;
 	m_revision = revision;
+	m_language = language;
 	m_columns = columns;
 	m_prompt = prompt;
 	m_builtInput = input;
@@ -489,11 +506,13 @@ void Terminal::Rebuild(Game &game, int columns) {
 		m_doc += '\n';
 	};
 	const int promptWidth = Columns(prompt);
-	for (const std::string &message : game.ConsoleLines()) {
-		const std::string low = String(message).ToLower();
-		const bool error = low.find("erreur") != std::string::npos || low.find("désactivé :") != std::string::npos || low.find("inconnu") != std::string::npos ||
-						   low.find("introuvable") != std::string::npos || low.find("console:") == 0;
-		const bool warning = low.starts_with("usage :") || low.find("attention") != std::string::npos;
+	for (const std::string &raw : game.ConsoleLines()) {
+		const std::string message = i18n::Localize(raw);
+		// Nature du message : sa clé, sinon les mots des textes libres (scripts des mods).
+		const std::string low = String(raw).ToLower();
+		const bool error = IsErrorMessage(raw) || low.find("erreur") != std::string::npos || low.find("désactivé :") != std::string::npos || low.find("inconnu") != std::string::npos ||  // i18n: mots cherchés, jamais affichés
+						   low.find("introuvable") != std::string::npos || low.find("console:") == 0;  // i18n: mots cherchés, jamais affichés
+		const bool warning = (raw.starts_with('\x1E') && MessageKey(raw).find("usage") != std::string_view::npos) || low.starts_with("usage :") || low.find("attention") != std::string::npos;
 		bool first = true, echo = false;
 		for (size_t at = 0; at <= message.size();) {
 			const size_t end = std::min(message.find('\n', at), message.size());
@@ -508,9 +527,7 @@ void Terminal::Rebuild(Game &game, int columns) {
 				add(line, Line::Kind::Info, -1, code && promptWidth <= columns / 2 ? promptWidth : 0);
 			} else if (line.starts_with("  /")) {
 				add(line, Line::Kind::Usage, -1);
-			} else if (first && !echo && message.starts_with("Commandes du")) {
-				add(line, Line::Kind::Title, -1);
-			} else if (!first && line.starts_with("Commandes du")) {
+			} else if (!line.empty() && line[0] != ' ' && std::string_view(message).substr(end).starts_with("\n  /")) { // titre d'une liste de commandes
 				add(line, Line::Kind::Title, -1);
 			} else {
 				add(line, error && !echo ? Line::Kind::Error : warning ? Line::Kind::Warning : Line::Kind::Info, -1);
@@ -568,8 +585,8 @@ bool Terminal::Draw(ui::Context &u, const Rect &area, Game &game, float dt) {
 	c.FillRoundRect({area.x, area.y, area.w, kBarH}, 8.f, kBar);
 	c.FillRect({area.x, area.y + kBarH - 8.f, area.w, 8.f}, kBar);
 	c.StrokeRoundRect(area, 8.f, sdl3::Rgba(70, 78, 98, 220), 1.f);
-	c.Text(area.x + 12.f, area.y + (kBarH - c.LineHeight(13.f)) * 0.5f, ui::Tr("vox.terminal"), kText, 13.f, sdl3::CanvasFont::Bold);
-	const std::string_view hint = ui::Tr("vox.ctrl.shift.c.copy.ctrl.shift.v.paste.tab.complete");
+	c.Text(area.x + 12.f, area.y + (kBarH - c.LineHeight(13.f)) * 0.5f, ui::Tr("ui.terminal"), kText, 13.f, sdl3::CanvasFont::Bold);
+	const std::string_view hint = ui::Tr("ui.terminal.shortcuts");
 	const float hintW = c.MeasureText(hint, 12.f);
 	if (hintW < area.w - 170.f)
 		c.Text(area.Right() - hintW - 42.f, area.y + (kBarH - c.LineHeight(12.f)) * 0.5f, hint, kDim, 12.f);

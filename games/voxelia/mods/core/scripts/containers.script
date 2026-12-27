@@ -22,9 +22,11 @@ voxel.on("block_use", fn(x, y, z, root_x, root_y, root_z, block, actor) {
     let items = world.data(box_key(root_x, root_y, root_z))
     if (items == nil) { items = [] }
     let id = box_key(root_x, root_y, root_z)
-    opened[entity.player_name(actor)] = {id: id, player: actor, x: root_x, y: root_y, z: root_z, sound: c.closeSound, box: c}
+    let title = title_message(world.get(root_x, root_y, root_z), c.title)
+    opened[entity.player_name(actor)] = {id: id, player: actor, x: root_x, y: root_y, z: root_z, sound: c.closeSound, box: c,
+                                           title: title}
     if (c.openSound != nil) { game.sound(c.openSound, root_x + 0.5, root_y + 0.5, root_z + 0.5, 0.7) }
-    game.open_ui(actor, "slots", {id: id, title: c.title, columns: c.columns, slots: c.slots, items: items})
+    game.open_ui(actor, "slots", {id: id, title: title, columns: c.columns, slots: c.slots, items: items})
     return false
 })
 
@@ -35,7 +37,7 @@ voxel.on("slots_changed", fn(player, id, items) {
     for (name in keys(opened)) {
         let o = opened[name]
         if (o == nil or o.id != id or o.player == player) { continue }
-        game.open_ui(o.player, "slots", {id: id, title: o.box.title, columns: o.box.columns, slots: o.box.slots, items: items})
+        game.open_ui(o.player, "slots", {id: id, title: o.title, columns: o.box.columns, slots: o.box.slots, items: items})
     }
     return true
 })

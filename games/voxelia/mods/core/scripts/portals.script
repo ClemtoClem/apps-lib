@@ -51,7 +51,7 @@ voxel.system("portals", fn(dt) {
         s.inside = 0
         s.locked = true
         voxel.emit("portal_used", {player: e, to: portal.dimension})
-        if (not leave_for(e, portal.dimension)) { game.say("Le portail reste inerte.") }
+        if (not leave_for(e, portal.dimension)) { game.say(i18n.msg("mod.core.msg.portal.inert")) }
     }
 }, {each: "player"})
 

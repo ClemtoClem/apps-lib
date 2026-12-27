@@ -21,7 +21,7 @@ struct RoleAccess {
 };
 
 struct ServerConfig {
-	std::string name = "Mon serveur", motd = "Bienvenue !", rules = "Respecte les autres joueurs.";
+	std::string name, motd, rules; // par défaut : textes de départ dans la langue courante
 	uint16_t port = 25650;
 	int maxPlayers = 10;
 	int viewDistance = 8;
@@ -44,7 +44,7 @@ struct ServerConfig {
 	/// Réglages modifiables par /property et par la fenêtre ; faux si inconnu ou illisible.
 	bool Set(std::string_view key, std::string_view value);
 	[[nodiscard]] std::optional<std::string> Get(std::string_view key) const;
-	[[nodiscard]] static std::vector<std::pair<std::string_view, std::string_view>> Keys(); // nom, explication
+	[[nodiscard]] static std::vector<std::pair<std::string_view, std::string_view>> Keys(); // nom, explication (clé i18n)
 };
 
 struct Account {
@@ -76,7 +76,7 @@ private:
 [[nodiscard]] int64_t UnixNow();
 
 struct ActivityEntry {
-	std::string time, by, action, detail;
+	std::string time, by, action, detail; // textes à afficher avec `i18n::Localize`
 };
 void AppendActivity(const std::filesystem::path &dir, std::string_view by, std::string_view action, std::string_view detail);
 [[nodiscard]] std::vector<ActivityEntry> ReadActivity(const std::filesystem::path &dir, size_t count);
@@ -86,7 +86,7 @@ struct BackupInfo {
 	uint64_t bytes = 0;
 };
 [[nodiscard]] std::vector<BackupInfo> ListBackups(const std::filesystem::path &dir);
-/// Copie le monde dans backups/ ; rend l'identifiant, ou l'erreur.
+/// Copie le monde dans backups/ ; rend l'identifiant, ou l'erreur (`i18n::Msg`).
 [[nodiscard]] Result<std::string, std::string> MakeBackup(const std::filesystem::path &dir, std::string_view name, int keep);
 [[nodiscard]] Result<bool, std::string> RestoreBackup(const std::filesystem::path &dir, std::string_view id);
 [[nodiscard]] Result<bool, std::string> DeleteBackup(const std::filesystem::path &dir, std::string_view id);

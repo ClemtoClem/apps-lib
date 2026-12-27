@@ -1,4 +1,5 @@
 // Voxelia — liaisons entre le langage Script des mods et le jeu.
+#include <i18n/i18n.hpp>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -143,14 +144,14 @@ void ScriptHost::RunBlockTick(size_t index, int x, int y, int z, const std::stri
 	const Value payload(script::Map{{"x", Value(x)}, {"y", Value(y)}, {"z", Value(z)}, {"block", Value(block)}});
 	if (auto r = m_vm.CallNamed(m_blockTicks[index].fn, payload); !r) {
 		m_blockTicks[index].failed = true;
-		m_game.Log(std::format("[block_tick {}] désactivé : {}", m_blockTicks[index].target, r.Error().Format()));
+		m_game.Log(i18n::Msg("script.log.block_tick_disabled", m_blockTicks[index].target, r.Error().Format()));
 	}
 }
 
 bool ScriptHost::CallItemFunction(std::string_view name, const Value &payload) {
 	const Value fn = m_vm.GetGlobal(name);
 	if (!fn.IsCallable()) {
-		m_game.Log(std::format("[onUse] fonction « {} » introuvable dans les scripts", name));
+		m_game.Log(i18n::Msg("script.log.on_use_missing", name));
 		return false;
 	}
 	if (auto r = m_vm.CallNamed(fn, payload); !r)
@@ -168,7 +169,7 @@ std::optional<bool> ScriptHost::RunBehavior(std::string_view id, ecs::Entity e, 
 	auto r = m_vm.Call(it->second.fn, args);
 	if (!r) {
 		it->second.failed = true; // désactivé : pas un flot d'erreurs à 20 Hz par créature
-		m_game.Log(std::format("[comportement {}] désactivé : {}", it->first, r.Error().Format()));
+		m_game.Log(i18n::Msg("script.log.behavior_disabled", it->first, r.Error().Format()));
 		return false;
 	}
 	return r.Value().Truthy();
@@ -190,7 +191,7 @@ ScriptHost::ScriptHost(Game &game, const ModSettingsStore &modSettings) : m_game
 
 Result<std::string, std::string> ScriptHost::LoadModModule(std::string_view name) const {
 	if (!m_mods)
-		return Err(std::string("aucun mod chargé"));
+		return Err(i18n::Msg("script.error.no_mod"));
 	return voxelia::LoadModModule(*m_mods, m_currentMod, name);
 }
 
@@ -201,14 +202,14 @@ Result<std::string, std::string> LoadModModule(const voxel::ModManager &mods, st
 		module = name.substr(colon + 1);
 	}
 	if (modId.empty())
-		return Err(std::format("précisez le mod : import \"mod:{}\"", name));
+		return Err(i18n::Msg("script.error.import_without_mod", name));
 	const voxel::ModInfo *target = mods.Find(modId);
 	if (!target || !target->enabled)
-		return Err(std::format("mod « {} » absent ou désactivé", modId));
+		return Err(i18n::Msg("script.error.mod_unavailable", modId));
 	if (!currentMod.empty() && modId != currentMod)
 		if (const voxel::ModInfo *current = mods.Find(currentMod);
 			current && std::ranges::find(current->dependencies, modId) == current->dependencies.end())
-			return Err(std::format("le mod « {} » doit déclarer « {} » dans ses dépendances (mod.json)", currentMod, modId));
+			return Err(i18n::Msg("script.error.undeclared_dependency", currentMod, modId));
 	return stdlib::ProjectLoader({target->directory / "lib"})(module);
 }
 
@@ -250,6 +251,14 @@ size_t ScriptHost::HookCount() const {
 	return n;
 }
 
+/// `i18n.msg(clé, args…)` en `i18n::Msg`.
+static std::string Message(Args a) {
+	std::string out = "\x1E" + Arg(a, 0).ToString();
+	for (size_t i = 1; i < a.size(); ++i)
+		out += '\x1F' + a[i].ToString();
+	return out + '\x1D';
+}
+
 void ScriptHost::BindApi() {
 	Game &g = m_game;
 	auto blockName = [&g](voxel::BlockId id) { return Value(g.GetContent().blocks.Get(id).name); };
@@ -259,12 +268,12 @@ void ScriptHost::BindApi() {
 		const voxel::BlockId b = blockOf(Arg(a, 6));
 		const int64_t volume = int64_t(std::abs(x1 - x0) + 1) * (std::abs(y1 - y0) + 1) * (std::abs(z1 - z0) + 1);
 		if (volume > 2'000'000)
-			return Err(std::format("volume trop grand ({} blocs)", volume));
+			return Err(i18n::Msg("script.error.volume_too_big", volume));
 		// Mode : « all » (plein), « hollow » (enveloppe), « walls » (murs, sans sol ni plafond),
 		// « outline » (arêtes), « keep » (seulement les cellules d'air).
 		const std::string_view mode = Arg(a, 7).IsString() ? Arg(a, 7).AsString() : std::string_view("all");
 		if (mode != "all" && mode != "hollow" && mode != "walls" && mode != "outline" && mode != "keep")
-			return Err(std::format("mode de remplissage inconnu « {} » (all, hollow, walls, outline, keep)", mode));
+			return Err(i18n::Msg("script.error.unknown_fill_mode", mode));
 		const int lx = std::min(x0, x1), hx = std::max(x0, x1), ly = std::min(y0, y1), hy = std::max(y0, y1), lz = std::min(z0, z1), hz = std::max(z0, z1);
 		int64_t n = 0;
 		for (int y = ly; y <= hy; ++y)
@@ -297,9 +306,10 @@ void ScriptHost::BindApi() {
 
 	// ── voxel.* : enregistrement des mods ───────────────────────────────
 	m_vm.RegisterModule("voxel", {
+		{"tr", [](script::Interpreter &, Args a) -> R { return Ok(Value(i18n::Localize(Message(a)))); }},
 		{"on", [this](script::Interpreter &, Args a) -> R {
 			 if (!Arg(a, 1).IsCallable())
-				 return Err(std::string("voxel.on(nom, fn)"));
+				 return Err(i18n::Msg("script.usage.on"));
 			 const Value fn = Arg(a, 1);
 			 const std::string event(Arg(a, 0).AsString());
 			 m_connections.push_back(m_hooks.On(event, [this, fn, event](const Value &payload) {
@@ -318,14 +328,14 @@ void ScriptHost::BindApi() {
 		// entity, kind, player, sneaking. `return false` annule l'action par défaut.
 		{"interact", [this](script::Interpreter &, Args a) -> R {
 			 if (!Arg(a, 1).IsCallable())
-				 return Err(std::string("voxel.interact(cible, fn(ev))"));
+				 return Err(i18n::Msg("script.usage.interact"));
 			 m_interactions.push_back({std::string(Arg(a, 0).AsString()), m_currentMod, Arg(a, 1)});
 			 return Ok(Value());
 		 }},
 		{"system", [this](script::Interpreter &, Args a) -> R {
 			 const Value fn = a.size() > 1 ? Arg(a, 1) : Arg(a, 0);
 			 if (!fn.IsCallable())
-				 return Err(std::string("voxel.system(nom, fn(dt))"));
+				 return Err(i18n::Msg("script.usage.system"));
 			 // voxel.system(nom, fn, {each: "player"}) : sur un serveur, une fois par joueur, qui est alors
 			 // le joueur courant (player.*) et le seul de entity.players().
 			 m_systems.push_back({std::string(Arg(a, 0).AsString()), fn, false, Arg(a, 2).Get("each").AsString() == "player"});
@@ -374,7 +384,7 @@ void ScriptHost::BindApi() {
 		// « #flammable ». Feu, croissance des plantes, propagation de l'herbe…
 		{"block_tick", [this](script::Interpreter &, Args a) -> R {
 			 if (!Arg(a, 1).IsCallable() || Arg(a, 0).AsString().empty())
-				 return Err(std::string("voxel.block_tick(cible, fn(x, y, z, block))"));
+				 return Err(i18n::Msg("script.usage.block_tick"));
 			 std::string target(Arg(a, 0).AsString());
 			 if (!target.starts_with('#'))
 				 target = voxel::BlockRegistry::Qualify(target, m_currentMod.empty() ? "core" : m_currentMod);
@@ -386,7 +396,7 @@ void ScriptHost::BindApi() {
 		// `return true` : le comportement prend la main (les suivants attendent).
 		{"behavior", [this](script::Interpreter &, Args a) -> R {
 			 if (!Arg(a, 1).IsCallable() || Arg(a, 0).AsString().empty())
-				 return Err(std::string("voxel.behavior(nom, fn(e, params, dt))"));
+				 return Err(i18n::Msg("script.usage.behavior"));
 			 const std::string mod = m_currentMod.empty() ? "core" : m_currentMod;
 			 const std::string id = voxel::BlockRegistry::Qualify(std::string(Arg(a, 0).AsString()), mod);
 			 m_behaviors[id] = Behavior{Arg(a, 1), false};
@@ -396,7 +406,7 @@ void ScriptHost::BindApi() {
 			 // voxel.post_effect(nom, force) : définit un effet de post-traitement
 			 // (« underwater », « heat », « glare », « stun », « suffocate »).
 			 if (a.size() < 2)
-				 return Err(std::string("voxel.post_effect(nom, force)"));
+				 return Err(i18n::Msg("script.usage.post_effect"));
 			 g.SetPostEffect(Arg(a, 0).AsString(), float(Arg(a, 1).AsNumber()));
 			 return Ok(Value());
 		 }},
@@ -440,7 +450,7 @@ void ScriptHost::BindApi() {
 			 const std::string name = voxel::BlockRegistry::Qualify(std::string(Arg(a, 0).AsString()), "core");
 			 const voxel::Structure *st = g.GetContent().mods.FindStructure(name);
 			 if (!st)
-				 return Err(std::format("structure inconnue : {}", name));
+				 return Err(i18n::Msg("script.error.unknown_structure", name));
 			 const size_t n = g.World().PlaceStructure(*st, IntArg(a, 1), IntArg(a, 2), IntArg(a, 3));
 			 return Ok(Value(double(n)));
 		 }},
@@ -463,7 +473,7 @@ void ScriptHost::BindApi() {
 		{"drop", [&g, this](script::Interpreter &, Args a) -> R {
 			 const ItemId id = g.GetContent().FindItem(Arg(a, 0).AsString());
 			 if (id == 0)
-				 return Err(std::format("objet inconnu : {}", Arg(a, 0).AsString()));
+				 return Err(i18n::Msg("script.error.unknown_item", Arg(a, 0).AsString()));
 			 return Ok(EntityValue(g.DropItem(id, std::max(1, Arg(a, 1).AsInt(1)),
 											  {float(Arg(a, 2).AsNumber()), float(Arg(a, 3).AsNumber()), float(Arg(a, 4).AsNumber())})));
 		 }},
@@ -491,7 +501,7 @@ void ScriptHost::BindApi() {
 		{"set_weather", [&g](script::Interpreter &, Args a) -> R {
 			 const auto kind = ParseWeather(Arg(a, 0).AsString());
 			 if (!kind)
-				 return Err(std::format("météo inconnue : {}", Arg(a, 0).AsString()));
+				 return Err(i18n::Msg("script.error.unknown_weather", Arg(a, 0).AsString()));
 			 g.SetWeather(*kind, float(Arg(a, 1).AsNumber(0.0)));
 			 return Ok(Value());
 		 }},
@@ -569,7 +579,7 @@ void ScriptHost::BindApi() {
 				 return Ok(Value(0.0));
 			 const ItemId item = g.GetContent().FindItem(Arg(a, 1).AsString());
 			 if (item == 0)
-				 return Err(std::format("objet inconnu : {}", Arg(a, 1).AsString()));
+				 return Err(i18n::Msg("script.error.unknown_item", Arg(a, 1).AsString()));
 			 const int n = std::max(1, Arg(a, 2).AsInt(1));
 			 return Ok(Value(double(n - g.Give(item, n))));
 		 }},
@@ -620,7 +630,7 @@ void ScriptHost::BindApi() {
 		{"emote", [&g](script::Interpreter &, Args a) -> R {
 			 const auto gesture = voxel::ParseAvatarGesture(Arg(a, 0).AsString());
 			 if (!gesture)
-				 return Err(std::string("geste : wave, wave_both, wave_small, equip_armor"));
+				 return Err(i18n::Msg("script.usage.emote"));
 			 g.PlayGesture(*gesture);
 			 return Ok(Value());
 		 }},
@@ -629,7 +639,7 @@ void ScriptHost::BindApi() {
 			 if (!a.empty()) {
 				 const auto style = voxel::ParseSwimStyle(Arg(a, 0).AsString());
 				 if (!style)
-					 return Err(std::string("nage : crawl, breaststroke (brasse), backstroke (dos)"));
+					 return Err(i18n::Msg("script.usage.swim_style"));
 				 g.SetSwimStyle(*style);
 			 }
 			 return Ok(Value(voxel::SwimStyleId(g.SwimStyle())));
@@ -1162,7 +1172,7 @@ void ScriptHost::BindApi() {
 				 return Ok(Value(g.SlotsOpen()));
 			 }
 			 if (Arg(a, 1).AsString() != "form")
-				 return Err(std::format("game.open_ui : type « {} » inconnu (form, slots)", Arg(a, 1).AsString()));
+				 return Err(i18n::Msg("script.error.unknown_ui", Arg(a, 1).AsString()));
 			 g.OpenForm(Arg(a, 2));
 			 return Ok(Value(g.FormOpen()));
 		 }},
@@ -1299,6 +1309,17 @@ void ScriptHost::BindApi() {
 								 {"category", Value(f.category)}, {"enabled", Value(f.enabled)}, {"active", Value(reg.Enabled(f.id))},
 								 {"default", Value(f.defaultEnabled)}, {"requires", Value(std::move(deps))}, {"params", Value(std::move(params))}});
 	};
+	// ── i18n.* / voxel.tr : résolution de clés (le client traduit dans sa langue) ──
+	m_vm.RegisterModule("i18n", {
+		// tr(clé, args…) : texte dans la langue de cette machine. msg(clé, args…) : message traduit
+		// par chaque lecteur (discussion, commandes, formulaires), même sur un serveur.
+		{"tr", [](script::Interpreter &, Args a) -> R { return Ok(Value(i18n::Localize(Message(a)))); }},
+		{"msg", [](script::Interpreter &, Args a) -> R { return Ok(Value(Message(a))); }},
+		{"has", [](script::Interpreter &, Args a) -> R {
+			 return Ok(Value(i18n::I18n().Contains(Arg(a, 0).AsString())));
+		 }},
+		{"locale", [](script::Interpreter &, Args) -> R { return Ok(Value(std::string(i18n::CurrentLanguage()))); }},
+	});
 	m_vm.RegisterModule("features", {
 		{"enabled", [&g, this](script::Interpreter &, Args a) -> R {
 			 return Ok(Value(g.Features().Enabled(Arg(a, 0).AsString(), Arg(a, 1).IsNil() ? false : Arg(a, 1).Truthy(), m_currentMod)));
@@ -1307,7 +1328,7 @@ void ScriptHost::BindApi() {
 			 FeatureRegistry &reg = g.Features();
 			 const Feature *f = reg.Find(Arg(a, 0).AsString(), m_currentMod);
 			 if (!f)
-				 return Err(std::format("fonctionnalité inconnue : {}", Arg(a, 0).AsString()));
+				 return Err(i18n::Msg("game.feature.error.unknown", Arg(a, 0).AsString()));
 			 const std::string id = f->id;
 			 reg.SetEnabled(id, Arg(a, 1).Truthy());
 			 g.Emit("feature_changed", Value(script::Map{{"id", Value(id)}, {"enabled", Value(Arg(a, 1).Truthy())}, {"active", Value(reg.Enabled(id))}}));
@@ -1423,7 +1444,7 @@ void ScriptHost::LoadMods(const voxel::ModManager &mods) {
 		}
 	}
 	m_currentMod.clear();
-	m_game.Log(std::format("scripts : {} hook(s), {} système(s), {} commande(s)", HookCount(), m_systems.size(), m_commands.size()));
+	m_game.Log(i18n::Msg("script.log.loaded", HookCount(), m_systems.size(), m_commands.size()));
 }
 
 bool ScriptHost::Emit(std::string_view name, const Value &payload) {
@@ -1457,7 +1478,7 @@ bool ScriptHost::Interact(std::span<const std::string> targets, const Value &eve
 			run(fn, call);
 			cancelled = true; // la fonction du bloc remplace l'action par défaut
 		} else {
-			m_game.Log(std::format("[interact] fonction « {} » introuvable dans les scripts", call));
+			m_game.Log(i18n::Msg("script.log.interact_missing", call));
 		}
 	}
 	return cancelled;
@@ -1472,7 +1493,7 @@ void ScriptHost::Tick(float dt) {
 			const Value args[] = {Value(dt)};
 			if (auto r = m_vm.Call(s.fn, args); !r) {
 				s.failed = true; // un système en erreur est désactivé (évite un flot d'erreurs à 20 Hz)
-				m_game.Log(std::format("[système {}] désactivé : {}", s.name, r.Error().Format()));
+				m_game.Log(i18n::Msg("script.log.system_disabled", s.name, r.Error().Format()));
 			}
 		};
 		if (!m_game.Headless()) {
@@ -1493,7 +1514,7 @@ std::string ScriptHost::RunSource(const std::string &source, const std::string &
 	auto r = m_vm.Run(source, name);
 	if (!r)
 		return r.Error().Format();
-	return r.Value().IsNil() ? std::string("exécuté") : r.Value().ToString();
+	return r.Value().IsNil() ? i18n::Msg("script.executed") : r.Value().ToString();
 }
 
 std::string ScriptHost::RunConsole(const std::string &line) {

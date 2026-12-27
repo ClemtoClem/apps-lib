@@ -18,6 +18,7 @@
 #include <format>
 
 #include <core/hash.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/game/game.hpp"
 
@@ -56,7 +57,7 @@ bool ScriptHost::RunGenerator(std::string_view id, const voxel::IVec3 &coord, st
 	m_gen.voxels = {};
 	if (!r) {
 		it->second.failed = true; // une erreur par générateur, pas une par chunk
-		m_game.Log(std::format("[générateur {}] {} — générateur désactivé pour cette session", id, r.Error().Format()));
+		m_game.Log(i18n::Msg("script.generator.disabled", id, r.Error().Format()));
 		return false;
 	}
 	return true;
@@ -70,7 +71,7 @@ std::optional<math::FVector3> ScriptHost::GeneratorSpawn(std::string_view id, ui
 	m_gen.seed = seed; // gen.noise et gen.random répondent hors d'un chunk
 	auto r = m_vm.Call(it->second.spawn, args);
 	if (!r) {
-		m_game.Log(std::format("[générateur {}] spawn : {}", id, r.Error().Format()));
+		m_game.Log(i18n::Msg("script.generator.spawn_failed", id, r.Error().Format()));
 		return std::nullopt;
 	}
 	const script::List *l = r.Value().AsList();
@@ -138,7 +139,7 @@ void ScriptHost::BindGenerators() {
 				 return Ok(Value(false));
 			 const auto b = blockOf(Arg(a, 3));
 			 if (!b)
-				 return Err(std::format("gen.set : bloc inconnu « {} »", Arg(a, 3).ToString()));
+				 return Err(i18n::Msg("script.generator.error.unknown_block", "gen.set", Arg(a, 3).ToString()));
 			 m_gen.voxels[i] = *b;
 			 return Ok(Value(true));
 		 }},
@@ -154,7 +155,7 @@ void ScriptHost::BindGenerators() {
 				 return Ok(Value(0));
 			 const auto b = blockOf(Arg(a, 6));
 			 if (!b)
-				 return Err(std::format("gen.fill : bloc inconnu « {} »", Arg(a, 6).ToString()));
+				 return Err(i18n::Msg("script.generator.error.unknown_block", "gen.fill", Arg(a, 6).ToString()));
 			 const math::IVec3 o = m_gen.origin;
 			 auto range = [](int a0, int a1, int origin, int &lo, int &hi) {
 				 lo = std::max(std::min(a0, a1) - origin, 0);
@@ -210,7 +211,7 @@ void ScriptHost::BindGenerators() {
 				 return Ok(Value());
 			 const auto b = blockOf(Arg(a, 2));
 			 if (!b)
-				 return Err(std::format("gen.columns : bloc inconnu « {} »", Arg(a, 2).ToString()));
+				 return Err(i18n::Msg("script.generator.error.unknown_block", "gen.columns", Arg(a, 2).ToString()));
 			 const script::List *lo = Arg(a, 0).AsList(), *hi = Arg(a, 1).AsList();
 			 for (int z = 0; z < voxel::kChunkSize; ++z)
 				 for (int x = 0; x < voxel::kChunkSize; ++x) {
@@ -235,7 +236,7 @@ void ScriptHost::BindGenerators() {
 			 const auto b = o.Get("block").IsNil() ? std::optional<voxel::BlockId>(voxel::kAir) : blockOf(o.Get("block"));
 			 const auto only = o.Get("replace").IsNil() ? std::nullopt : blockOf(o.Get("replace"));
 			 if (!b)
-				 return Err(std::format("gen.carve : bloc inconnu « {} »", o.Get("block").ToString()));
+				 return Err(i18n::Msg("script.generator.error.unknown_block", "gen.carve", o.Get("block").ToString()));
 			 const math::SimplexNoise &n = noise(o.Get("seed").AsNumber(0));
 			 const int y0 = std::max(int(o.Get("y0").AsNumber(-1e6)) - m_gen.origin.y, 0);
 			 const int y1 = std::min(int(o.Get("y1").AsNumber(1e6)) - m_gen.origin.y, voxel::kChunkSize - 1);
@@ -268,7 +269,7 @@ void ScriptHost::BindGenerators() {
 						 continue;
 					 const auto t = blockOf(tv), u = uv.IsNil() ? blockOf(tv) : blockOf(uv);
 					 if (!filler || !t || !u)
-						 return Err(std::string("gen.surface : bloc inconnu"));
+						 return Err(i18n::Msg("script.generator.error.unknown_surface_block"));
 					 for (int y = voxel::kChunkSize - 2; y >= 0; --y) {
 						 auto at = [&](int k) -> voxel::BlockId & { return m_gen.voxels[size_t(voxel::VoxelIndex(x, k, z))]; };
 						 if (at(y) != *filler || at(y + 1) != voxel::kAir)
@@ -290,7 +291,7 @@ void ScriptHost::BindGenerators() {
 				 ++salt;
 				 const auto b = blockOf(o.Get("block")), in = blockOf(o.Get("in"));
 				 if (!b || !in)
-					 return Err(std::format("gen.ores : bloc inconnu « {} » dans « {} »", o.Get("block").ToString(), o.Get("in").ToString()));
+					 return Err(i18n::Msg("script.generator.error.unknown_ore_block", o.Get("block").ToString(), o.Get("in").ToString()));
 				 const double chance = o.Get("chance").AsNumber(0);
 				 const int y0 = std::max(int(o.Get("minY").AsNumber(-1e6)) - m_gen.origin.y, 0);
 				 const int y1 = std::min(int(o.Get("maxY").AsNumber(1e6)) - m_gen.origin.y, voxel::kChunkSize - 1);
@@ -327,7 +328,7 @@ void ScriptHost::BindGenerators() {
 			 const std::string name = voxel::BlockRegistry::Qualify(Arg(a, 0).AsString(), "core");
 			 const voxel::Structure *st = g.GetContent().mods.FindStructure(name);
 			 if (!st)
-				 return Err(std::format("gen.structure : structure inconnue « {} »", name));
+				 return Err(i18n::Msg("script.generator.error.unknown_structure", name));
 			 std::map<char, voxel::BlockId> ids;
 			 for (const auto &[c, block] : st->palette)
 				 ids[c] = g.GetContent().blocks.Find(block);

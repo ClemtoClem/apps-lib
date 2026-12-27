@@ -2,6 +2,13 @@
 # demandes d'interface (game.open_ui) ; les échanges sont décrits dans la
 # définition de chaque PNJ (« trades » : [{give: [objet, n], get: [objet, n]}]).
 
+# Métier d'un PNJ du mod, traduit ; sinon celui de sa définition.
+fn profession_message(kind, profession) {
+    let key = format("mod.core.msg.profession.{}", kind.replace("core:", ""))
+    if (i18n.has(key)) { return i18n.msg(key) }
+    return profession
+}
+
 # Clic droit sur un marchand : fenêtre de commerce.
 fn npc_trade(npc, player) {
     let def = content.get("entity", entity.kind(npc))
@@ -9,8 +16,8 @@ fn npc_trade(npc, player) {
     let p = entity.pos(npc)
     game.sound("villager_idle", p.x, p.y, p.z)
     game.open_ui(player, "trade", {
-        title: def.displayName,
-        profession: def.profession,
+        title: name_message("entity", entity.kind(npc)),
+        profession: profession_message(entity.kind(npc), def.profession),
         offers: def.trades
     }, npc)
 }
@@ -23,14 +30,14 @@ fn guard_talk(guard, player) {
         for (t in entity.tags(e)) { if (t == "hostile") { monsters += 1 } }
     }
     let t = game.time()
-    let text = "Le village est calme. Pense à construire un abri avant la nuit."
-    if (t > 0.78 or t < 0.22) { text = "La nuit est dangereuse : reste près des torches, je monte la garde." }
-    if (monsters > 0) { text = format("Attention ! {} créature(s) hostile(s) rôdent par ici.", monsters) }
+    let text = i18n.msg("mod.core.msg.guard.calm")
+    if (t > 0.78 or t < 0.22) { text = i18n.msg("mod.core.msg.guard.night") }
+    if (monsters > 0) { text = i18n.msg("mod.core.msg.guard.monsters", monsters) }
     game.sound("guard_idle", p.x, p.y, p.z)
     game.open_ui(player, "dialog", {
-        title: "Garde du village",
+        title: i18n.msg("mod.core.msg.guard.title"),
         text: text,
-        options: ["Merci !", "Je m'en occupe."]
+        options: [i18n.msg("mod.core.msg.guard.thanks"), i18n.msg("mod.core.msg.guard.on_it")]
     }, guard)
 }
 

@@ -57,6 +57,7 @@ struct Options {
 	bool editor = false;				  // --editor : partie lancée en mode éditeur du monde
 	std::string screen; // capture d'un écran de menu précis (tests)
 	bool noInput = false; // --no-input : souris et clavier ignorés par le joueur (captures automatisées)
+	std::string i18nDump; ///< `--i18n-dump F` : écrit les textes des mods (clé → texte) puis quitte
 	bool check = false; ///< `--check` : liste les textures introuvables puis quitte
 	fs::path server;	   // --server DOSSIER : lance un serveur, sans fenêtre
 	uint16_t port = 0;	   // --port N

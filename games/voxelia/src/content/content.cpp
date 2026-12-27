@@ -12,6 +12,7 @@
 #include <core/log.hpp>
 #include <core/string.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 #include <sdl3/render/canvas.hpp>
 
 #include "voxelia/content/content.hpp"
@@ -99,7 +100,7 @@ LayerImages RasterizeLayer(const voxel::ModManager &mods, std::string_view key) 
 		sdl3::SurfaceResolver resolve = [&mods](std::string_view term) -> Result<sdl3::Surface, StringView> {
 			const auto src = mods.ResolveTexture(term);
 			if (!src)
-				return Err(StringView("terme de texture inconnu"));
+				return Err(StringView("terme de texture inconnu")); // i18n: journal seulement
 			if (src->procedural)
 				return sdl3::Surface::Solid(kTex, kTex, src->color[0], src->color[1], src->color[2], 255);
 			if (!src->compose.empty())
@@ -364,6 +365,7 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 	size_t total = names.size() + items.size();
 	std::vector<uint16_t> first(names.size());
 	layerAnimations.clear();
+	layerSurfaces.clear();
 	for (size_t i = 0; i < names.size(); ++i) {
 		size_t frames = images[i].frames.size();
 		if (frames > 1 && total + frames - 1 > kMaxLayers)
@@ -393,6 +395,7 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 	weatherSnowLayer = firstOf(snowSlot);
 
 	AppendItemLayers();
+	BuildSurfaces();
 	// 3) Tables de maillage et barre d'outils par défaut (blocs pleins courants).
 	meshContext = voxel::MeshContext::Build(blocks);
 	syncedBlocks = blocks.Count();
@@ -420,11 +423,57 @@ void Content::AppendItemLayers() {
 	}
 }
 
+void Content::BuildSurfaces() {
+	const std::vector<voxel::Renderer::LayerSurface> before = std::move(layerSurfaces);
+	layerSurfaces.assign(layerAnimations.size(), {});
+	const auto frames = [&](size_t layer) { return std::max<size_t>(layerAnimations[layer].frames, 1); };
+	for (size_t id = 1; id < blocks.Count(); ++id) {
+		const voxel::BlockDef &def = blocks.Get(voxel::BlockId(id));
+		if (def.roughness == voxel::BlockDef::kDefaultRoughness && def.grain == 0.f && def.relief == 1.f)
+			continue;
+		for (const uint16_t layer : def.layers)
+			for (size_t k = layer; k < layer + frames(layer) && k < layerSurfaces.size(); ++k) {
+				layerSurfaces[k].shininess = def.roughness == voxel::BlockDef::kDefaultRoughness ? 48.f : std::exp2(10.f * (1.f - def.roughness));
+				layerSurfaces[k].grain = def.grain;
+				layerSurfaces[k].relief = def.relief;
+			}
+	}
+	for (const auto &e : layerOf) {
+		const auto src = mods.ResolveTexture(std::string_view(e.key).substr(0, e.key.find('|')));
+		if (!src || src->path.empty())
+			continue;
+		std::error_code ec;
+		const fs::path file = src->path.parent_path() / (src->path.stem().string() + "_n.png");
+		if (!fs::exists(file, ec))
+			continue;
+		uint32_t layer = e.value < before.size() ? before[e.value].normalLayer : UINT32_MAX; // rechargement : même couche
+		if (layer == UINT32_MAX && layerCount >= 2048) {
+			core::log::Warn("carte de normales ignorée (2048 couches au plus) : {}", file.string());
+			continue;
+		}
+		auto loaded = sdl3::LoadImageRgba(file);
+		if (!loaded)
+			continue;
+		auto image = sdl3::SquareThumbnail(loaded.Value(), kTex);
+		if (!image)
+			continue;
+		if (layer == UINT32_MAX) {
+			layer = layerCount++;
+			layerAnimations.push_back({});
+			textureLayers.resize(size_t(layerCount) * kLayerBytes);
+		}
+		std::memcpy(textureLayers.data() + size_t(layer) * kLayerBytes, image.Value().Pixels(), kLayerBytes);
+		for (size_t k = e.value; k < e.value + frames(e.value) && k < layerSurfaces.size(); ++k)
+			layerSurfaces[k].normalLayer = layer;
+	}
+}
+
 bool Content::ReloadDefinitions(jobs::ThreadPool &pool) {
 	DIAG_ZONE("Content::ReloadDefinitions");
 	// Même registre : un bloc redéfini garde son identifiant (les chunks restent valides),
 	// un nouveau bloc est ajouté à la fin.
 	const size_t before = blocks.Count();
+	sourceTexts.clear();
 	mods.LoadContent(blocks);
 	LoadItems();
 	BuildLayers(pool);
@@ -462,6 +511,8 @@ bool Content::SyncNewBlocks() {
 	}
 	const bool added = blocks.Count() != syncedBlocks;
 	syncedBlocks = blocks.Count();
+	if (newLayers)
+		BuildSurfaces();
 	meshContext = voxel::MeshContext::Build(blocks);
 	if (added)
 		++revision;
@@ -545,7 +596,7 @@ void Content::LoadEntityRigs() {
 						auto m = format == "obj" ? voxel::ParseObj(bytes)
 												 : voxel::ParseB3d(std::span(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()));
 						if (!in.is_open() || !m) {
-							core::log::Warn("modèle {} : {}", id, in.is_open() ? m.Error() : "fichier introuvable");
+							core::log::Warn("modèle {} : {}", id, in.is_open() ? i18n::Localize(m.Error()) : std::string("fichier introuvable"));
 							continue;
 						}
 						rigModels[id] = voxel::MeshCreature(std::move(m.Value()));
@@ -645,7 +696,7 @@ void Content::LoadContentDefinitions() {
 			const dataio::NodePtr root = parsed.Value();
 			for (const dataio::NodePtr &def : root->IsArray() ? root->AsArray() : std::vector<dataio::NodePtr>{root}) {
 				if (auto r = features.Declare(def, mod.id); !r)
-					core::log::Warn("fonctionnalités : {} : {}", file.filename().string(), r.Error());
+					core::log::Warn("fonctionnalités : {} : {}", file.filename().string(), i18n::Localize(r.Error()));
 				else
 					contentDefs["feature:" + r.Value()] = def;
 			}
@@ -750,6 +801,10 @@ size_t Content::ReloadTextureFiles(std::span<const fs::path> files) {
 		for (size_t k = 0; k < frames; ++k)
 			std::memcpy(textureLayers.data() + (size_t(e.value) + k) * kLayerBytes, img.frames[std::min(k, img.frames.size() - 1)].Pixels(), kLayerBytes);
 		layerAnimations[e.value].fps = img.fps;
+		++updated;
+	}
+	if (std::ranges::any_of(files, [](const fs::path &f) { return f.stem().string().ends_with("_n"); })) {
+		BuildSurfaces();
 		++updated;
 	}
 	return updated;

@@ -38,6 +38,11 @@ public:
 	[[nodiscard]] const std::string &Find(const voxel::ColumnSample &column, int seaLevel) const noexcept;
 	/// Nom affiché d'un biome (son identifiant s'il n'est pas décrit).
 	[[nodiscard]] std::string Label(std::string_view biome) const;
+	/// Parcourt les noms affichés (identifiant, texte modifiable) : traduction à chaud.
+	template <typename Fn> void VisitLabels(Fn &&visit) {
+		for (auto &[id, label] : m_labels)
+			visit(id, label);
+	}
 	[[nodiscard]] bool Known(std::string_view biome) const { return m_labels.contains(biome); }
 	[[nodiscard]] const std::vector<BiomeRule> &Rules() const noexcept { return m_rules; }
 

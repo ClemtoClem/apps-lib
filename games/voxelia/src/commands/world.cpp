@@ -37,7 +37,7 @@ public:
 			++count;
 	}
 	[[nodiscard]] std::string Report() const {
-		return std::format("{} bloc(s) changé(s){}", count, missing ? std::format(" ({} hors de la zone chargée)", missing) : std::string());
+		return missing ? i18n::Msg("command.edit.report_partial", count, missing) : i18n::Msg("command.edit.report", count);
 	}
 	size_t count = 0, missing = 0;
 
@@ -56,7 +56,7 @@ bool Box(Ctx &c, size_t i, math::IVec3 &lo, math::IVec3 &hi, std::string &error)
 	hi = {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)};
 	const int64_t n = int64_t(hi.x - lo.x + 1) * (hi.y - lo.y + 1) * (hi.z - lo.z + 1);
 	if (n > kMaxBlocks) {
-		error = std::format("zone trop grande : {} blocs, {} au plus", n, kMaxBlocks);
+		error = i18n::Msg("command.edit.too_large", n, kMaxBlocks);
 		return false;
 	}
 	return true;
@@ -76,7 +76,7 @@ std::string SetBlock(Ctx &c) {
 		return Usage(c);
 	const voxel::BlockId id = BlockNamed(c.game, c.Arg(3), ok);
 	if (!ok)
-		return std::format("bloc inconnu : {}", c.Arg(3));
+		return i18n::Msg("command.common.unknown_block", c.Arg(3));
 	Edit e(c);
 	e.Set(p, id, uint8_t(std::clamp(int(c.Number(4, 0)), 0, 23)));
 	return e.Report();
@@ -91,7 +91,7 @@ std::string Fill(Ctx &c) {
 	bool ok = false;
 	const voxel::BlockId id = BlockNamed(c.game, c.Arg(6), ok);
 	if (!ok)
-		return std::format("bloc inconnu : {}", c.Arg(6));
+		return i18n::Msg("command.common.unknown_block", c.Arg(6));
 	const std::string mode = c.label == "fill" ? c.Arg(7, "replace") : c.label;
 	const voxel::BlockId only = mode == "replace" && !c.Arg(8).empty() ? BlockNamed(c.game, c.Arg(8), ok) : voxel::kAir;
 	const bool filter = mode == "replace" && !c.Arg(8).empty();
@@ -118,7 +118,7 @@ std::string Replace(Ctx &c) {
 	if (c.args.size() < 2)
 		return Usage(c);
 	if (!ok || !ok2)
-		return std::format("bloc inconnu : {}", ok ? c.Arg(1) : c.Arg(0));
+		return i18n::Msg("command.common.unknown_block", ok ? c.Arg(1) : c.Arg(0));
 	const math::IVec3 at = math::FloorToInt(c.Position());
 	Edit e(c);
 	Each(at - math::IVec3{r, r, r}, at + math::IVec3{r, r, r}, [&](const math::IVec3 &p) {
@@ -146,7 +146,7 @@ std::string Shape(Ctx &c) {
 	bool ok = false;
 	const voxel::BlockId id = BlockNamed(c.game, c.Arg(0), ok);
 	if (!ok || c.args.empty())
-		return c.args.empty() ? Usage(c) : std::format("bloc inconnu : {}", c.Arg(0));
+		return c.args.empty() ? Usage(c) : i18n::Msg("command.common.unknown_block", c.Arg(0));
 	const int r = std::clamp(int(c.Number(1, 5)), 1, 32), h = std::clamp(int(c.Number(2, 5)), 1, 64);
 	const bool hollow = c.label == "hsphere" || c.Arg(c.args.size() - 1) == "hollow";
 	const math::IVec3 at = math::FloorToInt(c.Position());
@@ -176,7 +176,7 @@ std::string Undo(Ctx &c) {
 			blocks += c.game.World().SetBlock(it->cell.x, it->cell.y, it->cell.z, it->id, it->orient);
 		stack.pop_back();
 	}
-	return blocks ? std::format("{} bloc(s) remis comme avant", blocks) : std::string("rien à annuler");
+	return blocks ? i18n::Msg("command.undo.done", blocks) : i18n::Msg("command.undo.none");
 }
 
 // drain, extinguish, snow… : remplace certains blocs autour du joueur.
@@ -197,18 +197,18 @@ std::string Summon(Ctx &c) {
 		return Usage(c);
 	const std::string kind = voxel::BlockRegistry::Qualify(c.Arg(0), "core");
 	if (!c.game.GetContent().contentDefs.contains("entity:" + kind))
-		return std::format("créature inconnue : {}", c.Arg(0));
+		return i18n::Msg("command.summon.unknown", c.Arg(0));
 	math::FVector3 at;
 	if (c.args.size() >= 4 && c.Coordinates(1, at)) {
 		c.game.SpawnCreature(kind, at);
-		return std::format("{} apparaît en {}", kind, Coords(at));
+		return i18n::Msg("command.summon.at", kind, Coords(at));
 	}
 	const size_t n = size_t(std::clamp(c.Number(1, 1), 1.0, c.role >= Role::Developer ? 100'000.0 : 50.0));
 	size_t made = 0;
 	if (c.Console())
-		return "depuis la console, donne des coordonnées : /summon type x y z";
+		return i18n::Msg("command.summon.console");
 	c.game.WithPlayer(c.sender, [&] { made = c.game.SpawnCrowd(kind, n, std::min(6.f + std::sqrt(float(n)), 200.f)); });
-	return std::format("{} « {} » apparaissent", made, kind);
+	return i18n::Msg("command.summon.crowd", made, kind);
 }
 
 std::string KillAll(Ctx &c) {
@@ -218,11 +218,12 @@ std::string KillAll(Ctx &c) {
 		c.game.World().DespawnEntity(e);
 		++n;
 	}
-	return std::format("{} supprimé(s)", n);
+	return i18n::Msg("command.killall.done", n);
 }
 
 std::string Difficulty(Ctx &c) {
 	static constexpr std::string_view kNames[] = {"peaceful", "normal", "hard"}, kFr[] = {"paisible", "normale", "difficile"};
+	static constexpr std::string_view kTexts[] = {"command.difficulty.peaceful", "command.difficulty.normal", "command.difficulty.hard"};
 	WorldSettings w = c.game.WorldInfo();
 	if (!c.args.empty()) {
 		for (int i = 0; i < 3; ++i)
@@ -232,21 +233,28 @@ std::string Difficulty(Ctx &c) {
 		if (c.game.Control())
 			(void)c.game.Control()->Run(ServerControl::Op::SetProperty, {"difficulty", std::to_string(w.difficulty)}, c.name);
 	}
-	return std::format("difficulté : {}", kFr[std::clamp(w.difficulty, 0, 2)]);
+	return i18n::Msg("command.difficulty.reply", i18n::Msg(kTexts[std::clamp(w.difficulty, 0, 2)]));
+}
+
+/// Texte d'une règle (« name », « description »…), traduit par le lecteur.
+std::string RuleText(const Feature &f, const std::string &field, const std::string &text) {
+	std::string id = f.id;
+	std::ranges::replace(id, ':', '.');
+	return ModText("feature." + id + "." + field, text);
 }
 
 std::string GameRule(Ctx &c) {
 	FeatureRegistry &reg = c.game.Features();
 	if (c.args.empty()) {
-		std::string s = "règles du jeu :";
+		std::string s = i18n::Msg("command.gamerule.header");
 		for (const Feature &f : reg.All())
 			if (!f.hidden)
-				s += std::format("\n  {}   {}   {}", f.id, f.enabled ? "activée" : "coupée", f.name);
+				s += std::format("\n  {}   {}   {}", f.id, i18n::Msg(f.enabled ? "command.gamerule.on" : "command.gamerule.off"), RuleText(f, "name", f.name));
 		return s;
 	}
 	Feature *f = reg.Find(c.Arg(0));
 	if (!f)
-		return std::format("règle inconnue : {}", c.Arg(0));
+		return i18n::Msg("command.gamerule.unknown", c.Arg(0));
 	const std::string id = f->id;
 	for (size_t i = 1; i < c.args.size(); ++i) {
 		const std::string &a = c.args[i];
@@ -268,9 +276,11 @@ std::string GameRule(Ctx &c) {
 		}
 	}
 	f = reg.Find(id);
-	std::string s = std::format("{}   {}   {}\n      {}", id, f->enabled ? (reg.Enabled(id) ? "activée" : "bloquée") : "coupée", f->name, f->description);
+	std::string s = std::format("{}   {}   {}\n      {}", id,
+								i18n::Msg(!f->enabled ? "command.gamerule.off" : reg.Enabled(id) ? "command.gamerule.on" : "command.gamerule.blocked"), RuleText(*f, "name", f->name),
+								RuleText(*f, "description", f->description));
 	for (const FeatureParam &p : f->params)
-		s += std::format("\n      {} = {}   {}", p.key, dataio::WriteJson(p.value, -1), p.label);
+		s += std::format("\n      {} = {}   {}", p.key, dataio::WriteJson(p.value, -1), RuleText(*f, "param." + p.key + ".label", p.label));
 	return s;
 }
 
@@ -284,17 +294,17 @@ std::string LocateBiome(Ctx &c) {
 			const float a = float(i) * math::TAU / float(std::max(1, r / 16));
 			const int x = int(at.x + std::cos(a) * float(r)), z = int(at.z + std::sin(a) * float(r));
 			if (c.game.BiomeAt(x, z) == want)
-				return std::format("{} trouvé vers {} {} (à {} blocs)", want, x, z, r);
+				return i18n::Msg("command.locate.found", want, x, z, r);
 		}
-	return std::format("aucun biome {} à moins de 6400 blocs", want);
+	return i18n::Msg("command.locate.none", want, 6400);
 }
 
 std::string BlockInfo(Ctx &c) {
-	std::string s = "aucun bloc visé";
+	std::string s = i18n::Msg("command.common.no_target_block");
 	c.game.WithPlayer(c.sender, [&] {
 		if (const auto hit = c.game.World().Raycast(c.game.PlayerEye(), c.game.Camera().Forward(), 64.f)) {
 			const voxel::BlockDef &d = c.game.GetContent().blocks.Get(hit->id);
-			s = std::format("{}   ({})   en {} {} {}   orientation {}   dureté {}   lumière {}", d.displayName, d.name, hit->block.x, hit->block.y, hit->block.z,
+			s = i18n::Msg("command.blockinfo.reply", c.game.GetContent().ItemMessage(ItemId(hit->id)), d.name, hit->block.x, hit->block.y, hit->block.z,
 							c.game.World().GetOrient(hit->block.x, hit->block.y, hit->block.z), d.hardness, int(d.light));
 		}
 	});
@@ -306,7 +316,7 @@ std::string PlaceStructure(Ctx &c) {
 		return Usage(c);
 	const voxel::Structure *st = c.game.GetContent().mods.FindStructure(voxel::BlockRegistry::Qualify(c.Arg(0), "core"));
 	if (!st)
-		return std::format("structure inconnue : {} (liste : /structures)", c.Arg(0));
+		return i18n::Msg("command.structure.unknown", c.Arg(0));
 	math::IVec3 at = math::FloorToInt(c.Position());
 	if (c.args.size() >= 4) {
 		if (!c.Cell(1, at))
@@ -314,28 +324,27 @@ std::string PlaceStructure(Ctx &c) {
 	} else {
 		at.y = c.game.World().SurfaceHeight(at.x, at.z) + 1;
 	}
-	return std::format("structure « {} » posée ({} blocs)", c.Arg(0), c.game.World().PlaceStructure(*st, at.x, at.y, at.z));
+	return i18n::Msg("command.structure.placed", c.Arg(0), c.game.World().PlaceStructure(*st, at.x, at.y, at.z));
 }
 
 } // namespace
 
 void AddWorld(std::vector<CommandDef> &out) {
-	const std::string_view W = "Monde", B = "Construction";
+	const std::string_view W = "world", B = "construction";
 	out.insert(out.end(), {
-		{"setblock", "", "/setblock x y z bloc [orientation]", "Pose un bloc.", B, kBuilders, true, false, SetBlock},
-		{"fill", "walls hollow outline", "/fill x1 y1 z1 x2 y2 z2 bloc [replace [ancien] | keep | hollow | outline | walls]", "Remplit une boîte ; /walls, /hollow et /outline font ses bords.", B,
-		 kBuilders, true, false, Fill},
-		{"replace", "replacenear", "/replace ancien nouveau [rayon]", "Remplace un bloc par un autre autour de toi.", B, kBuilders, true, false, Replace},
-		{"clone", "copyarea", "/clone x1 y1 z1 x2 y2 z2 x y z", "Copie une boîte ailleurs.", B, kBuilders, true, false, Clone},
-		{"sphere", "hsphere cylinder cyl pyramid", "/sphere bloc [rayon] [hauteur] [hollow]", "Fait une boule ; aussi /hsphere (creuse), /cylinder, /pyramid.", B, kBuilders, true, false, Shape},
-		{"undo", "annuler", "/undo [nombre]", "Annule tes dernières constructions par commande.", B, kBuilders, false, false, Undo},
-		{"drain", "", "/drain [rayon]", "Retire les liquides autour de toi.", B, kBuilders, true, false,
+		{"setblock", "", B, kBuilders, true, false, SetBlock},
+		{"fill", "walls hollow outline", B, kBuilders, true, false, Fill},
+		{"replace", "replacenear", B, kBuilders, true, false, Replace},
+		{"clone", "copyarea", B, kBuilders, true, false, Clone},
+		{"sphere", "hsphere cylinder cyl pyramid", B, kBuilders, true, false, Shape},
+		{"undo", "annuler", B, kBuilders, false, false, Undo},
+		{"drain", "", B, kBuilders, true, false,
 		 [](Ctx &c) { return Around(c, 10, [](const voxel::BlockDef &d) { return d.IsLiquid(); }); }},
-		{"extinguish", "ext", "/extinguish [rayon]", "Éteint les feux autour de toi.", B, kPlayers, false, false,
+		{"extinguish", "ext", B, kPlayers, false, false,
 		 [](Ctx &c) { return Around(c, 16, [](const voxel::BlockDef &d) { return d.name == "core:fire"; }); }},
-		{"clearplants", "debroussailler", "/clearplants [rayon]", "Retire les plantes autour de toi.", B, kBuilders, true, false,
+		{"clearplants", "debroussailler", B, kBuilders, true, false,
 		 [](Ctx &c) { return Around(c, 12, [](const voxel::BlockDef &d) { return d.cross; }); }},
-		{"count", "", "/count bloc [rayon]", "Compte un bloc autour de toi.", B, kBuilders, false, false,
+		{"count", "", B, kBuilders, false, false,
 		 [](Ctx &c) {
 			 bool ok = false;
 			 const voxel::BlockId id = BlockNamed(c.game, c.Arg(0), ok);
@@ -345,72 +354,72 @@ void AddWorld(std::vector<CommandDef> &out) {
 			 const math::IVec3 at = math::FloorToInt(c.Position());
 			 size_t n = 0;
 			 Each(at - math::IVec3{r, r, r}, at + math::IVec3{r, r, r}, [&](const math::IVec3 &p) { n += c.game.World().GetBlock(p.x, p.y, p.z) == id; });
-			 return std::format("{} bloc(s)", n);
+			 return i18n::Msg("command.count.result", n);
 		 }},
-		{"blockinfo", "bi", "/blockinfo", "Décrit le bloc que tu regardes.", B, kEveryone, false, false, BlockInfo},
-		{"structure", "place", "/structure nom [x y z]", "Pose une structure.", B, kBuilders, true, false, PlaceStructure},
-		{"structures", "", "/structures", "Liste les structures.", B, kBuilders, false, false,
+		{"blockinfo", "bi", B, kEveryone, false, false, BlockInfo},
+		{"structure", "place", B, kBuilders, true, false, PlaceStructure},
+		{"structures", "", B, kBuilders, false, false,
 		 [](Ctx &c) {
-			 std::string s = "structures :";
+			 std::string s = i18n::Msg("command.structures.header");
 			 for (const auto &st : c.game.GetContent().mods.Structures())
 				 s += " " + st.id;
 			 return s;
 		 }},
-		{"summon", "spawnmob mob", "/summon type [nombre | x y z]", "Fait apparaître des créatures.", W, kBuilders, true, false, Summon},
-		{"killall", "butcher", "/killall [#hostile | type | item | tout]", "Retire les créatures ou les objets proches (monstres par défaut).", W, kBuilders, true, false, KillAll},
-		{"explode", "tnt", "/explode [puissance]", "Fait exploser là où tu regardes.", W, kDevelopers, true, false,
+		{"summon", "spawnmob mob", W, kBuilders, true, false, Summon},
+		{"killall", "butcher", W, kBuilders, true, false, KillAll},
+		{"explode", "tnt", W, kDevelopers, true, false,
 		 [](Ctx &c) {
-			 std::string s = "aucun bloc visé";
+			 std::string s = i18n::Msg("command.common.no_target_block");
 			 c.game.WithPlayer(c.sender, [&] {
 				 if (const auto hit = c.game.World().Raycast(c.game.PlayerEye(), c.game.Camera().Forward(), 64.f)) {
 					 const float p = std::clamp(float(c.Number(0, 4)), 0.5f, 12.f);
 					 (void)c.game.World().Explode(hit->block.ToFloat() + math::FVector3(0.5f), p, p * 2.f);
-					 s = "boum";
+					 s = i18n::Msg("command.explode.done");
 				 }
 			 });
 			 return s;
 		 }},
-		{"day", "", "/day", "Met le matin.", W, kBuilders, true, false,
+		{"day", "", W, kBuilders, true, false,
 		 [](Ctx &c) {
 			 c.game.SetTimeOfDay(0.3f);
-			 return std::string("jour");
+			 return i18n::Msg("command.day.done");
 		 }},
-		{"night", "", "/night", "Met la nuit.", W, kBuilders, true, false,
+		{"night", "", W, kBuilders, true, false,
 		 [](Ctx &c) {
 			 c.game.SetTimeOfDay(0.85f);
-			 return std::string("nuit");
+			 return i18n::Msg("command.night.done");
 		 }},
-		{"difficulty", "difficulte", "/difficulty [paisible | normale | difficile]", "Donne ou change la difficulté.", W, kAdmins, false, false, Difficulty},
-		{"gamerule", "rule regle feature", "/gamerule [règle] [on|off|reset|clé=valeur]", "Liste les règles du jeu, ou en change une.", W, kAdmins, false, false, GameRule},
-		{"daycycle", "", "/daycycle [on | off]", "Fait avancer le jour, ou fige l'heure.", W, kAdmins, true, false,
+		{"difficulty", "difficulte", W, kAdmins, false, false, Difficulty},
+		{"gamerule", "rule regle feature", W, kAdmins, false, false, GameRule},
+		{"daycycle", "", W, kAdmins, true, false,
 		 [](Ctx &c) {
 			 WorldSettings w = c.game.WorldInfo();
 			 w.dayCycle = c.Arg(0).empty() ? !w.dayCycle : c.Arg(0) == "on";
 			 c.game.ApplyWorldSettings(w);
-			 return std::format("cycle du jour : {}", w.dayCycle ? "activé" : "figé");
+			 return i18n::Msg(w.dayCycle ? "command.daycycle.running" : "command.daycycle.frozen");
 		 }},
-		{"setworldspawn", "", "/setworldspawn [x y z]", "Fixe le point de départ du monde.", W, kAdmins, false, false,
+		{"setworldspawn", "", W, kAdmins, false, false,
 		 [](Ctx &c) {
 			 math::FVector3 at = c.Position();
 			 if (c.args.size() >= 3 && !c.Coordinates(0, at))
 				 return Usage(c);
 			 c.game.SetWorldSpawn(at);
-			 return std::format("point de départ : {}", Coords(at));
+			 return i18n::Msg("command.setworldspawn.done", Coords(at));
 		 }},
-		{"biome", "", "/biome", "Donne le biome où tu es.", W, kEveryone, false, false,
+		{"biome", "", W, kEveryone, false, false,
 		 [](Ctx &c) {
 			 const math::FVector3 p = c.Position();
 			 return c.game.BiomeAt(math::FastFloor(p.x), math::FastFloor(p.z));
 		 }},
-		{"locate", "", "/locate biome", "Cherche le biome le plus proche.", W, kBuilders, true, false, LocateBiome},
-		{"playsound", "son", "/playsound son [volume]", "Joue un son à ta position.", W, kBuilders, false, false,
+		{"locate", "", W, kBuilders, true, false, LocateBiome},
+		{"playsound", "son", W, kBuilders, false, false,
 		 [](Ctx &c) {
 			 if (c.args.empty())
 				 return Usage(c);
 			 c.game.PlaySound(voxel::BlockRegistry::Qualify(c.Arg(0), "core"), c.Position(), std::clamp(float(c.Number(1, 1)), 0.f, 2.f));
-			 return std::string("son joué");
+			 return i18n::Msg("command.playsound.done");
 		 }},
-		{"particle", "", "/particle bloc [nombre]", "Fait jaillir des éclats de bloc.", W, kBuilders, false, false,
+		{"particle", "", W, kBuilders, false, false,
 		 [](Ctx &c) {
 			 bool ok = false;
 			 const voxel::BlockId id = BlockNamed(c.game, c.Arg(0), ok);

@@ -7,6 +7,8 @@
 #include <fstream>
 #include <iterator>
 
+#include <i18n/i18n.hpp>
+
 #include "voxelia/game/game.hpp"
 #include "voxelia/scripting/formula.hpp"
 
@@ -115,7 +117,7 @@ void ScriptHost::BindStructures() {
 				 return std::pair<voxel::BlockId, uint8_t>{g.World().GetBlock(x, y, z), g.World().GetOrient(x, y, z)};
 			 });
 			 if (c.Empty())
-				 return Err(std::string("structure.copy : zone trop grande"));
+				 return Err(i18n::Msg("script.structure.error.copy_too_big"));
 			 const math::IVec3 lo{std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::min(p0.z, p1.z)};
 			 if (a.size() >= 10)
 				 c.anchor = math::IVec3{IntArg(a, 7), IntArg(a, 8), IntArg(a, 9)} - lo;
@@ -173,10 +175,10 @@ void ScriptHost::BindStructures() {
 		{"box", [clips, resolve](script::Interpreter &, Args a) -> R {
 			 const math::IVec3 size{std::max(1, IntArg(a, 1)), std::max(1, IntArg(a, 2)), std::max(1, IntArg(a, 3))};
 			 if (size_t(size.x) * size_t(size.y) * size_t(size.z) > size_t(16) << 20)
-				 return Err(std::string("structure.box : trop grande"));
+				 return Err(i18n::Msg("script.structure.error.box_too_big"));
 			 const auto id = resolve(Arg(a, 4).AsString());
 			 if (!id)
-				 return Err(std::format("bloc inconnu : {}", Arg(a, 4).AsString()));
+				 return Err(i18n::Msg("script.error.unknown_block", Arg(a, 4).AsString()));
 			 Clip c;
 			 c.Resize(size, *id);
 			 Value info = Info(c);
@@ -187,10 +189,10 @@ void ScriptHost::BindStructures() {
 		{"plot", [clips, resolve](script::Interpreter &, Args a) -> R {
 			 const Value &s = Arg(a, 1);
 			 if (!s.IsMap())
-				 return Ok(Failure("structure.plot(nom, {kind, block, …})"));
+				 return Ok(Failure(i18n::Msg("script.usage.structure_plot")));
 			 const auto block = resolve(s.Get("block").AsString());
 			 if (!block)
-				 return Ok(Failure(std::format("bloc inconnu : {}", s.Get("block").AsString())));
+				 return Ok(Failure(i18n::Msg("script.error.unknown_block", s.Get("block").AsString())));
 			 PlotSpec spec;
 			 spec.kind = s.Get("kind").IsString() ? std::string(s.Get("kind").AsString()) : std::string("implicit");
 			 spec.expression = std::string(s.Get("expression").AsString());
@@ -245,20 +247,20 @@ void ScriptHost::BindStructures() {
 		{"delete", [&g](script::Interpreter &, Args a) -> R {
 			 const auto file = SafeFile(Arg(a, 0).AsString());
 			 if (!file)
-				 return Ok(Failure(std::format("nom de fichier invalide : « {} »", Arg(a, 0).AsString())));
+				 return Ok(Failure(i18n::Msg("script.structure.error.bad_file_name", Arg(a, 0).AsString())));
 			 std::error_code ec;
 			 if (!fs::remove(g.StructuresDir(Arg(a, 1).Truthy()) / *file, ec))
-				 return Ok(Failure(std::format("« {} » introuvable", *file)));
+				 return Ok(Failure(i18n::Msg("script.structure.error.not_found", *file)));
 			 return Ok(Value(script::Map{{"ok", Value(true)}}));
 		 }},
 		// structure.save(nom, fichier [, échange]) → {ok, path, error} ; format d'après l'extension.
 		{"save", [&g, find, namer](script::Interpreter &, Args a) -> R {
 			 const Clip *c = find(Arg(a, 0));
 			 if (!c)
-				 return Ok(Failure("structure inconnue (presse-papiers vide)"));
+				 return Ok(Failure(i18n::Msg("script.structure.error.empty_clipboard")));
 			 const auto file = SafeFile(Arg(a, 1).AsString());
 			 if (!file)
-				 return Ok(Failure(std::format("nom de fichier invalide : « {} »", Arg(a, 1).AsString())));
+				 return Ok(Failure(i18n::Msg("script.structure.error.bad_file_name", Arg(a, 1).AsString())));
 			 auto text = WriteStructure(*c, StructureFormat(*file), namer);
 			 if (!text)
 				 return Ok(Failure(text.Error()));
@@ -269,7 +271,7 @@ void ScriptHost::BindStructures() {
 			 std::ofstream out(path, std::ios::binary);
 			 out << text.Value();
 			 if (!out)
-				 return Ok(Failure(std::format("écriture impossible : {}", path.string())));
+				 return Ok(Failure(i18n::Msg("script.structure.error.write_failed", path.string())));
 			 return Ok(Value(script::Map{{"ok", Value(true)}, {"path", Value(path.string())}}));
 		 }},
 		// structure.load(fichier | id de structure de mod, nom [, échange]) → {ok, error, size, blocks, unknown}.
@@ -296,11 +298,11 @@ void ScriptHost::BindStructures() {
 			 } else {
 				 const auto file = SafeFile(request);
 				 if (!file)
-					 return Ok(Failure(std::format("nom de fichier invalide : « {} »", request)));
+					 return Ok(Failure(i18n::Msg("script.structure.error.bad_file_name", request)));
 				 const fs::path path = g.StructuresDir(Arg(a, 2).Truthy()) / *file;
 				 std::ifstream in(path, std::ios::binary);
 				 if (!in)
-					 return Ok(Failure(std::format("fichier introuvable : {}", path.string())));
+					 return Ok(Failure(i18n::Msg("script.structure.error.file_not_found", path.string())));
 				 const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 				 clip = ReadStructure(text, StructureFormat(*file), resolve, unknown);
 			 }
@@ -338,7 +340,7 @@ void ScriptHost::BindStructures() {
 				 }
 			 auto p = formula::Program::Compile(Arg(a, 0).ToString(), vars);
 			 if (!p)
-				 return Err(std::format("formule : {}", p.Error()));
+				 return Err(i18n::Msg("script.formula.error.prefix", p.Error()));
 			 return Ok(Value(p.Value().Eval(values)));
 		 }},
 	});

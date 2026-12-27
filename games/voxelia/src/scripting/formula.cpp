@@ -7,6 +7,8 @@
 #include <cmath>
 #include <format>
 
+#include <i18n/i18n.hpp>
+
 namespace voxelia::formula {
 
 enum class Program::Op : uint8_t {
@@ -69,11 +71,11 @@ public:
 		if (!Expression())
 			return Err(m_error);
 		if (m_tok.kind != Tok::End) {
-			Fail(std::format("« {} » inattendu", m_tok.text));
+			Fail(i18n::Msg("script.formula.error.unexpected", m_tok.text));
 			return Err(m_error);
 		}
 		if (m_prog.m_code.empty())
-			return Err(std::string("expression vide"));
+			return Err(i18n::Msg("script.formula.error.empty"));
 		const Op last = m_prog.m_code.back().op;
 		m_prog.m_relation = last == Op::Lt || last == Op::Le || last == Op::Gt || last == Op::Ge || last == Op::Eq || last == Op::Ne || last == Op::And ||
 							last == Op::Or || last == Op::Not;
@@ -134,7 +136,7 @@ private:
 	bool IsWord(std::string_view s) const { return m_tok.kind == Tok::Ident && m_tok.text == s; }
 	bool Fail(std::string msg) {
 		if (m_error.empty())
-			m_error = std::format("{} (position {})", msg, m_tok.at + 1);
+			m_error = i18n::Msg("script.formula.error.at", msg, m_tok.at + 1);
 		return false;
 	}
 
@@ -273,7 +275,7 @@ private:
 			if (!Expression())
 				return false;
 			if (!IsOp(")"))
-				return Fail("parenthèse fermante attendue");
+				return Fail(i18n::Msg("script.formula.error.closing_parenthesis"));
 			Next();
 			return true;
 		}
@@ -282,7 +284,7 @@ private:
 			if (!Sum())
 				return false;
 			if (!IsOp("|"))
-				return Fail("« | » fermant attendu");
+				return Fail(i18n::Msg("script.formula.error.closing_bar"));
 			Next();
 			Emit(Op::Fn1, 0, uint8_t(std::ranges::find(kUnary, std::string_view("abs"), &UnaryFn::name) - std::begin(kUnary)));
 			return true;
@@ -290,8 +292,8 @@ private:
 		if (m_tok.kind == Tok::Ident)
 			return Identifier();
 		if (m_tok.kind == Tok::End)
-			return Fail("expression incomplète");
-		return Fail(std::format("« {} » inattendu", m_tok.text));
+			return Fail(i18n::Msg("script.formula.error.incomplete"));
+		return Fail(i18n::Msg("script.formula.error.unexpected", m_tok.text));
 	}
 	bool Identifier() {
 		const std::string name(m_tok.text);
@@ -322,10 +324,10 @@ private:
 			std::string known;
 			for (const std::string &v : m_vars)
 				known += (known.empty() ? "" : ", ") + v;
-			return Fail(known.empty() ? std::format("nom inconnu « {} »", name) : std::format("nom inconnu « {} » (variables : {})", name, known));
+			return Fail(known.empty() ? i18n::Msg("script.formula.error.unknown_name", name) : i18n::Msg("script.formula.error.unknown_name_known", name, known));
 		}
 		if (!IsOp("("))
-			return Fail(std::format("« ( » attendu après {}", name));
+			return Fail(i18n::Msg("script.formula.error.open_after", name));
 		Next();
 		size_t args = 0;
 		if (!IsOp(")")) {
@@ -341,23 +343,23 @@ private:
 			}
 		}
 		if (!IsOp(")"))
-			return Fail("« ) » attendu");
+			return Fail(i18n::Msg("script.formula.error.close_expected"));
 		Next();
 		if (const auto u = std::ranges::find(kUnary, name, &UnaryFn::name); u != std::end(kUnary)) {
 			if (args != 1)
-				return Fail(std::format("{} attend 1 argument", name));
+				return Fail(i18n::Msg("script.formula.error.argument_count", 1, name));
 			Emit(Op::Fn1, 0, uint8_t(u - std::begin(kUnary)));
 		} else if (const auto b = std::ranges::find(kBinary, name, &BinaryFn::name); b != std::end(kBinary)) {
 			if (args != 2)
-				return Fail(std::format("{} attend 2 arguments", name));
+				return Fail(i18n::Msg("script.formula.error.argument_count", 2, name));
 			Emit(Op::Fn2, -1, uint8_t(b - std::begin(kBinary)));
 		} else if (name == "clamp") {
 			if (args != 3)
-				return Fail("clamp attend 3 arguments");
+				return Fail(i18n::Msg("script.formula.error.argument_count", 3, name));
 			Emit(Op::Clamp, -2);
 		} else {
 			if (args < 1 || args > 255)
-				return Fail(std::format("{} attend au moins 1 argument", name));
+				return Fail(i18n::Msg("script.formula.error.argument_min", name));
 			Emit(name == "min" ? Op::Min : Op::Max, -int(args) + 1, uint8_t(args));
 		}
 		return true;
@@ -374,9 +376,9 @@ private:
 
 Result<Program, std::string> Program::Compile(std::string_view text, std::span<const std::string> variables) {
 	if (variables.size() > 250)
-		return Err(std::string("trop de variables"));
+		return Err(i18n::Msg("script.formula.error.too_many_variables"));
 	if (text.size() > 4096)
-		return Err(std::string("expression trop longue"));
+		return Err(i18n::Msg("script.formula.error.too_long"));
 	return Parser(text, variables).Run();
 }
 

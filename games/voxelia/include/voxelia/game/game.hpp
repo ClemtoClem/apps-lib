@@ -21,6 +21,7 @@
 #include <ui/ui.hpp>
 #include <voxel/voxel.hpp>
 
+#include "voxelia/game/hud_view.hpp"
 #include "voxelia/audio/audio.hpp"
 #include "voxelia/content/content.hpp"
 #include "voxelia/core/features.hpp"
@@ -440,6 +441,8 @@ public:
 	/// Serveur : renvoie la fenêtre de cases telle qu'elle est ici.
 	void ResendSlots();
 	[[nodiscard]] bool SlotsOpen() const noexcept { return m_slotsWindow.has_value(); }
+	/// Un champ de l'inventaire ou du coffre ouvert a le focus clavier (la saisie lui revient).
+	[[nodiscard]] bool InventoryTextFocused() const noexcept { return m_invUi && m_invUi->HasKeyboardFocus(); }
 	/// Commandes du joueur à cette image (celles des mods : monter à l'échelle, conduire…).
 	[[nodiscard]] const PlayerInput &Input() const noexcept { return m_input; }
 
@@ -523,16 +526,38 @@ private:
 	void Interact(const PlayerInput &in, float dt);
 	void FixedTick(float dt);
 	void PumpMeshes();
-	void DrawInventoryMenu(sdl3::Canvas &c);
-	void DrawSurvivalInventory(sdl3::Canvas &c, const sdl3::FRect &area, float s);
-	void DrawCreativeInventory(sdl3::Canvas &c, const sdl3::FRect &area, float s);
+	void DrawInventoryMenu(sdl3::Canvas &c, float dt);
+	/// Dernier enfant des écrans d'inventaire : pile tenue par le curseur et info-bulle, au-dessus de tout.
+	[[nodiscard]] ui::WidgetBuilder InventoryOverlay(float s);
+	/// Arbre de l'inventaire (survie ou créatif), construit quand sa structure change.
+	[[nodiscard]] ui::WidgetBuilder BuildInventory(float s, float width, float height);
+	[[nodiscard]] ui::WidgetBuilder BuildSurvivalInventory(float s, float width);
+	[[nodiscard]] ui::WidgetBuilder BuildCreativeInventory(float s, float width);
+	/// Case d'inventaire : icône, quantité, survol ; le clic est traité par `ApplySlotClick`.
+	void PaintSlot(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &slot, bool hovered, float s, bool creativeSource = false,
+				   std::optional<ArmorSlot> armor = std::nullopt, std::string_view placeholder = {});
+	/// Clic sur une case : prendre/poser/échanger, moitié/un, transfert rapide, armure, réserve créative.
+	void ApplySlotClick(ItemStack &slot, bool leftClick, bool rightClick, bool shift, bool creativeSource = false,
+						std::optional<ArmorSlot> armor = std::nullopt);
+	std::unique_ptr<ui::Ui> m_invUi;		// écran d'inventaire ou de coffre (retenu)
+	std::function<void()> m_invAction;	// action différée après l'affichage (fermer, changer d'onglet…)
+	ItemId m_invHoverItem = 0;				// objet sous la souris (info-bulle)
+	bool m_invHover = false;
+	std::shared_ptr<const std::vector<ItemId>> m_creativeResults; // résultat filtré de l'inventaire créatif
+	void UpdateCreativeResults();
+	std::vector<std::pair<ItemId, ItemId>> m_smeltRows; // fours transformables, en cache
+	uint64_t m_smeltRevision = UINT64_MAX;
 	/// Case d'inventaire : icône, quantité, clic gauche (prendre/poser/échanger), clic droit (moitié/un).
-	void DrawSlot(sdl3::Canvas &c, const sdl3::FRect &r, ItemStack &slot, std::string_view id, float s, bool creativeSource = false,
-				  std::optional<ArmorSlot> armor = std::nullopt);
 	void DrawItemIcon(sdl3::Canvas &c, const sdl3::FRect &r, ItemId item, uint8_t alpha = 255);
 	/// Nom, description et caractéristiques du bloc, de la créature ou de l'objet visé.
 	[[nodiscard]] TargetInfo DescribeTarget() const;
-	void DrawTargetInfo(sdl3::Canvas &c, const sdl3::FRect &screen, float s); // en haut de l'écran
+	std::unique_ptr<HudView> m_hud; // interface retenue du HUD
+	ItemId m_hudTargetItem = 0;		// icône de l'objet visé
+	/// Ce que le HUD montre cette image.
+	[[nodiscard]] HudModel DescribeHud(float dt);
+	[[nodiscard]] HudPainters MakeHudPainters();
+	[[nodiscard]] std::string DebugText(float dt) const;
+	void DrawStackCount(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &stack, float s) const;
 	void DrawTooltip(sdl3::Canvas &c, float x, float y, ItemId item, float s);
 	void DrawPaperDoll(sdl3::Canvas &c, const sdl3::FRect &r);
 	/// Ingrédients d'une recette (objet ou « #étiquette » → quantité).
@@ -654,9 +679,11 @@ private:
 		std::vector<ItemStack> slots;
 		std::vector<std::string> labels; // texte des cases vides, dans l'ordre
 		std::string saved; // dernier contenu envoyé au mod
+		uint64_t revision = 0; // une reconstruction du coffre par ouverture
 	};
 	std::optional<SlotsWindow> m_slotsWindow;
-	void DrawSlotsWindow(sdl3::Canvas &c);
+	void DrawSlotsWindow(sdl3::Canvas &c, float dt);
+	[[nodiscard]] ui::WidgetBuilder BuildSlotsWindow(float s, float width, float height);
 	PlayerInput m_input;
 	bool m_inventoryOpen = false;			   // menu d'inventaire / fabrication / four ouvert
 	ItemStack m_cursor;						   // pile tenue par le curseur (clic d'inventaire)
@@ -860,6 +887,7 @@ private:
 		float number = 0;
 		bool flag = false;
 		int choice = 0;
+		bool visible = true; // calculé à chaque image (`visibleField`)
 		std::string visibleField;
 		std::vector<std::string> visibleIn;
 	};
@@ -871,7 +899,11 @@ private:
 	};
 	std::optional<Form> m_form;
 	std::vector<std::string> m_formBlocks; // suggestions des champs « block »
-	void DrawForm(sdl3::Canvas &c, float s);
+	std::unique_ptr<ui::Ui> m_formUi; // arbre du formulaire ouvert
+	uint64_t m_formRevision = 0;	  // un arbre par ouverture
+	std::function<void()> m_formAction; // bouton cliqué, exécuté après l'affichage
+	void DrawForm(const sdl3::FRect &area, float s, float dt);
+	[[nodiscard]] ui::WidgetBuilder BuildForm(Form &f, const sdl3::FRect &area, float s, std::function<void()> &action);
 	void SubmitForm(std::string_view button);
 	MovementScale m_movement;
 	uint64_t m_featureRevision = UINT64_MAX; // dernière révision appliquée au moteur

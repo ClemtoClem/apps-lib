@@ -5,17 +5,20 @@
 #include <string>
 #include <vector>
 
+#include <i18n/i18n.hpp>
+
 #include "voxelia/content/content.hpp"
 
 namespace voxelia {
 
 std::vector<std::string> Content::Check(const std::function<bool(std::string_view)> &hasSound) const {
 	std::vector<std::string> out;
+	// `what` : clé i18n de la phrase, qui reçoit l'endroit et le nom fautif.
 	auto report = [&](std::string_view where, std::string_view what, std::string_view name) {
-		out.push_back(std::format("{} : {} « {} »", where, what, name));
+		out.push_back(i18n::Msg(what, where, name));
 	};
 	for (const std::string &name : missingNames)
-		report("texture", "image introuvable", name);
+		report(i18n::Msg("check.where.texture"), "check.image_missing", name);
 
 	// Objet, bloc ou étiquette (« #planks ») portée par au moins un objet.
 	auto knownItem = [&](std::string_view name) {
@@ -31,63 +34,63 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 		return false;
 	};
 	for (const Recipe &r : recipes) {
-		const std::string where = "recette " + r.id;
+		const std::string where = i18n::Msg("check.where.recipe", r.id);
 		if (!knownItem(r.result))
-			report(where, "résultat inconnu", r.result);
+			report(where, "check.unknown_result", r.result);
 		for (const auto &[c, name] : r.key)
 			if (!knownItem(name))
-				report(where, "ingrédient inconnu", name);
+				report(where, "check.unknown_ingredient", name);
 		for (const std::string &name : r.ingredients)
 			if (!knownItem(name))
-				report(where, "ingrédient inconnu", name);
+				report(where, "check.unknown_ingredient", name);
 		for (const std::string &line : r.pattern)
 			for (const char c : line)
 				if (c != ' ' && !r.key.contains(c))
-					report(where, "lettre du motif sans ingrédient", std::string(1, c));
+					report(where, "check.pattern_letter", std::string(1, c));
 	}
 
 	for (const voxel::BlockDef &b : blocks.All()) {
-		const std::string where = "bloc " + b.name;
+		const std::string where = i18n::Msg("check.where.block", b.name);
 		auto block = [&](std::string_view what, const std::string &name) {
 			if (!name.empty() && name != "core:air" && blocks.Find(name) == voxel::kAir)
 				report(where, what, name);
 		};
-		block("bascule vers un bloc inconnu", b.interact.toggle);
+		block("check.unknown_toggle", b.interact.toggle);
 		for (const voxel::BlockPart &p : b.parts)
-			block("partie inconnue", p.block);
+			block("check.unknown_part", p.block);
 		for (const auto &mix : b.liquidMix) {
-			block("mélange avec un bloc inconnu", mix.with);
-			block("mélange vers un bloc inconnu", mix.source);
-			block("mélange vers un bloc inconnu", mix.flowing);
+			block("check.unknown_mix_with", mix.with);
+			block("check.unknown_mix_result", mix.source);
+			block("check.unknown_mix_result", mix.flowing);
 		}
 		if (!b.icon.empty() && !mods.ResolveTexture(b.icon))
-			report(where, "icône introuvable", b.icon);
+			report(where, "check.icon_missing", b.icon);
 		if (!b.interact.sound.empty() && hasSound && !hasSound(b.interact.sound))
-			report(where, "son introuvable", b.interact.sound);
+			report(where, "check.sound_missing", b.interact.sound);
 	}
 
 	for (const auto &[input, result] : smelting) {
 		if (!knownItem(input))
-			report("four", "objet inconnu", input);
+			report(i18n::Msg("check.where.furnace"), "check.unknown_item", input);
 		if (!knownItem(result))
-			report("four", "résultat inconnu", result);
+			report(i18n::Msg("check.where.furnace"), "check.unknown_result", result);
 	}
 	if (const dataio::NodePtr terrain = mods.Config()->Get("terrain")) {
 		for (const auto &[role, names] : (*terrain)["blocks"]->AsObject()) {
 			if (names->IsString() && blocks.Find(names->AsString()) == voxel::kAir)
-				report("terrain", "bloc inconnu", names->AsString());
+				report(i18n::Msg("check.where.terrain"), "check.unknown_block", names->AsString());
 			for (const dataio::NodePtr &n : names->AsArray())
 				if (blocks.Find(n->AsString()) == voxel::kAir)
-					report("terrain", "bloc inconnu", n->AsString());
+					report(i18n::Msg("check.where.terrain"), "check.unknown_block", n->AsString());
 		}
 		for (const auto &[biome, kind] : (*terrain)["creatures"]->AsObject())
 			if (!contentDefs.contains("entity:" + std::string(kind->AsString())))
-				report("terrain", "créature inconnue", kind->AsString());
+				report(i18n::Msg("check.where.terrain"), "check.unknown_creature", kind->AsString());
 	}
 	if (hasSound)
 		for (const auto &[event, sound] : (*mods.Config())["sounds"]->AsObject())
 			if (!hasSound(sound->AsString()))
-				report("son d'évènement", "son introuvable", sound->AsString());
+				report(i18n::Msg("check.where.event_sound"), "check.sound_missing", sound->AsString());
 
 	// Matières : le moteur joue « <matière>_place », « _hit », « _dug » et « _footstep ».
 	if (hasSound) {
@@ -98,17 +101,17 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 		for (const std::string &g : groups)
 			for (const char *event : {"place", "hit", "dug", "footstep"})
 				if (!g.ends_with(":water") && !g.ends_with(":lava") && !hasSound(std::format("{}_{}", g, event))) // un liquide ne se frappe pas
-					report("matière " + g, "son introuvable", std::format("{}_{}", g, event));
+					report(i18n::Msg("check.where.material", g), "check.sound_missing", std::format("{}_{}", g, event));
 	}
 
 	for (const BiomeRule &r : biomes.Rules())
 		if (!biomes.Known(r.biome))
-			report("règle de biome", "biome inconnu", r.biome);
+			report(i18n::Msg("check.where.biome_rule"), "check.unknown_biome", r.biome);
 
 	for (const voxel::Structure &st : mods.Structures())
 		for (const auto &[c, block] : st.palette)
 			if (block != "core:air" && blocks.Find(block) == voxel::kAir)
-				report("structure " + st.id, "bloc inconnu", block);
+				report(i18n::Msg("check.where.structure", st.id), "check.unknown_block", block);
 	// Mondes : générateur d'une dimension, biomes et minerais d'un générateur, blocs d'un biome.
 	for (const auto &[key, def] : contentDefs) {
 		const size_t first = key.find(':'), second = key.find(':', first + 1);
@@ -122,15 +125,15 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 		};
 		auto block = [&](std::string_view name) {
 			if (!name.empty() && blocks.Find(qualified(name)) == voxel::kAir)
-				report(key, "bloc inconnu", name);
+				report(key, "check.unknown_block", name);
 		};
 		if (type == "dimension") {
-			known("generator", "générateur inconnu", (*def)["generator"]->AsString());
+			known("generator", "check.unknown_generator", (*def)["generator"]->AsString());
 			block((*(*def)["arrival"])["portal"]->AsString());
 			block((*(*def)["arrival"])["frame"]->AsString());
 		} else if (type == "generator") {
 			for (const dataio::NodePtr &b : (*def)["biomes"]->AsArray())
-				known("biome", "biome inconnu", b->AsString());
+				known("biome", "check.unknown_biome", b->AsString());
 			for (const dataio::NodePtr &o : (*def)["ores"]->AsArray()) {
 				block((*o)["block"]->AsString());
 				block((*o)["in"]->AsString());
@@ -142,11 +145,11 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 				for (const char *part : {"block", "accent", "crown", "tip", "trunk", "leaves", "sap", "fruit", "floor", "climb", "core"})
 					block((*d)[part]->AsString());
 				if (const std::string_view st = (*d)["structure"]->AsString(); !st.empty() && !mods.FindStructure(qualified(st)))
-					report(key, "structure inconnue", st);
+					report(key, "check.unknown_structure", st);
 			}
 		} else if (type == "block") {
 			if (const std::string_view to = (*(*def)["portal"])["dimension"]->AsString(); !to.starts_with('@'))
-				known("dimension", "dimension inconnue", to);
+				known("dimension", "check.unknown_dimension", to);
 		}
 	}
 
@@ -166,33 +169,33 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 			for (const dataio::NodePtr &d : drops->AsArray())
 				one(d);
 		};
-		loot(def->Get("drops"), "butin inconnu");
+		loot(def->Get("drops"), "check.unknown_loot");
 		if (const dataio::NodePtr g = def->Get("gameplay"); g && g->IsObject())
-			loot(g->Get("drops"), "butin inconnu");
+			loot(g->Get("drops"), "check.unknown_loot");
 		if (!key.starts_with("entity:"))
 			continue;
 		for (const dataio::NodePtr &t : (*def)["trades"]->AsArray())
 			for (const char *side : {"give", "get"})
 				if (const std::string_view name = (*(*t)[side])[size_t(0)]->AsString(); !name.empty() && !knownItem(name))
-					report(key, "échange d'un objet inconnu", name);
+					report(key, "check.unknown_trade", name);
 		for (const dataio::NodePtr &b : (*(*def)["spawn"])["onBlocks"]->AsArray())
 			if (!knownItem(b->AsString()))
-				report(key, "apparition sur un bloc inconnu", b->AsString());
+				report(key, "check.unknown_spawn_block", b->AsString());
 		for (const dataio::NodePtr &b : (*(*def)["spawn"])["biomes"]->AsArray())
 			if (!biomes.Known(b->AsString()))
-				report(key, "biome inconnu", b->AsString());
+				report(key, "check.unknown_biome", b->AsString());
 		const dataio::NodePtr &rig = (*def)["rig"];
 		if (const std::string_view model = (*rig)["model"]->AsString(); !model.empty() && !rigModels.contains(model))
-			report(key, "modèle introuvable", model);
+			report(key, "check.model_missing", model);
 		for (const dataio::NodePtr &s : (*rig)["skins"]->AsArray()) {
 			const std::string_view skin = s->AsString();
 			if (!mods.ResolveTexture(skin.substr(0, skin.find('^'))))
-				report(key, "image de peau introuvable", skin);
+				report(key, "check.skin_missing", skin);
 		}
 		if (hasSound && (*def)["sounds"]->IsObject())
 			for (const auto &[kind, s] : (*def)["sounds"]->AsObject())
 				if (s->IsString() && !hasSound(s->AsString()))
-					report(key, "son introuvable", s->AsString());
+					report(key, "check.sound_missing", s->AsString());
 	}
 	return out;
 }

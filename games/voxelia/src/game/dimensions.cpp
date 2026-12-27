@@ -6,6 +6,7 @@
 #include <core/hash.hpp>
 #include <core/log.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/game/game.hpp"
 
@@ -110,7 +111,7 @@ bool Game::Travel(std::string_view id, std::optional<math::FVector3> at) {
 	if (m_options.preview || !FindDimension(id))
 		return false;
 	if (m_options.headless && id != m_dimension.id) { // un serveur n'ouvre qu'un monde à la fois
-		Notify("Ce passage est fermé sur un serveur : tous les joueurs partagent le même monde.", m_ui.Style().warning);
+		Notify(i18n::Msg("game.travel.server_closed"), m_ui.Style().warning);
 		return false;
 	}
 	if (id == m_dimension.id) { // déjà là : simple déplacement
@@ -154,7 +155,7 @@ void Game::DoTravel(const TravelRequest &request) {
 		m_renderer->Clear();
 	if (!OpenDimension(request.id)) {
 		core::log::Error("dimension « {} » impossible à ouvrir", request.id);
-		Say("Le passage reste fermé.", m_ui.Style().danger);
+		Say(i18n::Msg("game.travel.closed"), m_ui.Style().danger);
 		if (!OpenDimension(from))
 			return;
 	}

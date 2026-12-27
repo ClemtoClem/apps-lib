@@ -4,6 +4,7 @@
 #include <iterator>
 
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/commands/permissions.hpp"
 
@@ -15,23 +16,25 @@ struct RoleInfo {
 	int mode;
 };
 constexpr RoleInfo kRoles[kRoleCount] = {
-	{"visitor", "vox.visitor", "vox.watches.the.world.and.chats.without.touching.anything", 2},
-	{"survival", "vox.survival.player", "vox.plays.survival.gathers.crafts.fights", 0},
-	{"creative", "vox.creative.player", "vox.builds.freely.flies.has.all.blocks", 1},
-	{"developer", "vox.developer", "vox.builds.tests.mods.runs.scripts", 1},
-	{"admin", "vox.administrator", "vox.manages.the.server.players.and.permissions", 1},
+	{"visitor", "net.role.visitor", "world.watches.the.world.and.chats.without.touching.anything", 2},
+	{"survival", "ui.survival.player", "ui.plays.survival.gathers.crafts.fights", 0},
+	{"creative", "ui.creative.player", "ui.builds.freely.flies.has.all.blocks", 1},
+	{"developer", "net.role.developer", "studio.builds.tests.mods.runs.scripts", 1},
+	{"admin", "net.role.administrator", "net.manages.the.server.players.and.permissions", 1},
 };
 } // namespace
 
 std::string_view RoleId(Role r) noexcept { return kRoles[std::min(size_t(r), kRoleCount - 1)].id; }
 std::string_view RoleLabel(Role r) noexcept { return kRoles[std::min(size_t(r), kRoleCount - 1)].label; }
 std::string_view RoleHelp(Role r) noexcept { return kRoles[std::min(size_t(r), kRoleCount - 1)].help; }
+std::string RoleText(Role r) { return i18n::Msg(RoleLabel(r)); }
+std::string RoleHelpText(Role r) { return i18n::Msg(RoleHelp(r)); }
 int RoleGameMode(Role r) noexcept { return kRoles[std::min(size_t(r), kRoleCount - 1)].mode; }
 
 std::optional<Role> ParseRole(std::string_view text) noexcept {
 	static constexpr std::pair<std::string_view, Role> kNames[] = {
 		{"visiteur", Role::Visitor}, {"spectator", Role::Visitor}, {"survie", Role::Survival}, {"joueur", Role::Survival}, {"player", Role::Survival},
-		{"créatif", Role::Creative}, {"creatif", Role::Creative}, {"dev", Role::Developer}, {"développeur", Role::Developer},
+		{"créatif", Role::Creative}, {"creatif", Role::Creative}, {"dev", Role::Developer}, {"développeur", Role::Developer},  // i18n: noms de rôles acceptés en saisie
 		{"developpeur", Role::Developer}, {"administrateur", Role::Admin}, {"op", Role::Admin},
 	};
 	for (size_t i = 0; i < kRoleCount; ++i)
@@ -45,24 +48,24 @@ std::optional<Role> ParseRole(std::string_view text) noexcept {
 
 std::string MaskText(RoleMask mask) {
 	if ((mask & kEveryone) == kEveryone)
-		return "tout le monde";
+		return i18n::Msg("role.mask.everyone");
 	std::string out;
 	for (size_t i = 0; i < kRoleCount; ++i)
 		if (mask & MaskOf(Role(i)))
 			out += (out.empty() ? "" : ", ") + std::string(kRoles[i].id);
-	return out.empty() ? "personne" : out;
+	return out.empty() ? i18n::Msg("role.mask.nobody") : out;
 }
 
 std::span<const AbilityInfo> Abilities() noexcept {
 	static constexpr AbilityInfo kAbilities[] = {
-		{"action.build", "Construire", "Poser et casser des blocs.", kPlayers},
-		{"action.interact", "Utiliser", "Ouvrir les portes, les coffres, les machines.", kPlayers},
-		{"action.attack", "Frapper les créatures", "Attaquer les animaux et les monstres.", kPlayers},
-		{"action.pvp", "Frapper les joueurs", "Attaquer les autres joueurs.", kPlayers},
-		{"action.pickup", "Ramasser", "Prendre les objets au sol.", kPlayers},
-		{"action.drop", "Jeter", "Lâcher des objets.", kPlayers},
-		{"action.chat", "Discuter", "Écrire dans la discussion.", kEveryone},
-		{"action.fly", "Voler", "Voler sans le mode créatif.", RoleMask(kBuilders | MaskOf(Role::Visitor))},
+		{"action.build", "action.build.label", "action.build.description", kPlayers},
+		{"action.interact", "action.interact.label", "action.interact.description", kPlayers},
+		{"action.attack", "action.attack.label", "action.attack.description", kPlayers},
+		{"action.pvp", "action.pvp.label", "action.pvp.description", kPlayers},
+		{"action.pickup", "action.pickup.label", "action.pickup.description", kPlayers},
+		{"action.drop", "action.drop.label", "action.drop.description", kPlayers},
+		{"action.chat", "action.chat.label", "action.chat.description", kEveryone},
+		{"action.fly", "action.fly.label", "action.fly.description", RoleMask(kBuilders | MaskOf(Role::Visitor))},
 	};
 	return kAbilities;
 }

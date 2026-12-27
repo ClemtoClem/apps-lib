@@ -3,6 +3,7 @@
 #include <chrono>
 #include <format>
 
+#include <core/text_break.hpp>
 #include <core/string.hpp>
 
 #include "voxelia/core/settings.hpp"
@@ -205,24 +206,9 @@ const voxel::ModGenerator *FindModGenerator(const voxel::ModManager &mods, std::
 
 std::string WorldFolderName(std::string_view name) {
 	std::string out;
-	for (size_t i = 0; i < name.size();) {
-		const char32_t cp = unicode::DecodeUtf8(name, i);
-		if ((cp >= U'a' && cp <= U'z') || (cp >= U'0' && cp <= U'9'))
-			out.push_back(char(cp));
-		else if (cp >= U'A' && cp <= U'Z')
-			out.push_back(char(cp - U'A' + U'a'));
-		else if (std::u32string_view(U"éèêë").find(cp) != std::u32string_view::npos)
-			out.push_back('e');
-		else if (std::u32string_view(U"àâä").find(cp) != std::u32string_view::npos)
-			out.push_back('a');
-		else if (std::u32string_view(U"îï").find(cp) != std::u32string_view::npos)
-			out.push_back('i');
-		else if (std::u32string_view(U"ôö").find(cp) != std::u32string_view::npos)
-			out.push_back('o');
-		else if (std::u32string_view(U"ùûü").find(cp) != std::u32string_view::npos)
-			out.push_back('u');
-		else if (cp == U'ç')
-			out.push_back('c');
+	for (const char c : unicode::FoldForSearch(name)) {
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+			out.push_back(c);
 		else if (!out.empty() && out.back() != '-')
 			out.push_back('-');
 	}

@@ -32,16 +32,16 @@ namespace icons = ui::icons;
 namespace {
 
 constexpr std::string_view kTips[] = {
-	"vox.f3.shows.statistics.chunks.database.entity.grid",
-	"vox.summon.core.sheep.100000.the.ecs.simulates.a.hundred",
-	"vox.chunks.6.queries.the.database.morton.index.without",
-	"vox.f10.opens.voxelia.studio.in.a.second.window.edit.and.run",
-	"vox.f9.opens.the.servers.window.create.start.and.configure",
-	"vox.multiplayer.join.a.server.as.visitor.survival.creative",
-	"vox.each.modified.setting.shows.an.arrow.one.click.restores",
-	"vox.sql.select.from.events.order.by.tick.desc.limit.5.the",
-	"vox.mod.settings.are.declared.in.their.mod.json.and.apply.to",
-	"vox.f2.takes.a.screenshot.f5.saves.the.world",
+	"ui.tip.f3_statistics",
+	"ui.tip.summon_ecs",
+	"ui.tip.chunks_query",
+	"ui.tip.f10_studio",
+	"ui.tip.f9_servers",
+	"net.multiplayer.join.a.server.as.visitor.survival.creative",
+	"studio.each.modified.setting.shows.an.arrow.one.click.restores",
+	"ui.tip.sql_events",
+	"studio.mod.settings.are.declared.in.their.mod.json.and.apply.to",
+	"ui.tip.f2_f5",
 };
 
 sdl3::Texture *SkinTexture(App &app, const SkinDef &skin) {
@@ -263,15 +263,6 @@ void DrawSkin3D(App &app, const SkinDef &skin, const Rect &area, float dt, bool 
 // entre-temps, seule la présentation tourne — plus de relecture du disque à chaque image.
 // ══════════════════════════════════════════════════════════════════════════
 
-/// Hachage FNV-1a incrémental : clé de reconstruction de l'interface.
-struct Signature {
-	uint64_t value = 1469598103934665603ull;
-	template <typename T> Signature &Add(const T &v) {
-		value = (value ^ uint64_t(std::hash<T>{}(v))) * 1099511628211ull;
-		return *this;
-	}
-};
-
 [[nodiscard]] char32_t Ico(icons::MaterialIcons i) { return icons::Codepoint(i); }
 
 /// Carte translucide des menus (musique, joueur, astuce) : icône, titre, contenu, action.
@@ -294,15 +285,16 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 	if (last != worlds.end()) {
 		const WorldSettings &ws = last->second;
 		const std::string folder = last->first;
-		actions.Child(ui::MenuButton(ui::Tr("vox.play"),
-									 std::format("« {} » — {}, {}", ws.name, ui::Tr(kGameModes[std::clamp(ws.gameMode, 0, 1)]),
-												 ws.lastPlayed.empty() ? std::string(ui::Tr("vox.never.played")) : ws.lastPlayed),
+		actions.Child(ui::MenuButton(ui::Tr("ui.menu.play"),
+									 i18n::Fmt("ui.menu.play.last_world", ws.name, ui::Tr(kGameModes[std::clamp(ws.gameMode, 0, 1)]),
+												 ws.lastPlayed.empty() ? std::string(ui::Tr("ui.never.played")) : ws.lastPlayed),
 									 Ico(icons::MaterialIcons::PLAY_ARROW))
 						  .Class("primary")
 						  .OnClick([&app, folder] { app.StartGame(folder, std::nullopt); }));
 	} else {
-		actions.Child(ui::MenuButton(ui::Tr("vox.play"), ui::Tr("vox.create.a.first.world"), Ico(icons::MaterialIcons::PLAY_ARROW)).Class("primary").OnClick([&app] {
+		actions.Child(ui::MenuButton(ui::Tr("ui.menu.play"), ui::Tr("world.create.a.first.world"), Ico(icons::MaterialIcons::PLAY_ARROW)).Class("primary").OnClick([&app] {
 			app.newWorld = WorldSettings{};
+			app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
 			app.newWorld.seed = core::Mix64(sdl3::GetTicksMS()) % 1000000000;
 			app.newSeedText = std::to_string(app.newWorld.seed);
 			app.screen = Screen::NewWorld;
@@ -312,39 +304,40 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 	for (const auto &m : app.content.mods.Mods())
 		enabled += !app.settings.disabledMods.contains(m.id);
 	actions.Children({
-		ui::MenuButton(ui::Tr("vox.new.world"), ui::Tr("vox.choose.the.mode.generation.and.creatures"), Ico(icons::MaterialIcons::ADD)).OnClick([&app] {
+		ui::MenuButton(ui::Tr("ui.menu.new_world"), ui::Tr("world.choose.the.mode.generation.and.creatures"), Ico(icons::MaterialIcons::ADD)).OnClick([&app] {
 			app.newWorld = WorldSettings{};
+			app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
 			app.newWorld.seed = core::Mix64(sdl3::GetTicksMS() * 7919) % 1000000000;
 			app.newSeedText = std::to_string(app.newWorld.seed);
 			app.screen = Screen::NewWorld;
 		}),
-		ui::MenuButton(ui::Tr("vox.worlds"), ui::TrF("vox.saved.world.s", worlds.size()), Ico(icons::MaterialIcons::PUBLIC)).OnClick([&app] { app.screen = Screen::Worlds; }),
-		ui::MenuButton(ui::Tr("vox.multiplayer"), ui::Tr("vox.join.a.server.on.the.network"), Ico(icons::MaterialIcons::LAN)).OnClick([&app] { app.screen = Screen::Multiplayer; }),
-		ui::MenuButton(ui::Tr("vox.mods"), ui::TrF("vox.installed.enabled.settings", app.content.mods.Mods().size(), enabled), Ico(icons::MaterialIcons::EXTENSION))
+		ui::MenuButton(ui::Tr("ui.menu.worlds"), ui::TrF("ui.worlds.saved", worlds.size()), Ico(icons::MaterialIcons::PUBLIC)).OnClick([&app] { app.screen = Screen::Worlds; }),
+		ui::MenuButton(ui::Tr("ui.menu.multiplayer"), ui::Tr("net.join.a.server.on.the.network"), Ico(icons::MaterialIcons::LAN)).OnClick([&app] { app.screen = Screen::Multiplayer; }),
+		ui::MenuButton(ui::Tr("ui.menu.mods"), ui::TrF("ui.mods.installed_enabled", app.content.mods.Mods().size(), enabled), Ico(icons::MaterialIcons::EXTENSION))
 			.OnClick([&app] { app.screen = Screen::Mods; }),
-		ui::MenuButton(ui::Tr("vox.servers"), ui::Tr("vox.manage.local.servers.f9"), Ico(icons::MaterialIcons::DNS)).OnClick([&app] { app.OpenServers(); }),
-		ui::MenuButton(ui::Tr("vox.settings"), ui::Tr("vox.graphics.controls.audio.interface"), Ico(icons::MaterialIcons::SETTINGS)).OnClick([&app] {
+		ui::MenuButton(ui::Tr("ui.menu.servers"), ui::Tr("net.manage.local.servers.f9"), Ico(icons::MaterialIcons::DNS)).OnClick([&app] { app.OpenServers(); }),
+		ui::MenuButton(ui::Tr("ui.menu.settings"), ui::Tr("ui.graphics.controls.audio.interface"), Ico(icons::MaterialIcons::SETTINGS)).OnClick([&app] {
 			app.draft = app.settings;
 			app.settingsReturn = Screen::Main;
 			app.screen = Screen::Settings;
 		}),
-		ui::MenuButton(ui::Tr("vox.player.skin"), ui::Tr("vox.choose.your.appearance"), Ico(icons::MaterialIcons::PERSON)).OnClick([&app] {
+		ui::MenuButton(ui::Tr("ui.menu.player_skin"), ui::Tr("ui.choose.your.appearance"), Ico(icons::MaterialIcons::PERSON)).OnClick([&app] {
 			app.selectedSkin = app.settings.playerSkin;
 			app.skinQuery.clear();
 			app.skinPage = 0;
 			app.skinReturn = Screen::Main;
 			app.screen = Screen::Skins;
 		}),
-		ui::MenuButton(ui::Tr("vox.open.the.studio"), ui::Tr("vox.mod.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
+		ui::MenuButton(ui::Tr("ui.menu.open_studio"), ui::Tr("studio.mod.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
 	});
 	ui::WidgetBuilder side = ui::Column().Class("menu-side").Width(panelW).Gap(10).Children({
 		ui::Label("VOXELIA").Class("menu-title"),
-		ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({ui::Box().Width(26.f).Height(4.f).Background(th.accent), ui::Label(ui::Tr("vox.build.explore.survive")).Class("menu-subtitle")}),
+		ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({ui::Box().Width(26.f).Height(4.f).Background(th.accent), ui::Label(ui::Tr("ui.build.explore.survive")).Class("menu-subtitle")}),
 		ui::Box().Height(20.f),
 		// Les actions défilent si la fenêtre est petite ; « Quitter » reste toujours visible.
 		ui::Scroll().Grow().Child(std::move(actions)),
-		ui::Button(ui::Tr("vox.quit.game")).OnClick([&app] { app.RequestQuit(); }),
-		ui::Label(ui::TrF("vox.voxelia.ecs.voxel.engine.block.s", kVersion, app.content.blocks.Count(), app.Device().Driver() ? app.Device().Driver() : "SDL_GPU"))
+		ui::Button(ui::Tr("ui.menu.quit")).OnClick([&app] { app.RequestQuit(); }),
+		ui::Label(ui::TrF("ui.status.about", kVersion, app.content.blocks.Count(), app.Device().Driver() ? app.Device().Driver() : "SDL_GPU"))
 			.FontSize(12.f).Opacity(0.6f).Ellipsis(),
 	});
 
@@ -354,8 +347,8 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 		const std::string track = app.audio.CurrentTrack();
 		right.Child(ui::Row().Children({
 			ui::Spacer(),
-			MenuCard(Ico(icons::MaterialIcons::MUSIC_NOTE), th.accent, ui::Tr("vox.music"), ui::Label(track.empty() ? std::string(ui::Tr("vox.silence")) : track).FontSize(12.f).Opacity(0.7f).Ellipsis(),
-					 ui::ToolButton(Ico(icons::MaterialIcons::SKIP_NEXT)).Tooltip(std::string(ui::Tr("vox.next.track"))).OnClick([&app] { app.audio.Next(); }))
+			MenuCard(Ico(icons::MaterialIcons::MUSIC_NOTE), th.accent, ui::Tr("ui.music"), ui::Label(track.empty() ? std::string(ui::Tr("ui.silence")) : track).FontSize(12.f).Opacity(0.7f).Ellipsis(),
+					 ui::ToolButton(Ico(icons::MaterialIcons::SKIP_NEXT)).Tooltip(std::string(ui::Tr("ui.next.track"))).OnClick([&app] { app.audio.Next(); }))
 				.Width(290.f),
 		}));
 	}
@@ -372,9 +365,9 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 				ui::Custom([&app, skinId](ui::Context &u) {
 					if (const SkinDef *s = app.content.FindSkin(skinId))
 						DrawSkin3D(app, *s, u.Remaining(), u.Dt(), true);
-				}).Grow().Tooltip(std::string(ui::Tr("vox.drag.to.rotate.the.character"))),
-				MenuCard(Ico(icons::MaterialIcons::PERSON), th.accent, ui::Tr("vox.player"), ui::Label(skinId.substr(skinId.find(':') + 1)).FontSize(12.f).Opacity(0.7f).Ellipsis(),
-						 ui::Button(ui::Tr("vox.change")).OnClick([&app] {
+				}).Grow().Tooltip(std::string(ui::Tr("ui.drag.to.rotate.the.character"))),
+				MenuCard(Ico(icons::MaterialIcons::PERSON), th.accent, ui::Tr("ui.player"), ui::Label(skinId.substr(skinId.find(':') + 1)).FontSize(12.f).Opacity(0.7f).Ellipsis(),
+						 ui::Button(ui::Tr("ui.action.change")).OnClick([&app] {
 							 app.selectedSkin = app.settings.playerSkin;
 							 app.skinQuery.clear();
 							 app.skinPage = 0;
@@ -392,7 +385,7 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 			ui::Column().Class("menu-card").Gap(6).Width(std::min(420.f, c.Width() - panelW - 60.f)).Children({
 				ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({
 					ui::ImageView(Ico(icons::MaterialIcons::LIGHTBULB)).Width(22.f).Height(22.f).Color(th.warning),
-					ui::Label(ui::Tr("vox.tip")).Bold().Color(th.warning),
+					ui::Label(ui::Tr("ui.tip")).Bold().Color(th.warning),
 				}),
 				ui::Label(ui::Tr(kTips[app.tipIndex % std::size(kTips)])).WordWrap().FontSize(13.f),
 			}),
@@ -429,14 +422,14 @@ ui::WidgetBuilder BuildSkinScreen(App &app) {
 		}).Grow());
 		preview.Child(ui::Label(label).Bold().TextAlign(ui::TextAlign::Center).Ellipsis());
 		if (app.settings.playerSkin == id)
-			preview.Child(ui::Badge(ui::Tr("vox.current.skin"), th.success).AlignSelf(ui::Align::Center));
+			preview.Child(ui::Badge(ui::Tr("ui.current.skin"), th.success).AlignSelf(ui::Align::Center));
 		else
-			preview.Child(ui::PrimaryButton(ui::Tr("vox.use.this.skin")).OnClick([&app, id, label] {
+			preview.Child(ui::PrimaryButton(ui::Tr("ui.use.this.skin")).OnClick([&app, id, label] {
 				app.settings.playerSkin = id;
 				app.settings.Save(app.settingsFile);
 				if (app.game)
 					app.game->SetPlayerSkin(id);
-				app.Ui().Notify(ui::TrArg("vox.skin.applied", label), app.Ui().Style().success);
+				app.Ui().Notify(ui::TrArg("ui.skin.applied", label), app.Ui().Style().success);
 				app.screen = app.skinReturn;
 			}));
 	}
@@ -457,18 +450,18 @@ ui::WidgetBuilder BuildSkinScreen(App &app) {
 	ui::WidgetBuilder right = ui::Column().Gap(12).Grow().Children({
 		ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 			ui::ImageView(Ico(icons::MaterialIcons::SEARCH)).Width(22.f).Height(22.f).Opacity(0.7f),
-			ui::LineEdit().Id("skins.search").Bind(app.skinQuery).Placeholder(std::string(ui::Tr("vox.number.or.name.prince.rogue"))).AutoFocus().Grow().OnEdited([&app] { app.skinPage = 0; }),
-			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_BACK)).Tooltip(std::string(ui::Tr("vox.previous.page"))).Disabled(app.skinPage == 0).OnClick([&app] { --app.skinPage; }),
-			ui::Label(ui::TrF("vox.page", app.skinPage + 1, pages)).Width(110.f).TextAlign(ui::TextAlign::Center),
-			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_FORWARD)).Tooltip(std::string(ui::Tr("vox.next.page"))).Disabled(app.skinPage + 1 >= pages).OnClick([&app] { ++app.skinPage; }),
+			ui::LineEdit().Id("skins.search").Bind(app.skinQuery).Placeholder(std::string(ui::Tr("ui.skin_search.placeholder"))).AutoFocus().Grow().OnEdited([&app] { app.skinPage = 0; }),
+			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_BACK)).Tooltip(std::string(ui::Tr("ui.previous.page"))).Disabled(app.skinPage == 0).OnClick([&app] { --app.skinPage; }),
+			ui::Label(ui::TrF("ui.page", app.skinPage + 1, pages)).Width(110.f).TextAlign(ui::TextAlign::Center),
+			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_FORWARD)).Tooltip(std::string(ui::Tr("ui.next.page"))).Disabled(app.skinPage + 1 >= pages).OnClick([&app] { ++app.skinPage; }),
 		}),
 	});
 	if (shown.empty())
-		right.Child(ui::EmptyState(Ico(icons::MaterialIcons::SEARCH), ui::Tr("vox.no.skin.matches.the.search")).Grow());
+		right.Child(ui::EmptyState(Ico(icons::MaterialIcons::SEARCH), ui::Tr("ui.no.skin.matches.the.search")).Grow());
 	else
 		right.Child(std::move(grid));
-	return ui::Modal().Title(std::string(ui::Tr("vox.player.skin"))).Width(1180).Height(680).OnClose([&app] { app.screen = app.skinReturn; }).Child(ui::Column().Gap(12).Children({
-		ui::Label(ui::TrF("vox.skins.available.mod.textures.skins", app.content.skins.size())).Class("muted").FontSize(13.f),
+	return ui::Modal().Title(std::string(ui::Tr("ui.menu.player_skin"))).Width(1180).Height(680).OnClose([&app] { app.screen = app.skinReturn; }).Child(ui::Column().Gap(12).Children({
+		ui::Label(ui::TrF("studio.skins.available.mod.textures.skins", app.content.skins.size())).Class("muted").FontSize(13.f),
 		ui::Row().Gap(20).Grow().Children({std::move(preview), std::move(right)}),
 	}));
 }
@@ -488,9 +481,9 @@ ui::WidgetBuilder BuildConsole(App &app) {
 }
 
 ui::WidgetBuilder BuildStatusBar(App &app) {
-	std::string text = ui::TrF("vox.main.menu.voxelia.f10.voxelia.studio.mod.s.sdl3", kVersion, app.content.mods.Mods().size());
+	std::string text = ui::TrF("ui.status.main_menu", kVersion, app.content.mods.Mods().size());
 	if ((app.screen == Screen::Paused || app.screen == Screen::Features) && app.game)
-		text = ui::TrF("vox.pause.f10.voxelia.studio", app.game->WorldInfo().name);
+		text = ui::TrF("ui.pause.title", app.game->WorldInfo().name);
 	const std::string track = app.audio.CurrentTrack();
 	return ui::Row().Class("statusbar").Height(26.f).AlignItems(ui::Align::Center).Gap(12).Children({
 		ui::Label(text).FontSize(13.f).Opacity(0.7f).Ellipsis().Grow(),
@@ -500,7 +493,7 @@ ui::WidgetBuilder BuildStatusBar(App &app) {
 
 /// Ce qu'affiche l'interface : tant que cette clé ne change pas, l'arbre est conservé.
 uint64_t ScreenKey(App &app) {
-	Signature k;
+	ui::Signature k;
 	k.Add(int(app.screen)).Add(app.consoleOpen).Add(ui::I18n().Version()).Add(app.Canvas().Width()).Add(app.Canvas().Height());
 	k.Add(app.audio.CurrentTrack()).Add(app.content.mods.Mods().size()).Add(app.settings.disabledMods.size()).Add(app.settings.playerSkin);
 	if (app.screen == Screen::Main)
@@ -516,9 +509,7 @@ uint64_t ScreenKey(App &app) {
 // Construction de l'interface (factory builder)
 // ══════════════════════════════════════════════════════════════════════════
 void BuildInterface(App &app) {
-	app.interface = std::make_unique<ui::Ui>(app.Canvas(), app.Events());
-	app.interface->SetImmediateContext(&app.Ui());
-	style::Apply(*app.interface, app.Ui().Style()); // style unique de Voxelia (ui_style.hpp)
+	app.interface = style::MakeUi(app.Ui());
 	UpdateInterface(app, 0.f);
 }
 

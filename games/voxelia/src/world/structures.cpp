@@ -9,6 +9,7 @@
 #include <unordered_set>
 
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/scripting/formula.hpp"
 
@@ -196,7 +197,7 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 		const std::string vars[] = {"x", "y", "z"};
 		auto prog = formula::Program::Compile(spec.expression, vars);
 		if (!prog)
-			return Err(std::format("formule : {}", prog.Error()));
+			return Err(i18n::Msg("script.formula.error.prefix", prog.Error()));
 		// Boîte en voxels (unités de la formule × échelle), axes du monde.
 		const int fx0 = int(std::floor(std::min(spec.box[0], spec.box[3]) * s)), fx1 = int(std::ceil(std::max(spec.box[0], spec.box[3]) * s));
 		const int fy0 = int(std::floor(std::min(spec.box[1], spec.box[4]) * s)), fy1 = int(std::ceil(std::max(spec.box[1], spec.box[4]) * s));
@@ -204,7 +205,7 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 		const math::IVec3 lo{fx0, spec.zUp ? fz0 : fy0, spec.zUp ? fy0 : fz0}, hi{fx1, spec.zUp ? fz1 : fy1, spec.zUp ? fy1 : fz1};
 		const math::IVec3 size = hi - lo + 1;
 		if (tooBig(size))
-			return Err(std::format("tracé trop grand : {}×{}×{} (au plus {}×{}×{})", size.x, size.y, size.z, spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
+			return Err(i18n::Msg("world.structure.error.plot_too_big_size", size.x, size.y, size.z, spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
 		Clip c;
 		c.Resize(size);
 		const bool relation = prog.Value().IsRelation();
@@ -218,7 +219,7 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 				for (int z = 0; z < size.z; ++z)
 					for (int x = 0; x < size.x; ++x) {
 						if (timedOut())
-							return Err(std::format("calcul trop long (plus de {:.0f} s)", limit));
+							return Err(i18n::Msg("world.structure.error.timeout", limit));
 						if (eval(lo.x + x, lo.y + y, lo.z + z) != 0.0)
 							c.Set(x, y, z, block);
 					}
@@ -235,7 +236,7 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 				for (int z = -1; z <= size.z; ++z)
 					for (int x = -1; x <= size.x; ++x) {
 						if (timedOut())
-							return Err(std::format("calcul trop long (plus de {:.0f} s)", limit));
+							return Err(i18n::Msg("world.structure.error.timeout", limit));
 						value[gi(x, y, z)] = eval(lo.x + x, lo.y + y, lo.z + z);
 					}
 			static constexpr int kN[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -257,31 +258,31 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 		c.anchor = math::IVec3{0, 0, 0} - lo;
 		c.Trim();
 		if (c.Empty())
-			return Err(std::string("le tracé est vide (aucun point dans la boîte)"));
+			return Err(i18n::Msg("world.structure.error.plot_empty_box"));
 		return Ok(std::move(c));
 	}
 
 	// ── Paramétrés : courbe (t ou u), surface (u, v), solide (u, v, w) ───
 	const int dims = spec.kind == "curve" ? 1 : spec.kind == "surface" ? 2 : spec.kind == "solid" ? 3 : 0;
 	if (dims == 0)
-		return Err(std::format("type de tracé inconnu « {} » (implicit, curve, surface, solid)", spec.kind));
+		return Err(i18n::Msg("world.structure.error.unknown_plot", spec.kind));
 	const std::string vars[] = {"u", "v", "w", "t"};
 	formula::Program axes[3];
 	const std::string *exprs[3] = {&spec.x, &spec.y, &spec.z};
 	for (int a = 0; a < 3; ++a) {
 		auto p = formula::Program::Compile(*exprs[a], vars);
 		if (!p)
-			return Err(std::format("{}(…) : {}", "xyz"[a], p.Error()));
+			return Err(i18n::Msg("world.structure.error.axis_formula", "xyz"[a], p.Error()));
 		axes[a] = std::move(p.Value());
 	}
 	int n[3] = {1, 1, 1};
 	for (int d = 0; d < dims; ++d) {
 		n[d] = std::clamp(int(spec.range[d][2]), 1, 100000);
 		if (!std::isfinite(spec.range[d][0]) || !std::isfinite(spec.range[d][1]))
-			return Err(std::string("intervalle de paramètre invalide"));
+			return Err(i18n::Msg("world.structure.error.bad_range"));
 	}
 	if (double(n[0]) * n[1] * n[2] > 4e7)
-		return Err(std::string("trop d'échantillons"));
+		return Err(i18n::Msg("world.structure.error.too_many_samples"));
 	auto param = [&](int d, int i) {
 		const double a = spec.range[d][0], b = spec.range[d][1];
 		return n[d] <= 1 ? a : a + (b - a) * double(i) / double(n[d] - 1);
@@ -310,14 +311,14 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 		for (int j = 0; j < n[1]; ++j)
 			for (int i = 0; i < n[0]; ++i) {
 				if (timedOut())
-					return Err(std::format("calcul trop long (plus de {:.0f} s)", limit));
+					return Err(i18n::Msg("world.structure.error.timeout", limit));
 				const CellKey p = point(i, j, k);
 				if (std::abs(p.x) > 1 << 20 || std::abs(p.y) > 1 << 20 || std::abs(p.z) > 1 << 20)
 					continue; // valeur non finie ou démesurée
 				lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
 				hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
 				if (tooBig(hi - lo + 1))
-					return Err(std::format("tracé trop grand (au plus {}×{}×{})", spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
+					return Err(i18n::Msg("world.structure.error.plot_too_big", spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
 				if (i > 0)
 					line(point(i - 1, j, k), p);
 				if (j > 0)
@@ -327,10 +328,10 @@ Result<Clip, std::string> Plot(const PlotSpec &spec, voxel::BlockId block) {
 				cells.insert(p);
 			}
 	if (cells.empty())
-		return Err(std::string("le tracé est vide"));
+		return Err(i18n::Msg("world.structure.error.plot_empty"));
 	Clip c = FromCells(cells, block);
 	if (tooBig(c.size))
-		return Err(std::format("tracé trop grand (au plus {}×{}×{})", spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
+		return Err(i18n::Msg("world.structure.error.plot_too_big", spec.maxSize.x, spec.maxSize.y, spec.maxSize.z));
 	return Ok(std::move(c));
 }
 
@@ -415,10 +416,10 @@ Result<std::string, std::string> WriteNative(const Clip &c, const BlockNamer &na
 Result<Clip, std::string> ReadNative(const dataio::NodePtr &root, const BlockResolver &resolve, std::vector<std::string> &unknown) {
 	const auto &sz = (*root)["size"];
 	if (!sz->IsArray() || sz->GetSize() != 3)
-		return Err(std::string("structure : « size » manquant"));
+		return Err(i18n::Msg("world.structure.error.no_size"));
 	const math::IVec3 size{int((*sz)[size_t(0)]->AsInt()), int((*sz)[size_t(1)]->AsInt()), int((*sz)[size_t(2)]->AsInt())};
 	if (size.x <= 0 || size.y <= 0 || size.z <= 0 || size_t(size.x) * size_t(size.y) * size_t(size.z) > kMaxCells)
-		return Err(std::string("structure : taille invalide"));
+		return Err(i18n::Msg("world.structure.error.bad_size"));
 	std::vector<voxel::BlockId> palette;
 	for (const auto &p : (*root)["palette"]->AsArray()) {
 		const std::string n(p->AsString());
@@ -459,7 +460,7 @@ Result<std::string, std::string> WriteModStructure(const Clip &c, const BlockNam
 		if (id == kVoidBlock || chars.contains(id))
 			continue;
 		if (chars.size() >= kPaletteChars.size())
-			return Err(std::format("trop de blocs différents pour ce format (au plus {})", kPaletteChars.size()));
+			return Err(i18n::Msg("world.structure.error.too_many_blocks", kPaletteChars.size()));
 		const char ch = kPaletteChars[chars.size()];
 		chars.emplace(id, ch);
 		palette->Set(std::string(1, ch), dataio::Node::MakeString(name(id)));
@@ -490,7 +491,7 @@ Result<Clip, std::string> ReadModStructure(dataio::NodePtr root, const BlockReso
 	if (root->IsArray()) // fichier de mod : la première structure
 		root = root->GetSize() ? (*root)[size_t(0)] : nullptr;
 	if (!root || !root->IsObject() || !(*root)["layers"]->IsArray())
-		return Err(std::string("structure de mod : « layers » attendu"));
+		return Err(i18n::Msg("world.structure.error.no_layers"));
 	std::map<char, voxel::BlockId> palette;
 	for (const auto &[key, v] : (*root)["palette"]->AsObject()) {
 		if (key.IsEmpty())
@@ -512,7 +513,7 @@ Result<Clip, std::string> ReadModStructure(dataio::NodePtr root, const BlockReso
 	}
 	const int sy = int(layers.size());
 	if (sx == 0 || sy == 0 || sz == 0)
-		return Err(std::string("structure de mod vide"));
+		return Err(i18n::Msg("world.structure.error.mod_empty"));
 	Clip c;
 	c.Resize({sx, sy, sz});
 	for (int ly = 0; ly < sy; ++ly) {
@@ -559,7 +560,7 @@ Result<Clip, std::string> ReadWorldEdit(std::string_view text, const BlockResolv
 		text.remove_prefix(ret + 6);
 	const size_t open = text.find('{');
 	if (open == std::string_view::npos)
-		return Err(std::string("WorldEdit : table Lua attendue"));
+		return Err(i18n::Msg("world.structure.error.worldedit_no_table"));
 	struct Node {
 		int x = 0, y = 0, z = 0, param2 = 0;
 		std::string name;
@@ -620,7 +621,7 @@ Result<Clip, std::string> ReadWorldEdit(std::string_view text, const BlockResolv
 			nodes.push_back(std::move(n));
 	}
 	if (nodes.empty())
-		return Err(std::string("WorldEdit : aucun bloc"));
+		return Err(i18n::Msg("world.structure.error.worldedit_empty"));
 	math::IVec3 lo{INT32_MAX, INT32_MAX, INT32_MAX}, hi{INT32_MIN, INT32_MIN, INT32_MIN};
 	for (const Node &n : nodes) {
 		lo = {std::min(lo.x, n.x), std::min(lo.y, n.y), std::min(lo.z, n.z)};
@@ -628,7 +629,7 @@ Result<Clip, std::string> ReadWorldEdit(std::string_view text, const BlockResolv
 	}
 	const math::IVec3 size = hi - lo + 1;
 	if (size_t(size.x) * size_t(size.y) * size_t(size.z) > kMaxCells)
-		return Err(std::string("WorldEdit : structure trop grande"));
+		return Err(i18n::Msg("world.structure.error.worldedit_too_big"));
 	Clip c;
 	c.Resize(size);
 	for (const Node &n : nodes) {
@@ -650,7 +651,7 @@ Result<Clip, std::string> ReadWorldEdit(std::string_view text, const BlockResolv
 
 Result<std::string, std::string> WriteStructure(const Clip &clip, std::string_view format, const BlockNamer &name) {
 	if (clip.Empty())
-		return Err(std::string("structure vide"));
+		return Err(i18n::Msg("world.structure.error.empty"));
 	if (format == "vxs")
 		return WriteNative(clip, name);
 	if (format == "json")
@@ -658,18 +659,18 @@ Result<std::string, std::string> WriteStructure(const Clip &clip, std::string_vi
 	if (format == "we")
 		return WriteWorldEdit(clip, name);
 	if (format == "mts")
-		return Err(std::string("format .mts (schéma binaire de Minetest) non pris en charge : utilisez .we"));
-	return Err(std::format("format inconnu « {} » (.vxs.json, .json, .we)", format));
+		return Err(i18n::Msg("world.structure.error.mts_unsupported"));
+	return Err(i18n::Msg("world.structure.error.unknown_format", format));
 }
 
 Result<Clip, std::string> ReadStructure(std::string_view text, std::string_view format, const BlockResolver &resolve, std::vector<std::string> &unknown) {
 	if (format == "we")
 		return ReadWorldEdit(text, resolve, unknown);
 	if (format == "mts")
-		return Err(std::string("format .mts (schéma binaire de Minetest) non pris en charge : utilisez .we"));
+		return Err(i18n::Msg("world.structure.error.mts_unsupported"));
 	auto parsed = dataio::ParseJson(std::string(text));
 	if (!parsed)
-		return Err(std::format("JSON invalide : {}", std::string(parsed.Error().Format())));
+		return Err(i18n::Msg("world.structure.error.bad_json", std::string(parsed.Error().Format())));
 	const dataio::NodePtr root = parsed.Value();
 	if (root->IsObject() && std::string_view((*root)["format"]->AsString()) == "voxelia.structure")
 		return ReadNative(root, resolve, unknown);

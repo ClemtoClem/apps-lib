@@ -1,5 +1,8 @@
 // Les mods livrés avec le jeu ne nomment que des choses qui existent (images, objets, sons…).
 #include <cstdio>
+#include <fstream>
+#include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -125,4 +128,34 @@ TEST(Biomes_CoreRulesMatchOriginalWorlds) {
 				}
 	CHECK_EQ(different, size_t{0});
 	CHECK_EQ(table.Label("core:swamp"), std::string("Marais"));
+}
+
+// Rugosité, grain et carte de normales arrivent sur la bonne couche ; un rechargement garde les mêmes couches.
+TEST(Mods_BlockSurfacesReachTheirLayers) {
+	const std::filesystem::path root = std::filesystem::temp_directory_path() / "voxelia-surfaces";
+	std::filesystem::remove_all(root);
+	std::filesystem::create_directories(root / "m" / "blocks");
+	std::filesystem::create_directories(root / "m" / "textures" / "blocks");
+	std::ofstream(root / "m" / "mod.json") << R"({"id": "m", "name": "M", "version": "1.0.0"})";
+	std::ofstream(root / "m" / "blocks" / "b.json") << R"([{"id": "a", "graphics": {"texture": "m:a", "roughness": 0.9, "grain": 0.5}}, {"id": "b", "graphics": {"texture": "m:b"}}])";
+	const auto source = std::filesystem::path(__FILE__).parent_path().parent_path() / "mods" / "core" / "textures" / "blocks" / "stone.png";
+	for (const char *name : {"a.png", "b.png", "b_n.png"})
+		std::filesystem::copy_file(source, root / "m" / "textures" / "blocks" / name);
+	jobs::ThreadPool pool(2);
+	Content content;
+	REQUIRE(content.Load(root, {}, pool));
+	const auto surface = [&](const char *name) { return content.layerSurfaces[content.blocks.Get(content.blocks.Find(name)).layers[0]]; };
+	REQUIRE(content.blocks.Find("m:a") != voxel::kAir);
+	CHECK(std::fabs(surface("m:a").shininess - 2.f) < 1e-3f);
+	CHECK_EQ(surface("m:a").grain, 0.5f);
+	CHECK_EQ(surface("m:a").normalLayer, UINT32_MAX);
+	CHECK_EQ(surface("m:b").shininess, 48.f); // défaut : rendu inchangé
+	const uint32_t normal = surface("m:b").normalLayer;
+	CHECK(normal < content.layerCount);
+	const uint32_t layers = content.layerCount;
+	const std::filesystem::path changed = root / "m" / "textures" / "blocks" / "b_n.png";
+	CHECK(content.ReloadTextureFiles(std::span(&changed, 1)) > 0);
+	CHECK_EQ(surface("m:b").normalLayer, normal);
+	CHECK_EQ(content.layerCount, layers);
+	std::filesystem::remove_all(root);
 }

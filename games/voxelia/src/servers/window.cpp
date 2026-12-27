@@ -33,11 +33,11 @@ namespace {
 
 [[nodiscard]] std::string_view StateText(servers::State st) {
 	switch (st) {
-	case servers::State::Stopped: return "Arrêté";
-	case servers::State::Starting: return "Démarrage…";
-	case servers::State::Running: return "En marche";
-	case servers::State::Stopping: return "Arrêt…";
-	case servers::State::Failed: return "Échec";
+	case servers::State::Stopped: return ui::Tr("server.state.stopped");
+	case servers::State::Starting: return ui::Tr("server.state.starting");
+	case servers::State::Running: return ui::Tr("server.state.running");
+	case servers::State::Stopping: return ui::Tr("server.state.stopping");
+	case servers::State::Failed: return ui::Tr("server.state.failed");
 	}
 	return "?";
 }
@@ -61,15 +61,15 @@ namespace {
 	return out;
 }
 
-/// Couleur d'une ligne de console (commandes, erreurs, avertissements).
+/// Couleur d'une ligne de console (commandes, erreurs, avertissements) : mots cherchés dans les langues du jeu.
 [[nodiscard]] Color ConsoleColor(std::string_view l, const ui::Theme &th) {
 	if (l.starts_with(">"))
 		return th.accentHover;
 	const std::string low = String(std::string(l)).ToLower();
-	for (const char *w : {"erreur", "error", "échec", "impossible", "introuvable"})
+	for (const char *w : {"erreur", "error", "échec", "impossible", "introuvable", "failed", "cannot", "not found", "エラー", "失敗", "できません", "見つかりません", "错误", "失败", "无法", "找不到"})  // i18n: mots cherchés, jamais affichés
 		if (low.find(w) != std::string::npos)
 			return Rgba(255, 140, 140);
-	for (const char *w : {"attention", "avertissement", "warning", "ignoré"})
+	for (const char *w : {"attention", "avertissement", "warning", "ignoré", "ignored", "警告", "無視", "忽略"})  // i18n: mots cherchés, jamais affichés
 		if (low.find(w) != std::string::npos)
 			return Rgba(236, 190, 100);
 	return th.text;
@@ -112,6 +112,7 @@ struct ServersWindow::Impl {
 
 	std::string screenshot;
 	int screenshotDelay = 0;
+	uint64_t titleVersion = 0; // traductions du titre donné au système
 };
 
 ServersWindow::ServersWindow(App &app) : m_app(app) {}
@@ -131,7 +132,7 @@ bool ServersWindow::Open() {
 		return true;
 	}
 	auto impl = std::make_unique<Impl>(m_app.opt.data / "servers", m_app.opt.mods);
-	auto window = sdl3::Window::Create(String("Voxelia — Serveurs"), 1180, 760,
+	auto window = sdl3::Window::Create(String(ui::Tr("server.window.title")), 1180, 760,
 									   sdl3::windowFlags::RESIZABLE | sdl3::windowFlags::HIGH_PIXEL_DENSITY | sdl3::windowFlags::BORDERLESS);
 	if (!window) {
 		core::log::Error("serveurs : {}", window.Error());
@@ -236,6 +237,11 @@ void ServersWindow::Frame(float dt) {
 	mix(uint64_t(s.tab));
 	mix(uint64_t(s.creating));
 	mix(s.dirty);
+	mix(i18n::I18n().Version());
+	if (s.titleVersion != i18n::I18n().Version()) {
+		s.titleVersion = i18n::I18n().Version();
+		s.window.SetTitle(String(ui::Tr("server.window.title")));
+	}
 
 	const ui::Theme th = style::Theme();
 
@@ -252,23 +258,23 @@ void ServersWindow::Frame(float dt) {
 		auto powerButtons = [&](servers::Server &sv) {
 			const bool on = sv.Online();
 			return ui::Row().Gap(6).AlignItems(ui::Align::Center).Children({
-				ui::SuccessButton("Démarrer").Disabled(on || sv.state == servers::State::Starting).OnClick([&] {
+				ui::SuccessButton(ui::Tr("server.action.start")).Disabled(on || sv.state == servers::State::Starting).OnClick([&] {
 					s.manager.Start(sv);
 					++s.dirty;
 				}),
-				ui::Button("Arrêter").Disabled(!on).OnClick([&] {
+				ui::Button(ui::Tr("server.action.stop")).Disabled(!on).OnClick([&] {
 					s.manager.Stop(sv);
 					++s.dirty;
 				}),
-				ui::Button("Redémarrer").Disabled(sv.state == servers::State::Starting).OnClick([&] {
+				ui::Button(ui::Tr("server.action.restart")).Disabled(sv.state == servers::State::Starting).OnClick([&] {
 					s.manager.Restart(sv);
 					++s.dirty;
 				}),
-				ui::DangerButton("Forcer l'arrêt").Disabled(!on && sv.state != servers::State::Starting).OnClick([&] {
+				ui::DangerButton(ui::Tr("server.action.force_stop")).Disabled(!on && sv.state != servers::State::Starting).OnClick([&] {
 					s.manager.Kill(sv);
 					++s.dirty;
 				}),
-				ui::ToolButton(Icon(MI::DELETE)).Tooltip("Mettre à la corbeille").Disabled(on || sv.state == servers::State::Starting).OnClick([&] {
+				ui::ToolButton(Icon(MI::DELETE)).Tooltip(std::string(ui::Tr("server.action.trash"))).Disabled(on || sv.state == servers::State::Starting).OnClick([&] {
 					(void)s.manager.Trash(sv);
 					s.selected.clear();
 					++s.dirty;
@@ -285,7 +291,7 @@ void ServersWindow::Frame(float dt) {
 				ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 					ui::Badge(std::string(StateText(sv.state)), StateColor(sv.state, th)),
 					ui::Spacer(),
-					ui::Label(sv.Online() ? std::format("{} joueur(s)", sv.stats.players.size()) : std::string{}).Class("muted").FontSize(12.f),
+					ui::Label(sv.Online() ? i18n::TrN("server.players.count", int64_t(sv.stats.players.size())) : std::string{}).Class("muted").FontSize(12.f),
 				}),
 				ui::MenuButton(sv.config.name, AddressText(sv.config.port), Icon(MI::DNS)).OnClick([&] {
 					s.selected = sv.id;
@@ -298,17 +304,17 @@ void ServersWindow::Frame(float dt) {
 
 		ui::WidgetBuilder list = ui::Column().Gap(8);
 		if (s.manager.All().empty())
-			list.Child(ui::EmptyState(Icon(MI::DNS), ui::Tr("vox.no.server"), ui::Tr("vox.create.a.first.server.to.play.online")));
+			list.Child(ui::EmptyState(Icon(MI::DNS), ui::Tr("net.no.server"), ui::Tr("net.create.a.first.server.to.play.online")));
 		for (const auto &ptr : s.manager.All())
 			list.Child(serverCard(*ptr));
 
 		ui::WidgetBuilder left = ui::Column().Width(340).Class("srv-side").Padding(12).Gap(10).Children({
 			ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 				ui::Column().Grow().Gap(1).Children({
-					ui::Heading(ui::Tr("vox.local.servers")),
-					ui::Label(std::format("{} serveur(s) sur cette machine", s.manager.All().size())).Class("muted").FontSize(12.f),
+					ui::Heading(ui::Tr("net.local.servers")),
+					ui::Label(i18n::TrN("server.local.count", int64_t(s.manager.All().size()))).Class("muted").FontSize(12.f),
 				}),
-				ui::PrimaryButton(ui::Tr("vox.create")).OnClick([&] {
+				ui::PrimaryButton(ui::Tr("ui.action.create")).OnClick([&] {
 					s.creating = true;
 					s.draft = servers::NewServer{};
 					s.seedText.clear();
@@ -324,7 +330,7 @@ void ServersWindow::Frame(float dt) {
 		ui::WidgetBuilder detail;
 		if (!srv) {
 			detail = ui::Column().Grow().Class("srv-main").Padding(14).Gap(10).Children({
-				ui::EmptyState(Icon(MI::DNS), ui::Tr("vox.select.a.server"), ui::Tr("vox.or.create.it.with.the.create.button")),
+				ui::EmptyState(Icon(MI::DNS), ui::Tr("net.select.a.server"), ui::Tr("ui.or.create.it.with.the.create.button")),
 			});
 		} else {
 			servers::Server &sv = *srv;
@@ -336,7 +342,7 @@ void ServersWindow::Frame(float dt) {
 				}),
 				ui::Row().Gap(14).AlignItems(ui::Align::Center).Children({
 					ui::Label(AddressText(sv.config.port)).Class("muted").FontSize(12.f),
-					ui::Label(std::format("{} joueur(s) · max {}", sv.stats.players.size(), sv.config.maxPlayers)).Class("muted").FontSize(12.f),
+					ui::Label(i18n::TrN("server.players.count_max", int64_t(sv.stats.players.size()), sv.config.maxPlayers)).Class("muted").FontSize(12.f),
 					ui::Label(sv.config.motd).Class("muted").FontSize(12.f).Ellipsis().Grow(),
 				}),
 			});
@@ -356,29 +362,29 @@ void ServersWindow::Frame(float dt) {
 			auto overview = [&]() {
 				ui::WidgetBuilder col = ui::Column().Grow().Gap(10);
 				col.Child(ui::Row().Gap(10).Wrap().Children({
-					stat("TPS", "stat.tps"),
-					stat("ms", "stat.ms"),
-					stat("Mémoire", "stat.mem"),
-					stat("Chunks", "stat.chunks"),
-					stat("Entités", "stat.entities"),
-					stat("Joueurs", "stat.players"),
-					stat("Durée", "stat.uptime"),
+					stat(ui::Tr("server.stat.tps"), "stat.tps"),
+					stat(ui::Tr("server.stat.frame_time"), "stat.ms"),
+					stat(ui::Tr("server.stat.memory"), "stat.mem"),
+					stat(ui::Tr("world.chunks"), "stat.chunks"),
+					stat(ui::Tr("world.entities"), "stat.entities"),
+					stat(ui::Tr("ui.players"), "stat.players"),
+					stat(ui::Tr("server.stat.uptime"), "stat.uptime"),
 				}));
 				col.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-					ui::Label(ui::Tr("vox.play.as")).Class("muted").FontSize(12.f),
+					ui::Label(ui::Tr("ui.play.as")).Class("muted").FontSize(12.f),
 					ui::ComboBox().Options(RoleNames()).Bind(s.joinRole).FitWidth().MinWidth(150.f).MaxWidth(300.f),
-					ui::PrimaryButton(ui::Tr("vox.play")).Disabled(!sv.Online()).OnClick([&] { play(); }),
+					ui::PrimaryButton(ui::Tr("ui.menu.play")).Disabled(!sv.Online()).OnClick([&] { play(); }),
 					ui::Spacer(),
-					ui::Label(sv.problem.empty() ? std::string{} : sv.problem).Color(th.danger).FontSize(12.f).Ellipsis(),
+					ui::Label(i18n::Localize(sv.problem)).Color(th.danger).FontSize(12.f).Ellipsis(),
 				}));
 				if (!sv.Online() && sv.console.empty()) {
 					// Serveur arrêté : panneau d'accueil avec l'action principale.
 					col.Child(ui::Column().Class("srv-console").Padding(24).Grow().AlignItems(ui::Align::Center).Gap(12).Children({
 						ui::Spacer(),
-						ui::Label(ui::Tr("vox.server.is.stopped")).FontSize(20.f).Bold(),
-						ui::Label(ui::Tr("vox.start.it.to.play.online.and.see.its.console.players.and"))
+						ui::Label(ui::Tr("net.server.is.stopped")).FontSize(20.f).Bold(),
+						ui::Label(ui::Tr("world.start.it.to.play.online.and.see.its.console.players.and"))
 							.Class("muted").FontSize(13.f).WordWrap().MaxWidth(460.f),
-						ui::SuccessButton(ui::Tr("vox.start.server")).OnClick([&] {
+						ui::SuccessButton(ui::Tr("net.start.server")).OnClick([&] {
 							s.manager.Start(sv);
 							++s.dirty;
 						}),
@@ -388,16 +394,16 @@ void ServersWindow::Frame(float dt) {
 				}
 				col.Child(ui::Column().Class("srv-console").Padding(8).Grow().Gap(6).Children({
 					ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-						ui::Label(ui::Tr("vox.console")).Class("muted").FontSize(12.f),
+						ui::Label(ui::Tr("studio.console")).Class("muted").FontSize(12.f),
 						ui::Spacer(),
-						ui::Badge(sv.Online() ? ui::Tr("vox.connected.2") : ui::Tr("vox.stopped"), sv.Online() ? th.success : th.textDim),
+						ui::Badge(sv.Online() ? ui::Tr("net.connected.2") : ui::Tr("ui.stopped"), sv.Online() ? th.success : th.textDim),
 					}),
 					ui::Custom([&s, th](sdl3::Canvas &c, const sdl3::FRect &r) {
 						servers::Server *running = s.manager.Find(s.selected);
 						if (!running)
 							return;
 						if (running->console.empty()) {
-							c.TextCentered(r, running->Online() ? "Aucune ligne pour l'instant." : "Démarre le serveur pour voir sa console.", th.textDim, 13);
+							c.TextCentered(r, ui::Tr(running->Online() ? "server.console.empty" : "server.console.stopped"), th.textDim, 13);
 							return;
 						}
 						const float lh = 17.f;
@@ -410,13 +416,13 @@ void ServersWindow::Frame(float dt) {
 							c.Text(r.x + 8, y, lines[i], ConsoleColor(lines[i], th), 13, sdl3::CanvasFont::Mono);
 					}).Grow(),
 					ui::Row().Gap(6).Children({
-						ui::LineEdit().Bind(s.commandLine).Placeholder("/commande ou texte…").Grow().OnSubmit([&] {
+						ui::LineEdit().Bind(s.commandLine).Placeholder(std::string(ui::Tr("server.console.placeholder"))).Grow().OnSubmit([&] {
 							if (servers::Server *running = s.manager.Find(s.selected)) {
 								s.manager.Command(*running, s.commandLine);
 								s.commandLine.clear();
 							}
 						}),
-						ui::Button(ui::Tr("vox.send")).OnClick([&] {
+						ui::Button(ui::Tr("ui.send")).OnClick([&] {
 							if (servers::Server *running = s.manager.Find(s.selected)) {
 								s.manager.Command(*running, s.commandLine);
 								s.commandLine.clear();
@@ -430,27 +436,27 @@ void ServersWindow::Frame(float dt) {
 			// Onglet 1 : joueurs.
 			auto players = [&]() {
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(12);
-				body.Child(ui::Section(ui::Tr("vox.connected"), Icon(MI::PEOPLE)));
+				body.Child(ui::Section(ui::Tr("net.connected"), Icon(MI::PEOPLE)));
 				if (sv.stats.players.empty())
-					body.Child(ui::Label(ui::Tr("vox.nobody.yet")).Class("muted").FontSize(13.f));
+					body.Child(ui::Label(ui::Tr("ui.nobody.yet")).Class("muted").FontSize(13.f));
 				for (const servers::PlayerStat &p : sv.stats.players) {
 					body.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 						ui::Label(p.name).Grow().FontSize(13.f),
 						ui::Badge(std::string(ui::Tr(RoleLabel(p.role))), th.info),
-						ui::Label(std::format("{} ms · {}", int(p.ping), p.position)).Class("muted").FontSize(12.f),
-						ui::Button("Expulser").Class("small").Disabled(!sv.Online()).OnClick([&, name = p.name] {
+						ui::Label(std::format("{} · {}", i18n::Fmt("server.player.ping", int(p.ping)), p.position)).Class("muted").FontSize(12.f),
+						ui::Button(ui::Tr("server.action.kick")).Class("small").Disabled(!sv.Online()).OnClick([&, name = p.name] {
 							s.manager.Command(sv, std::format("/kick {}", name));
 							++s.dirty;
 						}),
-						ui::DangerButton("Bannir").Class("small").Disabled(!sv.Online()).OnClick([&, name = p.name] {
+						ui::DangerButton(ui::Tr("server.action.ban")).Class("small").Disabled(!sv.Online()).OnClick([&, name = p.name] {
 							s.manager.Command(sv, std::format("/ban {}", name));
 							++s.dirty;
 						}),
 					}));
 				}
-				body.Child(ui::Section(ui::Tr("vox.known.accounts"), Icon(MI::ACCOUNT_CIRCLE)));
+				body.Child(ui::Section(ui::Tr("net.known.accounts"), Icon(MI::ACCOUNT_CIRCLE)));
 				if (sv.accounts.All().empty())
-					body.Child(ui::Label(ui::Tr("vox.no.registered.account")).Class("muted").FontSize(13.f));
+					body.Child(ui::Label(ui::Tr("net.no.registered.account")).Class("muted").FontSize(13.f));
 				for (auto &[lowerName, acc] : sv.accounts.All()) {
 					body.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 						ui::Label(acc.name).Grow().FontSize(13.f),
@@ -461,9 +467,9 @@ void ServersWindow::Frame(float dt) {
 							s.manager.SaveAccounts(sv);
 							++s.dirty;
 						}),
-						ui::Badge(acc.banned ? ui::Tr("vox.banned") : (acc.whitelisted ? ui::Tr("vox.whitelisted") : ui::Tr("vox.open")),
+						ui::Badge(acc.banned ? ui::Tr("net.banned") : (acc.whitelisted ? ui::Tr("net.whitelisted") : ui::Tr("ui.open")),
 								  acc.banned ? th.danger : (acc.whitelisted ? th.success : th.textDim)),
-						ui::Label(std::format("{} h", int(acc.playSeconds / 3600.0))).Class("muted").FontSize(12.f),
+						ui::Label(i18n::Fmt("server.account.hours", int(acc.playSeconds / 3600.0))).Class("muted").FontSize(12.f),
 					}));
 				}
 				return body;
@@ -477,24 +483,24 @@ void ServersWindow::Frame(float dt) {
 						s.manager.SetProperty(sv, "cheats", sv.config.cheats ? "false" : "true");
 						++s.dirty;
 					}),
-					ui::Label(ui::Tr("vox.commands.and.cheats")).Grow().FontSize(13.f),
-					ui::Button(ui::Tr("vox.reset.all")).Disabled(sv.Online()).OnClick([&] {
+					ui::Label(ui::Tr("ui.commands.and.cheats")).Grow().FontSize(13.f),
+					ui::Button(ui::Tr("ui.action.reset_all")).Disabled(sv.Online()).OnClick([&] {
 						s.manager.ResetCommand(sv, "all");
 						++s.dirty;
 					}),
 				}));
-				static constexpr std::string_view kShort[] = {"V", "S", "C", "D", "A"};
+				static constexpr std::string_view kShort[] = {"server.role_short.visitor", "server.role_short.survival", "server.role_short.creative", "server.role_short.developer", "server.role_short.admin"};
 				std::string lastCategory;
 				for (const servers::CommandRow &row : sv.commands) {
 					if (row.category != lastCategory) {
 						lastCategory = row.category;
-						body.Child(ui::Section(lastCategory, Icon(MI::TUNE)));
+						body.Child(ui::Section(i18n::Localize(lastCategory), Icon(MI::TUNE)));
 					}
 					ui::WidgetBuilder boxes = ui::Row().Gap(2);
 					for (size_t i = 0; i < kRoleCount; ++i) {
 						const Role role = Role(i);
 						const RoleMask bit = MaskOf(role);
-						boxes.Child(ui::Checkbox(std::string(kShort[i]))
+						boxes.Child(ui::Checkbox(std::string(ui::Tr(kShort[i])))
 										.Selected((row.roles & bit) != 0)
 										.Tooltip(std::string(ui::Tr(RoleLabel(role))))
 										.OnClick([&, id = row.id, mask = row.roles, bit] {
@@ -505,14 +511,14 @@ void ServersWindow::Frame(float dt) {
 					ui::WidgetBuilder line = ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 						ui::Column().Grow().Gap(1).Children({
 							ui::Label(row.id).FontSize(13.f).Class("key"),
-							ui::Label(std::format("{} {}", row.usage, row.blocked ? ui::Tr("vox.disabled.by.cheats") : "")).Class("muted").FontSize(11.f).Ellipsis(),
+							ui::Label(std::format("{} {}", i18n::Localize(row.usage), row.blocked ? ui::Tr("ui.disabled.by.cheats") : "")).Class("muted").FontSize(11.f).Ellipsis(),
 						}),
 						boxes,
-						ui::Switch().Selected(row.enabled).Tooltip(std::string(ui::Tr("vox.enabled.disabled"))).OnClick([&, id = row.id] {
+						ui::Switch().Selected(row.enabled).Tooltip(std::string(ui::Tr("ui.enabled.disabled"))).OnClick([&, id = row.id] {
 							s.manager.SetCommandEnabled(sv, id, !row.enabled);
 							++s.dirty;
 						}),
-						row.modified ? ui::ToolButton(Icon(MI::REPLAY)).Tooltip(std::string(ui::Tr("vox.reset"))).OnClick([&, id = row.id] {
+						row.modified ? ui::ToolButton(Icon(MI::REPLAY)).Tooltip(std::string(ui::Tr("ui.action.reset"))).OnClick([&, id = row.id] {
 							s.manager.ResetCommand(sv, id);
 							++s.dirty;
 						}) : ui::WidgetBuilder(ui::Box().Width(30)),
@@ -540,35 +546,35 @@ void ServersWindow::Frame(float dt) {
 					return ui::SettingRow(title, desc).Child(std::move(control));
 				};
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
-				body.Child(ui::Section(ui::Tr("vox.general"), Icon(MI::SETTINGS)));
-				body.Child(row(ui::Tr("vox.name"), ui::Tr("vox.enter.to.save"), ui::LineEdit().Bind(s.nameText).Width(220.f).OnSubmit([&] {
+				body.Child(ui::Section(ui::Tr("ui.general"), Icon(MI::SETTINGS)));
+				body.Child(row(ui::Tr("ui.name"), ui::Tr("ui.enter.to.save"), ui::LineEdit().Bind(s.nameText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "name", s.nameText);
 					++s.dirty;
 				})));
-				body.Child(row(ui::Tr("vox.welcome.message"), ui::Tr("vox.enter.to.save"), ui::LineEdit().Bind(s.motdText).Width(220.f).OnSubmit([&] {
+				body.Child(row(ui::Tr("ui.welcome.message"), ui::Tr("ui.enter.to.save"), ui::LineEdit().Bind(s.motdText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "motd", s.motdText);
 					++s.dirty;
 				})));
-				body.Child(row(ui::Tr("vox.rules"), ui::Tr("vox.shown.by.rules"), ui::LineEdit().Bind(s.rulesText).Width(220.f).OnSubmit([&] {
+				body.Child(row(ui::Tr("ui.rules"), ui::Tr("ui.shown.by.rules"), ui::LineEdit().Bind(s.rulesText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "rules", s.rulesText);
 					++s.dirty;
 				})));
-				body.Child(row(ui::Tr("vox.port"), ui::Tr("vox.on.next.start"), num("port", 1, 65535, sv.config.port)));
-				body.Child(row(ui::Tr("vox.max.players"), {}, num("maxPlayers", 1, 200, sv.config.maxPlayers)));
-				body.Child(row(ui::Tr("vox.view.distance"), {}, num("viewDistance", 2, 16, sv.config.viewDistance)));
-				body.Child(row(ui::Tr("vox.difficulty"), ui::Tr("vox.0.peaceful.1.normal.2.hard"), num("difficulty", 0, 2, sv.config.difficulty)));
-				body.Child(ui::Section(ui::Tr("vox.security.and.access"), Icon(MI::LOCK)));
-				body.Child(row(ui::Tr("vox.whitelist"), {}, flag("whitelist", sv.config.whitelist)));
-				body.Child(row(ui::Tr("vox.require.password"), {}, flag("requirePassword", sv.config.requirePassword)));
-				body.Child(row(ui::Tr("vox.player.combat"), {}, flag("pvp", sv.config.pvp)));
-				body.Child(row(ui::Tr("vox.visible.on.local.network"), {}, flag("announce", sv.config.announce)));
-				body.Child(row(ui::Tr("vox.commands.and.cheats"), {}, flag("cheats", sv.config.cheats)));
-				body.Child(ui::Section(ui::Tr("vox.maintenance"), Icon(MI::SCHEDULE)));
-				body.Child(row(ui::Tr("vox.auto.save.min"), {}, num("autoSaveMinutes", 1, 120, sv.config.autoSaveMinutes)));
-				body.Child(row(ui::Tr("vox.full.backup.h"), ui::Tr("vox.0.never"), num("backupHours", 0, 168, sv.config.backupHours)));
-				body.Child(row(ui::Tr("vox.backups.kept"), {}, num("keepBackups", 1, 100, sv.config.keepBackups)));
-				body.Child(row(ui::Tr("vox.stop.when.empty.min"), ui::Tr("vox.0.never"), num("idleStopMinutes", 0, 1440, sv.config.idleStopMinutes)));
-				body.Child(ui::Section(ui::Tr("vox.roles"), Icon(MI::PEOPLE)));
+				body.Child(row(ui::Tr("net.port"), ui::Tr("world.on.next.start"), num("port", 1, 65535, sv.config.port)));
+				body.Child(row(ui::Tr("ui.max.players"), {}, num("maxPlayers", 1, 200, sv.config.maxPlayers)));
+				body.Child(row(ui::Tr("ui.view.distance"), {}, num("viewDistance", 2, 16, sv.config.viewDistance)));
+				body.Child(row(ui::Tr("world.difficulty"), ui::Tr("world.difficulty.order"), num("difficulty", 0, 2, sv.config.difficulty)));
+				body.Child(ui::Section(ui::Tr("ui.security.and.access"), Icon(MI::LOCK)));
+				body.Child(row(ui::Tr("net.whitelist"), {}, flag("whitelist", sv.config.whitelist)));
+				body.Child(row(ui::Tr("net.require.password"), {}, flag("requirePassword", sv.config.requirePassword)));
+				body.Child(row(ui::Tr("ui.player.combat"), {}, flag("pvp", sv.config.pvp)));
+				body.Child(row(ui::Tr("net.visible.on.local.network"), {}, flag("announce", sv.config.announce)));
+				body.Child(row(ui::Tr("ui.commands.and.cheats"), {}, flag("cheats", sv.config.cheats)));
+				body.Child(ui::Section(ui::Tr("ui.maintenance"), Icon(MI::SCHEDULE)));
+				body.Child(row(ui::Tr("ui.auto.save.min"), {}, num("autoSaveMinutes", 1, 120, sv.config.autoSaveMinutes)));
+				body.Child(row(ui::Tr("ui.full.backup.h"), ui::Tr("ui.never"), num("backupHours", 0, 168, sv.config.backupHours)));
+				body.Child(row(ui::Tr("ui.backups.kept"), {}, num("keepBackups", 1, 100, sv.config.keepBackups)));
+				body.Child(row(ui::Tr("ui.stop.when.empty.min"), ui::Tr("ui.never"), num("idleStopMinutes", 0, 1440, sv.config.idleStopMinutes)));
+				body.Child(ui::Section(ui::Tr("net.roles"), Icon(MI::PEOPLE)));
 				for (size_t i = 0; i < kRoleCount; ++i) {
 					const Role role = Role(i);
 					body.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
@@ -577,9 +583,9 @@ void ServersWindow::Frame(float dt) {
 							s.manager.SetProperty(sv, std::format("open.{}", RoleId(Role(i))), sv.config.roles[i].open ? "false" : "true");
 							++s.dirty;
 						}),
-						ui::Label(ui::Tr("vox.open.to.all")).Class("muted").FontSize(11.f).Width(90.f),
-						ui::LineEdit().Bind(s.rolePasswords[i]).Password().Placeholder(std::string(ui::Tr("vox.role.password.2"))).Grow(),
-						ui::Button(ui::Tr("vox.set")).Class("small").OnClick([&, i] {
+						ui::Label(ui::Tr("ui.open.to.all")).Class("muted").FontSize(11.f).Width(90.f),
+						ui::LineEdit().Bind(s.rolePasswords[i]).Password().Placeholder(std::string(ui::Tr("net.role.password.2"))).Grow(),
+						ui::Button(ui::Tr("ui.set")).Class("small").OnClick([&, i] {
 							s.manager.SetRolePassword(sv, Role(i), s.rolePasswords[i]);
 							s.rolePasswords[i].clear();
 							++s.dirty;
@@ -592,11 +598,11 @@ void ServersWindow::Frame(float dt) {
 			// Onglet 4 : mods.
 			auto mods = [&]() {
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
-				body.Child(ui::Section(ui::Tr("vox.server.mods"), Icon(MI::EXTENSION)));
+				body.Child(ui::Section(ui::Tr("net.server.mods"), Icon(MI::EXTENSION)));
 				for (const voxel::ModInfo &m : app.content.mods.Mods()) {
 					const bool on = std::ranges::find(sv.config.disabledMods, m.id) == sv.config.disabledMods.end();
 					body.Child(ui::SettingRow(m.name, std::format("{} · {}", m.id, m.version)).Child(
-						ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "Contenu de base : toujours actif" : "Au prochain démarrage"))).OnClick([&, id = m.id, on] {
+						ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "ui.base.content.always.enabled" : "server.mods.next_start"))).OnClick([&, id = m.id, on] {
 							s.manager.SetMod(sv, id, !on);
 							++s.dirty;
 						})));
@@ -608,9 +614,9 @@ void ServersWindow::Frame(float dt) {
 			auto backups = [&]() {
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
 				body.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-					ui::Section(ui::Tr("vox.backups"), Icon(MI::ARCHIVE)),
+					ui::Section(ui::Tr("ui.backups.title"), Icon(MI::ARCHIVE)),
 					ui::Spacer(),
-					ui::PrimaryButton(ui::Tr("vox.create.backup")).Disabled(sv.Online()).OnClick([&] {
+					ui::PrimaryButton(ui::Tr("ui.create.backup")).Disabled(sv.Online()).OnClick([&] {
 						if (const auto r = net::MakeBackup(sv.dir, {}, sv.config.keepBackups); !r)
 							sv.problem = r.Error();
 						++s.dirty;
@@ -618,19 +624,19 @@ void ServersWindow::Frame(float dt) {
 				}));
 				const std::vector<net::BackupInfo> all = net::ListBackups(sv.dir);
 				if (all.empty())
-					body.Child(ui::Label(ui::Tr("vox.no.backup")).Class("muted").FontSize(13.f));
+					body.Child(ui::Label(ui::Tr("ui.no.backup")).Class("muted").FontSize(13.f));
 				for (const net::BackupInfo &b : all)
 					body.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
 						ui::Column().Grow().Gap(1).Children({
 							ui::Label(b.name.empty() ? b.id : b.name).FontSize(13.f),
-							ui::Label(std::format("{} · {} Mo", b.date, b.bytes / 1048576)).Class("muted").FontSize(11.f),
+							ui::Label(std::format("{} · {}", b.date, i18n::FormatBytes(b.bytes))).Class("muted").FontSize(11.f),
 						}),
-						ui::Button(ui::Tr("vox.restore")).Class("small").Disabled(sv.Online()).OnClick([&, id = b.id] {
+						ui::Button(ui::Tr("ui.action.restore")).Class("small").Disabled(sv.Online()).OnClick([&, id = b.id] {
 							if (const auto r = net::RestoreBackup(sv.dir, id); !r)
 								sv.problem = r.Error();
 							++s.dirty;
 						}),
-						ui::DangerButton(ui::Tr("vox.delete")).Class("small").Disabled(sv.Online()).OnClick([&, id = b.id] {
+						ui::DangerButton(ui::Tr("ui.action.delete")).Class("small").Disabled(sv.Online()).OnClick([&, id = b.id] {
 							(void)net::DeleteBackup(sv.dir, id);
 							++s.dirty;
 						}),
@@ -641,15 +647,15 @@ void ServersWindow::Frame(float dt) {
 			// Onglet 6 : activité.
 			auto activity = [&]() {
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
-				body.Child(ui::Section(ui::Tr("vox.recent.activity"), Icon(MI::HISTORY)));
+				body.Child(ui::Section(ui::Tr("ui.recent.activity"), Icon(MI::HISTORY)));
 				const std::vector<net::ActivityEntry> all = net::ReadActivity(sv.dir, 100);
 				if (all.empty())
-					body.Child(ui::Label(ui::Tr("vox.nothing.yet")).Class("muted").FontSize(13.f));
+					body.Child(ui::Label(ui::Tr("ui.nothing.yet")).Class("muted").FontSize(13.f));
 				for (const net::ActivityEntry &e : all)
 					body.Child(ui::Row().Gap(8).Children({
 						ui::Label(e.time).Class("muted").FontSize(11.f).Width(120.f),
-						ui::Label(e.action).FontSize(12.f).Width(150.f).Ellipsis(),
-						ui::Label(e.detail).Class("muted").FontSize(12.f).Ellipsis(),
+						ui::Label(i18n::Localize(e.action)).FontSize(12.f).Width(150.f).Ellipsis(),
+						ui::Label(i18n::Localize(e.detail)).Class("muted").FontSize(12.f).Ellipsis(),
 					}));
 				return body;
 			};
@@ -667,7 +673,7 @@ void ServersWindow::Frame(float dt) {
 
 			detail = ui::Column().Grow().Class("srv-main").Padding(14).Gap(10).Children({
 				std::move(header),
-				ui::TabBar().Tabs({ui::Tr("vox.overview"), ui::Tr("vox.players"), ui::Tr("vox.commands"), ui::Tr("vox.settings"), ui::Tr("vox.content"), ui::Tr("vox.backups"), ui::Tr("vox.activity")}).Bind(s.tab),
+				ui::TabBar().Tabs({ui::Tr("ui.overview"), ui::Tr("ui.players"), ui::Tr("ui.commands"), ui::Tr("ui.menu.settings"), ui::Tr("ui.content"), ui::Tr("ui.backups.title"), ui::Tr("ui.activity")}).Bind(s.tab),
 				std::move(content),
 			});
 		}
@@ -679,26 +685,26 @@ void ServersWindow::Frame(float dt) {
 				return ui::Column().Gap(3).Children({ui::Label(title).Class("muted").FontSize(12.f), std::move(control)});
 			};
 			ui::WidgetBuilder form = ui::Column().Gap(10).Children({
-				field(ui::Tr("vox.server.name"), ui::LineEdit().Bind(s.draft.name)),
-				field(ui::Tr("vox.welcome.message"), ui::LineEdit().Bind(s.draft.motd)),
+				field(ui::Tr("net.server.name"), ui::LineEdit().Bind(s.draft.name)),
+				field(ui::Tr("ui.welcome.message"), ui::LineEdit().Bind(s.draft.motd)),
 				ui::Row().Gap(10).Children({
-					field(ui::Tr("vox.port.0.free"), ui::SpinBox(0.f, 65535.f, 1.f).Value(float(s.draft.port)).ShowValue(0).OnChange([&](float v) { s.draft.port = int(v); })),
-					field(ui::Tr("vox.max.players"), ui::SpinBox(1.f, 200.f, 1.f).Value(float(s.draft.maxPlayers)).ShowValue(0).OnChange([&](float v) { s.draft.maxPlayers = int(v); })),
+					field(ui::Tr("net.port.0.free"), ui::SpinBox(0.f, 65535.f, 1.f).Value(float(s.draft.port)).ShowValue(0).OnChange([&](float v) { s.draft.port = int(v); })),
+					field(ui::Tr("ui.max.players"), ui::SpinBox(1.f, 200.f, 1.f).Value(float(s.draft.maxPlayers)).ShowValue(0).OnChange([&](float v) { s.draft.maxPlayers = int(v); })),
 				}),
 				ui::Row().Gap(10).Children({
-					field(ui::Tr("vox.difficulty"), ui::SpinBox(0.f, 2.f, 1.f).Value(float(s.draft.difficulty)).ShowValue(0).OnChange([&](float v) { s.draft.difficulty = int(v); })),
-					field(ui::Tr("vox.seed.empty.random"), ui::LineEdit().Bind(s.seedText)),
+					field(ui::Tr("world.difficulty"), ui::SpinBox(0.f, 2.f, 1.f).Value(float(s.draft.difficulty)).ShowValue(0).OnChange([&](float v) { s.draft.difficulty = int(v); })),
+					field(ui::Tr("world.seed.placeholder"), ui::LineEdit().Bind(s.seedText)),
 				}),
 				ui::Row().Gap(10).Children({
 					ui::Switch().Selected(s.draft.cheats).OnClick([&] { s.draft.cheats = !s.draft.cheats; }),
-					ui::Label(ui::Tr("vox.commands.and.cheats")).FontSize(13.f),
+					ui::Label(ui::Tr("ui.commands.and.cheats")).FontSize(13.f),
 					ui::Switch().Selected(s.draft.creatures).OnClick([&] { s.draft.creatures = !s.draft.creatures; }),
-					ui::Label(ui::Tr("vox.creatures")).FontSize(13.f),
+					ui::Label(ui::Tr("world.creatures")).FontSize(13.f),
 					ui::Switch().Selected(s.draft.trees).OnClick([&] { s.draft.trees = !s.draft.trees; }),
-					ui::Label(ui::Tr("vox.trees")).FontSize(13.f),
+					ui::Label(ui::Tr("world.trees")).FontSize(13.f),
 				}),
-				field(ui::Tr("vox.administrator.password.optional"), ui::LineEdit().Bind(s.adminPassword).Password()),
-				ui::Label(ui::Tr("vox.roles.open.to.all.others.require.a.password.or")).Class("muted").FontSize(12.f).WordWrap(),
+				field(ui::Tr("net.role_password.optional_admin"), ui::LineEdit().Bind(s.adminPassword).Password()),
+				ui::Label(ui::Tr("net.roles.open.to.all.others.require.a.password.or")).Class("muted").FontSize(12.f).WordWrap(),
 				ui::Row().Gap(10).Children({
 					[&] {
 						ui::WidgetBuilder b = ui::Row().Gap(6);
@@ -706,12 +712,12 @@ void ServersWindow::Frame(float dt) {
 							b.Child(ui::Switch().Selected(s.draft.open[i]).OnClick([&, i] { s.draft.open[i] = !s.draft.open[i]; }));
 						return b;
 					}(),
-					ui::Label(ui::Tr("vox.visitor.survival.creative.developer.administrator")).Class("muted").FontSize(11.f).Width(220.f).WordWrap(),
+					ui::Label(ui::Tr("net.visitor.survival.creative.developer.administrator")).Class("muted").FontSize(11.f).Width(220.f).WordWrap(),
 				}),
 			});
 			if (!s.createProblem.empty())
-				form.Child(ui::Label(s.createProblem).Color(th.danger).FontSize(13.f).WordWrap());
-			ui::WidgetBuilder modal = ui::Modal().Title(std::string(ui::Tr("vox.create.server"))).Id("create.modal").OnClose([&] {
+				form.Child(ui::Label(i18n::Localize(s.createProblem)).Color(th.danger).FontSize(13.f).WordWrap());
+			ui::WidgetBuilder modal = ui::Modal().Title(std::string(ui::Tr("net.create.server"))).Id("create.modal").OnClose([&] {
 				s.creating = false;
 				++s.dirty;
 			}).Width(560)
@@ -720,11 +726,11 @@ void ServersWindow::Frame(float dt) {
 					ui::Separator(),
 					ui::Row().Class("footer").Gap(8).AlignItems(ui::Align::Center).Children({
 						ui::Spacer(),
-						ui::Button(ui::Tr("vox.cancel")).OnClick([&] {
+						ui::Button(ui::Tr("ui.action.cancel")).OnClick([&] {
 							s.creating = false;
 							++s.dirty;
 						}),
-						ui::PrimaryButton(ui::Tr("vox.create")).OnClick([&] {
+						ui::PrimaryButton(ui::Tr("ui.action.create")).OnClick([&] {
 							s.draft.seed = s.seedText;
 							s.draft.adminPassword = s.adminPassword;
 							if (const auto id = s.manager.Create(s.draft); id) {
@@ -752,11 +758,11 @@ void ServersWindow::Frame(float dt) {
 	if (servers::Server *srv = s.manager.Find(s.selected)) {
 		if (srv->Online()) {
 			const servers::LiveStats &st = srv->stats;
-			setText("stat.tps", std::format("{:.1f}", st.tps));
-			setText("stat.ms", std::format("{:.1f}", st.ms));
-			setText("stat.mem", std::format("{:.0f} Mo", double(st.memory) / 1048576.0));
-			setText("stat.chunks", std::to_string(st.chunks));
-			setText("stat.entities", std::to_string(st.entities));
+			setText("stat.tps", i18n::FormatNumber(double(st.tps), 1));
+			setText("stat.ms", i18n::FormatNumber(double(st.ms), 1));
+			setText("stat.mem", i18n::FormatBytes(uint64_t(std::max<int64_t>(0, st.memory))));
+			setText("stat.chunks", i18n::FormatNumber(double(st.chunks)));
+			setText("stat.entities", i18n::FormatNumber(double(st.entities)));
 			setText("stat.players", std::format("{}/{}", st.players.size(), st.maxPlayers));
 			const int64_t up = st.uptime;
 			setText("stat.uptime", std::format("{}:{:02}:{:02}", up / 3600, (up / 60) % 60, up % 60));
@@ -771,9 +777,9 @@ void ServersWindow::Frame(float dt) {
 	u.Begin(dt);
 	const float W = s.canvas.Width(), H = s.canvas.Height();
 	ui::WindowFrameOptions frame;
-	frame.title = "Voxelia — Serveurs";
+	frame.title = ui::Tr("server.window.title");
 	frame.icon = Icon(MI::DNS);
-	const ui::FrameButton gameButton[] = {{.id = "game", .icon = Icon(MI::GAMEPAD), .tooltip = "Jeu"}};
+	const ui::FrameButton gameButton[] = {{.id = "game", .icon = Icon(MI::GAMEPAD), .tooltip = ui::Tr("server.window.game")}};
 	frame.right = gameButton;
 	if (s.chrome) {
 		frame.maximized = s.chrome->Maximized();

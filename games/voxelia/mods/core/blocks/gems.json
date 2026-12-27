@@ -476,7 +476,7 @@
 		"schemaVersion": 1,
 		"id": "magma",
 		"sounds": "core:stone",
-		"displayName": "Bloc de",
+		"displayName": "Bloc de magma",
 		"description": "Roche brûlante, encore à moitié fondue."
 	}
 ]

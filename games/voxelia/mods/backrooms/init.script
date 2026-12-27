@@ -52,7 +52,7 @@ fn in_backrooms() { return is_backrooms(world.dimension()) }
 
 voxel.on("dimension_changed", fn(player, to, from) {
 	if (to == "backrooms:backrooms" and not is_backrooms(from)) {
-		game.say("Vous vous réveillez sur une moquette humide. Le néon grésille. Un ascenseur attend près d'ici ; on dit qu'il descend toujours plus loin.")
+		game.say(i18n.msg("mod.backrooms.msg.arrival"))
 	}
 	if (is_backrooms(to)) {
 		let a = ambience_state(player)
@@ -60,7 +60,7 @@ voxel.on("dimension_changed", fn(player, to, from) {
 		a.check = 0
 	}
 	if (is_backrooms(from) and not is_backrooms(to)) {
-		game.say("Les portes se referment derrière vous. L'air est de nouveau respirable.")
+		game.say(i18n.msg("mod.backrooms.msg.departure"))
 		game.stop_ambient(channel, fade.fade_out)
 		game.stop_ambient(detail_fade.channel, detail_fade.fade_out)
 		ambience_state(player).level = nil

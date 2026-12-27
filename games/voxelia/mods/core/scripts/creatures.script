@@ -341,7 +341,7 @@ voxel.behavior("hop", fn(e, params, dt) {
 # moteur (« drops », « xp »). Annonce des morts des joueurs.
 voxel.on("entity_died", fn(e, kind) {
     if (kind == "voxel:player" and game.rule("announceDeaths")) {
-        game.say("Un joueur est mort.")
+        game.say(i18n.msg("mod.core.msg.player_died"))
     }
     return true
 })

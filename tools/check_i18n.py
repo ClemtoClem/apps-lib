@@ -18,20 +18,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def fields(pattern: str) -> list[str]:
+    """Champs d'un motif avec leur rang : « {} {:g} » et « {1:g} {0} » sont équivalents."""
     out: list[str] = []
-    i = 0
-    while i < len(pattern):
-        if pattern[i] == "{":
-            end = pattern.find("}", i)
-            if end < 0:
-                return ["<invalide>"]
-            out.append(pattern[i : end + 1])
-            i = end + 1
-        elif pattern[i] == "}":
+    for m in re.finditer(r"\{\{|\}\}|\{([^{}]*)\}|[{}]", pattern):
+        if m.group(0) in ("{{", "}}"):
+            continue
+        if m.group(1) is None:
             return ["<invalide>"]
-        else:
-            i += 1
-    return out
+        number, _, spec = m.group(1).partition(":")
+        out.append(f"{number or len(out)}:{spec}")
+    return sorted(out)
 
 
 def string_literals(source: str) -> list[tuple[str, str]]:

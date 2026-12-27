@@ -7,6 +7,7 @@
 
 #include <unistd.h>
 
+#include <i18n/i18n.hpp>
 #include <stdlib/stdlib.hpp>
 
 #include "voxelia/core/settings.hpp"
@@ -49,7 +50,8 @@ TEST(ModScripts_ResolveAndDependencies) {
 	CHECK(voxelia::LoadModModule(t.mods, "extra", "base:maths").IsOk()); // dépendance déclarée
 	auto undeclared = voxelia::LoadModModule(t.mods, "libre", "base:maths");
 	CHECK(!undeclared.IsOk());
-	CHECK(undeclared.Error().find("dépendances") != std::string::npos);
+	(void)i18n::LoadLanguage("fr", "games/voxelia/i18n");
+	CHECK(i18n::Localize(undeclared.Error()).find("dépendances") != std::string::npos);
 	CHECK(!voxelia::LoadModModule(t.mods, "", "eteint:x").IsOk()); // mod désactivé
 	CHECK(!voxelia::LoadModModule(t.mods, "", "inconnu:x").IsOk());
 	CHECK(!voxelia::LoadModModule(t.mods, "", "base:../../etc/passwd").IsOk());

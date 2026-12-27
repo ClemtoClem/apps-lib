@@ -11,6 +11,7 @@
 #include <core/log.hpp>
 #include <core/string.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/game/game.hpp"
@@ -239,7 +240,7 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 		m_scripts = std::make_unique<ScriptHost>(*this, m_modSettings);
 		m_scripts->LoadMods(m_content.mods);
 		SetupScriptGenerator(m_world->Storage().GetMeta("player").empty());
-		Say(std::format("Monde « {} » — graine {}", m_worldSettings.name, m_world->Config().seed), m_ui.Style().accent);
+		Say(i18n::Msg("game.world.opened", m_worldSettings.name, m_world->Config().seed), m_ui.Style().accent);
 	}
 	return true;
 }
@@ -257,7 +258,7 @@ void Game::SetWeather(WeatherKind kind, float seconds) {
 	if (changed && m_world) {
 		if (m_players.empty())
 			Emit("weather_changed", script::Value(script::Map{{"weather", script::Value(WeatherId(kind))}, {"duration", script::Value(double(seconds))}}));
-		Log(std::format("météo : {} ({} s)", WeatherId(kind), int(seconds)));
+		Log(i18n::Msg("game.weather.changed", i18n::Msg(std::format("game.weather.{}", WeatherId(kind))), int(seconds)));
 	}
 }
 
@@ -368,7 +369,7 @@ void Game::SetupScriptGenerator(bool newPlayer) {
 	}
 	if (!m_scripts->HasGenerator(id)) {
 		m_world->SetGenerationHook({});
-		Log(std::format("générateur de terrain « {} » introuvable (mod désactivé ou absent) : terrain de base seul", id));
+		Log(i18n::Msg("game.generator.missing", id));
 		return;
 	}
 	const uint64_t seed = m_world->Config().seed;
@@ -400,7 +401,7 @@ void Game::ReloadScripts() {
 	m_scripts = std::make_unique<ScriptHost>(*this, m_modSettings);
 	m_scripts->LoadMods(m_content.mods);
 	SetupScriptGenerator(false);
-	Log("scripts des mods rechargés à chaud");
+	Log(i18n::Msg("game.scripts.reloaded"));
 }
 
 void Game::ApplyWorldSettings(const WorldSettings &w) {
@@ -438,7 +439,7 @@ void Game::Say(std::string text, sdl3::Color c) {
 			Log(std::move(text));
 		return;
 	}
-	m_ui.Notify(text, c);
+	m_ui.Notify(i18n::Localize(text), c);
 	Log(std::move(text));
 }
 
@@ -453,11 +454,11 @@ void Game::Notify(std::string text, sdl3::Color c) {
 	if (m_options.sink)
 		m_options.sink->Say(m_player, text, c);
 	else
-		m_ui.Notify(text, c);
+		m_ui.Notify(i18n::Localize(text), c);
 }
 
 void Game::Log(std::string text) {
-	core::log::Info("{}", text);
+	core::log::Info("{}", i18n::Localize(text));
 	m_console.push_back(std::move(text));
 	while (m_console.size() > 2000)
 		m_console.pop_front();
@@ -639,7 +640,7 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 	t->yaw = m_yaw;
 	if (in.cycleSwimStyle) {
 		m_swimStyle = voxel::SwimStyle((uint8_t(m_swimStyle) + 1) % uint8_t(voxel::SwimStyle::Count));
-		Say(std::format("Nage : {}", voxel::SwimStyleLabel(m_swimStyle)));
+		Say(i18n::Fmt("hud.state.swim_short", std::string_view(ui::Tr(m_swimStyle == voxel::SwimStyle::Breaststroke ? "hud.swim.breaststroke" : m_swimStyle == voxel::SwimStyle::Backstroke ? "hud.swim.backstroke" : "hud.swim.crawl"))));
 	}
 	if (in.cycleCamera)
 		m_cameraMode = CameraMode((uint8_t(m_cameraMode) + 1) % uint8_t(CameraMode::Count));
@@ -880,22 +881,22 @@ void Game::Interact(const PlayerInput &input, float dt) {
 	// Indication sous le viseur : action du clic droit sur l'objet visé.
 	m_actionHint.clear();
 	if (m_targetEntity) {
-		m_actionHint = "Clic gauche : frapper  ·  Clic droit : interagir";
+		m_actionHint = ui::Tr("hud.hint.creature");
 	} else if (m_target) {
 		const voxel::BlockDef &def = m_content.blocks.Get(m_target->id);
 		if (!def.interact.toggle.empty())
-			m_actionHint = def.HasTag("door") ? "Clic droit : ouvrir / fermer"
-											 : (def.light > 0 || def.name.find("lamp") != std::string::npos ? "Clic droit : allumer / éteindre"
-																											: "Clic droit : basculer");
+			m_actionHint = def.HasTag("door") ? ui::Tr("hud.hint.door")
+											 : (def.light > 0 || def.name.find("lamp") != std::string::npos ? ui::Tr("hud.hint.lamp")
+																											: ui::Tr("hud.tooltip.toggle"));
 		else if (def.interact.action == "sit")
-			m_actionHint = "Clic droit : s'asseoir";
+			m_actionHint = ui::Tr("hud.tooltip.sit");
 		else if (def.interact.action == "sleep")
-			m_actionHint = "Clic droit : se coucher";
+			m_actionHint = ui::Tr("hud.hint.lie_down");
 		else if (!def.interact.call.empty())
-			m_actionHint = "Clic droit : utiliser";
+			m_actionHint = ui::Tr("hud.hint.use");
 	}
 	if (m_seat || m_bed)
-		m_actionHint = m_bed ? "Saut ou Maj : se lever" : "Saut ou Maj : se relever";
+		m_actionHint = m_bed ? ui::Tr("hud.hint.get_up") : ui::Tr("hud.hint.stand_up");
 
 	if (pressedL)
 		m_swing = 0.f;
@@ -1216,7 +1217,7 @@ bool Game::PlaceBlock(const math::IVec3 &p, voxel::BlockId id) {
 	};
 	for (const voxel::BlockPart &part : def.parts)
 		if (const math::IVec3 q = p + TurnOffset(part.offset, orient); !replaceable(q.x, q.y, q.z)) {
-			Notify("Pas assez de place pour poser ce bloc");
+			Notify(i18n::Msg("game.place.no_room"));
 			return false;
 		}
 	if (!m_world->SetBlock(p.x, p.y, p.z, id, orient))
@@ -1378,7 +1379,7 @@ bool Game::SitOn(const math::IVec3 &block) {
 	t->position = m_restAnchor;
 	if (auto *v = m_ecs.Get<voxel::Velocity>(m_player))
 		v->value = {};
-	Notify(std::format("Assis : {} — sauter pour se relever", def.displayName));
+	Notify(i18n::Msg("game.sit.seated", m_content.ItemMessage(m_content.FindItem(def.name))));
 	Emit("player_sit", script::Value(script::Map{{"x", script::Value(block.x)}, {"y", script::Value(block.y)}, {"z", script::Value(block.z)},
 												 {"block", script::Value(def.name)}}));
 	return true;
@@ -1415,7 +1416,7 @@ bool Game::SleepIn(const math::IVec3 &block) {
 	m_yaw = std::atan2(-m_lieDirection.x, m_lieDirection.z);
 	m_pitch = 0.35f;
 	const bool night = m_timeOfDay < 0.23f || m_timeOfDay > 0.77f;
-	Notify(night ? "Bonne nuit…" : "On ne peut dormir que la nuit : vous vous reposez un instant");
+	Notify(i18n::Msg(night ? "game.sleep.good_night" : "game.sleep.not_night"));
 	Emit("player_sleep", script::Value(script::Map{{"x", script::Value(root.x)}, {"y", script::Value(root.y)}, {"z", script::Value(root.z)},
 												   {"night", script::Value(night)}}));
 	return true;
@@ -1518,7 +1519,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 		const bool night = m_timeOfDay < 0.23f || m_timeOfDay > 0.77f;
 		if (night && m_sleepTime > 4.f) {
 			m_timeOfDay = 0.26f;
-			Say("Bonjour ! Une nouvelle journée commence.", m_ui.Style().accent);
+			Say(i18n::Msg("game.sleep.good_morning"), m_ui.Style().accent);
 			Emit("player_wake", script::Value());
 			StandUp();
 		} else if (!night && m_sleepTime > 6.f) {
@@ -1642,7 +1643,7 @@ int Game::Give(ItemId item, int count) {
 			}
 		}
 	if (count > 0)
-		Notify("Inventaire plein");
+		Notify(i18n::Msg("game.inventory.full"));
 	return count;
 }
 
@@ -1723,7 +1724,7 @@ bool Game::PickBlock() {
 			m_swing = 0.f;
 			return true;
 		}
-	Notify(std::string(ui::Tr("vox.pick.not.in.inventory")));
+	Notify(std::string(ui::Tr("ui.pick.not.in.inventory")));
 	return false;
 }
 
@@ -1836,7 +1837,7 @@ bool Game::EquipArmor(ItemId item) {
 	PlayGesture(voxel::AvatarGesture::EquipArmor);
 	PlaySound(m_content.SoundFor("equip"), m_camera.position, 0.8f);
 	const int points = ArmorPoints();
-	Notify(std::format("{} équipé — armure : {} point{}", def->displayName, points, points > 1 ? "s" : ""));
+	Notify(i18n::Msg("game.armor.equipped", points, m_content.ItemMessage(item)));
 	Emit("armor_equipped", script::Value(script::Map{{"item", script::Value(def->name)}, {"slot", script::Value(def->armorSlot)}}));
 	return true;
 }

@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include <app/application.hpp>
+#include <ui/i18n.hpp>
 
 namespace voxelia::style {
 
@@ -210,6 +211,15 @@ void Apply(ui::Ui &ui, const ui::Theme &theme) {
 	ui.SetTheme(theme);
 	ui.ClearSheets();
 	ui.Sheet(ui::StyleSheet::Parse(Css(theme), "voxelia-ui"));
+}
+
+std::unique_ptr<ui::Ui> MakeUi(ui::Context &immediate, sdl3::WindowID window) {
+	auto made = std::make_unique<ui::Ui>(immediate.Canvas(), immediate.Events());
+	made->SetImmediateContext(&immediate);
+	made->SetTranslator(&ui::I18n());
+	made->SetWindow(window);
+	Apply(*made, immediate.Style());
+	return made;
 }
 
 } // namespace voxelia::style

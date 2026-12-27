@@ -19,6 +19,7 @@
 #include <core/string.hpp>
 #include <dataio/json.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 #include <jobs/jobs.hpp>
 #include <sdl3/sdl3.hpp>
 
@@ -63,6 +64,27 @@ int64_t ProcessId() {
 #else
 	return int64_t(::getpid());
 #endif
+}
+
+/// Formulaire rempli par un joueur : aucun texte ne peut contenir un message fabriqué.
+dataio::NodePtr CleanTexts(const dataio::NodePtr &j) {
+	if (!j)
+		return j;
+	if (j->IsString())
+		return N::MakeString(i18n::StripControls(j->AsString()));
+	if (j->IsArray()) {
+		dataio::NodePtr out = N::MakeArray();
+		for (const dataio::NodePtr &x : j->AsArray())
+			out->Push(CleanTexts(x));
+		return out;
+	}
+	if (j->IsObject()) {
+		dataio::NodePtr out = N::MakeObject();
+		for (const auto &[key, x] : j->AsObject())
+			out->Set(i18n::StripControls(key), CleanTexts(x));
+		return out;
+	}
+	return j;
 }
 
 /// « verifier:sel:empreinte » : mot de passe déjà transformé par le client.
@@ -145,7 +167,8 @@ private:
 	void HandleInventory(Client &c, Reader &r);
 	void Refuse(Client &c, std::string_view why);
 	void Join(Client &c, Account &a);
-	void Leave(Client &c, std::string_view why);
+	/// `key` : phrase qui reçoit le pseudo, puis `reason` si elle est donnée.
+	void Leave(Client &c, std::string_view key, std::string_view reason = {});
 	void Kick(Client &c, std::string_view why); // à la fin du tour : sûr depuis une commande ou un script
 	void KickNow(Client &c, std::string_view why);
 	void Step(double dt);
@@ -218,7 +241,7 @@ Server::~Server() {
 }
 
 void Server::Log(std::string_view line) {
-	const std::string text = std::format("[{}] {}", NowText(), line);
+	const std::string text = std::format("[{}] {}", NowText(), i18n::Localize(line));
 	std::cout << text << std::endl;
 	if (m_logFile)
 		m_logFile << text << '\n' << std::flush;
@@ -233,24 +256,25 @@ void Server::Log(std::string_view line) {
 }
 
 bool Server::Start() {
+	m_content.ApplyLanguage(m_options.language); // avant tout message ; les mods la complètent plus bas
 	std::error_code ec;
 	fs::create_directories(m_dir / "logs", ec);
 	m_logFile.open(m_dir / "logs" / "latest.log", std::ios::trunc);
 	if (const auto c = ServerConfig::Load(m_dir))
 		m_config = *c;
 	else
-		(void)m_config.Save(m_dir);
+		(void)(m_config = ServerConfig{}).Save(m_dir); // textes de départ dans la langue choisie
 	m_accounts.Load(m_dir);
 	const uint16_t port = m_options.port ? m_options.port : m_config.port;
 	auto net = sdl3::NetContext::Create();
 	if (!net) {
-		Log("réseau indisponible");
+		Log(i18n::Msg("server.log.no_network"));
 		return false;
 	}
 	m_net.emplace(std::move(net.Value()));
 	auto listener = sdl3::TcpServer::Listen(port);
 	if (!listener) {
-		Log(std::format("impossible d'écouter sur le port {} : {}", port, std::string_view(listener.Error())));
+		Log(i18n::Msg("server.log.listen_failed", port, std::string_view(listener.Error())));
 		return false;
 	}
 	m_listener.emplace(std::move(listener.Value()));
@@ -259,9 +283,10 @@ bool Server::Start() {
 			m_beacon.emplace(std::move(udp.Value()));
 	std::set<std::string> disabled(m_config.disabledMods.begin(), m_config.disabledMods.end());
 	if (!m_content.Load(m_options.mods, disabled, jobs::ThreadPool::Global())) {
-		Log("mods introuvables");
+		Log(i18n::Msg("server.log.no_mods"));
 		return false;
 	}
+	m_content.ApplyLanguage(m_options.language);
 	// Monde : world/world.json (créé par la fenêtre de gestion), sinon un monde normal.
 	const fs::path world = m_dir / "world";
 	fs::create_directories(world, ec);
@@ -283,7 +308,7 @@ bool Server::Start() {
 	o.headless = true;
 	o.sink = this;
 	if (!m_game->Open(world, ws, o)) {
-		Log("impossible d'ouvrir le monde");
+		Log(i18n::Msg("server.log.world_failed"));
 		return false;
 	}
 	m_game->SetServerControl(this);
@@ -303,8 +328,8 @@ bool Server::Start() {
 				m_stdinLines.push_back(line);
 			}
 		});
-	Log(std::format("serveur « {} » prêt sur le port {} — Voxelia {} — {} commandes", m_config.name, port, kVersion, AllCommands().size()));
-	Activity("système", "Démarrage", std::format("port {}", port));
+	Log(i18n::Msg("server.log.ready", m_config.name, port, kVersion, AllCommands().size()));
+	Activity(i18n::Msg("server.by.system"), i18n::Msg("server.activity.start"), i18n::Msg("server.activity.port", port));
 	if (m_options.ready)
 		*m_options.ready = true;
 	return true;
@@ -328,13 +353,13 @@ int Server::Loop() {
 			std::this_thread::sleep_for(std::chrono::duration<double>(left));
 	}
 	// Arrêt : tout le monde est prévenu, tout est enregistré.
-	const std::string why = m_stopReason.empty() ? std::string(m_restart ? "Le serveur redémarre." : "Le serveur s'arrête.") : m_stopReason;
+	const std::string why = m_stopReason.empty() ? i18n::Msg(m_restart ? "server.kick.restarting" : "server.kick.stopping") : m_stopReason;
 	for (auto &c : m_clients)
 		if (c->state == Client::State::Playing)
 			KickNow(*c, why);
 	SaveAll();
-	Log(m_restart ? "redémarrage" : "arrêt");
-	Activity("système", m_restart ? "Redémarrage" : "Arrêt", m_stopReason);
+	Log(i18n::Msg(m_restart ? "server.reply.restarting" : "server.reply.stopping"));
+	Activity(i18n::Msg("server.by.system"), i18n::Msg(m_restart ? "server.activity.restart" : "server.activity.stop"), m_stopReason);
 	for (auto &c : m_clients)
 		c->link->Close();
 	m_clients.clear();
@@ -360,7 +385,7 @@ void Server::Step(double dt) {
 		const bool silent = now - c->lastHeard > (c->state == Client::State::Playing ? 30.0 : c->state == Client::State::Console ? 1e9 : 15.0);
 		if (c->state == Client::State::Closing ? now > c->closeAt : (!c->link->Alive() || silent)) {
 			if (c->state == Client::State::Playing)
-				Leave(*c, silent ? "ne répond plus" : "a quitté la partie");
+				Leave(*c, silent ? "server.player.timeout" : "server.player.left");
 			c->link->Close();
 			c->state = Client::State::Closing;
 			c->closeAt = -1;
@@ -456,10 +481,10 @@ void Server::Step(double dt) {
 	}
 	if (m_config.backupHours > 0 && now >= m_nextBackup) {
 		m_nextBackup = now + m_config.backupHours * 3600.0;
-		Log(Run(Op::Backup, {"auto"}, "système"));
+		Log(Run(Op::Backup, {"auto"}, i18n::Msg("server.by.system")));
 	}
 	if (m_config.idleStopMinutes > 0 && players == 0 && now - m_lastPlayer > m_config.idleStopMinutes * 60.0) {
-		m_stopReason = "personne sur le serveur";
+		m_stopReason = i18n::Msg("server.stop.reason.idle");
 		m_running = false;
 	}
 	if (m_stopAt > 0) {
@@ -468,17 +493,22 @@ void Server::Step(double dt) {
 			m_running = false;
 		else if (const double step = left > 60 ? 60 : left > 10 ? 10 : left > 5 ? 5 : 1; now - m_lastWarn >= step) {
 			m_lastWarn = now;
-			Say({}, std::format("Le serveur {} dans {} s{}", m_restart ? "redémarre" : "s'arrête", int(std::ceil(left)), m_stopReason.empty() ? "" : " : " + m_stopReason), sdl3::Rgba(255, 190, 90));
+			const int seconds = int(std::ceil(left));
+			Say({}, m_stopReason.empty() ? i18n::Msg(m_restart ? "server.countdown.restart" : "server.countdown.stop", seconds)
+										  : i18n::Msg(m_restart ? "server.countdown.restart_reason" : "server.countdown.stop_reason", seconds, m_stopReason),
+				sdl3::Rgba(255, 190, 90));
 		}
 	}
 	// Scripts et définitions modifiés (Studio) : rechargés sans redémarrer.
 	m_hotReload.Update(m_content.mods, jobs::ThreadPool::Global());
 	if (const FileChanges ch = m_hotReload.Take(); !ch.Empty()) {
-		if (!ch.definitions.empty())
+		if (!ch.definitions.empty()) {
 			m_content.ReloadDefinitions(jobs::ThreadPool::Global());
+			m_content.ApplyLanguage(m_options.language);
+		}
 		if (!ch.scripts.empty() || !ch.definitions.empty())
 			m_game->RequestReloadScripts();
-		Log(std::format("mods rechargés : {} script(s), {} définition(s)", ch.scripts.size(), ch.definitions.size()));
+		Log(i18n::Msg("server.log.mods_reloaded", ch.scripts.size(), ch.definitions.size()));
 	}
 	if (now >= m_nextFiles) {
 		m_nextFiles = now + 1.0;
@@ -578,7 +608,7 @@ void Server::Receive(Client &c) {
 	while (auto f = c.link->Next()) {
 		c.lastHeard = Seconds();
 		if (++c.framesThisSecond > 1200 && c.state != Client::State::Console) { // bien plus que le jeu n'envoie
-			Kick(c, "Trop de messages.");
+			Kick(c, i18n::Msg("server.kick.flood"));
 			return;
 		}
 		Handle(c, *f);
@@ -602,7 +632,7 @@ void Server::Kick(Client &c, std::string_view why) {
 
 void Server::KickNow(Client &c, std::string_view why) {
 	if (c.state == Client::State::Playing)
-		Leave(c, std::format("est expulsé : {}", why));
+		Leave(c, "server.player.kicked", why);
 	Writer w;
 	w.Text(why);
 	c.link->Send(ToClient::Kick, w);
@@ -615,20 +645,20 @@ void Server::HandleHello(Client &c, Reader &r) {
 	(void)r.Text(40); // version
 	c.name = r.Text(40);
 	const uint8_t role = r.U8();
-	c.skin = r.Text(120);
+	c.skin = i18n::StripControls(r.Text(120));
 	if (!r.Ok() || role >= kRoleCount)
-		return Refuse(c, "Message illisible.");
+		return Refuse(c, i18n::Msg("server.error.unreadable"));
 	if (protocol != kProtocol)
-		return Refuse(c, "Cette version du jeu ne correspond pas à celle du serveur.");
+		return Refuse(c, i18n::Msg("server.refuse.version"));
 	if (!ValidName(c.name))
-		return Refuse(c, "Pseudo : 2 à 20 lettres, chiffres, « _ » ou « - ».");
+		return Refuse(c, i18n::Msg("ui.pseudo.validation"));
 	if (const auto it = m_accounts.bannedAddresses.find(c.address); it != m_accounts.bannedAddresses.end())
-		return Refuse(c, std::format("Ton adresse est interdite ici. {}", it->second));
+		return Refuse(c, i18n::Msg("server.refuse.address_banned", it->second));
 	auto &fails = m_failures[c.address];
 	while (!fails.empty() && Seconds() - fails.front() > 300.0)
 		fails.pop_front();
 	if (fails.size() >= 8)
-		return Refuse(c, "Trop d'essais ratés : attends cinq minutes.");
+		return Refuse(c, i18n::Msg("server.refuse.too_many_attempts"));
 	c.role = Role(role);
 	const Account *a = m_accounts.Find(c.name);
 	c.nonce = RandomBytes(16);
@@ -646,12 +676,12 @@ void Server::HandleHello(Client &c, Reader &r) {
 void Server::HandleAuth(Client &c, Reader &r) {
 	const auto accountProof = r.Bytes(64), roleProof = r.Bytes(64), newSalt = r.Bytes(64), newVerifier = r.Bytes(64);
 	if (!r.Ok())
-		return Refuse(c, "Message illisible.");
+		return Refuse(c, i18n::Msg("server.error.unreadable"));
 	const int64_t now = UnixNow();
 	Account *a = m_accounts.Find(c.name);
 	if (a && a->BannedNow(now))
-		return Refuse(c, std::format("Tu es interdit sur ce serveur.{}{}", a->banReason.empty() ? "" : " Raison : " + a->banReason,
-									 a->banUntil ? std::format(" Encore {} min.", (a->banUntil - now) / 60 + 1) : ""));
+		return Refuse(c, i18n::Msg("server.refuse.banned") + (a->banReason.empty() ? "" : " " + i18n::Msg("server.ban.reason", a->banReason)) +
+							 (a->banUntil ? " " + i18n::Msg("server.ban.time_left", (a->banUntil - now) / 60 + 1) : ""));
 	// Propriétaire : le jeton de runtime.json, lisible seulement par l'utilisateur qui a lancé le serveur.
 	const std::span token(reinterpret_cast<const uint8_t *>(m_runtime.token.data()), m_runtime.token.size());
 	const bool owner = SameBytes(roleProof, PasswordProof(token, c.nonce));
@@ -659,18 +689,18 @@ void Server::HandleAuth(Client &c, Reader &r) {
 	const bool locked = a && !a->verifier.empty();
 	const bool admin = owner || (locked && a->named && a->role == Role::Admin);
 	if (m_config.whitelist && !(a && a->whitelisted) && !admin)
-		return Refuse(c, "Ce serveur est réservé à une liste de joueurs.");
+		return Refuse(c, i18n::Msg("server.refuse.whitelist"));
 	auto fail = [&](std::string_view why) {
 		m_failures[c.address].push_back(Seconds());
-		Log(std::format("connexion refusée : {} ({}) — {}", c.name, c.address, why));
+		Log(i18n::Msg("server.log.refused", c.name, c.address, why));
 		Refuse(c, why);
 	};
 	if (locked && !owner && !SameBytes(accountProof, PasswordProof(FromHex(a->verifier), c.nonce)))
-		return fail("Mot de passe du joueur incorrect.");
+		return fail(i18n::Msg("server.refuse.wrong_password"));
 	if (!locked && !owner && m_config.requirePassword && newVerifier.size() != 32)
-		return Refuse(c, "Ce serveur demande un mot de passe : choisis-en un.");
+		return Refuse(c, i18n::Msg("server.refuse.password_required"));
 	if (PlayerCount() >= size_t(m_config.maxPlayers) && !admin)
-		return Refuse(c, "Le serveur est plein.");
+		return Refuse(c, i18n::Msg("server.refuse.full"));
 	// Rôle demandé : ouvert à tous, donné par un administrateur, ou mot de passe du rôle.
 	const RoleAccess &access = m_config.roles[size_t(c.role)];
 	const bool named = owner || (locked && a->named && a->role >= c.role);
@@ -678,15 +708,15 @@ void Server::HandleAuth(Client &c, Reader &r) {
 	const bool lowered = a && a->named && a->role < c.role; // rôle abaissé par un administrateur
 	if (!named && !proved && (lowered || !access.open || access.HasPassword())) {
 		if (lowered && !access.HasPassword())
-			return Refuse(c, std::format("Ici, ton rôle est « {} ».", RoleLabel(a->role)));
+			return Refuse(c, i18n::Msg("server.refuse.role_lowered", RoleText(a->role)));
 		if (access.HasPassword())
-			return fail(std::format("Mot de passe du rôle « {} » incorrect.", RoleLabel(c.role)));
-		return Refuse(c, std::format("Le rôle « {} » ne t'est pas ouvert ici.", RoleLabel(c.role)));
+			return fail(i18n::Msg("server.refuse.wrong_role_password", RoleText(c.role)));
+		return Refuse(c, i18n::Msg("server.refuse.role_closed", RoleText(c.role)));
 	}
 	if (Client *old = ClientNamed(c.name)) {
 		if (!locked && !owner) // sans mot de passe, on ne prend pas la place de quelqu'un
-			return Refuse(c, "Ce pseudo est déjà dans la partie.");
-		KickNow(*old, "Connexion depuis ailleurs.");
+			return Refuse(c, i18n::Msg("server.refuse.name_in_use"));
+		KickNow(*old, i18n::Msg("server.kick.elsewhere"));
 	}
 	Account &account = m_accounts.Get(c.name);
 	c.name = account.name;
@@ -731,16 +761,16 @@ void Server::Join(Client &c, Account &a) {
 		w.Text(id).Text(name);
 	w.Text(dataio::WriteJson(m_content.features.OverridesJson(), -1).CStr());
 	c.link->Send(ToClient::Accepted, w);
-	Log(std::format("{} entre en tant que {} ({})", c.name, RoleLabel(c.role), c.address));
-	Activity(c.name, "Connexion", std::format("{} — {}", RoleLabel(c.role), c.address));
-	Say({}, std::format("{} rejoint la partie ({})", c.name, RoleLabel(c.role)), sdl3::Rgba(140, 230, 140));
+	Log(i18n::Msg("server.log.joined", c.name, RoleText(c.role), c.address));
+	Activity(c.name, i18n::Msg("server.activity.join"), std::format("{} — {}", RoleText(c.role), c.address));
+	Say({}, i18n::Msg("server.player.joined", c.name, RoleText(c.role)), sdl3::Rgba(140, 230, 140));
 	if (!m_config.motd.empty())
 		Say(c.entity, m_config.motd, sdl3::Rgba(255, 220, 140));
 	m_permissionRevision = ~0ull; // commandes permises : à envoyer
 	SendPlayers();
 }
 
-void Server::Leave(Client &c, std::string_view why) {
+void Server::Leave(Client &c, std::string_view key, std::string_view reason) {
 	if (!c.entity)
 		return;
 	m_game->WithPlayer(c.entity, [&] { m_game->World().Storage().SetMeta("player:" + Lower(c.name), m_game->SavePlayerState()); });
@@ -751,11 +781,12 @@ void Server::Leave(Client &c, std::string_view why) {
 		a->lastSeen = NowText();
 		(void)m_accounts.Save();
 	}
-	Log(std::format("{} {}", c.name, why));
-	Activity(c.name, "Départ", why);
+	const std::string message = reason.empty() ? i18n::Msg(key, c.name) : i18n::Msg(key, c.name, reason);
+	Log(message);
+	Activity(c.name, i18n::Msg("server.activity.leave"), message);
 	c.state = Client::State::Closing;
 	c.closeAt = Seconds() + 1.0;
-	Say({}, std::format("{} {}", c.name, why), sdl3::Rgba(200, 200, 160));
+	Say({}, message, sdl3::Rgba(200, 200, 160));
 	SendPlayers();
 }
 
@@ -769,7 +800,7 @@ void Server::Handle(Client &c, const Frame &f) {
 			const std::string token = r.Text(100);
 			const std::span a(reinterpret_cast<const uint8_t *>(token.data()), token.size()), b(reinterpret_cast<const uint8_t *>(m_runtime.token.data()), m_runtime.token.size());
 			if (!r.Ok() || !SameBytes(a, b))
-				return Refuse(c, "Jeton refusé.");
+				return Refuse(c, i18n::Msg("server.refuse.token"));
 			c.state = Client::State::Console;
 			for (const std::string &l : m_console) {
 				Writer w;
@@ -779,23 +810,23 @@ void Server::Handle(Client &c, const Frame &f) {
 			m_nextStats = 0;
 			return;
 		}
-		return Refuse(c, "Message inattendu.");
+		return Refuse(c, i18n::Msg("server.refuse.unexpected"));
 	}
 	if (c.state == Client::State::Auth) {
 		if (type == ToServer::Auth)
 			return HandleAuth(c, r);
-		return Refuse(c, "Message inattendu.");
+		return Refuse(c, i18n::Msg("server.refuse.unexpected"));
 	}
 	if (c.state == Client::State::Console) {
 		if (type == ToServer::Command) {
-			const std::string line = r.Text(8192);
+			const std::string line = i18n::StripControls(r.Text(8192));
 			if (!r.Ok())
 				return;
 			Log("> " + HidePassword(line));
 			const std::string reply = CommandFrom(line);
 			if (!reply.empty())
 				Log(reply);
-			Activity("console", "Commande", HidePassword(line));
+			Activity(i18n::Msg("server.by.console"), i18n::Msg("server.activity.command"), HidePassword(line));
 		}
 		return;
 	}
@@ -817,7 +848,7 @@ void Server::Handle(Client &c, const Frame &f) {
 		in.keys.moveZ = std::clamp(r.F32(), -1.f, 1.f);
 		in.keys.gesture = r.U8();
 		if (!r.Ok())
-			return Kick(c, "Message illisible.");
+			return Kick(c, i18n::Msg("server.error.unreadable"));
 		in.onGround = flags & 1;
 		in.flying = flags & 2;
 		in.crouching = flags & 4;
@@ -871,7 +902,7 @@ void Server::Handle(Client &c, const Frame &f) {
 		const uint32_t raw = r.U32();
 		const uint16_t count = r.U16();
 		if (!r.Ok())
-			return Kick(c, "Message illisible.");
+			return Kick(c, i18n::Msg("server.error.unreadable"));
 		const ItemId id = ItemId(raw);
 		const bool exists = id != 0 && (IsBlockItem(id) ? id < m_content.blocks.Count() : m_content.Item(id) != nullptr);
 		if (exists && count > 0)
@@ -879,13 +910,13 @@ void Server::Handle(Client &c, const Frame &f) {
 		break;
 	}
 	case ToServer::FormSubmit: {
-		const std::string form = r.Text(120), json = r.Text(65536);
+		const std::string form = i18n::StripControls(r.Text(120)), json = r.Text(65536);
 		if (auto parsed = dataio::ParseJson(json); r.Ok() && parsed)
-			m_game->WithPlayer(c.entity, [&] { m_game->SubmitRemoteForm(form, ScriptValueFromJson(parsed.Value())); });
+			m_game->WithPlayer(c.entity, [&] { m_game->SubmitRemoteForm(form, ScriptValueFromJson(CleanTexts(parsed.Value()))); });
 		break;
 	}
 	case ToServer::FormClose: {
-		const std::string form = r.Text(120);
+		const std::string form = i18n::StripControls(r.Text(120));
 		if (r.Ok())
 			m_game->WithPlayer(c.entity, [&] { m_game->CloseRemoteForm(form); });
 		break;
@@ -900,18 +931,19 @@ void Server::Handle(Client &c, const Frame &f) {
 		break;
 	}
 	case ToServer::Pong: c.ping = float((Seconds() - c.pingSent) * 1000.0); break;
-	case ToServer::Bye: Leave(c, "quitte la partie"); break;
+	case ToServer::Bye: Leave(c, "server.player.quit"); break;
 	default: break;
 	}
 }
 
 void Server::HandleCommand(Client &c, std::string line) {
 	if (--c.commandBudget < -20)
-		return Kick(c, "Trop de messages.");
+		return Kick(c, i18n::Msg("server.kick.flood"));
 	if (c.commandBudget < 0) {
-		Say(c.entity, "Doucement : attends un peu avant d'écrire de nouveau.", sdl3::Rgba(255, 190, 90));
+		Say(c.entity, i18n::Msg("server.chat.slow_down"), sdl3::Rgba(255, 190, 90));
 		return;
 	}
+	line = i18n::StripControls(line); // un joueur ne peut pas fabriquer un message
 	line = std::string(StringView(line).Trim());
 	if (line.empty())
 		return;
@@ -927,9 +959,9 @@ void Server::HandleCommand(Client &c, std::string line) {
 	}
 	const Account *a = m_accounts.Find(c.name);
 	if (a && a->MutedNow(UnixNow()))
-		return Say(c.entity, "Tu ne peux pas écrire pour le moment.", sdl3::Rgba(255, 140, 120));
+		return Say(c.entity, i18n::Msg("server.chat.muted"), sdl3::Rgba(255, 140, 120));
 	if (!m_game->Rights().Allowed("action.chat", c.role))
-		return Say(c.entity, "Ton rôle ne peut pas écrire ici.", sdl3::Rgba(255, 140, 120));
+		return Say(c.entity, i18n::Msg("server.chat.role_denied"), sdl3::Rgba(255, 140, 120));
 	std::string clean;
 	for (const char ch : line.substr(0, 500))
 		if (static_cast<unsigned char>(ch) >= 32)
@@ -952,7 +984,7 @@ void Server::HandleInventory(Client &c, Reader &r) {
 			window.push_back(ReadItem(r));
 	}
 	if (!r.Ok())
-		return Kick(c, "Message illisible.");
+		return Kick(c, i18n::Msg("server.error.unreadable"));
 	if (revision != c.inventoryRevision) { // dépassé : le serveur a changé l'inventaire entre-temps
 		c.inventorySent = false;
 		if (slots)
@@ -1308,10 +1340,11 @@ size_t Server::PlayerCount() const {
 }
 
 std::string Server::CommandFrom(std::string_view line) {
-	std::string text(StringView(std::string(line)).Trim());
+	const std::string clean = i18n::StripControls(line);
+	const std::string text(StringView(clean).Trim());
 	if (text.empty())
 		return {};
-	return m_game->RunCommand({}, "console", Role::Admin, text);
+	return m_game->RunCommand({}, i18n::Msg("server.by.console"), Role::Admin, text);
 }
 
 void Server::FlushConsole() {
@@ -1337,7 +1370,7 @@ void Server::SaveAll() {
 std::string Server::StatsText() {
 	const auto s = m_game->World().Stats();
 	const int64_t up = int64_t(Seconds() - m_started);
-	return std::format("« {} » — {}/{} joueur(s), {:.0f} images/s ({:.1f} ms), {:.0f} Mo, {} zones, {} entités, en marche depuis {} h {:02} min", m_config.name, PlayerCount(), m_config.maxPlayers,
+	return i18n::Msg("server.reply.stats", m_config.name, PlayerCount(), m_config.maxPlayers,
 					   std::min(m_tps, 60.f), m_frameMs, double(MemoryBytes()) / 1048576.0, s.loadedChunks, s.entities, up / 3600, up / 60 % 60);
 }
 
@@ -1390,26 +1423,26 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 	case Op::Kick: {
 		Client *c = ClientNamed(who);
 		if (!c)
-			return std::format("{} n'est pas dans la partie", who);
-		const std::string why = arg(1).empty() ? std::string("Expulsé par un administrateur.") : arg(1);
+			return i18n::Msg("server.reply.not_in_game", who);
+		const std::string why = arg(1).empty() ? i18n::Msg("server.kick.default_reason") : arg(1);
 		Kick(*c, why);
-		Activity(by, "Expulsion", std::format("{} — {}", who, why));
-		return std::format("{} expulsé", who);
+		Activity(by, i18n::Msg("server.activity.kick"), std::format("{} — {}", who, why));
+		return i18n::Msg("server.reply.kicked", who);
 	}
 	case Op::KickAll: {
 		size_t n = 0;
 		for (auto &c : m_clients)
 			if (c->state == Client::State::Playing && c->name != by) {
-				Kick(*c, arg(0).empty() ? "Expulsé par un administrateur." : arg(0));
+				Kick(*c, arg(0).empty() ? i18n::Msg("server.kick.default_reason") : arg(0));
 				++n;
 			}
-		return std::format("{} joueur(s) expulsé(s)", n);
+		return i18n::Msg("server.reply.kicked_all", n);
 	}
 	case Op::Ban: {
 		if (!ValidName(who))
-			return "pseudo invalide";
+			return i18n::Msg("server.reply.invalid_name");
 		if (Lower(who) == Lower(by))
-			return "tu ne peux pas t'interdire toi-même";
+			return i18n::Msg("server.reply.ban_self");
 		Account &a = m_accounts.Get(who);
 		a.banned = true;
 		a.banReason = arg(1);
@@ -1417,10 +1450,10 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 		const double m = minutes(arg(2));
 		a.banUntil = m > 0 ? UnixNow() + int64_t(m * 60) : 0;
 		(void)m_accounts.Save();
-		Activity(by, "Interdiction", std::format("{}{}{}", a.name, m > 0 ? std::format(" pendant {:.0f} min", m) : "", a.banReason.empty() ? "" : " — " + a.banReason));
+		Activity(by, i18n::Msg("server.activity.ban"), (m > 0 ? i18n::Msg("server.activity.ban_timed", a.name, m) : a.name) + (a.banReason.empty() ? "" : " — " + a.banReason));
 		if (Client *c = ClientNamed(who))
-			Kick(*c, std::format("Interdit sur ce serveur.{}", a.banReason.empty() ? "" : " Raison : " + a.banReason));
-		return std::format("{} interdit{}", a.name, m > 0 ? std::format(" pendant {:.0f} min", m) : "");
+			Kick(*c, i18n::Msg("server.kick.banned") + (a.banReason.empty() ? "" : " " + i18n::Msg("server.ban.reason", a.banReason)));
+		return m > 0 ? i18n::Msg("server.reply.banned_timed", a.name, m) : i18n::Msg("server.reply.banned", a.name);
 	}
 	case Op::BanIp: {
 		std::string address = who;
@@ -1430,31 +1463,31 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 		(void)m_accounts.Save();
 		for (auto &c : m_clients)
 			if (c->state == Client::State::Playing && c->address == address)
-				Kick(*c, "Adresse interdite sur ce serveur.");
-		Activity(by, "Interdiction d'adresse", address);
-		return std::format("adresse {} interdite", address);
+				Kick(*c, i18n::Msg("server.kick.address_banned"));
+		Activity(by, i18n::Msg("server.activity.ban_address"), address);
+		return i18n::Msg("server.reply.address_banned", address);
 	}
 	case Op::Pardon: {
 		Account *a = m_accounts.Find(who);
 		if (!a || !a->banned)
-			return std::format("{} n'est pas interdit", who);
+			return i18n::Msg("server.reply.not_banned", who);
 		a->banned = false;
 		(void)m_accounts.Save();
-		Activity(by, "Pardon", a->name);
-		return std::format("{} peut revenir", a->name);
+		Activity(by, i18n::Msg("server.activity.pardon"), a->name);
+		return i18n::Msg("server.reply.pardoned", a->name);
 	}
 	case Op::PardonIp: {
 		if (!m_accounts.bannedAddresses.erase(who))
-			return std::format("l'adresse {} n'est pas interdite", who);
+			return i18n::Msg("server.reply.address_not_banned", who);
 		(void)m_accounts.Save();
-		Activity(by, "Pardon d'adresse", who);
-		return std::format("adresse {} autorisée", who);
+		Activity(by, i18n::Msg("server.activity.pardon_address"), who);
+		return i18n::Msg("server.reply.address_pardoned", who);
 	}
 	case Op::BanList: {
-		std::string s = "interdits :";
+		std::string s = i18n::Msg("server.reply.ban_list");
 		for (const auto &[k, a] : m_accounts.All())
 			if (a.BannedNow(UnixNow()))
-				s += std::format("\n  {}   {}   par {}", a.name, a.banReason.empty() ? "(sans raison)" : a.banReason, a.bannedBy);
+				s += "\n  " + i18n::Msg("server.reply.ban_entry", a.name, a.banReason.empty() ? i18n::Msg("server.ban.no_reason") : a.banReason, a.bannedBy);
 		for (const auto &[address, why] : m_accounts.bannedAddresses)
 			s += std::format("\n  {}   {}", address, why);
 		return s;
@@ -1462,36 +1495,36 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 	case Op::Mute: {
 		Account *a = m_accounts.Find(who);
 		if (!a)
-			return std::format("compte inconnu : {}", who);
+			return i18n::Msg("server.reply.unknown_account", who);
 		const double m = minutes(arg(1));
 		a->mutedUntil = m > 0 ? UnixNow() + int64_t(m * 60) : -1;
 		(void)m_accounts.Save();
-		Activity(by, "Silence", a->name);
-		return std::format("{} ne peut plus écrire{}", a->name, m > 0 ? std::format(" pendant {:.0f} min", m) : "");
+		Activity(by, i18n::Msg("server.activity.mute"), a->name);
+		return m > 0 ? i18n::Msg("server.reply.muted_timed", a->name, m) : i18n::Msg("server.reply.muted", a->name);
 	}
 	case Op::Unmute: {
 		Account *a = m_accounts.Find(who);
 		if (!a)
-			return std::format("compte inconnu : {}", who);
+			return i18n::Msg("server.reply.unknown_account", who);
 		a->mutedUntil = 0;
 		(void)m_accounts.Save();
-		return std::format("{} peut écrire de nouveau", a->name);
+		return i18n::Msg("server.reply.unmuted", a->name);
 	}
 	case Op::WhitelistOn:
 	case Op::WhitelistOff:
 		m_config.whitelist = op == Op::WhitelistOn;
 		(void)m_config.Save(m_dir);
-		Activity(by, "Liste blanche", m_config.whitelist ? "activée" : "coupée");
-		return m_config.whitelist ? "liste blanche activée" : "liste blanche coupée";
+		Activity(by, i18n::Msg("net.whitelist"), i18n::Msg(m_config.whitelist ? "server.activity.whitelist_on" : "server.activity.whitelist_off"));
+		return i18n::Msg(m_config.whitelist ? "server.reply.whitelist_on" : "server.reply.whitelist_off");
 	case Op::WhitelistAdd:
 	case Op::WhitelistRemove:
 		if (!ValidName(who))
-			return "pseudo invalide";
+			return i18n::Msg("server.reply.invalid_name");
 		m_accounts.Get(who).whitelisted = op == Op::WhitelistAdd;
 		(void)m_accounts.Save();
-		return std::format("{} {} la liste blanche", who, op == Op::WhitelistAdd ? "ajouté à" : "retiré de");
+		return i18n::Msg(op == Op::WhitelistAdd ? "server.reply.whitelist_added" : "server.reply.whitelist_removed", who);
 	case Op::WhitelistList: {
-		std::string s = std::format("liste blanche ({}) :", m_config.whitelist ? "activée" : "coupée");
+		std::string s = i18n::Msg(m_config.whitelist ? "server.reply.whitelist_list_on" : "server.reply.whitelist_list_off");
 		for (const auto &[k, a] : m_accounts.All())
 			if (a.whitelisted)
 				s += " " + a.name;
@@ -1500,9 +1533,9 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 	case Op::SetRole: {
 		const auto role = ParseRole(arg(1));
 		if (!role || !ValidName(who))
-			return "rôle ou pseudo invalide";
+			return i18n::Msg("server.reply.invalid_role_or_name");
 		if (const Account *known = m_accounts.Find(who); *role > Role::Survival && !(known && !known->verifier.empty()))
-			return std::format("{} n'a pas de mot de passe : n'importe qui pourrait prendre ce pseudo. Le joueur écrit « /password … », ou toi « /setpassword {} … ».", who, who);
+			return i18n::Msg("server.reply.name_unprotected", who);
 		Account &a = m_accounts.Get(who);
 		a.role = *role;
 		a.named = true;
@@ -1510,27 +1543,30 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 		if (Client *c = ClientNamed(who)) {
 			c->role = *role;
 			m_game->SetPlayerRole(c->entity, *role);
-			Say(c->entity, std::format("Tu es maintenant {}.", RoleLabel(*role)), sdl3::Rgba(255, 220, 140));
+			Say(c->entity, i18n::Msg("server.player.new_role", RoleText(*role)), sdl3::Rgba(255, 220, 140));
 			m_permissionRevision = ~0ull;
 			for (auto &other : m_clients) // nom et couleur à jour chez les autres
 				other->known.erase(c->entity.Bits());
 			SendPlayers();
 		}
-		Activity(by, "Rôle", std::format("{} → {}", a.name, RoleLabel(*role)));
-		return std::format("{} est maintenant {}", a.name, RoleLabel(*role));
+		Activity(by, i18n::Msg("server.activity.role"), std::format("{} → {}", a.name, RoleText(*role)));
+		return i18n::Msg("server.reply.role_changed", a.name, RoleText(*role));
 	}
 	case Op::Accounts: {
-		std::string s = std::format("{} compte(s) :", m_accounts.All().size());
+		std::string s = i18n::Msg("server.reply.accounts", m_accounts.All().size());
 		for (const auto &[k, a] : m_accounts.All())
-			s += std::format("\n  {}   {}   vu le {}   {:.0f} min de jeu{}", a.name, RoleLabel(a.role), a.lastSeen.empty() ? "jamais" : a.lastSeen, a.playSeconds / 60.0, a.BannedNow(UnixNow()) ? "   INTERDIT" : "");
+			s += "\n  " + (a.lastSeen.empty() ? i18n::Msg("server.reply.account_entry_never", a.name, RoleText(a.role), a.playSeconds / 60.0)
+										   : i18n::Msg("server.reply.account_entry", a.name, RoleText(a.role), a.lastSeen, a.playSeconds / 60.0)) +
+				 (a.BannedNow(UnixNow()) ? "   " + i18n::Msg("server.reply.account_banned") : "");
 		return s;
 	}
 	case Op::AccountInfo: {
 		const Account *a = m_accounts.Find(who);
 		if (!a)
-			return std::format("joueur inconnu : {}", who);
-		return std::format("{}   {}   première visite {}   dernière {}   {:.0f} min de jeu   adresse {}{}{}", a->name, RoleLabel(a->role), a->firstSeen, a->lastSeen, a->playSeconds / 60.0, a->lastAddress,
-						   a->verifier.empty() ? "   sans mot de passe" : "", a->BannedNow(UnixNow()) ? "   INTERDIT : " + a->banReason : "");
+			return i18n::Msg("server.reply.unknown_player", who);
+		return i18n::Msg("server.reply.account_info", a->name, RoleText(a->role), a->firstSeen, a->lastSeen, a->playSeconds / 60.0, a->lastAddress) +
+			   (a->verifier.empty() ? "   " + i18n::Msg("server.reply.account_no_password") : "") +
+			   (a->BannedNow(UnixNow()) ? "   " + i18n::Msg("server.reply.account_banned_reason", a->banReason) : "");
 	}
 	case Op::Stop:
 	case Op::Restart: {
@@ -1541,42 +1577,42 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 			m_stopReason += (m_stopReason.empty() ? "" : " ") + args[i];
 		if (s <= 0) {
 			m_running = false;
-			return m_restart ? "redémarrage" : "arrêt";
+			return i18n::Msg(m_restart ? "server.reply.restarting" : "server.reply.stopping");
 		}
 		m_stopAt = Seconds() + s;
 		m_lastWarn = 0;
-		return std::format("{} dans {:.0f} s (/cancelstop pour annuler)", m_restart ? "redémarrage" : "arrêt", s);
+		return i18n::Msg(m_restart ? "server.reply.restart_in" : "server.reply.stop_in", s);
 	}
 	case Op::CancelStop:
 		m_stopAt = 0;
 		m_restart = false;
-		return "arrêt annulé";
-	case Op::Save: SaveAll(); return "monde enregistré";
+		return i18n::Msg("server.reply.stop_cancelled");
+	case Op::Save: SaveAll(); return i18n::Msg("server.reply.world_saved");
 	case Op::Backup: {
 		SaveAll();
 		const auto r = MakeBackup(m_dir, arg(0), m_config.keepBackups);
 		if (!r)
 			return r.Error();
-		Activity(by, "Sauvegarde", r.Value());
-		return std::format("sauvegarde faite : {}", r.Value());
+		Activity(by, i18n::Msg("server.activity.backup"), r.Value());
+		return i18n::Msg("server.reply.backup_done", r.Value());
 	}
 	case Op::Backups: {
-		std::string s = "sauvegardes :";
+		std::string s = i18n::Msg("server.reply.backups");
 		for (const BackupInfo &b : ListBackups(m_dir))
-			s += std::format("\n  {}   {}   {:.1f} Mo", b.id, b.name, double(b.bytes) / 1048576.0);
+			s += "\n  " + i18n::Msg("server.reply.backup_entry", b.id, b.name, double(b.bytes) / 1048576.0);
 		return s;
 	}
 	case Op::Stats: return StatsText();
 	case Op::Properties: {
-		std::string s = "réglages du serveur :";
+		std::string s = i18n::Msg("server.reply.properties");
 		for (const auto &[key, help] : ServerConfig::Keys())
-			s += std::format("\n  {} = {}   ({})", key, m_config.Get(key).value_or(""), help);
+			s += std::format("\n  {} = {}   ({})", key, m_config.Get(key).value_or(""), i18n::Msg(help));
 		return s;
 	}
-	case Op::GetProperty: return m_config.Get(who) ? (who == "motd" || who == "rules" ? *m_config.Get(who) : std::format("{} = {}", who, *m_config.Get(who))) : std::format("réglage inconnu : {}", who);
+	case Op::GetProperty: return m_config.Get(who) ? (who == "motd" || who == "rules" ? *m_config.Get(who) : std::format("{} = {}", who, *m_config.Get(who))) : i18n::Msg("server.reply.unknown_property", who);
 	case Op::SetProperty: {
 		if (!m_config.Set(who, arg(1)))
-			return std::format("réglage inconnu ou valeur refusée : {}", who);
+			return i18n::Msg("server.reply.property_rejected", who);
 		(void)m_config.Save(m_dir);
 		if (who == "cheats") {
 			m_game->Rights().cheats = m_config.cheats;
@@ -1593,13 +1629,13 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 			m_settings.viewDistance = m_config.viewDistance;
 			m_game->ApplySettings();
 		}
-		Activity(by, "Réglage", std::format("{} = {}", who, arg(1)));
+		Activity(by, i18n::Msg("server.activity.setting"), std::format("{} = {}", who, arg(1)));
 		return std::format("{} = {}", who, *m_config.Get(who));
 	}
 	case Op::RolePassword: {
 		const auto role = ParseRole(who);
 		if (!role)
-			return "rôle inconnu";
+			return i18n::Msg("server.reply.unknown_role");
 		if (std::vector<uint8_t> salt, verifier; ReadVerifier(arg(1), salt, verifier)) {
 			m_config.roles[size_t(*role)].salt = ToHex(salt);
 			m_config.roles[size_t(*role)].verifier = ToHex(verifier);
@@ -1607,14 +1643,14 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 			m_config.SetRolePassword(*role, arg(1));
 		}
 		(void)m_config.Save(m_dir);
-		Activity(by, "Mot de passe de rôle", RoleLabel(*role));
-		return arg(1).empty() ? std::format("le rôle {} n'a plus de mot de passe", RoleLabel(*role)) : std::format("mot de passe du rôle {} changé", RoleLabel(*role));
+		Activity(by, i18n::Msg("server.activity.role_password"), RoleText(*role));
+		return i18n::Msg(arg(1).empty() ? "server.reply.role_password_removed" : "server.reply.role_password_changed", RoleText(*role));
 	}
 	case Op::SetPassword: {
 		if (!ValidName(who))
-			return "pseudo invalide";
+			return i18n::Msg("server.reply.invalid_name");
 		if (arg(1).size() < 4)
-			return "quatre caractères au moins";
+			return i18n::Msg("net.error.password_short");
 		Account &a = m_accounts.Get(who); // un compte neuf peut être préparé d'avance
 		std::vector<uint8_t> salt, verifier;
 		if (!ReadVerifier(arg(1), salt, verifier)) {
@@ -1624,17 +1660,17 @@ std::string Server::Run(Op op, const std::vector<std::string> &args, std::string
 		a.salt = ToHex(salt);
 		a.verifier = ToHex(verifier);
 		(void)m_accounts.Save();
-		Activity(by, "Mot de passe", a.name);
-		return "mot de passe changé";
+		Activity(by, i18n::Msg("server.activity.password"), a.name);
+		return i18n::Msg("server.reply.password_changed");
 	}
 	case Op::History: {
-		std::string s = "dernières actions :";
+		std::string s = i18n::Msg("server.reply.history");
 		for (const ActivityEntry &e : ReadActivity(m_dir, size_t(std::clamp(std::atoi(arg(0).c_str()), 10, 100))))
 			s += std::format("\n  {}   {}   {}   {}", e.time, e.by, e.action, e.detail);
 		return s;
 	}
 	}
-	return "opération inconnue";
+	return i18n::Msg("server.reply.unknown_operation");
 }
 
 } // namespace

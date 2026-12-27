@@ -7,6 +7,8 @@
 
 #include <unistd.h>
 
+#include <i18n/i18n.hpp>
+
 #include "voxelia/core/worlds.hpp"
 
 namespace {
@@ -15,6 +17,7 @@ struct Dir {
 	fs::path root = fs::temp_directory_path() / std::format("voxelia-worlds-{}", ::getpid());
 	fs::path worlds = root / "worlds";
 	Dir() {
+		(void)i18n::LoadLanguage("fr", "games/voxelia/i18n"); // textes comparés en français
 		fs::remove_all(root);
 		Make("alpha", "Alpha", "02/12/2026 10:00", "01/01/2026 10:00");
 		Make("beta", "Béta", "24/11/2026 23:00", "05/03/2026 10:00");

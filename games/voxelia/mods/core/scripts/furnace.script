@@ -166,14 +166,15 @@ fn furnace_cook_seconds(def) {
 }
 
 fn furnace_title_of(s, def) {
+    let name = title_message(def.off, def.title)
     if (s.fuel > 0 and furnace_can_cook(s)) {
-        return format("{} : cuisson {} %, feu {} s", def.title, math.floor(100 * s.progress / furnace_cook_seconds(def)), math.ceil(s.fuel))
+        return i18n.msg("mod.core.msg.furnace.cooking", name, math.floor(100 * s.progress / furnace_cook_seconds(def)), math.ceil(s.fuel))
     }
-    if (s.fuel > 0) { return format("{} : feu {} s", def.title, math.ceil(s.fuel)) }
-    if (s.slots[FURNACE_INPUT] != nil and furnace_result_of(s.slots[FURNACE_INPUT][0]) == nil) { return def.title + " : cet objet ne se cuit pas" }
+    if (s.fuel > 0) { return i18n.msg("mod.core.msg.furnace.burning", name, math.ceil(s.fuel)) }
+    if (s.slots[FURNACE_INPUT] != nil and furnace_result_of(s.slots[FURNACE_INPUT][0]) == nil) { return i18n.msg("mod.core.msg.furnace.not_cookable", name) }
     let fuel = s.slots[FURNACE_FUEL]
-    if (furnace_can_cook(s) and (fuel == nil or furnace_burn_time(fuel[0]) == 0)) { return def.title + " : il manque du combustible" }
-    return def.title
+    if (furnace_can_cook(s) and (fuel == nil or furnace_burn_time(fuel[0]) == 0)) { return i18n.msg("mod.core.msg.furnace.no_fuel", name) }
+    return name
 }
 
 # Fenêtre : rouverte seulement quand son titre ou son contenu a changé.
@@ -185,7 +186,7 @@ fn furnace_show(player, key, s, def) {
     let w = furnace_opened[name]
     if (w != nil and w.key == key and w.shown == now) { return nil }
     furnace_opened[name] = {key: key, shown: now, player: player}
-    game.open_ui(player, "slots", {id: key, title: title, columns: 3, slots: 3, items: items, labels: ["À cuire", "Feu", "Cuit"]})
+    game.open_ui(player, "slots", {id: key, title: title, columns: 3, slots: 3, items: items, labels: [i18n.msg("mod.core.msg.furnace.slot.input"), i18n.msg("mod.core.msg.furnace.slot.fuel"), i18n.msg("mod.core.msg.furnace.slot.output")]})
 }
 
 # Tous ceux qui regardent ce four.

@@ -111,6 +111,7 @@ struct Content {
 	std::vector<uint8_t> textureLayers; // RGBA voxel::kTextureSize² par couche
 	uint32_t layerCount = 0;
 	std::vector<voxel::Renderer::LayerAnimation> layerAnimations; // par couche (textures animées)
+	std::vector<voxel::Renderer::LayerSurface> layerSurfaces;	  // par couche (brillance, grain, relief)
 	std::array<uint16_t, 10> crackLayers{};						 // fissures du minage
 	// Couches d'environnement (ciel et météo) ; 0xFFFF : texture absente.
 	uint16_t skyCloudLayer = 0xFFFF, weatherRainLayer = 0xFFFF, weatherSnowLayer = 0xFFFF;
@@ -142,7 +143,19 @@ struct Content {
 	[[nodiscard]] const ItemDef *Item(ItemId id) const noexcept;
 	[[nodiscard]] std::string ItemName(ItemId id) const;
 	[[nodiscard]] std::string ItemLabel(ItemId id) const;
+	/// Nom d'un objet traduit par celui qui le lira (`i18n::Msg`), pour les messages d'un serveur.
+	[[nodiscard]] std::string ItemMessage(ItemId id) const;
 	[[nodiscard]] int MaxStack(ItemId id) const noexcept;
+	/// Parcourt les textes visibles des mods avec leur clé : « block.core.stone.name », « mod.edit.setting.max_x.label »…
+	void VisitTexts(const std::function<void(const std::string &key, std::string &text)> &visit);
+	/// Charge les catalogues du jeu et des mods dans la langue `code` (vide : celle du système), puis traduit
+	/// les textes des mods. Appelable à tout moment : langue changée, mods rechargés.
+	void ApplyLanguage(std::string_view code = {});
+	/// Traduit ces textes dans la langue courante ; sans traduction, le texte du JSON (`displayName`…) reste.
+	void LocalizeTexts();
+	/// Même chose pour une liste de mods relue sur le disque, avant de l'afficher ou de la comparer.
+	void LocalizeMods(std::vector<voxel::ModInfo> &list);
+	std::map<std::string, std::string, std::less<>> sourceTexts; // clé → texte du JSON
 	/// Charge les objets des mods (`items/*.json`) et leurs icônes.
 	void LoadItems();
 
@@ -157,10 +170,13 @@ struct Content {
 	/// Couches de texture et tables de maillage (étapes communes au chargement et au rechargement).
 	size_t BuildLayers(jobs::ThreadPool &pool);
 	void AppendItemLayers();
+	/// Aspects des couches : rugosité et grain des blocs, cartes de normales « <texture>_n.png » (une couche de plus chacune).
+	void BuildSurfaces();
 	/// Téléverse les textures des blocs et leurs animations.
 	void UploadTextures(voxel::Renderer &renderer) const {
 		(void)renderer.SetBlockTextures(textureLayers, layerCount);
 		(void)renderer.SetLayerAnimations(layerAnimations);
+		(void)renderer.SetLayerSurfaces(layerSurfaces);
 	}
 	/// Enregistre un skin (remplace si l'identifiant existe déjà).
 	void RegisterSkin(SkinDef skin);

@@ -27,17 +27,20 @@ inline constexpr RoleMask kDevelopers = 0x18; // développeur, administrateur
 inline constexpr RoleMask kAdmins = 0x10;
 
 [[nodiscard]] std::string_view RoleId(Role r) noexcept;	   // « admin »
-[[nodiscard]] std::string_view RoleLabel(Role r) noexcept; // « Administrateur »
-[[nodiscard]] std::string_view RoleHelp(Role r) noexcept;  // ce que le rôle permet
+[[nodiscard]] std::string_view RoleLabel(Role r) noexcept; // clé i18n du nom
+[[nodiscard]] std::string_view RoleHelp(Role r) noexcept;  // clé i18n de ce que le rôle permet
+/// Les mêmes, à traduire par le lecteur (`i18n::Msg`) : messages, réponses de commandes, journaux.
+[[nodiscard]] std::string RoleText(Role r);
+[[nodiscard]] std::string RoleHelpText(Role r);
 [[nodiscard]] std::optional<Role> ParseRole(std::string_view text) noexcept;
 /// Mode de jeu d'un rôle : 0 survie, 1 créatif, 2 visiteur (regarde sans toucher).
 [[nodiscard]] int RoleGameMode(Role r) noexcept;
-/// Rôles d'un masque, séparés par des virgules (« tout le monde » si tous).
+/// Rôles d'un masque (ids), séparés par des virgules ; « tout le monde » ou « personne » : à traduire par le lecteur (`i18n::Msg`).
 [[nodiscard]] std::string MaskText(RoleMask mask);
 
 /// Actions réglables comme des commandes (« action.build »…).
 struct AbilityInfo {
-	std::string_view id, label, description;
+	std::string_view id, label, description; // libellé et description : clés i18n
 	RoleMask roles;
 };
 [[nodiscard]] std::span<const AbilityInfo> Abilities() noexcept;
