@@ -1,0 +1,80 @@
+#pragma once
+// Voxelia Studio — langages de l'éditeur de code : script, JSON, GLSL (.vert/.frag/.comp/.glsl), OBJ, MTL, Markdown.
+//
+//  - Lexeur ligne par ligne (l'état passe d'une ligne à l'autre : commentaire de bloc, bloc de code Markdown).
+//  - Diagnostics (erreurs et avertissements, ligne et colonne).
+//  - Prototypes : fonctions du jeu et de GLSL, fonctions déclarées dans les fichiers des mods.
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace voxelia::studio {
+
+enum class Language : uint8_t { Text, Script, Json, Glsl, Obj, Mtl, Markdown };
+[[nodiscard]] Language LanguageOf(const std::filesystem::path &file);
+/// Fichier que l'éditeur de code sait ouvrir (explorateur).
+[[nodiscard]] bool IsCodeFile(const std::filesystem::path &file);
+[[nodiscard]] std::string_view LanguageName(Language language) noexcept;
+/// Début d'un commentaire de fin de ligne (vide : le langage n'en a pas).
+[[nodiscard]] std::string_view LineComment(Language language) noexcept;
+
+enum class TokenKind : uint8_t { Text, Comment, String, Number, Keyword, Type, Function, Module, Property, Punctuation, Preprocessor, Heading, Emphasis, Link };
+struct Token {
+	size_t begin = 0, end = 0; // octets de la ligne
+	TokenKind kind = TokenKind::Text;
+};
+/// Découpe une ligne ; `state` : état laissé par la ligne précédente (0 au début). Rend l'état suivant.
+int Tokenize(Language language, std::string_view line, int state, std::vector<Token> &out);
+
+struct Diagnostic {
+	int line = 0, column = 0; // à partir de 0
+	bool warning = false;
+	std::string message; // à afficher avec `i18n::Localize`
+};
+/// Vérifie un texte, sans l'exécuter.
+[[nodiscard]] std::vector<Diagnostic> Diagnose(Language language, std::string_view text, const std::filesystem::path &file);
+/// Compilation GLSL complète avec `glslc` (s'il est installé) ; vide : rien à signaler. Bloquant (quelques
+/// dizaines de millisecondes) : à l'enregistrement.
+[[nodiscard]] std::vector<Diagnostic> CompileShader(std::string_view text, const std::filesystem::path &file);
+
+/// Fonction connue de l'éditeur.
+struct ApiFunction {
+	std::string_view name, params, result;
+};
+[[nodiscard]] std::span<const ApiFunction> ScriptApi() noexcept;
+[[nodiscard]] std::span<const ApiFunction> GlslApi() noexcept;
+
+/// Fonction déclarée dans un fichier (« fn nom(a, b) », « float nom(vec2 p) »).
+struct Symbol {
+	std::string name, params, doc; // `doc` : commentaire qui précède
+	std::filesystem::path file;
+	int line = 0; // à partir de 0
+};
+[[nodiscard]] std::vector<Symbol> ParseSymbols(Language language, std::string_view text, const std::filesystem::path &file);
+
+/// Prototype à afficher.
+struct Signature {
+	std::string name;
+	std::vector<std::string> params;
+	std::string result, doc;
+	[[nodiscard]] std::string Text() const; // « world.get(x, y, z) → block »
+};
+/// Prototype de `name` (« world.get », « ma_fonction ») : API du langage, sinon `symbols`.
+[[nodiscard]] std::optional<Signature> FindSignature(Language language, std::string_view name, std::span<const Symbol> symbols);
+
+/// Appel qui entoure le curseur.
+struct CallSite {
+	std::string name;
+	int argument = 0; // rang de l'argument en cours
+	size_t line = 0, column = 0; // parenthèse ouvrante
+};
+[[nodiscard]] std::optional<CallSite> FindCall(Language language, std::span<const std::string> lines, size_t line, size_t column);
+
+/// Mots proposés pour un préfixe, hors fonctions du jeu : mots-clés, types, champs JSON usuels, mots du texte.
+[[nodiscard]] std::vector<std::string> LanguageWords(Language language, std::string_view prefix, std::span<const std::string> lines);
+
+} // namespace voxelia::studio

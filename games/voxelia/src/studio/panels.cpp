@@ -11,6 +11,8 @@
 
 #include <core/robin_map.hpp>
 #include <dataio/json.hpp>
+#include <i18n/i18n.hpp>
+#include <ui/i18n.hpp>
 
 #include "voxelia/ui/style.hpp"
 
@@ -24,40 +26,33 @@ using sdl3::Rgba;
 // Panneaux et espaces de travail
 // ══════════════════════════════════════════════════════════════════════════
 
-std::unique_ptr<ui::Ui> MakePanelUi(sdl3::Canvas &canvas, sdl3::EventsManager &events, ui::Context &immediate, sdl3::WindowID window) {
-	auto panel = std::make_unique<ui::Ui>(canvas, events);
-	panel->SetImmediateContext(&immediate);
-	style::Apply(*panel, immediate.Style()); // style unique de Voxelia (thème + feuille générée)
-	panel->SetTranslator(&ui::I18n());
-	panel->SetWindow(window);
-	return panel;
-}
-
+// Titres : clés, traduites à l'affichage du dock.
 const std::vector<ui::DockTab> &PanelCatalog() {
 	static const std::vector<ui::DockTab> catalog = {
-		{"explorer", "Explorateur", icons::Codepoint(icons::MaterialIcons::FOLDER)},
-		{"outliner", "Outliner", icons::Codepoint(icons::MaterialIcons::LIST)},
-		{"mods", "Mods", icons::Codepoint(icons::MaterialIcons::EXTENSION)},
-		{"viewport", "Vue 3D", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR)},
-		{"script", "Script", icons::Codepoint(icons::MaterialIcons::CODE)},
-		{"paint", "Peinture", icons::Codepoint(icons::MaterialIcons::BRUSH)},
-		{"properties", "Propriétés", icons::Codepoint(icons::MaterialIcons::TUNE)},
-		{"world", "Monde", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
-		{"texture", "Textures", icons::Codepoint(icons::MaterialIcons::PALETTE)},
-		{"uv", "UV", icons::Codepoint(icons::MaterialIcons::GRID_ON)},
-		{"console", "Console", icons::Codepoint(icons::MaterialIcons::TERMINAL)},
-		{"nodal", "Mécanismes", icons::Codepoint(icons::MaterialIcons::BUILD)},
-		{"perf", "Performances", icons::Codepoint(icons::MaterialIcons::SPEED)},
+		{"explorer", "ui.explorer", icons::Codepoint(icons::MaterialIcons::FOLDER)},
+		{"outliner", "studio.outliner", icons::Codepoint(icons::MaterialIcons::LIST)},
+		{"mods", "ui.menu.mods", icons::Codepoint(icons::MaterialIcons::EXTENSION)},
+		{"viewport", "studio.panel.viewport", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR)},
+		{"script", "studio.script", icons::Codepoint(icons::MaterialIcons::CODE)},
+		{"paint", "ui.painting", icons::Codepoint(icons::MaterialIcons::BRUSH)},
+		{"properties", "studio.properties", icons::Codepoint(icons::MaterialIcons::TUNE)},
+		{"world", "world.world", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
+		{"texture", "studio.textures", icons::Codepoint(icons::MaterialIcons::PALETTE)},
+		{"uv", "studio.panel.uv", icons::Codepoint(icons::MaterialIcons::GRID_ON)},
+		{"content", "studio.content", icons::Codepoint(icons::MaterialIcons::INVENTORY2)},
+		{"console", "studio.console", icons::Codepoint(icons::MaterialIcons::TERMINAL)},
+		{"nodal", "ui.mechanics", icons::Codepoint(icons::MaterialIcons::BUILD)},
+		{"perf", "ui.performance", icons::Codepoint(icons::MaterialIcons::SPEED)},
 		// Phase 6 : génération du monde.
-		{"worldgen", "Générateur", icons::Codepoint(icons::MaterialIcons::TERRAIN)},
-		{"worldmap", "Carte", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
-		{"sandbox", "Banc d'essai", icons::Codepoint(icons::MaterialIcons::PLAY_ARROW)},
+		{"worldgen", "world.generator", icons::Codepoint(icons::MaterialIcons::TERRAIN)},
+		{"worldmap", "ui.map", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
+		{"sandbox", "ui.test.bench", icons::Codepoint(icons::MaterialIcons::PLAY_ARROW)},
 		// Phase 2 : atelier de modélisation.
-		{"models", "Modèles", icons::Codepoint(icons::MaterialIcons::CATEGORY)},
-		{"model", "Modèle 3D", icons::Codepoint(icons::MaterialIcons::TRANSFORM)},
-		{"parts", "Arborescence", icons::Codepoint(icons::MaterialIcons::LAYERS)},
-		{"element", "Élément", icons::Codepoint(icons::MaterialIcons::TUNE)},
-		{"animation", "Animation", icons::Codepoint(icons::MaterialIcons::ANIMATION)},
+		{"models", "studio.models", icons::Codepoint(icons::MaterialIcons::CATEGORY)},
+		{"model", "studio.panel.model", icons::Codepoint(icons::MaterialIcons::TRANSFORM)},
+		{"parts", "world.tree", icons::Codepoint(icons::MaterialIcons::LAYERS)},
+		{"element", "ui.element", icons::Codepoint(icons::MaterialIcons::TUNE)},
+		{"animation", "ui.animation", icons::Codepoint(icons::MaterialIcons::ANIMATION)},
 	};
 	return catalog;
 }
@@ -77,26 +72,30 @@ Workspace MakeWorkspace(std::string id, std::string title, char32_t icon, std::s
 
 } // namespace
 
+// Titres et info-bulles : clés, traduites à l'affichage de la barre d'outils.
 std::vector<Workspace> DefaultWorkspaces() {
 	using R = ui::DockState;
 	std::vector<Workspace> w;
-	w.push_back(MakeWorkspace("world", "Monde en jeu", icons::Codepoint(icons::MaterialIcons::PUBLIC), "Le jeu dans la vue 3D : entités vivantes, propriétés, pause / pas à pas",
+	w.push_back(MakeWorkspace("world", "world.in.game.world", icons::Codepoint(icons::MaterialIcons::PUBLIC), "world.the.game.in.the.3d.view.live.entities.properties.pause",
 							  R{{Region({"outliner", "mods"}, "outliner", 270), Region({"viewport", "script"}, "viewport", 0),
 								 Region({"properties", "world"}, "properties", 340), Region({"console", "nodal", "perf"}, "console", 180)}}));
-	w.push_back(MakeWorkspace("modeling", "Modélisation", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR),
-							  "Formes 3D des mods (nodebox, rig, obj, b3d) : cubes, pivots, collision, animation",
+	w.push_back(MakeWorkspace("content", "studio.content", icons::Codepoint(icons::MaterialIcons::INVENTORY2), "studio.content.tooltip",
+							  R{{Region({"explorer", "mods"}, "explorer", 240, false), Region({"content", "viewport", "script"}, "content", 0),
+								 Region({"properties"}, "properties", 320, false), Region({"console"}, "console", 160, false)}}));
+	w.push_back(MakeWorkspace("modeling", "studio.modeling", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR),
+							  "studio.mod.3d.shapes.nodebox.rig.obj.b3d.cubes.pivots.collision",
 							  R{{Region({"models", "parts", "explorer"}, "models", 270), Region({"model", "viewport", "script"}, "model", 0),
 								 Region({"element", "uv", "parts"}, "element", 330), Region({"animation", "console"}, "animation", 190)}}));
-	w.push_back(MakeWorkspace("painting", "Peinture 2D", icons::Codepoint(icons::MaterialIcons::BRUSH), "Pixel art : texture du modèle ou d'un bloc, palette, UV, peinture sur les faces",
+	w.push_back(MakeWorkspace("painting", "studio.workspace.painting", icons::Codepoint(icons::MaterialIcons::BRUSH), "studio.pixel.art.model.or.block.texture.palette.uv.face",
 							  R{{Region({"texture", "models"}, "texture", 270), Region({"paint", "model"}, "paint", 0), Region({"uv", "element"}, "uv", 320),
 								 Region({"console"}, "console", 150, false)}}));
-	w.push_back(MakeWorkspace("scripting", "Scripting", icons::Codepoint(icons::MaterialIcons::CODE), "Scripts des mods : édition, vérification, rechargement à chaud",
+	w.push_back(MakeWorkspace("scripting", "studio.scripting", icons::Codepoint(icons::MaterialIcons::CODE), "studio.mod.scripts.editing.checking.hot.reload",
 							  R{{Region({"explorer", "mods"}, "explorer", 260), Region({"script"}, "script", 0), Region({"perf", "world"}, "perf", 340),
 								 Region({"console", "nodal"}, "console", 220)}}));
-	w.push_back(MakeWorkspace("entities", "Propriétés d'entités", icons::Codepoint(icons::MaterialIcons::TUNE), "Sélection d'entités et édition de leurs composants",
+	w.push_back(MakeWorkspace("entities", "world.entity.properties", icons::Codepoint(icons::MaterialIcons::TUNE), "world.entity.selection.and.component.editing",
 							  R{{Region({"outliner"}, "outliner", 280), Region({"viewport"}, "viewport", 0), Region({"properties"}, "properties", 380),
 								 Region({"nodal", "console"}, "nodal", 200)}}));
-	w.push_back(MakeWorkspace("worldgen", "Génération", icons::Codepoint(icons::MaterialIcons::TERRAIN), "Relief, climat, biomes, structures ; carte ; banc d'essai",
+	w.push_back(MakeWorkspace("worldgen", "ui.generation", icons::Codepoint(icons::MaterialIcons::TERRAIN), "world.relief.climate.biomes.structures.map.test.bench",
 							  R{{Region({"worldgen"}, "worldgen", 360), Region({"worldmap", "viewport"}, "worldmap", 0),
 								 Region({"sandbox", "mods"}, "sandbox", 320), Region({"console", "perf"}, "console", 160)}}));
 	return w;
@@ -117,7 +116,16 @@ bool SaveWorkspaces(const fs::path &file, const std::vector<Workspace> &workspac
 namespace {
 
 constexpr float kDistances[] = {0.f, 16.f, 32.f, 64.f, 128.f, 256.f};
-constexpr std::string_view kDistanceLabels[] = {"partout", "16 m", "32 m", "64 m", "128 m", "256 m"};
+
+std::string_view CategoryLabel(voxel::EntityCategory c) {
+	switch (c) {
+	case voxel::EntityCategory::Player: return ui::Tr("studio.outliner.category.players");
+	case voxel::EntityCategory::Creature: return ui::Tr("studio.outliner.category.creatures");
+	case voxel::EntityCategory::Item: return ui::Tr("studio.outliner.category.items");
+	case voxel::EntityCategory::Projectile: return ui::Tr("studio.outliner.category.projectiles");
+	default: return ui::Tr("studio.outliner.category.others");
+	}
+}
 
 char32_t CategoryIcon(voxel::EntityCategory c) {
 	switch (c) {
@@ -150,65 +158,91 @@ namespace {
 
 std::string EntityLabel(ecs::World &w, ecs::Entity e) {
 	const auto *k = w.Get<voxel::Kind>(e);
-	return std::format("{} #{}", k ? k->id : std::string("entité"), e.index);
+	return std::format("{} #{}", k ? k->id : std::string(ui::Tr("studio.entity")), e.index);
+}
+
+std::string_view JointLabel(voxel::JointType t) {
+	switch (t) {
+	case voxel::JointType::Attach: return ui::Tr("studio.joint.type.attach");
+	case voxel::JointType::Hinge: return ui::Tr("studio.joint.type.hinge");
+	case voxel::JointType::Slider: return ui::Tr("studio.joint.type.slider");
+	case voxel::JointType::Pulley: return ui::Tr("studio.joint.type.pulley");
+	case voxel::JointType::Rope: return ui::Tr("studio.joint.type.rope");
+	}
+	return "?";
+}
+
+/// Libellés des types de joints, dans l'ordre de `voxel::JointType`.
+std::vector<std::string_view> JointLabels() {
+	std::vector<std::string_view> out;
+	for (int t = 0; t <= int(voxel::JointType::Rope); ++t)
+		out.push_back(JointLabel(voxel::JointType(t)));
+	return out;
+}
+
+std::string_view JointLimitsLabel(voxel::JointType t) {
+	return ui::Tr(t == voxel::JointType::Hinge ? "studio.joint.limits.angle" : t == voxel::JointType::Pulley ? "studio.joint.limits.height" : "studio.joint.limits.distance");
+}
+
+std::string_view JointMotorLabel(voxel::JointType t) {
+	return ui::Tr(t == voxel::JointType::Hinge ? "studio.joint.motor.angular" : "studio.joint.motor.linear");
 }
 
 /// Réglages d'un joint (partagés par les propriétés et l'éditeur de mécanismes).
 /// Retourne faux si le joint doit être supprimé.
 bool JointEditor(ui::Context &u, voxel::Joint &j, std::string_view target) {
 	const ui::Theme &th = u.Style();
-	static constexpr std::string_view kTypes[] = {"Attache", "Charnière", "Glissière", "Poulie", "Corde"};
 	u.Row({3, 1}, 26);
 	int type = int(j.type);
-	if (u.Choice(u.Next(), "##type", type, kTypes)) {
+	if (u.Choice(u.Next(), "##type", type, JointLabels())) {
 		j.type = voxel::JointType(type);
 		j.initialized = false; // nouvel état de référence
 		j.position = j.velocity = 0;
 	}
-	const bool keep = !u.Button("Supprimer##joint");
-	u.Label(std::format("cible : {} · position {:.2f}{}", target, j.position, j.type == voxel::JointType::Hinge ? "°" : " m"), th.textDim, 12);
+	const bool keep = !u.Button(std::string(ui::Tr("ui.action.delete")) + "##joint");
+	u.Label(i18n::Fmt("studio.joint.target_position", target, j.position, j.type == voxel::JointType::Hinge ? "°" : " m"), th.textDim, 12);
 	float anchor[3] = {j.anchor.x, j.anchor.y, j.anchor.z};
-	if (u.DragFloats("Ancre (repère du porteur)", anchor, 0.02f, "{:.2f}")) {
+	if (u.DragFloats(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, "{:.2f}")) {
 		j.anchor = {anchor[0], anchor[1], anchor[2]};
 		j.initialized = false;
 	}
 	if (j.type == voxel::JointType::Slider) {
 		float axis[3] = {j.axis.x, j.axis.y, j.axis.z};
-		if (u.DragFloats("Axe de glissement", axis, 0.02f, "{:.2f}"))
+		if (u.DragFloats(ui::Tr("ui.slide.axis"), axis, 0.02f, "{:.2f}"))
 			j.axis = {axis[0], axis[1], axis[2]};
 	}
 	if (j.type == voxel::JointType::Pulley) {
 		float rl[2] = {j.ratio, j.length};
-		if (u.DragFloats("Rapport · longueur du câble", rl, 0.01f, "{:.2f}")) {
+		if (u.DragFloats(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, "{:.2f}")) {
 			j.ratio = std::max(0.05f, rl[0]);
 			j.length = rl[1];
 		}
 	}
 	if (j.type == voxel::JointType::Rope) {
 		float len[1] = {j.length};
-		if (u.DragFloats("Longueur de la corde (m)", len, 0.02f, "{:.2f}", 0.f, 256.f))
+		if (u.DragFloats(ui::Tr("studio.joint.rope_length"), len, 0.02f, "{:.2f}", 0.f, 256.f))
 			j.length = len[0];
 	}
 	if (j.type != voxel::JointType::Attach && j.type != voxel::JointType::Rope) {
 		float lim[2] = {j.minLimit, j.maxLimit};
-		if (u.DragFloats(j.type == voxel::JointType::Hinge ? "Limites (°, min < max)" : j.type == voxel::JointType::Pulley ? "Limites de hauteur (y)" : "Limites (m)",
+		if (u.DragFloats(JointLimitsLabel(j.type),
 						 lim, j.type == voxel::JointType::Hinge ? 1.f : 0.05f, "{:.2f}")) {
 			j.minLimit = lim[0];
 			j.maxLimit = lim[1];
 		}
-		u.Checkbox("Moteur", j.motor);
+		u.Checkbox(ui::Tr("ui.motor"), j.motor);
 		if (j.motor) {
 			float mv[2] = {j.motorSpeed, j.motorForce};
-			if (u.DragFloats(j.type == voxel::JointType::Hinge ? "Vitesse (°/s) · force (N)" : "Vitesse (m/s) · force (N)", mv, 0.05f, "{:.2f}")) {
+			if (u.DragFloats(JointMotorLabel(j.type), mv, 0.05f, "{:.2f}")) {
 				j.motorSpeed = mv[0];
 				j.motorForce = std::max(0.f, mv[1]);
 			}
 			u.Row({1, 1, 1}, 26);
-			if (u.Button("Inverser"))
+			if (u.Button(ui::Tr("ui.reverse")))
 				j.motorSpeed = -j.motorSpeed;
-			if (u.Button("Arrêt"))
+			if (u.Button(ui::Tr("ui.stop")))
 				j.motorSpeed = 0;
-			if (u.Button("Relancer"))
+			if (u.Button(ui::Tr("world.restart")))
 				j.motorSpeed = j.motorSpeed == 0 ? 1.f : j.motorSpeed;
 		}
 	}
@@ -222,15 +256,6 @@ namespace {
 using MI = icons::MaterialIcons;
 
 [[nodiscard]] char32_t Ico(MI i) { return icons::Codepoint(i); }
-
-/// Hachage FNV-1a incrémental : clés de reconstruction des panneaux retenus.
-struct Signature {
-	uint64_t value = 1469598103934665603ull;
-	template <typename T> Signature &Add(const T &v) {
-		value = (value ^ uint64_t(std::hash<T>{}(v))) * 1099511628211ull;
-		return *this;
-	}
-};
 
 /// Carte titrée : en-tête de section (icône, titre en capitales, filet) puis contenu sur fond relevé.
 ui::WidgetBuilder Card(std::string_view title, MI icon, ui::WidgetBuilder body) {
@@ -275,7 +300,10 @@ ui::WidgetBuilder VectorRow(std::string_view label, Game &game, ecs::Entity e, s
 	}, suffix, lo, hi);
 }
 
-constexpr std::string_view kJointTypes[] = {"Attache", "Charnière", "Glissière", "Poulie", "Corde"};
+std::vector<std::string> JointOptions() {
+	const std::vector<std::string_view> labels = JointLabels();
+	return {labels.begin(), labels.end()};
+}
 
 /// Réglages d'un joint (`index` dans `Joints` de `e`), en retenu.
 ui::WidgetBuilder JointCard(Game &game, ecs::Entity e, size_t index, const voxel::Joint &j, const std::string &target) {
@@ -288,50 +316,50 @@ ui::WidgetBuilder JointCard(Game &game, ecs::Entity e, size_t index, const voxel
 	const bool hinge = j.type == voxel::JointType::Hinge;
 	ui::WidgetBuilder col = ui::Column().Class("subcard").Gap(6).Padding(8);
 	col.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-		ui::Label(std::format("{} {} → {}", voxel::JointTypeLabel(j.type), index + 1, target)).Bold().Ellipsis().Grow(),
-		ui::ToolButton(Ico(MI::DELETE)).Tooltip(std::string(ui::Tr("vox.delete.joint"))).OnClick([&game, e, index] {
+		ui::Label(std::format("{} {} → {}", JointLabel(j.type), index + 1, target)).Bold().Ellipsis().Grow(),
+		ui::ToolButton(Ico(MI::DELETE)).Tooltip(std::string(ui::Tr("net.delete.joint"))).OnClick([&game, e, index] {
 			if (auto *js = game.Ecs().Get<voxel::Joints>(e); js && index < js->list.size())
 				js->list.erase(js->list.begin() + std::ptrdiff_t(index));
 		}),
 	}));
-	col.Child(ui::PropertyRow(ui::Tr("Type"), ui::ComboBox().Options(std::vector<std::string>(std::begin(kJointTypes), std::end(kJointTypes))).SelectedIndex(int(j.type))
+	col.Child(ui::PropertyRow(ui::Tr("studio.joint.type"), ui::ComboBox().Options(JointOptions()).SelectedIndex(int(j.type))
 												  .Width(190.f).OnIndexChanged(edit([](voxel::Joint &jt, int t) {
 													  jt.type = voxel::JointType(t);
 													  jt.initialized = false; // nouvel état de référence
 													  jt.position = jt.velocity = 0;
 												  }))));
-	col.Child(ui::Label(std::format("position {:.2f}{}", j.position, hinge ? "°" : " m")).FontSize(12.f).Opacity(0.7f));
+	col.Child(ui::Label(i18n::Fmt("studio.joint.position", j.position, hinge ? "°" : " m")).FontSize(12.f).Opacity(0.7f));
 	const std::vector<float> anchor = {j.anchor.x, j.anchor.y, j.anchor.z};
-	col.Child(ui::VectorField(ui::Tr("vox.anchor.carrier.frame"), anchor, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) {
+	col.Child(ui::VectorField(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) {
 		jt.anchor[a] = v;
 		jt.initialized = false;
 	})));
 	if (j.type == voxel::JointType::Slider) {
 		const std::vector<float> axis = {j.axis.x, j.axis.y, j.axis.z};
-		col.Child(ui::VectorField(ui::Tr("vox.slide.axis"), axis, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) { jt.axis[a] = v; })));
+		col.Child(ui::VectorField(ui::Tr("ui.slide.axis"), axis, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) { jt.axis[a] = v; })));
 	}
 	if (j.type == voxel::JointType::Pulley) {
 		const std::vector<float> rl = {j.ratio, j.length};
-		col.Child(ui::VectorField(ui::Tr("vox.ratio.cable.length"), rl, 0.01f, 2, edit([](voxel::Joint &jt, int a, float v) {
+		col.Child(ui::VectorField(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, 2, edit([](voxel::Joint &jt, int a, float v) {
 			(a == 0 ? jt.ratio : jt.length) = a == 0 ? std::max(0.05f, v) : v;
 		})));
 	}
 	if (j.type == voxel::JointType::Rope)
-		col.Child(ui::PropertyRow(ui::Tr("vox.rope.length"), ui::SpinBox(0.f, 256.f, 0.02f).Value(j.length).ShowValue(2, " m").Width(190.f)
+		col.Child(ui::PropertyRow(ui::Tr("ui.rope.length"), ui::SpinBox(0.f, 256.f, 0.02f).Value(j.length).ShowValue(2, " m").Width(190.f)
 																	 .OnChange(edit([](voxel::Joint &jt, float v) { jt.length = v; }))));
 	if (j.type != voxel::JointType::Attach && j.type != voxel::JointType::Rope) {
 		const std::vector<float> lim = {j.minLimit, j.maxLimit};
-		col.Child(ui::VectorField(ui::Tr(hinge ? "Limites (°, min < max)" : j.type == voxel::JointType::Pulley ? "Limites de hauteur (y)" : "Limites (m)"), lim,
+		col.Child(ui::VectorField(JointLimitsLabel(j.type), lim,
 								  hinge ? 1.f : 0.05f, 2, edit([](voxel::Joint &jt, int a, float v) { (a == 0 ? jt.minLimit : jt.maxLimit) = v; })));
-		col.Child(ui::PropertyRow(ui::Tr("vox.motor"), ui::Switch().Selected(j.motor).OnClick(edit([](voxel::Joint &jt) { jt.motor = !jt.motor; }))));
+		col.Child(ui::PropertyRow(ui::Tr("ui.motor"), ui::Switch().Selected(j.motor).OnClick(edit([](voxel::Joint &jt) { jt.motor = !jt.motor; }))));
 		if (j.motor) {
 			const std::vector<float> mv = {j.motorSpeed, j.motorForce};
-			col.Child(ui::VectorField(ui::Tr(hinge ? "Vitesse (°/s) · force (N)" : "Vitesse (m/s) · force (N)"), mv, 0.05f, 2,
+			col.Child(ui::VectorField(JointMotorLabel(j.type), mv, 0.05f, 2,
 									  edit([](voxel::Joint &jt, int a, float v) { (a == 0 ? jt.motorSpeed : jt.motorForce) = a == 0 ? v : std::max(0.f, v); })));
 			col.Child(ui::Row().Gap(6).Children({
-				ui::Button(ui::Tr("vox.reverse")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = -jt.motorSpeed; })),
-				ui::Button(ui::Tr("vox.stop")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = 0; })),
-				ui::Button(ui::Tr("vox.restart")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = jt.motorSpeed == 0 ? 1.f : jt.motorSpeed; })),
+				ui::Button(ui::Tr("ui.reverse")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = -jt.motorSpeed; })),
+				ui::Button(ui::Tr("ui.stop")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = 0; })),
+				ui::Button(ui::Tr("world.restart")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = jt.motorSpeed == 0 ? 1.f : jt.motorSpeed; })),
 			}));
 		}
 	}
@@ -342,9 +370,8 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 								  const ui::Theme &th) {
 	ecs::World &w = game.Ecs();
 	if (!e || !w.IsAlive(e))
-		return ui::Column().Children({ui::EmptyState(Ico(MI::TOUCH_APP), ui::Tr("vox.no.entity.selected"),
-													 ui::Tr("vox.selectionnez.une.entite.dans.l.outliner.ou.d.un.clic"
-															"ici et se modifient à la volée."))});
+		return ui::Column().Children({ui::EmptyState(Ico(MI::TOUCH_APP), ui::Tr("world.no.entity.selected"),
+													 ui::Tr("studio.properties.empty_hint"))});
 	const auto *kind = w.Get<voxel::Kind>(e);
 	const bool isPlayer = e == game.Player();
 	const voxel::EntityCategory cat = voxel::CategorizeEntity(kind ? kind->id : "", isPlayer, w.Has<voxel::Wander>(e));
@@ -357,15 +384,15 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		page.Child(ui::Row().Class("card").Gap(12).AlignItems(ui::Align::Center).Padding(12).Children({
 			ui::ImageView(CategoryIcon(cat)).Width(30.f).Height(30.f).Color(CategoryColor(th, cat)),
 			ui::Column().Gap(2).Grow().Children({
-				ui::Label(kind ? kind->id : std::string(ui::Tr("vox.untyped"))).Bold().FontSize(16.f).Ellipsis(),
-				ui::Label(std::format("{} · #{} (gén. {}) · chunk {} {} {}", voxel::EntityCategoryLabel(cat), e.index, e.generation, chunk.x, chunk.y, chunk.z))
+				ui::Label(kind ? kind->id : std::string(ui::Tr("ui.untyped"))).Bold().FontSize(16.f).Ellipsis(),
+				ui::Label(i18n::Fmt("studio.properties.identity", CategoryLabel(cat), e.index, e.generation, chunk.x, chunk.y, chunk.z))
 					.FontSize(12.f).Opacity(0.7f).Ellipsis(),
 			}),
 		}));
 		page.Child(ui::Row().Wrap().Gap(6).Children({
-			ui::Button(ui::Tr("vox.frame.f")).Grow().OnClick([&st] { st.pending.focus = true; }),
-			ui::Button(ui::Tr(following ? "Ne plus suivre" : "Suivre")).Grow().OnClick([&st] { st.pending.toggleFollow = true; }),
-			ui::DangerButton(ui::Tr("vox.delete")).Grow().Disabled(isPlayer).OnClick([&st, &game, e] {
+			ui::Button(ui::Tr("ui.frame.f")).Grow().OnClick([&st] { st.pending.focus = true; }),
+			ui::Button(ui::Tr(following ? "studio.properties.unfollow" : "studio.properties.follow")).Grow().OnClick([&st] { st.pending.toggleFollow = true; }),
+			ui::DangerButton(ui::Tr("ui.action.delete")).Grow().Disabled(isPlayer).OnClick([&st, &game, e] {
 				if (!game.Ecs().IsAlive(e))
 					return;
 				game.World().DespawnEntity(e);
@@ -377,57 +404,57 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 	// ── Transform et vitesse ──
 	if (const auto *t = w.Get<voxel::Transform>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(8);
-		body.Child(VectorRow<voxel::Transform>(ui::Tr("vox.position"), game, e, {t->position.x, t->position.y, t->position.z}, 0.05f, 2,
+		body.Child(VectorRow<voxel::Transform>(ui::Tr("ui.position"), game, e, {t->position.x, t->position.y, t->position.z}, 0.05f, 2,
 											   [](voxel::Transform &c, int a, float v) { c.position[a] = v; }));
-		body.Child(NumberRow<voxel::Transform>(ui::Tr("vox.orientation.yaw"), game, e, t->yaw * 180.f / std::numbers::pi_v<float>, 0.5f, 1, "°", -720.f, 720.f,
+		body.Child(NumberRow<voxel::Transform>(ui::Tr("ui.orientation.yaw"), game, e, t->yaw * 180.f / std::numbers::pi_v<float>, 0.5f, 1, "°", -720.f, 720.f,
 											   [](voxel::Transform &c, float v) { c.yaw = v * std::numbers::pi_v<float> / 180.f; }));
 		if (const auto *v = w.Get<voxel::Velocity>(e))
-			body.Child(VectorRow<voxel::Velocity>(ui::Tr("vox.speed.m.s"), game, e, {v->value.x, v->value.y, v->value.z}, 0.05f, 2,
+			body.Child(VectorRow<voxel::Velocity>(ui::Tr("ui.speed.m.s"), game, e, {v->value.x, v->value.y, v->value.z}, 0.05f, 2,
 												  [](voxel::Velocity &c, int a, float x) { c.value[a] = x; }));
-		page.Child(Card(ui::Tr("vox.transform"), MI::OPEN_WITH, std::move(body)));
+		page.Child(Card(ui::Tr("ui.transform"), MI::OPEN_WITH, std::move(body)));
 	}
 
 	// ── Physique & collision (AABB) ──
 	if (const auto *b = w.Get<voxel::Body>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(VectorRow<voxel::Body>(ui::Tr("vox.collision.box.m"), game, e, {b->halfExtents.x * 2, b->halfExtents.y * 2, b->halfExtents.z * 2}, 0.01f, 2,
+		body.Child(VectorRow<voxel::Body>(ui::Tr("ui.collision.box.m"), game, e, {b->halfExtents.x * 2, b->halfExtents.y * 2, b->halfExtents.z * 2}, 0.01f, 2,
 										  [](voxel::Body &c, int a, float v) { c.halfExtents[a] = v * 0.5f; }, {}, 0.05f, 64.f));
-		body.Child(SliderRow<voxel::Body>(ui::Tr("vox.gravity"), game, e, b->gravity, &voxel::Body::gravity, -1.f, 1.f, 1));
-		body.Child(ToggleRow<voxel::Body>(ui::Tr("vox.collide.with.blocks"), game, e, b->collide, &voxel::Body::collide));
-		body.Child(ui::PropertyRow(ui::Tr("vox.state"), ui::Badge(ui::Tr(b->onGround ? "Au sol" : "En l'air"), b->onGround ? th.success : th.textDim)));
-		page.Child(Card(ui::Tr("vox.physics.collision"), MI::VIEW_IN_AR, std::move(body)));
+		body.Child(SliderRow<voxel::Body>(ui::Tr("ui.gravity"), game, e, b->gravity, &voxel::Body::gravity, -1.f, 1.f, 1));
+		body.Child(ToggleRow<voxel::Body>(ui::Tr("ui.collide.with.blocks"), game, e, b->collide, &voxel::Body::collide));
+		body.Child(ui::PropertyRow(ui::Tr("ui.state"), ui::Badge(ui::Tr(b->onGround ? "studio.properties.on_ground" : "studio.properties.in_air"), b->onGround ? th.success : th.textDim)));
+		page.Child(Card(ui::Tr("ui.physics.collision"), MI::VIEW_IN_AR, std::move(body)));
 	}
 
 	// ── Santé ──
 	if (const auto *h = w.Get<voxel::Health>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(SliderRow<voxel::Health>(ui::Tr("vox.health.points"), game, e, h->current, &voxel::Health::current, 0.f, std::max(1.f, h->max), 1));
-		body.Child(NumberRow<voxel::Health>(ui::Tr("vox.maximum"), game, e, h->max, 0.1f, 1, {}, 1.f, 10000.f, [](voxel::Health &c, float v) {
+		body.Child(SliderRow<voxel::Health>(ui::Tr("ui.health.points"), game, e, h->current, &voxel::Health::current, 0.f, std::max(1.f, h->max), 1));
+		body.Child(NumberRow<voxel::Health>(ui::Tr("ui.maximum"), game, e, h->max, 0.1f, 1, {}, 1.f, 10000.f, [](voxel::Health &c, float v) {
 			c.max = v;
 			c.current = std::min(c.current, c.max);
 		}));
-		page.Child(Card(ui::Tr("vox.health"), MI::FAVORITE, std::move(body)));
+		page.Child(Card(ui::Tr("ui.health"), MI::FAVORITE, std::move(body)));
 	}
 
 	// ── Comportement ──
 	if (const auto *wd = w.Get<voxel::Wander>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(NumberRow<voxel::Wander>(ui::Tr("vox.walk.speed"), game, e, wd->speed, 0.02f, 2, " m/s", 0.f, 20.f, [](voxel::Wander &c, float v) { c.speed = v; }));
-		body.Child(ui::Label(ui::TrF("vox.next.turn.in.s", wd->timer)).FontSize(12.f).Opacity(0.7f));
-		page.Child(Card(ui::Tr("vox.behavior.wandering"), MI::PETS, std::move(body)));
+		body.Child(NumberRow<voxel::Wander>(ui::Tr("ui.walk.speed"), game, e, wd->speed, 0.02f, 2, " m/s", 0.f, 20.f, [](voxel::Wander &c, float v) { c.speed = v; }));
+		body.Child(ui::Label(ui::TrF("ui.next_turn", wd->timer)).FontSize(12.f).Opacity(0.7f));
+		page.Child(Card(ui::Tr("ui.behavior.wandering"), MI::PETS, std::move(body)));
 	}
 
 	// ── Apparence et données des mods ──
 	if (const auto *sk = w.Get<voxel::Skin>(e))
-		page.Child(Card(ui::Tr("vox.appearance"), MI::FACE,
-						ui::Column().Child(ui::PropertyRow(ui::Tr("vox.skin"), ui::Label(sk->id.empty() ? std::string(ui::Tr("vox.default")) : sk->id).Ellipsis()))));
+		page.Child(Card(ui::Tr("ui.appearance"), MI::FACE,
+						ui::Column().Child(ui::PropertyRow(ui::Tr("ui.menu.skin"), ui::Label(sk->id.empty() ? std::string(ui::Tr("ui.default")) : sk->id).Ellipsis()))));
 	if (const auto *p = w.Get<voxel::Props>(e); p && !p->json.empty())
-		page.Child(Card(ui::Tr("vox.mod.properties.json"), MI::DESCRIPTION, ui::Column().Child(ui::Label(p->json).WordWrap().FontSize(12.f).Opacity(0.8f))));
+		page.Child(Card(ui::Tr("ui.mods.properties_json"), MI::DESCRIPTION, ui::Column().Child(ui::Label(p->json).WordWrap().FontSize(12.f).Opacity(0.8f))));
 
 	// ── Éclairage ──
 	{
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(ui::PropertyRow(ui::Tr("vox.emit.light"), ui::Switch().Selected(w.Has<voxel::LightEmitter>(e)).OnClick([&game, e] {
+		body.Child(ui::PropertyRow(ui::Tr("ui.emit.light"), ui::Switch().Selected(w.Has<voxel::LightEmitter>(e)).OnClick([&game, e] {
 			ecs::World &world = game.Ecs();
 			if (world.Has<voxel::LightEmitter>(e))
 				world.Remove<voxel::LightEmitter>(e);
@@ -435,21 +462,21 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 				world.Add(e, voxel::LightEmitter{});
 		})));
 		if (const auto *l = w.Get<voxel::LightEmitter>(e)) {
-			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("vox.intensity"), game, e, l->intensity, &voxel::LightEmitter::intensity, 0.f, 4.f, 2));
-			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("vox.range"), game, e, l->range, &voxel::LightEmitter::range, 1.f, 32.f, 1, " blocs"));
-			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("vox.color.r.g.b"), game, e, {l->color.x * 255.f, l->color.y * 255.f, l->color.z * 255.f}, 1.f, 0,
+			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.intensity"), game, e, l->intensity, &voxel::LightEmitter::intensity, 0.f, 4.f, 2));
+			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.range"), game, e, l->range, &voxel::LightEmitter::range, 1.f, 32.f, 1, " " + std::string(ui::Tr("studio.unit.blocks"))));
+			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.color.r.g.b"), game, e, {l->color.x * 255.f, l->color.y * 255.f, l->color.z * 255.f}, 1.f, 0,
 													  [](voxel::LightEmitter &c, int a, float v) { c.color[a] = v / 255.f; }, {}, 0.f, 255.f));
-			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("vox.light.position"), game, e, {l->offset.x, l->offset.y, l->offset.z}, 0.02f, 2,
+			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.light.position"), game, e, {l->offset.x, l->offset.y, l->offset.z}, 0.02f, 2,
 													  [](voxel::LightEmitter &c, int a, float v) { c.offset[a] = v; }));
-			body.Child(ToggleRow<voxel::LightEmitter>(ui::Tr("vox.on"), game, e, l->enabled, &voxel::LightEmitter::enabled));
+			body.Child(ToggleRow<voxel::LightEmitter>(ui::Tr("ui.on"), game, e, l->enabled, &voxel::LightEmitter::enabled));
 		}
-		page.Child(Card(ui::Tr("vox.lighting"), MI::LIGHTBULB, std::move(body)));
+		page.Child(Card(ui::Tr("ui.lighting"), MI::LIGHTBULB, std::move(body)));
 	}
 
 	// ── Son ──
 	{
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(ui::PropertyRow(ui::Tr("vox.emit.sound"), ui::Switch().Selected(w.Has<voxel::SoundEmitter>(e)).OnClick([&game, e, first = sounds.empty() ? std::string() : sounds.front()] {
+		body.Child(ui::PropertyRow(ui::Tr("ui.emit.sound"), ui::Switch().Selected(w.Has<voxel::SoundEmitter>(e)).OnClick([&game, e, first = sounds.empty() ? std::string() : sounds.front()] {
 			ecs::World &world = game.Ecs();
 			if (world.Has<voxel::SoundEmitter>(e))
 				world.Remove<voxel::SoundEmitter>(e);
@@ -462,20 +489,20 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 				if (sounds[i] == snd->sound)
 					index = int(i);
 			if (!sounds.empty())
-				body.Child(ui::PropertyRow(ui::Tr("vox.sound"), ui::ComboBox().Options(sounds).SelectedIndex(index).Width(190.f).OnIndexChanged([&game, e, sounds](int i) {
+				body.Child(ui::PropertyRow(ui::Tr("ui.sound"), ui::ComboBox().Options(sounds).SelectedIndex(index).Width(190.f).OnIndexChanged([&game, e, sounds](int i) {
 					if (auto *c = game.Ecs().Get<voxel::SoundEmitter>(e); c && i >= 0 && size_t(i) < sounds.size())
 						c->sound = sounds[size_t(i)];
 				})));
-			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("vox.volume"), game, e, snd->volume, &voxel::SoundEmitter::volume, 0.f, 2.f, 2));
-			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("vox.range"), game, e, snd->range, &voxel::SoundEmitter::range, 2.f, 64.f, 0, " blocs"));
-			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("vox.loop"), game, e, snd->loop, &voxel::SoundEmitter::loop));
-			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("vox.active"), game, e, snd->enabled, &voxel::SoundEmitter::enabled));
+			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.volume"), game, e, snd->volume, &voxel::SoundEmitter::volume, 0.f, 2.f, 2));
+			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.range"), game, e, snd->range, &voxel::SoundEmitter::range, 2.f, 64.f, 0, " " + std::string(ui::Tr("studio.unit.blocks"))));
+			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("ui.loop"), game, e, snd->loop, &voxel::SoundEmitter::loop));
+			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("ui.active"), game, e, snd->enabled, &voxel::SoundEmitter::enabled));
 		}
-		page.Child(Card(ui::Tr("vox.sound"), MI::VOLUME_UP, std::move(body)));
+		page.Child(Card(ui::Tr("ui.sound"), MI::VOLUME_UP, std::move(body)));
 	}
 
 	// ── Masse ──
-	page.Child(Card(ui::Tr("vox.mass"), MI::SPEED, ui::Column().Child(ui::PropertyRow(ui::Tr("vox.mass.pulleys.counterweights"),
+	page.Child(Card(ui::Tr("ui.mass"), MI::SPEED, ui::Column().Child(ui::PropertyRow(ui::Tr("ui.mass.pulleys.counterweights"),
 		ui::SpinBox(0.1f, 100000.f, 1.f).Value(w.Has<voxel::Mass>(e) ? w.Get<voxel::Mass>(e)->kg : 70.f).ShowValue(0, " kg").Width(190.f).OnChange([&game, e](float v) {
 			if (auto *m = game.Ecs().Get<voxel::Mass>(e))
 				m->kg = v;
@@ -489,13 +516,13 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		if (const auto *js = w.Get<voxel::Joints>(e))
 			for (size_t i = 0; i < js->list.size(); ++i) {
 				const ecs::Entity target = voxel::FindByUid(w, js->list[i].target);
-				body.Child(JointCard(game, e, i, js->list[i], target ? EntityLabel(w, target) : std::string(ui::Tr("vox.target.not.loaded"))));
+				body.Child(JointCard(game, e, i, js->list[i], target ? EntityLabel(w, target) : std::string(ui::Tr("ui.target.not.loaded"))));
 			}
 		if (const auto *uid = w.Get<voxel::Uid>(e))
 			w.MakeQuery<const voxel::Joints>().Each([&](ecs::Entity owner, const voxel::Joints &js) {
 				for (const voxel::Joint &j : js.list)
 					if (j.target == uid->value)
-						body.Child(ui::Label(ui::TrF("vox.received.from", voxel::JointTypeLabel(j.type), EntityLabel(w, owner))).FontSize(12.f).Opacity(0.7f));
+						body.Child(ui::Label(ui::TrF("ui.received_from", JointLabel(j.type), EntityLabel(w, owner))).FontSize(12.f).Opacity(0.7f));
 			});
 		std::vector<ecs::Entity> near;
 		std::vector<std::string> labels;
@@ -513,10 +540,10 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		}
 		if (!near.empty()) {
 			st.newJointTarget = std::clamp(st.newJointTarget, 0, int(near.size()) - 1);
-			body.Child(ui::PropertyRow(ui::Tr("vox.new.joint.to"), ui::ComboBox().Options(std::move(labels)).Bind(st.newJointTarget).Width(190.f)));
+			body.Child(ui::PropertyRow(ui::Tr("net.new.joint.to"), ui::ComboBox().Options(std::move(labels)).Bind(st.newJointTarget).Width(190.f)));
 			body.Child(ui::Row().Gap(6).Children({
-				ui::ComboBox().Options(std::vector<std::string>(std::begin(kJointTypes), std::end(kJointTypes))).Bind(st.newJointType).Grow(),
-				ui::PrimaryButton(ui::Tr("vox.add.joint")).OnClick([&game, &st, e, near] {
+				ui::ComboBox().Options(JointOptions()).Bind(st.newJointType).Grow(),
+				ui::PrimaryButton(ui::Tr("net.add.joint")).OnClick([&game, &st, e, near] {
 					ecs::World &world = game.Ecs();
 					if (st.newJointTarget < 0 || size_t(st.newJointTarget) >= near.size() || !world.IsAlive(near[size_t(st.newJointTarget)]))
 						return;
@@ -531,9 +558,9 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 				}),
 			}));
 		} else {
-			body.Child(ui::Label(ui::Tr("vox.no.nearby.entity")).FontSize(12.f).Opacity(0.7f));
+			body.Child(ui::Label(ui::Tr("world.no.nearby.entity")).FontSize(12.f).Opacity(0.7f));
 		}
-		page.Child(Card(ui::Tr("vox.mechanics.joints"), MI::BUILD, std::move(body)));
+		page.Child(Card(ui::Tr("net.mechanics.joints"), MI::BUILD, std::move(body)));
 	}
 
 	// ── Composants présents ──
@@ -558,7 +585,7 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		has.template operator()<voxel::LightEmitter>("LightEmitter");
 		has.template operator()<voxel::SoundEmitter>("SoundEmitter");
 		has.template operator()<voxel::Joints>("Joints");
-		page.Child(Card(ui::Tr("vox.ecs.components"), MI::LAYERS, ui::Column().Child(ui::ChipList(names, th.info))));
+		page.Child(Card(ui::Tr("ui.ecs.components"), MI::LAYERS, ui::Column().Child(ui::ChipList(names, th.info))));
 	}
 	return ui::Scroll().Child(std::move(page));
 }
@@ -567,9 +594,15 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 
 PropertiesActions PresentProperties(ui::Ui &ui, const Rect &r, PropertiesState &st, Game &game, ecs::Entity e, bool following,
 									const std::vector<std::string> &sounds, float dt) {
-	// Valeurs vivantes (la simulation tourne) : arbre reconstruit à chaque image, l'état
-	// d'interaction (défilement, saisie, glissé, liste ouverte) étant conservé par `Rebuild`.
-	ui.Rebuild(++st.frame, [&] { return BuildProperties(st, game, e, following, sounds, ui.GetTheme()); });
+	// Valeurs vivantes (la simulation tourne) : relues à chaque image sous le pointeur, dix fois par seconde
+	// ailleurs, jamais sans entité. `Rebuild` garde l'état d'interaction (défilement, saisie, glissé, liste ouverte).
+	st.age += dt;
+	if (game.Ecs().IsAlive(e) && (st.age >= 0.1f || r.Contains(ui.PointerPosition()))) {
+		++st.frame;
+		st.age = 0.f;
+	}
+	const uint64_t key = ui::Signature{}.Add(st.frame).Add(e.Bits()).Add(game.Ecs().IsAlive(e)).Add(following).Add(i18n::I18n().Version()).value;
+	ui.Rebuild(key, [&] { return BuildProperties(st, game, e, following, sounds, ui.GetTheme()); });
 	st.pending = {};
 	ui.Present(dt, r);
 	return std::exchange(st.pending, PropertiesActions{});
@@ -588,7 +621,7 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 		st.rows = std::make_shared<const voxel::OutlinerResult>(voxel::CollectEntities(game.Ecs(), game.Player(), f, from, 20000));
 		++st.version;
 	}
-	const Signature key = Signature{}.Add(st.version).Add(selected.Bits());
+	const ui::Signature key = ui::Signature{}.Add(st.version).Add(selected.Bits());
 	ui.Rebuild(key.value, [&] {
 		const ui::Theme &th = ui.GetTheme();
 		const std::shared_ptr<const voxel::OutlinerResult> rows = st.rows;
@@ -597,30 +630,31 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 			shown += n;
 		const auto refresh = [&st](auto...) { st.nextRefresh = 0; };
 		std::vector<std::string> cats;
-		for (std::string_view c : {"Toutes", "Joueurs", "Créatures", "Objets", "Projectiles", "Autres"})
-			cats.emplace_back(ui::Tr(c));
+		cats.emplace_back(ui::Tr("studio.outliner.category.all"));
+		for (size_t c = 0; c < size_t(voxel::EntityCategory::Count); ++c)
+			cats.emplace_back(CategoryLabel(voxel::EntityCategory(c)));
 		std::vector<std::string> dists;
-		for (std::string_view d : kDistanceLabels)
-			dists.emplace_back(ui::Tr(d));
+		for (const float d : kDistances)
+			dists.push_back(d > 0.f ? std::format("{:.0f} m", d) : std::string(ui::Tr("studio.outliner.anywhere")));
 		ui::WidgetBuilder col = ui::Column().Gap(8).Padding(8);
-		col.Child(ui::LineEdit().Id("outliner.filter").Bind(st.text).Placeholder(std::string(ui::Tr("vox.filter.by.identifier"))).OnEdited(refresh));
+		col.Child(ui::LineEdit().Id("outliner.filter").Bind(st.text).Placeholder(std::string(ui::Tr("ui.filter.by.identifier"))).OnEdited(refresh));
 		col.Child(ui::Row().Gap(6).Children({
-			ui::ComboBox().Options(std::move(cats)).Bind(st.category).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("vox.category"))),
-			ui::ComboBox().Options(std::move(dists)).Bind(st.distance).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("vox.maximum.distance"))),
+			ui::ComboBox().Options(std::move(cats)).Bind(st.category).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("ui.category"))),
+			ui::ComboBox().Options(std::move(dists)).Bind(st.distance).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("ui.maximum.distance"))),
 		}));
 		// Compteurs par catégorie (pastilles colorées) et total.
 		ui::WidgetBuilder counts = ui::Row().Wrap().Gap(6).AlignItems(ui::Align::Center);
 		for (size_t c = 0; c < rows->perCategory.size(); ++c)
 			if (rows->perCategory[c] > 0)
-				counts.Child(ui::Badge(std::format("{} {}", voxel::EntityCategoryLabel(voxel::EntityCategory(c)), rows->perCategory[c]),
+				counts.Child(ui::Badge(std::format("{} {}", CategoryLabel(voxel::EntityCategory(c)), rows->perCategory[c]),
 									   CategoryColor(th, voxel::EntityCategory(c))));
 		col.Child(ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-			ui::Label(ui::Tr("vox.world.entities")).FontSize(11.f).Bold().Opacity(0.7f).Grow(),
-			ui::Label(std::format("{} / {}", shown, rows->total)).FontSize(12.f).Opacity(0.7f).Tooltip(std::string(ui::Tr("vox.shown.total"))),
+			ui::Label(ui::Tr("world.world.entities")).FontSize(11.f).Bold().Opacity(0.7f).Grow(),
+			ui::Label(std::format("{} / {}", shown, rows->total)).FontSize(12.f).Opacity(0.7f).Tooltip(std::string(ui::Tr("ui.shown.total"))),
 		}));
 		col.Child(std::move(counts));
 		if (rows->entries.empty()) {
-			col.Child(ui::EmptyState(Ico(MI::SEARCH), ui::Tr(rows->total ? "Aucune entité ne correspond au filtre." : "Aucune entité chargée.")).Grow());
+			col.Child(ui::EmptyState(Ico(MI::SEARCH), ui::Tr(rows->total ? "studio.outliner.no_match" : "studio.outliner.empty")).Grow());
 			return col;
 		}
 		// Tableau virtualisé et triable (clic sur un en-tête) ; double-clic : cadrer.
@@ -629,14 +663,14 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 		model.columnCount = [] { return size_t(3); };
 		model.text = [rows](size_t i, size_t c) -> std::string {
 			const voxel::OutlinerEntry &e = rows->entries[i];
-			return c == 0 ? e.kind : c == 1 ? std::string(voxel::EntityCategoryLabel(e.category)) : std::format("{:.0f} m", e.distance);
+			return c == 0 ? e.kind : c == 1 ? std::string(CategoryLabel(e.category)) : std::format("{:.0f} m", e.distance);
 		};
 		model.icon = [rows](size_t i) { return CategoryIcon(rows->entries[i].category); };
 		int selectedRow = -1;
 		for (size_t i = 0; i < rows->entries.size(); ++i)
 			if (rows->entries[i].entity == selected)
 				selectedRow = int(i);
-		col.Child(ui::TableView().Id("outliner.table").Model(std::move(model)).Headers({ui::Tr("vox.entity"), ui::Tr("vox.category"), ui::Tr("vox.distance")}).ColumnWeights({5.f, 3.f, 2.2f})
+		col.Child(ui::TableView().Id("outliner.table").Model(std::move(model)).Headers({ui::Tr("world.entity"), ui::Tr("ui.category"), ui::Tr("ui.distance")}).ColumnWeights({5.f, 3.f, 2.2f})
 					  .SelectedIndex(selectedRow).Grow()
 					  .OnSelect([&st, rows](int i) {
 						  if (i >= 0 && size_t(i) < rows->entries.size())
@@ -646,7 +680,7 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 						  if (i >= 0 && size_t(i) < rows->entries.size())
 							  st.pending = OutlinerEvent{rows->entries[size_t(i)].entity, true};
 					  }));
-		col.Child(ui::Label(ui::Tr("vox.click.select.double.click.frame.in.3d.view.click.header")).FontSize(11.f).Opacity(0.6f).Ellipsis());
+		col.Child(ui::Label(ui::Tr("ui.click.select.double.click.frame.in.3d.view.click.header")).FontSize(11.f).Opacity(0.6f).Ellipsis());
 		return col;
 	});
 	st.pending.reset();
@@ -663,7 +697,7 @@ namespace {
 /// Signature du dossier des mods : chemins relatifs, tailles et dates de modification de
 /// tous ses fichiers (un ajout, une suppression ou une modification la change).
 uint64_t DirectorySignature(const fs::path &dir, const std::stop_token &stop) {
-	Signature sig;
+	ui::Signature sig;
 	std::error_code ec;
 	std::vector<std::tuple<std::string, uintmax_t, int64_t>> files; // trié : ordre de parcours indifférent
 	for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
@@ -714,7 +748,9 @@ bool ModWatcher::Update(jobs::ThreadPool &pool, const fs::path &dir, const std::
 
 std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
 	std::vector<std::string> added, removed, updated;
-	for (const voxel::ModInfo &m : snapshot.mods) {
+	std::vector<voxel::ModInfo> next = snapshot.mods;
+	app.content.LocalizeMods(next); // comparé et affiché dans la langue courante
+	for (const voxel::ModInfo &m : next) {
 		const voxel::ModInfo *cur = app.content.mods.Find(m.id);
 		if (!cur)
 			added.push_back(m.name.empty() ? m.id : m.name);
@@ -734,16 +770,15 @@ std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
 	};
 	std::string message;
 	if (!added.empty())
-		message += ui::TrArg("vox.mod.s.added", join(added));
+		message += ui::TrArg("ui.mods.added", join(added));
 	if (!removed.empty())
-		message += (message.empty() ? "" : " · ") + ui::TrArg("vox.removed", join(removed));
+		message += (message.empty() ? "" : " · ") + ui::TrArg("ui.removed", join(removed));
 	if (!updated.empty())
-		message += (message.empty() ? "" : " · ") + ui::TrArg("vox.updated", join(updated));
+		message += (message.empty() ? "" : " · ") + ui::TrArg("ui.updated", join(updated));
 	if (app.game) // partie en cours : contenu figé, pris en compte au prochain monde
-		return message + " · " + std::string(ui::Tr("vox.applies.to.next.world"));
+		return message + " · " + std::string(ui::Tr("world.applies.to.next.world"));
 	// Listes à jour (menus, Studio) ; le contenu sera rechargé au prochain monde. Les nombres de
 	// blocs, comptés au chargement du contenu, sont repris pour les mods déjà chargés.
-	std::vector<voxel::ModInfo> next = snapshot.mods;
 	for (voxel::ModInfo &m : next)
 		if (const voxel::ModInfo *cur = app.content.mods.Find(m.id); cur && m.blockCount == 0)
 			m.blockCount = cur->blockCount;
@@ -754,7 +789,7 @@ std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
 
 std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelState &st, App &app, const ModWatcher &watcher, float dt) {
 	st.createMod = false;
-	Signature key;
+	ui::Signature key;
 	key.Add(watcher.Version()).Add(app.content.mods.Mods().size()).Add(app.contentDirty).Add(app.hotReload.enabled).Add(app.game != nullptr)
 		.Add(app.reloadLog.size()).Add(app.content.blocks.Count());
 	for (const std::string &d : app.settings.disabledMods)
@@ -769,36 +804,36 @@ std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelSt
 		ui::WidgetBuilder page = ui::Column().Class("page").Gap(12).Padding(8);
 		// Tableau de bord.
 		page.Child(ui::Row().Wrap().Gap(8).Children({
-			ui::StatTile(ui::Tr("vox.mods"), std::to_string(mods.size()), Ico(MI::EXTENSION)).Grow(),
-			ui::StatTile(ui::Tr("vox.active.2"), std::to_string(enabled), Ico(MI::CHECK_CIRCLE), th.success).Grow(),
-			ui::StatTile(ui::Tr("vox.blocks"), std::to_string(app.content.blocks.Count()), Ico(MI::VIEW_IN_AR)).Grow(),
-			ui::StatTile(ui::Tr("vox.textures"), std::to_string(app.content.layerCount), Ico(MI::PALETTE)).Grow(),
+			ui::StatTile(ui::Tr("ui.menu.mods"), std::to_string(mods.size()), Ico(MI::EXTENSION)).Grow(),
+			ui::StatTile(ui::Tr("ui.active.2"), std::to_string(enabled), Ico(MI::CHECK_CIRCLE), th.success).Grow(),
+			ui::StatTile(ui::Tr("ui.blocks"), std::to_string(app.content.blocks.Count()), Ico(MI::VIEW_IN_AR)).Grow(),
+			ui::StatTile(ui::Tr("studio.textures"), std::to_string(app.content.layerCount), Ico(MI::PALETTE)).Grow(),
 		}));
 		// Actions : rechargement des scripts, rechargement à chaud.
 		page.Child(ui::Row().Wrap().Class("card").Gap(10).AlignItems(ui::Align::Center).Padding(10).Children({
-			ui::PrimaryButton(ui::Tr("vox.new.mod")).Id("studio.mods.new").OnClick([&st] { st.createMod = true; })
-				.Tooltip(std::string(ui::Tr("vox.create.a.starter.mod.in.the.mods.folder"))),
-			ui::Button(ui::Tr("vox.reload.scripts")).Id("studio.mods.reload").Disabled(!inGame || !app.game->Scripts()).OnClick([&app] {
+			ui::PrimaryButton(ui::Tr("ui.mods.new_mod")).Id("studio.mods.new").OnClick([&st] { st.createMod = true; })
+				.Tooltip(std::string(ui::Tr("world.create.a.starter.mod.in.the.mods.folder"))),
+			ui::Button(ui::Tr("studio.reload.scripts")).Id("studio.mods.reload").Disabled(!inGame || !app.game->Scripts()).OnClick([&app] {
 				if (app.game && app.game->Scripts())
 					app.game->ReloadScripts();
-			}).Tooltip(std::string(ui::Tr("vox.world.state.is.preserved"))),
+			}).Tooltip(std::string(ui::Tr("world.world.state.is.preserved"))),
 			ui::Spacer(),
-			ui::Label(ui::Tr("vox.hot.reload")).Id("studio.mods.hotreload").FontSize(12.f).Opacity(0.8f),
-			ui::Switch().Bind(app.hotReload.enabled).Tooltip(std::string(ui::Tr("vox.scripts.definitions.and.textures.reloaded.when.modified"))),
+			ui::Label(ui::Tr("studio.hot.reload")).Id("studio.mods.hotreload").FontSize(12.f).Opacity(0.8f),
+			ui::Switch().Bind(app.hotReload.enabled).Tooltip(std::string(ui::Tr("studio.scripts.definitions.and.textures.reloaded.when.modified"))),
 		}));
 		if (app.contentDirty)
-			page.Child(ui::Label(ui::Tr("vox.pending.changes.content.will.be.reloaded.on.the.next")).WordWrap().Color(th.warning).FontSize(12.f));
+			page.Child(ui::Label(ui::Tr("studio.pending.changes.content.will.be.reloaded.on.the.next")).WordWrap().Color(th.warning).FontSize(12.f));
 		if (const ModsSnapshot *snap = watcher.Latest(); snap && inGame) {
 			size_t fresh = 0;
 			for (const voxel::ModInfo &m : snap->mods)
 				fresh += app.content.mods.Find(m.id) == nullptr;
 			if (fresh)
-				page.Child(ui::Label(ui::TrF("vox.new.mod.s.detected.in.folder.available.next.world", fresh)).WordWrap().Color(th.info).FontSize(12.f));
+				page.Child(ui::Label(ui::TrF("ui.mods.detected", fresh)).WordWrap().Color(th.info).FontSize(12.f));
 		}
 		if (!app.reloadLog.empty())
-			page.Child(ui::Label(app.reloadLog.back()).Ellipsis().Tooltip(app.reloadLog.back()).Color(th.info).FontSize(12.f));
+			page.Child(ui::Label(i18n::Localize(app.reloadLog.back())).Ellipsis().Tooltip(i18n::Localize(app.reloadLog.back())).Color(th.info).FontSize(12.f));
 		if (mods.empty())
-			page.Child(ui::EmptyState(Ico(MI::EXTENSION), ui::Tr("vox.no.mod"), ui::TrArg("vox.add.a.mod.folder.in.it.appears.here.automatically", app.opt.mods.string())));
+			page.Child(ui::EmptyState(Ico(MI::EXTENSION), ui::Tr("studio.no.mod"), ui::TrArg("studio.add.a.mod.folder.in.it.appears.here.automatically", app.opt.mods.string())));
 		// Une carte par mod.
 		for (const voxel::ModInfo &m : mods) {
 			const bool on = !app.settings.disabledMods.contains(m.id);
@@ -811,7 +846,7 @@ std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelSt
 					ui::Label(std::format("{} · v{}{}", m.id, m.version.empty() ? "?" : m.version, m.author.empty() ? "" : " · " + m.author)).FontSize(12.f).Opacity(0.65f).Ellipsis(),
 				}),
 				ui::Switch().Id("studio.mod." + id).Selected(on).Disabled(inGame || id == "core")
-					.Tooltip(std::string(ui::Tr(inGame ? "Quittez la partie pour activer ou désactiver un mod" : id == "core" ? "Contenu de base : toujours actif" : "Activer ou désactiver le mod")))
+					.Tooltip(std::string(ui::Tr(inGame ? "studio.mods.toggle_in_game" : id == "core" ? "ui.base.content.always.enabled" : "studio.enable.or.disable.the.mod")))
 					.OnClick([&app, id] {
 						if (const voxel::ModInfo *mod = app.content.mods.Find(id); mod && !app.game)
 							app.ToggleMod(*mod, app.settings.disabledMods.contains(id));
@@ -819,9 +854,9 @@ std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelSt
 			}));
 			if (!m.description.empty())
 				card.Child(ui::Label(m.description).WordWrap().FontSize(12.f).Opacity(0.8f));
-			std::vector<std::string> chips = {ui::TrF("vox.block.s", m.blockCount), ui::TrF("vox.script.s", m.scripts.size()), ui::TrF("vox.setting.s", m.settings.size())};
+			std::vector<std::string> chips = {ui::TrF("ui.count.blocks", m.blockCount), ui::TrF("ui.count.scripts", m.scripts.size()), ui::TrF("ui.count.settings", m.settings.size())};
 			for (const std::string &d : m.dependencies)
-				chips.push_back(ui::TrArg("vox.depends.on", d));
+				chips.push_back(ui::TrArg("ui.depends.on", d));
 			card.Child(ui::ChipList(chips, on ? th.info : th.textDim));
 			// Fichiers du mod à ouvrir dans l'éditeur du Studio.
 			ui::WidgetBuilder files = ui::Row().Wrap().Gap(6);
@@ -859,18 +894,18 @@ bool ValidModId(std::string_view id) noexcept {
 Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::string_view id, std::string_view name, std::string_view description,
 											   std::string_view author, std::string_view version) {
 	if (!ValidModId(id))
-		return Err(std::string("identifiant invalide : minuscules, chiffres, « _ » ou « - » (et différent de « core »)"));
+		return Err(i18n::Msg("studio.newmod.error.invalid_id"));
 	const std::string modId(id);
 	const fs::path dir = modsDir / modId;
 	std::error_code ec;
 	if (fs::exists(dir, ec))
-		return Err(std::format("le dossier « {} » existe déjà", dir.string()));
+		return Err(i18n::Msg("studio.newmod.error.exists", dir.string()));
 	for (const char *sub : {"textures", "blocks", "recipes"})
 		fs::create_directories(dir / sub, ec);
 	if (ec)
-		return Err(std::format("dossier impossible à créer : {}", ec.message()));
+		return Err(i18n::Msg("studio.newmod.error.folder", ec.message()));
 	const std::string displayName = name.empty() ? modId : std::string(name);
-	const std::string desc = description.empty() ? std::format("Mod créé dans Voxelia Studio (bloc, recette et script de départ).") : std::string(description);
+	const std::string desc = description.empty() ? std::string(ui::Tr("studio.starter.description")) : std::string(description);
 	const std::string who = author.empty() ? std::string("studio") : std::string(author);
 	const std::string ver = version.empty() ? std::string("0.1.0") : std::string(version);
 
@@ -881,27 +916,27 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	meta->Set("author", dataio::Node::MakeString(who));
 	meta->Set("version", dataio::Node::MakeString(ver));
 	meta->Set("priority", dataio::Node::MakeInt(10));
-	meta->Set("category", dataio::Node::MakeString("exemple"));
+	meta->Set("category", dataio::Node::MakeString(std::string(ui::Tr("studio.starter.tag"))));
 	meta->Set("description", dataio::Node::MakeString(desc));
 	dataio::NodePtr deps = dataio::Node::MakeArray();
 	deps->Push(dataio::Node::MakeString("core"));
 	meta->Set("dependencies", std::move(deps));
 	dataio::NodePtr tags = dataio::Node::MakeArray();
-	tags->Push(dataio::Node::MakeString("exemple"));
+	tags->Push(dataio::Node::MakeString(std::string(ui::Tr("studio.starter.tag"))));
 	tags->Push(dataio::Node::MakeString("studio"));
 	meta->Set("tags", std::move(tags));
 	dataio::NodePtr added = dataio::Node::MakeArray();
 	added->Push(dataio::Node::MakeString("starter_block"));
 	meta->Set("addedBlocks", std::move(added));
 	if (!dataio::SaveJsonFile((dir / "mod.json").string(), meta))
-		return Err(std::string("écriture de mod.json impossible"));
+		return Err(i18n::Msg("studio.newmod.error.write", "mod.json"));
 
 	// config.json
 	dataio::NodePtr cfg = dataio::Node::MakeObject();
 	cfg->Set("type", dataio::Node::MakeString("config"));
 	cfg->Set("values", dataio::Node::MakeObject());
 	if (!dataio::SaveJsonFile((dir / "config.json").string(), cfg))
-		return Err(std::string("écriture de config.json impossible"));
+		return Err(i18n::Msg("studio.newmod.error.write", "config.json"));
 
 	// textures/assets.json : texture procédurale (aucun PNG à fournir pour démarrer).
 	dataio::NodePtr assets = dataio::Node::MakeArray();
@@ -916,14 +951,14 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	tex->Set("procedural", std::move(proc));
 	assets->Push(std::move(tex));
 	if (!dataio::SaveJsonFile((dir / "textures" / "assets.json").string(), assets))
-		return Err(std::string("écriture de textures/assets.json impossible"));
+		return Err(i18n::Msg("studio.newmod.error.write", "textures/assets.json"));
 
 	// blocks/starter_block.json
 	dataio::NodePtr blocks = dataio::Node::MakeArray();
 	dataio::NodePtr block = dataio::Node::MakeObject();
 	block->Set("id", dataio::Node::MakeString("starter_block"));
-	block->Set("displayName", dataio::Node::MakeString("Bloc de départ"));
-	block->Set("description", dataio::Node::MakeString(std::format("Bloc fourni par le mod « {} » ; modifiable dans le Studio.", modId)));
+	block->Set("displayName", dataio::Node::MakeString(std::string(ui::Tr("studio.starter.block.name"))));
+	block->Set("description", dataio::Node::MakeString(i18n::Fmt("studio.starter.block.description", modId)));
 	dataio::NodePtr btags = dataio::Node::MakeArray();
 	btags->Push(dataio::Node::MakeString("starter"));
 	block->Set("tags", std::move(btags));
@@ -939,7 +974,7 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	block->Set("gameplay", std::move(gameplay));
 	blocks->Push(std::move(block));
 	if (!dataio::SaveJsonFile((dir / "blocks" / "starter_block.json").string(), blocks))
-		return Err(std::string("écriture de blocks/starter_block.json impossible"));
+		return Err(i18n::Msg("studio.newmod.error.write", "blocks/starter_block.json"));
 
 	// recipes/starter.json : recette simple (planches + pierre → bloc de départ).
 	dataio::NodePtr recipes = dataio::Node::MakeArray();
@@ -954,7 +989,7 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	recipe->Set("ingredients", std::move(ingredients));
 	recipes->Push(std::move(recipe));
 	if (!dataio::SaveJsonFile((dir / "recipes" / "starter.json").string(), recipes))
-		return Err(std::string("écriture de recipes/starter.json impossible"));
+		return Err(i18n::Msg("studio.newmod.error.write", "recipes/starter.json"));
 
 	// init.script : commande et message de bienvenue, prêts à étendre. L'identifiant de
 	// commande remplace les tirets du nom de mod (les deux restent valides en script).
@@ -963,29 +998,27 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	{
 		std::ofstream script(dir / "init.script", std::ios::binary | std::ios::trunc);
 		if (!script)
-			return Err(std::string("écriture de init.script impossible"));
-		script << "# Mod « " << modId << " » — script de départ créé dans Voxelia Studio.\n"
-			   << "# Le bloc starter_block, sa texture procédurale et sa recette sont dans les fichiers JSON.\n\n"
-			   << "voxel.command(\"hello_" << scriptId << "\", \"/hello_" << scriptId << "\", \"Message du mod " << modId << ".\", fn(sender, args) {\n"
-			   << "    return \"Bonjour depuis le mod " << modId << " !\"\n"
+			return Err(i18n::Msg("studio.newmod.error.write", "init.script"));
+		script << "# " << i18n::Fmt("studio.starter.script.title", modId) << "\n"
+			   << "# " << ui::Tr("studio.starter.script.content") << "\n\n"
+			   << "voxel.command(\"hello_" << scriptId << "\", \"/hello_" << scriptId << "\", \"" << i18n::Fmt("studio.starter.script.help", modId) << "\", fn(sender, args) {\n"
+			   << "    return \"" << i18n::Fmt("studio.starter.script.hello", modId) << "\"\n"
 			   << "})\n\n"
 			   << "voxel.on(\"player_join\", fn(player) {\n"
-			   << "    game.say(\"Mod " << modId << " chargé : /hello_" << scriptId << "\")\n"
+			   << "    game.say(\"" << i18n::Fmt("studio.starter.script.loaded", modId, "/hello_" + scriptId) << "\")\n"
 			   << "})\n";
 		if (!script)
-			return Err(std::string("écriture de init.script impossible"));
+			return Err(i18n::Msg("studio.newmod.error.write", "init.script"));
 	}
 	{
 		std::ofstream readme(dir / "README.md", std::ios::binary | std::ios::trunc);
 		readme << "# " << displayName << "\n\n"
-			   << "Mod de départ créé dans Voxelia Studio.\n\n"
-			   << "- `mod.json` : identité, version, dépendances et blocs ajoutés.\n"
-			   << "- `blocks/starter_block.json` : bloc `" << modId << ":starter_block` (texture procédurale\n"
-			   << "  déclarée dans `textures/assets.json`).\n"
-			   << "- `recipes/starter.json` : recette de fabrication (planches + pierre).\n"
-			   << "- `init.script` : commande `/" << "hello_" << scriptId << "` et message de bienvenue.\n\n"
-			   << "Les fichiers sont rechargés à chaud par le Studio ; le contenu d'un monde en cours\n"
-			   << "est pris en compte au prochain lancement du monde ou après redémarrage du serveur.\n";
+			   << ui::Tr("studio.starter.readme.intro") << "\n\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.mod", "`mod.json`") << "\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.block", "`blocks/starter_block.json`", "`" + modId + ":starter_block`", "`textures/assets.json`") << "\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.recipe", "`recipes/starter.json`") << "\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.script", "`init.script`", "`/hello_" + scriptId + "`") << "\n\n"
+			   << ui::Tr("studio.starter.readme.reload") << "\n";
 	}
 	return Ok(dir);
 }
@@ -999,28 +1032,28 @@ ui::WidgetBuilder BuildWorldPanel(App &app) {
 			app.game->SetTimeOfDay(t);
 	};
 	return ui::Column().Gap(10).Padding(4).Children({
-		ui::Section(ui::Tr("vox.time"), Ico(MI::SCHEDULE)).Id("world.sec.time"),
+		ui::Section(ui::Tr("world.time"), Ico(MI::SCHEDULE)).Id("world.sec.time"),
 		ui::Slider(0.f, 0.999f).Id("world.time").OnChange(setTime),
 		ui::Row().Gap(6).Children({
-			ui::Button(ui::Tr("vox.dawn")).Grow().OnClick([setTime] { setTime(0.27f); }),
-			ui::Button(ui::Tr("vox.noon")).Grow().OnClick([setTime] { setTime(0.5f); }),
-			ui::Button(ui::Tr("vox.night")).Grow().OnClick([setTime] { setTime(0.0f); }),
+			ui::Button(ui::Tr("world.start_time.dawn")).Grow().OnClick([setTime] { setTime(0.27f); }),
+			ui::Button(ui::Tr("world.start_time.noon")).Grow().OnClick([setTime] { setTime(0.5f); }),
+			ui::Button(ui::Tr("world.start_time.night")).Grow().OnClick([setTime] { setTime(0.0f); }),
 		}),
-		ui::Section(ui::Tr("vox.actions"), Ico(MI::BOLT)).Id("world.sec.actions"),
+		ui::Section(ui::Tr("ui.actions"), Ico(MI::BOLT)).Id("world.sec.actions"),
 		ui::Row().Wrap().Gap(6).Children({
-			ui::Button(ui::Tr("vox.save.world")).Grow().OnClick([&app] {
+			ui::Button(ui::Tr("world.save.world")).Grow().OnClick([&app] {
 				if (app.game)
 					app.game->Save();
 			}),
-			ui::Button(ui::Tr("vox.teleport.to.spawn")).Grow().OnClick([&app] {
+			ui::Button(ui::Tr("net.teleport.to.spawn")).Grow().OnClick([&app] {
 				if (app.game)
 					app.game->Teleport({0.5f, float(app.game->World().SurfaceHeight(0, 0)) + 2.5f, 0.5f});
 			}),
 		}),
-		ui::Section(ui::Tr("vox.multiplayer"), Ico(MI::LAN)).Id("world.sec.multiplayer"),
-		ui::Label(ui::Tr("vox.mods.are.shared.a.local.server.hot.reloads.scripts.and"))
+		ui::Section(ui::Tr("ui.menu.multiplayer"), Ico(MI::LAN)).Id("world.sec.multiplayer"),
+		ui::Label(ui::Tr("ui.tip.mods_server"))
 			.Class("muted").FontSize(12).WordWrap(),
-		ui::Button(ui::Tr("vox.open.servers.window.f9")).Grow().OnClick([&app] { app.OpenServers(); }),
+		ui::Button(ui::Tr("net.open.servers.window.f9")).Grow().OnClick([&app] { app.OpenServers(); }),
 	});
 }
 
@@ -1086,22 +1119,22 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 		return clicked;
 	};
 	const bool hasSel = selected && w.IsAlive(selected);
-	if (button("Ajouter la sélection", hasSel)) {
+	if (button(ui::Tr("studio.mechanisms.add_selection"), hasSel)) {
 		const uint64_t uid = voxel::EnsureUid(w, selected);
 		if (!NodePos(st, uid))
 			st.nodes.push_back({uid, {40.f + float(st.nodes.size() % 4) * 190.f - st.panX, 30.f + float(st.nodes.size() / 4) * 90.f - st.panY}});
 	}
 	const auto *pt = w.Get<voxel::Transform>(game.Player());
 	const math::FVector3 front = pt ? pt->position + math::FVector3{std::sin(pt->yaw) * 6.f, 0, -std::cos(pt->yaw) * 6.f} : math::FVector3{};
-	if (button("Ascenseur de démonstration", pt != nullptr)) {
+	if (button(ui::Tr("studio.mechanisms.demo_elevator"), pt != nullptr)) {
 		const ecs::Entity cabin = BuildDemoElevator(game, front, {});
 		event = MechanismEvent{cabin, true};
 	}
-	if (button("Porte de démonstration", pt != nullptr)) {
+	if (button(ui::Tr("studio.mechanisms.demo_door"), pt != nullptr)) {
 		const ecs::Entity door = BuildDemoDoor(game, front);
 		event = MechanismEvent{door, true};
 	}
-	const std::string stats = std::format("{} joint(s) · {} actif(s)", game.Mechanics().joints, game.Mechanics().active);
+	const std::string stats = i18n::Fmt("studio.mechanisms.stats", game.Mechanics().joints, game.Mechanics().active);
 	c.Text(r.Right() - c.MeasureText(stats, 12) - 10, r.y + 10, stats, th.textDim, 12);
 
 	// ── Nœuds : entités à joints (ajoutées automatiquement) + entités épinglées ──
@@ -1157,7 +1190,7 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 			const bool sel = st.selOwner == id.value && st.selJoint == int(i);
 			Wire(c, x0, y0, x1, y1, sel ? Rgba(255, 230, 120) : JointColor(j.type), sel ? 3.f : 2.f);
 			const float mx = (x0 + x1) * 0.5f, my = (y0 + y1) * 0.5f;
-			const std::string label = std::string(voxel::JointTypeLabel(j.type)) + (j.motor ? " · moteur" : "");
+			const std::string label = std::string(JointLabel(j.type)) + (j.motor ? " · " + std::string(ui::Tr("studio.mechanisms.motor")) : "");
 			const float lw = c.MeasureText(label, 11) + 12;
 			c.FillRoundRect({mx - lw * 0.5f, my - 9, lw, 18}, 9, Rgba(24, 27, 35, 235));
 			c.StrokeRoundRect({mx - lw * 0.5f, my - 9, lw, 18}, 9, JointColor(j.type));
@@ -1180,14 +1213,14 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 		c.FillRoundRect(nr, 7, hover ? th.widgetHover : th.widget);
 		c.StrokeRoundRect(nr, 7, isSel ? th.accent : th.panelBorder, isSel ? 2.f : 1.f);
 		const auto *k = w.Get<voxel::Kind>(*ep);
-		c.Text(nr.x + 10, nr.y + 7, c.Ellipsize(k ? k->id : "entité", kW - 20, 13), th.text, 13, sdl3::CanvasFont::Bold);
+		c.Text(nr.x + 10, nr.y + 7, c.Ellipsize(k ? k->id : std::string(ui::Tr("studio.entity")), kW - 20, 13), th.text, 13, sdl3::CanvasFont::Bold);
 		std::string sub = std::format("#{}", ep->index);
 		if (const auto *m = w.Get<voxel::Mass>(*ep))
 			sub += std::format(" · {:.0f} kg", m->kg);
 		if (w.Has<voxel::LightEmitter>(*ep))
-			sub += " · lumière";
+			sub += " · " + std::string(ui::Tr("studio.mechanisms.light"));
 		if (w.Has<voxel::SoundEmitter>(*ep))
-			sub += " · son";
+			sub += " · " + std::string(ui::Tr("studio.mechanisms.sound"));
 		c.Text(nr.x + 10, nr.y + 29, c.Ellipsize(sub, kW - 20, 11), th.textDim, 11);
 		c.FillCircle(nr.x, nr.y + kH * 0.5f, 5, th.info);			// entrée (cible)
 		c.FillCircle(nr.Right(), nr.y + kH * 0.5f, 5, th.success); // sortie (porteur)
@@ -1254,7 +1287,7 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 			st.panning = false;
 	}
 	if (st.nodes.empty())
-		c.TextCentered(canvas, "Aucun mécanisme : « Ajouter la sélection », puis glisser d'une sortie (●) vers une autre entité, ou créer une démonstration.",
+		c.TextCentered(canvas, i18n::Fmt("studio.mechanisms.empty", ui::Tr("studio.mechanisms.add_selection")),
 					   th.textDim, 13);
 	c.PopClip();
 
@@ -1267,7 +1300,7 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 			voxel::Joint &j = js->list[size_t(st.selJoint)];
 			const ecs::Entity *target = byUid.Find(j.target);
 			u.BeginScroll("joint", panel.Inset(10, 8));
-			u.Label(std::format("{} : {} → {}", voxel::JointTypeLabel(j.type), EntityLabel(w, *owner), target ? EntityLabel(w, *target) : "?"),
+			u.Label(std::format("{} : {} → {}", JointLabel(j.type), EntityLabel(w, *owner), target ? EntityLabel(w, *target) : "?"),
 					th.text, 13);
 			const bool keep = JointEditor(u, j, target ? EntityLabel(w, *target) : "?");
 			u.EndScroll();
@@ -1315,7 +1348,7 @@ ecs::Entity BuildDemoElevator(Game &game, const math::FVector3 &origin, const st
 	const ecs::Entity door = SpawnPart(game, "studio:elevator_door", base + math::FVector3{0, 0, 0.85f}, {0.75f, 1.0f, 0.06f}, 40.f);
 	voxel::Joint pulley;
 	pulley.type = voxel::JointType::Pulley;
-	pulley.name = "câble";
+	pulley.name = "câble";  // i18n: nom enregistré dans le monde
 	pulley.target = voxel::EnsureUid(w, weight);
 	pulley.motor = true;
 	pulley.motorSpeed = 1.2f;
@@ -1361,6 +1394,7 @@ ecs::Entity BuildDemoDoor(Game &game, const math::FVector3 &origin) {
 
 void PresentPerformance(ui::Ui &ui, const Rect &r, PerfState &st, App &app, Game *game, float dt) {
 	st.frameMs += (dt * 1000.f - st.frameMs) * 0.1f;
+	// Le nom d'une série est un message (`i18n::Msg`), traduit à l'affichage.
 	auto push = [&](const std::string &name, float v) {
 		for (auto &[n, q] : st.series)
 			if (n == name) {
@@ -1375,53 +1409,53 @@ void PresentPerformance(ui::Ui &ui, const Rect &r, PerfState &st, App &app, Game
 	if (!st.paused && now >= st.next) { // 10 échantillons par seconde
 		st.next = now + 100;
 		++st.samples;
-		push("image (ms)", dt * 1000.f);
+		push(i18n::Msg("studio.perf.frame"), dt * 1000.f);
 		if (game) {
-			push("mise à jour (ms)", float(game->LastUpdateMs()));
+			push(i18n::Msg("studio.perf.update"), float(game->LastUpdateMs()));
 			for (const auto &sys : game->Schedule().Stats())
-				push("système " + sys.name + " (ms)", float(sys.lastMs));
-			push("entités", float(game->Ecs().EntityCount()));
-			push("chunks chargés", float(game->World().LoadedChunkCount()));
+				push(i18n::Msg("studio.perf.system", sys.name), float(sys.lastMs));
+			push(i18n::Msg("studio.perf.entities"), float(game->Ecs().EntityCount()));
+			push(i18n::Msg("studio.perf.chunks"), float(game->World().LoadedChunkCount()));
 		}
 		if (app.renderer) {
-			push("appels de dessin", float(app.renderer->Stats().drawCalls));
-			push("sommets dessinés (k)", float(app.renderer->Stats().verticesDrawn) / 1000.f);
+			push(i18n::Msg("studio.perf.draw_calls"), float(app.renderer->Stats().drawCalls));
+			push(i18n::Msg("studio.perf.vertices"), float(app.renderer->Stats().verticesDrawn) / 1000.f);
 		}
 	}
 	// Reconstruit à chaque échantillon (10 Hz) ; figé, l'arbre ne change plus.
-	ui.Rebuild(Signature{}.Add(st.samples).Add(st.paused).Add(game != nullptr).value, [&] {
+	ui.Rebuild(ui::Signature{}.Add(st.samples).Add(st.paused).Add(game != nullptr).value, [&] {
 		const ui::Theme &th = ui.GetTheme();
 		ui::WidgetBuilder page = ui::Column().Class("page").Gap(12).Padding(8);
 		ui::WidgetBuilder tiles = ui::Row().Wrap().Gap(8);
-		tiles.Child(ui::StatTile(ui::Tr("vox.frames.s"), std::format("{:.0f}", st.frameMs > 0 ? 1000.f / st.frameMs : 0.f), Ico(MI::SPEED), th.success).Grow());
-		tiles.Child(ui::StatTile(ui::Tr("vox.frame"), std::format("{:.2f} ms", st.frameMs), Ico(MI::TIMER)).Grow());
+		tiles.Child(ui::StatTile(ui::Tr("ui.frames.s"), std::format("{:.0f}", st.frameMs > 0 ? 1000.f / st.frameMs : 0.f), Ico(MI::SPEED), th.success).Grow());
+		tiles.Child(ui::StatTile(ui::Tr("ui.frame"), std::format("{:.2f} ms", st.frameMs), Ico(MI::TIMER)).Grow());
 		if (game) {
 			const voxel::WorldStats ws = game->World().Stats();
-			tiles.Child(ui::StatTile(ui::Tr("vox.tick"), std::to_string(game->Tick()), Ico(MI::SCHEDULE)).Grow());
-			tiles.Child(ui::StatTile(ui::Tr("vox.entities"), std::to_string(game->Ecs().EntityCount()), Ico(MI::PETS)).Grow());
-			tiles.Child(ui::StatTile(ui::Tr("vox.chunks"), std::format("{} · {:.0f} Mo", ws.loadedChunks, double(ws.memoryBytes) / 1048576.0), Ico(MI::VIEW_IN_AR)).Grow());
+			tiles.Child(ui::StatTile(ui::Tr("ui.tick"), std::to_string(game->Tick()), Ico(MI::SCHEDULE)).Grow());
+			tiles.Child(ui::StatTile(ui::Tr("world.entities"), std::to_string(game->Ecs().EntityCount()), Ico(MI::PETS)).Grow());
+			tiles.Child(ui::StatTile(ui::Tr("world.chunks"), i18n::Fmt("studio.perf.chunk_memory", ws.loadedChunks, double(ws.memoryBytes) / 1048576.0), Ico(MI::VIEW_IN_AR)).Grow());
 		}
 		if (app.renderer)
-			tiles.Child(ui::StatTile(ui::Tr("vox.draw.calls"), std::to_string(app.renderer->Stats().drawCalls), Ico(MI::LAYERS)).Grow());
+			tiles.Child(ui::StatTile(ui::Tr("ui.draw.calls"), std::to_string(app.renderer->Stats().drawCalls), Ico(MI::LAYERS)).Grow());
 		page.Child(std::move(tiles));
 		// Détails textuels + figer / reprendre.
 		ui::WidgetBuilder details = ui::Column().Gap(3).Grow();
 		if (game) {
 			const voxel::WorldStats ws = game->World().Stats();
-			details.Child(ui::Label(ui::TrF("vox.loads.pending.meshes", ws.pendingLoads, ws.pendingMeshes)).FontSize(12.f).Opacity(0.75f).Ellipsis());
-			details.Child(ui::Label(ui::TrF("vox.mechanics.joint.s.active", game->Mechanics().joints, game->Mechanics().active) +
-									(game->Paused() ? std::string(" · ") + std::string(ui::Tr("vox.simulation.paused")) : std::string()))
+			details.Child(ui::Label(ui::TrF("ui.loads.pending.meshes", ws.pendingLoads, ws.pendingMeshes)).FontSize(12.f).Opacity(0.75f).Ellipsis());
+			details.Child(ui::Label(ui::TrF("net.mechanics.joint.s.active", game->Mechanics().joints, game->Mechanics().active) +
+									(game->Paused() ? std::string(" · ") + std::string(ui::Tr("ui.simulation.paused")) : std::string()))
 							  .FontSize(12.f).Opacity(0.75f).Ellipsis());
 		}
 		if (app.renderer) {
 			const auto &rs = app.renderer->Stats();
-			details.Child(ui::Label(ui::TrF("vox.render.chunks.k.vertices.mb.gpu", rs.chunksDrawn, rs.chunksResident, double(rs.verticesDrawn) / 1000.0,
+			details.Child(ui::Label(ui::TrF("world.render.chunks.k.vertices.mb.gpu", rs.chunksDrawn, rs.chunksResident, double(rs.verticesDrawn) / 1000.0,
 											double(rs.gpuBytes) / 1048576.0))
 							  .FontSize(12.f).Opacity(0.75f).Ellipsis());
 		}
 		page.Child(ui::Row().Class("card").Gap(10).AlignItems(ui::Align::Center).Padding(10).Children({
 			std::move(details),
-			ui::Button(ui::Tr(st.paused ? "Reprendre" : "Figer")).OnClick([&st] { st.paused = !st.paused; }),
+			ui::Button(ui::Tr(st.paused ? "ui.resume" : "studio.perf.freeze")).OnClick([&st] { st.paused = !st.paused; }),
 		}));
 		// Une courbe par mesure.
 		static constexpr sdl3::Color kColors[] = {sdl3::Color{76, 196, 84, 255}, sdl3::Color{86, 156, 255, 255}, sdl3::Color{236, 180, 72, 255},
@@ -1435,19 +1469,19 @@ void PresentPerformance(ui::Ui &ui, const Rect &r, PerfState &st, App &app, Game
 				mx = std::max(mx, v);
 			curves.Child(ui::Column().Gap(3).Children({
 				ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-					ui::Label(name).FontSize(12.f).Ellipsis().Grow(),
+					ui::Label(i18n::Localize(name)).FontSize(12.f).Ellipsis().Grow(),
 					ui::Label(std::format("{:.3g}", q.empty() ? 0.f : q.back())).FontSize(12.f).Bold().Color(color),
-					ui::Label(std::format("max {:.3g}", mx)).FontSize(11.f).Opacity(0.6f),
+					ui::Label(i18n::Fmt("studio.perf.max", mx)).FontSize(11.f).Opacity(0.6f),
 				}),
 				ui::Sparkline(std::vector<float>(q.begin(), q.end()), color, 0.f, mx > 0.f ? mx * 1.15f : 1.f).Height(34.f),
 			}));
 		}
-		page.Child(Card(ui::Tr("vox.measurements.15.s"), MI::SHOW_CHART, std::move(curves)));
+		page.Child(Card(ui::Tr("ui.measurements.15.s"), MI::SHOW_CHART, std::move(curves)));
 		if (!app.reloadLog.empty()) {
 			ui::WidgetBuilder log = ui::Column().Gap(3);
 			for (size_t i = app.reloadLog.size(); i-- > 0 && i + 6 >= app.reloadLog.size();)
-				log.Child(ui::Label(app.reloadLog[i]).WordWrap().FontSize(12.f).Opacity(0.75f));
-			page.Child(Card(ui::Tr("vox.hot.reloads"), MI::REPLAY, std::move(log)));
+				log.Child(ui::Label(i18n::Localize(app.reloadLog[i])).WordWrap().FontSize(12.f).Opacity(0.75f));
+			page.Child(Card(ui::Tr("studio.hot.reloads"), MI::REPLAY, std::move(log)));
 		}
 		return ui::Scroll().Child(std::move(page));
 	});

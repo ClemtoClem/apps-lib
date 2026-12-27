@@ -924,9 +924,18 @@ bool App::OnInit() {
 			studio->ActivateTab(t);
 		// Gestes simulés : joués l'un après l'autre, les derniers peu avant la capture.
 		for (size_t i = 0; i < opt.studioDrags.size(); ++i)
-			if (const auto v = String(opt.studioDrags[i]).Split(','); v.size() == 4)
+			if (const auto v = String(opt.studioDrags[i]).Split(','); v.size() >= 4) { // x0,y0,x1,y1[,alt|shift|ctrl][,=texte]
+				uint16_t mods = 0;
+				std::string typed;
+				for (size_t k = 4; k < v.size(); ++k) {
+					const std::string word(v[k]);
+					mods = uint16_t(mods | (word == "alt" ? SDL_KMOD_LALT : word == "shift" ? SDL_KMOD_LSHIFT : word == "ctrl" ? SDL_KMOD_LCTRL : SDL_KMOD_NONE));
+					if (word.starts_with('='))
+						typed = word.substr(1);
+				}
 				studio->SimulateDrag(std::strtof(v[0].c_str(), nullptr), std::strtof(v[1].c_str(), nullptr), std::strtof(v[2].c_str(), nullptr),
-									 std::strtof(v[3].c_str(), nullptr), i == 0 ? std::max(1, opt.frames - 40 - 34 * int(opt.studioDrags.size())) : 20);
+									 std::strtof(v[3].c_str(), nullptr), i == 0 ? std::max(1, opt.frames - 40 - 34 * int(opt.studioDrags.size())) : 20, mods, std::move(typed));
+			}
 		// --screenshot F.png : la fenêtre du Studio est capturée aussi (F_studio.png), peu avant la fin.
 		if (!opt.screenshot.empty()) {
 			fs::path shot = opt.screenshot;

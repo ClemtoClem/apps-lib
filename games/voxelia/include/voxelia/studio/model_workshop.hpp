@@ -13,6 +13,7 @@
 //    peinture 2D en pixel art (crayon, gomme, pipette, remplissage, palette), timeline
 //    d'animation à images clés (+ aperçu des mouvements procéduraux des rigs).
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -28,12 +29,15 @@
 
 namespace voxelia::studio {
 
+/// Nature d'une entrée du catalogue.
+enum class ModelKind : uint8_t { Block, Model };
+
 /// Forme 3D trouvée dans les fichiers d'un mod.
 struct ModelEntry {
 	std::string id;	   // « core:lamp »
-	std::string label; // nom affiché
+	std::string label; // nom affiché (via i18n::Localize)
 	std::string mod;
-	std::string kind; // « Bloc », « Modèle »
+	ModelKind kind = ModelKind::Block;
 	voxel::ModelFormat format = voxel::ModelFormat::Nodebox;
 	fs::path file;			 // JSON de la définition
 	size_t index = SIZE_MAX; // élément du tableau racine (SIZE_MAX : objet racine)
@@ -66,7 +70,7 @@ public:
 	[[nodiscard]] bool TakeTexturesChanged();
 
 	// Panneaux (onglets du dock).
-	void DrawCatalog(ui::Context &u, const sdl3::FRect &r);
+	void PresentCatalog(ui::Ui &ui, ui::Context &u, const sdl3::FRect &r, float dt);
 	void DrawView(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
 	void DrawParts(ui::Context &u, const sdl3::FRect &r);
 	void DrawElement(ui::Context &u, const sdl3::FRect &r, const OpenFileFn &openFile);
@@ -74,8 +78,10 @@ public:
 	/// Peinture de la texture du document (ou d'une texture ouverte seule) ; faux si
 	/// aucune image n'est ouverte (le Studio affiche alors son aperçu en lecture seule).
 	bool DrawPaint(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
+	void DrawPaintSide(ui::Context &u, const sdl3::FRect &r);
 	/// Éditeur UV : texture et dépliage des boîtes de la partie sélectionnée.
 	bool DrawUv(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
+	void DrawFaceUv(ui::Context &u, const sdl3::FRect &r, const sdl3::FRect &pic, float sx, float sy);
 	void DrawImageAnimation(ui::Context &u, const sdl3::FRect &r, float y);
 
 	/// Ouvre une texture de bloc seule pour la peindre (fichier PNG source).

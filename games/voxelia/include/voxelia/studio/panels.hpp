@@ -28,10 +28,6 @@ namespace voxelia::studio {
 
 // ── Panneaux et espaces de travail ─────────────────────────────────────────
 
-/// Interface retenue d'un panneau du Studio : factory builder + feuille CSS de Voxelia + i18n,
-/// entrées filtrées sur la fenêtre du Studio. Chaque panneau est reconstruit (`ui::Ui::Rebuild`)
-/// quand ses données changent ; défilement, saisie et glissés en cours sont conservés.
-[[nodiscard]] std::unique_ptr<ui::Ui> MakePanelUi(sdl3::Canvas &canvas, sdl3::EventsManager &events, ui::Context &immediate, sdl3::WindowID window);
 
 /// Tous les panneaux que le dock peut accueillir ; chacun s'affiche dans n'importe
 /// quelle région (les onglets se déplacent d'une région à l'autre par glisser-déposer).
@@ -79,7 +75,8 @@ struct PropertiesActions {
 struct PropertiesState {
 	PropertiesActions pending;
 	int newJointTarget = 0, newJointType = 0;
-	uint64_t frame = 0; // clé de reconstruction : les valeurs vivantes changent à chaque image
+	uint64_t frame = 0; // clé de reconstruction : lecture courante des valeurs vivantes
+	float age = 0.f;	// secondes depuis cette lecture
 };
 
 /// Inspecteur : une carte par composant présent, valeurs modifiables à la volée (position,

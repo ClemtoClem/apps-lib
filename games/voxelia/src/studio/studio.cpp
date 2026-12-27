@@ -15,19 +15,23 @@
 #include <core/log.hpp>
 #include <core/string.hpp>
 #include <diagnostics/trace.hpp>
+#include <i18n/i18n.hpp>
 #include <jobs/jobs.hpp>
 #include <sdl3/render/image.hpp>
 #include <stdlib/stdlib.hpp>
 #include <sdl3/input/input.hpp>
 #include <ui/builder.hpp>
 #include <ui/dock.hpp>
+#include <ui/i18n.hpp>
 #include <ui/retained.hpp>
 #include <ui/ui.hpp>
 #include <ui/viewport3d.hpp>
 #include <ui/window_frame.hpp>
 
 #include "voxelia/app/app.hpp"
+#include "voxelia/app/terminal.hpp"
 #include "voxelia/studio/code_editor.hpp"
+#include "voxelia/studio/content_editor.hpp"
 #include "voxelia/studio/model_workshop.hpp"
 #include "voxelia/studio/panels.hpp"
 #include "voxelia/studio/worldgen_workshop.hpp"
@@ -58,8 +62,7 @@ bool BuildFileNode(const fs::path &path, std::string name, ui::TreeNode &out) {
 	out.label = std::move(name);
 	out.isDir = fs::is_directory(path);
 	if (!out.isDir) {
-		const auto ext = path.extension();
-		return ext == ".script" || ext == ".json";
+		return studio::IsCodeFile(path);
 	}
 	std::error_code ec;
 	std::vector<fs::path> dirs, files;
@@ -67,8 +70,7 @@ bool BuildFileNode(const fs::path &path, std::string name, ui::TreeNode &out) {
 		if (e.is_directory()) {
 			dirs.push_back(e.path());
 		} else if (e.is_regular_file()) {
-			const auto ext = e.path().extension();
-			if (ext == ".script" || ext == ".json")
+			if (studio::IsCodeFile(e.path()))
 				files.push_back(e.path());
 		}
 	}
@@ -118,21 +120,72 @@ std::vector<ui::TreeItem> ToTreeItems(const std::vector<ui::TreeNode> &nodes) {
 	return out;
 }
 
-ConsoleKind ClassifyConsole(std::string_view l) {
-	if (l.starts_with(">"))
+/// Mots qui classent un message de la console, écrite dans la langue courante (séparés par « | »).
+struct ConsoleWords {
+	std::vector<std::string> error = Split(ui::Tr("studio.console.words.error"));
+	std::vector<std::string> warning = Split(ui::Tr("studio.console.words.warning"));
+
+	static std::vector<std::string> Split(std::string_view list) {
+		std::vector<std::string> out;
+		for (size_t at = 0; at < list.size();) {
+			const size_t end = std::min(list.find('|', at), list.size());
+			if (end > at)
+				out.emplace_back(list.substr(at, end - at));
+			at = end + 1;
+		}
+		return out;
+	}
+};
+
+/// Type d'un message : à sa clé si c'est un message du jeu, sinon aux mots du texte affiché (mods, scripts).
+ConsoleKind ClassifyConsole(std::string_view raw, std::string_view shown, const ConsoleWords &words) {
+	if (raw.starts_with(">"))
 		return ConsoleKind::Command;
-	if (l.starts_with("[rechargement"))
+	if (MessageKey(raw).starts_with("app.reload."))
 		return ConsoleKind::Reload;
-	const std::string low = String(std::string(l)).ToLower();
-	for (const char *w : {"erreur", "error", "désactivé", "échec", "introuvable", "inattendu", "attendu"})
-		if (low.find(w) != std::string::npos)
-			return ConsoleKind::Error;
-	if (low.find(".script:") != std::string::npos)
+	if (IsErrorMessage(raw))
 		return ConsoleKind::Error;
-	for (const char *w : {"n'est pas disponible", "attention", "avertissement", "ignoré", "warning"})
-		if (low.find(w) != std::string::npos)
-			return ConsoleKind::Warning;
+	const std::string low = String(std::string(shown)).ToLower();
+	const auto has = [&](const std::string &w) { return low.find(w) != std::string::npos; };
+	if (has("error") || has(".script:") || std::ranges::any_of(words.error, has))
+		return ConsoleKind::Error;
+	if (has("warning") || std::ranges::any_of(words.warning, has))
+		return ConsoleKind::Warning;
 	return ConsoleKind::Info;
+}
+
+/// Console du jeu dans la langue courante, refaite quand elle change (nouveau message, autre langue).
+struct ConsoleText {
+	std::vector<std::string> lines;
+	std::vector<ConsoleKind> kinds;
+	size_t counts[5]{}; // par filtre ; 0 : tous
+
+	void Update(Game *game) {
+		const uint64_t key = game ? ui::Signature{}.Add(reinterpret_cast<uintptr_t>(game)).Add(game->ConsoleRevision()).Add(i18n::I18n().Version()).value : 0;
+		if (key == m_key)
+			return;
+		m_key = key;
+		*this = ConsoleText{{}, {}, {}, key};
+		if (!game)
+			return;
+		const ConsoleWords words;
+		for (const std::string &raw : game->ConsoleLines()) {
+			lines.push_back(i18n::Localize(raw));
+			kinds.push_back(ClassifyConsole(raw, lines.back(), words));
+			++counts[size_t(kinds.back() == ConsoleKind::Error ? 1 : kinds.back() == ConsoleKind::Warning ? 2 : kinds.back() == ConsoleKind::Command ? 3 : kinds.back() == ConsoleKind::Reload ? 4 : 0)];
+		}
+		counts[0] = lines.size();
+	}
+
+	uint64_t m_key = 1;
+};
+
+/// Problème bloquant de l'analyse (référence absente), reconnu à la clé du message.
+bool IsHardProblem(std::string_view problem) {
+	for (std::string_view w : {"unknown", "missing", "not_found", "dependency_disabled", "introuvable", "inconnu"})  // i18n: mots cherchés, jamais affichés
+		if (problem.find(w) != std::string_view::npos)
+			return true;
+	return false;
 }
 
 /// Lien « chemin.script:ligne[:colonne] » (ou .json) dans un message de la console.
@@ -280,15 +333,16 @@ RightPanel MakePanel(PanelKind kind, std::string id, std::string label, char32_t
 	return p;
 }
 
-/// Onglets du panneau de droite (construits une fois, à l'ouverture du Studio).
+/// Onglets du panneau de droite (construits une fois, à l'ouverture du Studio) : libellés et
+/// info-bulles sont des clés, traduites à l'affichage.
 std::vector<RightPanel> BuildPanels(const ui::Theme &th) {
 	return {
-		MakePanel(PanelKind::World, "world", "Monde", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC), th.info, "Monde lancé : statistiques, heure, systèmes ECS", true),
-		MakePanel(PanelKind::Entities, "entities", "Entités", ui::icons::Codepoint(ui::icons::MaterialIcons::PETS), th.warning, "Entités autour du joueur (grille spatiale)", true),
-		MakePanel(PanelKind::Blocks, "blocks", "Blocs", ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR), th.success, "Blocs enregistrés par les mods", false),
-		MakePanel(PanelKind::Sql, "sql", "SQL", ui::icons::Codepoint(ui::icons::MaterialIcons::STORAGE), Rgba(198, 120, 221), "Requêtes sur la base du monde", true),
-		MakePanel(PanelKind::Analysis, "analysis", std::string(ui::Tr("vox.analysis")), ui::icons::Codepoint(ui::icons::MaterialIcons::FACT_CHECK),
-				  th.warning, "Analyse du contenu : inventaire, validation et dépendances des mods", false),
+		MakePanel(PanelKind::World, "world", "world.world", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC), th.info, "studio.right.world.tooltip", true),
+		MakePanel(PanelKind::Entities, "entities", "world.entities", ui::icons::Codepoint(ui::icons::MaterialIcons::PETS), th.warning, "studio.right.entities.tooltip", true),
+		MakePanel(PanelKind::Blocks, "blocks", "ui.blocks", ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR), th.success, "studio.right.blocks.tooltip", false),
+		MakePanel(PanelKind::Sql, "sql", "studio.panel.sql", ui::icons::Codepoint(ui::icons::MaterialIcons::STORAGE), Rgba(198, 120, 221), "studio.right.sql.tooltip", true),
+		MakePanel(PanelKind::Analysis, "analysis", "ui.analysis", ui::icons::Codepoint(ui::icons::MaterialIcons::FACT_CHECK),
+				  th.warning, "studio.right.analysis.tooltip", false),
 	};
 }
 
@@ -385,6 +439,8 @@ struct Studio::Impl {
 	std::unique_ptr<ui::Ui> modsUi;			 // panneau « Mods » retenu (factory builder)
 	std::unique_ptr<ui::Ui> outlinerUi;		 // World Outliner retenu (tableau virtualisé)
 	std::unique_ptr<ui::Ui> propsUi;		 // inspecteur de l'entité sélectionnée (retenu)
+	std::unique_ptr<ui::Ui> contentUi;		 // éditeur de contenu
+	std::unique_ptr<ui::Ui> modelsUi;		 // catalogue des modèles
 	std::unique_ptr<ui::Ui> perfUi;			 // performances (tuiles + courbes, retenu)
 	studio::ModWatcher modWatcher;			 // surveillance du dossier des mods (thread de fond)
 	studio::ModsPanelState modsPanel;		 // demandes du panneau « Mods » (fichier à ouvrir)
@@ -396,21 +452,26 @@ struct Studio::Impl {
 	std::string explorerSelected;		   // nœud sélectionné (focus) de l'explorateur
 	std::string renamingPath;			   // fichier/dossier en cours de renommage (vide : aucun)
 	std::string renameBuffer;
+	jobs::AsyncValue<std::vector<studio::Symbol>> symbols; // fonctions déclarées dans les mods
+	std::optional<std::pair<fs::path, int>> pendingDefinition; // définition à ouvrir (fichier, ligne)
 	jobs::AsyncValue<std::vector<ui::TreeNode>> fileTree; // arborescence construite sur un thread
 	bool treeDirty = true;				   // arborescence à reconstruire (mod ajouté/retiré, fichier changé)
 	std::string treeStamp;				   // liste des mods de la dernière arborescence demandée
 	// Dialogue « Nouveau mod ».
 	bool newModOpen = false;
 	bool newModFocus = false;
-	std::string newModId = "mon_mod", newModName = "Mon mod", newModAuthor = "studio", newModVersion = "0.1.0";
+	std::string newModId = std::string(ui::Tr("studio.newmod.default_id")), newModName = std::string(ui::Tr("studio.newmod.default_name")), newModAuthor = "studio", newModVersion = "0.1.0";
 	std::string newModDesc, newModError;
 	std::string consoleLine;
-	std::string status = "Prêt";
+	std::string status = i18n::Msg("studio.status.ready"); // traduit à l'affichage (`i18n::Localize`)
 	float charW = 8.f;
 	struct SimulatedDrag {
 		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 		int step = 0; // négatif : attente ; 0 : rien ; 1..14 : en cours
+		uint16_t mods = 0;
+		std::string typed;
 	};
+	std::string simulatedText; // lu par l'évènement après la fin du geste
 	std::deque<SimulatedDrag> drags; // gestes simulés, joués l'un après l'autre
 	std::string screenshot;
 	int screenshotDelay = 0; // images à attendre avant la capture (panneaux chargés)
@@ -419,6 +480,7 @@ struct Studio::Impl {
 	size_t lastCx = 0, lastCy = 0; // position du curseur à l'image précédente (défilement automatique)
 	float consoleScrollX = 0, consoleScrollY = 0, consoleWidth = 0;
 	bool consoleFollow = true;
+	ConsoleText consoleText;
 	PanelsState panels; // panneau de droite (onglets, chargement asynchrone)
 	ui::Viewport3D viewport; // vue 3D du monde en direct (caméra studio)
 	ui::DockLayout dock;	 // disposition ancrable (gauche/centre/droite/bas)
@@ -447,6 +509,7 @@ struct Studio::Impl {
 	ecs::Entity follow;			  // entité suivie par la caméra de la vue 3D
 	const void *followGame = nullptr; // partie à laquelle `follow` appartient
 	float paintZoom = 0, paintPanX = 0, paintPanY = 0; // panneau « Peinture »
+	std::unique_ptr<studio::ContentEditor> content;		 // blocs, biomes, structures
 	std::unique_ptr<studio::ModelWorkshop> models;		 // phase 2 : atelier de modélisation
 	std::unique_ptr<studio::WorldgenWorkshop> worldgen;	 // phase 6 : génération du monde
 	std::string pendingModel;							 // --studio-tab model:ID
@@ -532,9 +595,33 @@ struct Studio::Impl {
 		}
 		treeStamp = std::move(stamp);
 		treeDirty = false;
+		RequestSymbols();
 		fileTree.Request(jobs::ThreadPool::Global(), [mods = std::move(mods)](std::stop_token) { return BuildFileTree(mods); });
 	}
+	/// Fonctions déclarées dans tous les fichiers des mods : prototypes, complétion, définitions.
+	void RequestSymbols() {
+		std::vector<fs::path> roots;
+		for (const voxel::ModInfo &m : app.content.mods.Mods())
+			roots.push_back(m.directory);
+		symbols.Request(jobs::ThreadPool::Global(), [roots = std::move(roots)](std::stop_token stop) {
+			std::vector<studio::Symbol> out;
+			std::error_code ec;
+			for (const fs::path &root : roots)
+				for (const auto &e : fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec)) {
+					if (stop.stop_requested())
+						return out;
+					const studio::Language language = studio::LanguageOf(e.path());
+					if (language != studio::Language::Script && language != studio::Language::Glsl)
+						continue;
+					std::ifstream in(e.path(), std::ios::binary);
+					const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+					std::ranges::move(studio::ParseSymbols(language, text, e.path()), std::back_inserter(out));
+				}
+			return out;
+		});
+	}
 	void PollFileTree() {
+		(void)symbols.Poll();
 		if (fileTree.Poll())
 			++explorerDataVersion;
 		std::string stamp;
@@ -563,7 +650,7 @@ struct Studio::Impl {
 			std::error_code ec;
 			if (src != dst)
 				fs::rename(src, dst, ec);
-			status = ec ? std::format("échec de renommage : {}", ec.message()) : std::format("renommé : {}", dst.filename().string());
+			status = ec ? i18n::Msg("studio.status.rename_failed", ec.message()) : i18n::Msg("studio.status.renamed", dst.filename().string());
 			if (!ec)
 				RequestFileTree();
 		}
@@ -573,13 +660,13 @@ struct Studio::Impl {
 	void DuplicateExplorerPath(const fs::path &target) {
 		if (target.empty())
 			return;
-		const fs::path dst = target.parent_path() / (target.stem().string() + " (copie)" + target.extension().string());
+		const fs::path dst = target.parent_path() / (i18n::Fmt("studio.explorer.copy_name", target.stem().string()) + target.extension().string());
 		std::error_code ec;
 		if (fs::is_directory(target))
 			fs::copy(target, dst, fs::copy_options::recursive, ec);
 		else
 			fs::copy(target, dst, ec);
-		status = ec ? std::format("échec de duplication : {}", ec.message()) : std::format("dupliqué : {}", dst.filename().string());
+		status = ec ? i18n::Msg("studio.status.duplicate_failed", ec.message()) : i18n::Msg("studio.status.duplicated", dst.filename().string());
 		if (!ec)
 			RequestFileTree();
 		++shellRevision;
@@ -589,7 +676,7 @@ struct Studio::Impl {
 			return;
 		std::error_code ec;
 		fs::remove_all(target, ec);
-		status = ec ? std::format("échec de suppression : {}", ec.message()) : std::format("supprimé : {}", target.filename().string());
+		status = ec ? i18n::Msg("studio.status.delete_failed", ec.message()) : i18n::Msg("studio.status.deleted", target.filename().string());
 		std::erase_if(docs, [&](const Document &d) { return d.path.string().starts_with(target.string()); });
 		active = docs.empty() ? -1 : std::min(active, int(docs.size()) - 1);
 		if (!ec)
@@ -609,6 +696,8 @@ struct Studio::Impl {
 		env.tabMode = tabMode;
 		env.tabSize = tabSize;
 		Game *game = app.game.get();
+		env.symbols = symbols.Get() ? std::span<const studio::Symbol>(*symbols.Get()) : std::span<const studio::Symbol>();
+		env.open = [this](const fs::path &file, int line) { pendingDefinition = {file, line}; };
 		env.complete = [game](std::string_view prefix) { return Completions(game, prefix); };
 		bool focused = editorFocus && !newModOpen;
 		codeEditor.Draw(u, editor, *d, env, focused);
@@ -673,8 +762,8 @@ struct Studio::Impl {
 		const ui::Theme &th = u.Style();
 		Rect area = u.Remaining();
 		Game *game = app.game.get();
-		std::deque<std::string> empty;
-		std::deque<std::string> &lines = game ? game->ConsoleLines() : empty;
+		consoleText.Update(game);
+		const std::vector<std::string> &lines = consoleText.lines;
 		c.FillRect(area, style::kCanvas);
 		u.PushId("console-log");
 		if (!game) {
@@ -690,7 +779,7 @@ struct Studio::Impl {
 		std::vector<Shown> shown;
 		shown.reserve(lines.size());
 		for (size_t i = 0; i < lines.size(); ++i) {
-			const ConsoleKind k = ClassifyConsole(lines[i]);
+			const ConsoleKind k = consoleText.kinds[i];
 			const bool keep = consoleFilter == 0 || (consoleFilter == 1 && k == ConsoleKind::Error) || (consoleFilter == 2 && k == ConsoleKind::Warning) ||
 							  (consoleFilter == 3 && k == ConsoleKind::Command) || (consoleFilter == 4 && k == ConsoleKind::Reload);
 			if (!keep)
@@ -771,9 +860,9 @@ void Studio::QueueOpen(fs::path path) {
 		m_impl->pendingOpen.push_back(std::move(path));
 }
 
-void Studio::SimulateDrag(float x0, float y0, float x1, float y1, int delayFrames) {
+void Studio::SimulateDrag(float x0, float y0, float x1, float y1, int delayFrames, uint16_t mods, std::string typed) {
 	if (m_impl)
-		m_impl->drags.push_back({x0, y0, x1, y1, -delayFrames});
+		m_impl->drags.push_back({x0, y0, x1, y1, -delayFrames, mods, std::move(typed)});
 }
 
 void Studio::RequestScreenshot(std::string path, int delayFrames) {
@@ -821,10 +910,16 @@ bool Studio::Open() {
 	impl->chrome = std::make_unique<ui::WindowChrome>(impl->window.Get()); // déplacement, redimensionnement, réduire/agrandir/fermer
 	// Panneau « Mods » retenu (factory builder + CSS statique + i18n), présenté dans le dock.
 	// Panneaux retenus (factory builder + CSS + i18n), reconstruits quand leurs données changent.
-	const auto panel = [&] { return studio::MakePanelUi(impl->canvas, m_app.Events(), *impl->ui, impl->window.GetId()); };
+	const auto panel = [&] {
+		auto made = style::MakeUi(*impl->ui, impl->window.GetId());
+		made->SetClaimsKeyboard(true); // taper dans un champ ne déclenche pas les raccourcis des vues
+		return made;
+	};
 	impl->modsUi = panel();		// Mods : mis à jour par la surveillance du dossier (thread de fond)
 	impl->outlinerUi = panel(); // World Outliner
 	impl->propsUi = panel();	// propriétés de l'entité sélectionnée
+	impl->contentUi = panel();	// éditeur de contenu (blocs, biomes, structures)
+	impl->modelsUi = panel();	// catalogue des modèles
 	impl->perfUi = panel();		// performances
 	impl->shellUi = panel(); // interface principale retenue (factory builder)
 	impl->overlayUi = panel(); // vue 3D plein écran retenue
@@ -847,6 +942,7 @@ bool Studio::Open() {
 			return BuildFileTree(mods);
 		});
 	}
+	m_impl->content = std::make_unique<studio::ContentEditor>(m_app);
 	m_impl->models = std::make_unique<studio::ModelWorkshop>(m_app);
 	m_impl->worldgen = std::make_unique<studio::WorldgenWorkshop>(m_app);
 	// Espaces de travail (dispositions du dock) : défauts, puis dispositions enregistrées.
@@ -921,6 +1017,8 @@ void Studio::FilesChanged(const FileChanges &changes) {
 	m_impl->treeDirty = true;		 // fichiers ajoutés / renommés / supprimés dans les mods
 	if (!changes.models.empty() || !changes.definitions.empty())
 		m_impl->models->ReloadCatalog();
+	if (!changes.definitions.empty())
+		m_impl->content->Reload();
 	// Documents ouverts modifiés hors du Studio (et non modifiés ici) : relus.
 	for (Document &d : m_impl->docs) {
 		if (d.dirty)
@@ -983,8 +1081,28 @@ void Studio::Frame(float dt) {
 			b.button.y = y;
 			SDL_PushEvent(&b);
 		}
-		if (d.step >= 14)
+		if (d.mods && (d.step == 1 || d.step == 14)) {
+			SDL_Event ev{};
+			ev.type = d.step == 1 ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+			ev.key.windowID = WindowId();
+			ev.key.which = kSimulatedMouse;
+			ev.key.key = d.mods & SDL_KMOD_ALT ? SDLK_LALT : d.mods & SDL_KMOD_SHIFT ? SDLK_LSHIFT : SDLK_LCTRL;
+			ev.key.mod = d.step == 1 ? SDL_Keymod(d.mods) : SDL_KMOD_NONE;
+			ev.key.down = d.step == 1;
+			SDL_PushEvent(&ev);
+		}
+		if (d.step >= 16) {
+			if (!d.typed.empty()) {
+				m_impl->simulatedText = d.typed;
+				SDL_Event t{};
+				t.type = SDL_EVENT_TEXT_INPUT;
+				t.text.windowID = WindowId();
+				t.text.reserved = kSimulatedMouse;
+				t.text.text = m_impl->simulatedText.c_str();
+				SDL_PushEvent(&t);
+			}
 			m_impl->drags.pop_front();
+		}
 	}
 	Impl &s = *m_impl;
 	App &app = m_app;
@@ -1004,7 +1122,7 @@ void Studio::Frame(float dt) {
 	ui::WindowFrameOptions frame;
 	frame.title = "Voxelia Studio";
 	frame.icon = icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR);
-	const ui::FrameButton gameButton[] = {{.id = "game", .icon = icons::Codepoint(icons::MaterialIcons::GAMEPAD), .tooltip = "Jeu (F10)"}};
+	const ui::FrameButton gameButton[] = {{.id = "game", .icon = icons::Codepoint(icons::MaterialIcons::GAMEPAD), .tooltip = ui::Tr("studio.window.game")}};
 	frame.right = gameButton;
 	if (s.chrome) {
 		frame.maximized = s.chrome->Maximized();
@@ -1075,7 +1193,7 @@ void Studio::Frame(float dt) {
 
 	auto openFile = [&](const fs::path &path, const std::string &mod, bool show = true) {
 		if (path.extension() == ".png") { // image : dessin et réglages d'animation, pas du texte
-			s.status = s.models->OpenImage(path, {}) ? "image ouverte : " + path.filename().string() : "image illisible : " + path.string();
+			s.status = s.models->OpenImage(path, {}) ? i18n::Msg("studio.status.image_opened", path.filename().string()) : i18n::Msg("studio.status.image_unreadable", path.string());
 			for (const std::string_view id : {"paint", "uv"})
 				s.pendingTabs.emplace_back(id);
 			return;
@@ -1099,21 +1217,22 @@ void Studio::Frame(float dt) {
 			s.dock.Activate(side, "script"); // montrer l'éditeur (dans sa région courante)
 	};
 	s.openFileAction = [&](const fs::path &p, const std::string &mod, bool show) { openFile(p, mod, show); };
-	auto check = [&](Document &d) {
-		studio::CodeEditor::Check(d);
-		s.status = d.errorMessage.empty() ? std::format("{} : aucune erreur", d.path.filename().string()) : d.errorMessage;
+	auto check = [&](Document &d, bool compile = false) {
+		studio::CodeEditor::Check(d, compile);
+		s.status = d.errorMessage.empty() ? i18n::Msg("studio.status.no_errors", d.path.filename().string()) : d.errorMessage;
 	};
 	auto save = [&](Document &d) {
 		std::ofstream f(d.path, std::ios::binary | std::ios::trunc);
 		const std::string text = d.Text() + "\n";
 		f.write(text.data(), std::streamsize(text.size()));
 		d.dirty = !f;
-		check(d);
+		check(d, true);
+		s.RequestSymbols();
 		if (f && d.path.extension() == ".script" && game && game->Scripts()) {
 			game->ReloadScripts(); // rechargement à chaud : l'état du monde est conservé
-			s.status = std::format("enregistré + scripts rechargés : {}", d.path.string());
+			s.status = i18n::Msg("studio.status.saved_reloaded", d.path.string());
 		} else {
-			s.status = f ? std::format("enregistré : {}", d.path.string()) : std::format("échec d'écriture : {}", d.path.string());
+			s.status = f ? i18n::Msg("studio.status.saved", d.path.string()) : i18n::Msg("studio.status.save_failed", d.path.string());
 		}
 	};
 	auto run = [&](Document &d) {
@@ -1121,20 +1240,40 @@ void Studio::Frame(float dt) {
 		if (!d.errorMessage.empty())
 			return;
 		if (!game || !game->Scripts()) {
-			s.status = "aucune partie en cours : lancez un monde pour exécuter le script";
+			s.status = i18n::Msg("studio.status.run_no_game");
 			return;
 		}
 		const std::string out = game->Scripts()->RunSource(d.Text(), (fs::path(d.mod) / d.path.filename()).string());
 		game->Log(std::format("[studio] {} : {}", d.path.filename().string(), out));
-		s.status = std::format("exécuté dans « {} » : {}", game->WorldInfo().name, out);
+		s.status = i18n::Msg("studio.status.executed", game->WorldInfo().name, out);
 	};
-	for (const fs::path &p : std::exchange(s.pendingOpen, {})) {
+	if (const auto target = std::exchange(s.pendingDefinition, std::nullopt)) {
+		openFile(target->first, s.ModOfPath(target->first));
+		if (s.active >= 0 && s.active < int(s.docs.size()))
+			s.codeEditor.Goto(s.docs[size_t(s.active)], target->second);
+		s.editorDirty = true;
+	}
+	for (const fs::path &request : std::exchange(s.pendingOpen, {})) {
+		// « fichier:ligne[:colonne] » : curseur placé.
+		std::string name = request.string();
+		int place[2] = {0, 0}, places = 0;
+		for (size_t colon = name.rfind(':'); places < 2 && colon != std::string::npos && colon + 1 < name.size() && !fs::exists(name) &&
+											 name.find_first_not_of("0123456789", colon + 1) == std::string::npos;
+			 colon = name.rfind(':')) {
+			place[1] = place[0];
+			place[0] = std::atoi(name.c_str() + colon + 1);
+			name.resize(colon);
+			++places;
+		}
+		const fs::path p = name;
 		std::string mod;
 		for (const voxel::ModInfo &m : app.content.mods.Mods())
 			if (p.string().starts_with(m.directory.string()))
 				mod = m.id;
 		if (fs::exists(p)) {
 			openFile(p, mod);
+			if (places > 0 && s.active >= 0 && s.active < int(s.docs.size()))
+				s.codeEditor.Goto(s.docs[size_t(s.active)], place[0], std::max(1, place[1]));
 			s.firstFrame = false;
 		}
 	}
@@ -1152,11 +1291,15 @@ void Studio::Frame(float dt) {
 	if (!s.newModOpen) {
 		// Ctrl+S / Ctrl+Z / Ctrl+Y : vers l'atelier de modélisation s'il a reçu le dernier clic.
 		if (u.Ctrl() && u.KeycodePressed(SDLK_S)) {
-			if (s.models->Focused())
+			if (s.content->Focused())
+				s.content->Save();
+			else if (s.models->Focused())
 				s.models->Save();
 			else if (doc)
 				save(*doc);
 		}
+		if (s.content->Focused() && u.Ctrl() && u.KeycodePressed(SDLK_Z))
+			s.content->Undo();
 		if (s.models->Focused() && u.Ctrl() && !u.WantsKeyboard()) {
 			if (u.KeycodePressed(SDLK_Z))
 				u.Shift() ? s.models->Redo() : s.models->Undo();
@@ -1176,7 +1319,7 @@ void Studio::Frame(float dt) {
 	auto drawUv = [&](const Rect &r) {
 		if (s.selectedTexture.empty()) {
 			u.BeginColumn(r.Inset(16, 20));
-			u.Wrapped("Sélectionnez une texture dans l'onglet « Textures ».", th.textDim, 14);
+			u.Wrapped(i18n::Fmt("studio.uv.select", ui::Tr("studio.textures")), th.textDim, 14);
 			u.EndColumn();
 			return;
 		}
@@ -1189,7 +1332,7 @@ void Studio::Frame(float dt) {
 				break;
 			}
 		if (!found) {
-			c.TextCentered(r, "Texture introuvable.", th.textDim, 14);
+			c.TextCentered(r, ui::Tr("studio.uv.not_found"), th.textDim, 14);
 			return;
 		}
 		c.Text(r.x + 8, r.y + 4, c.Ellipsize(s.selectedTexture, r.w - 16, 13), th.text, 13);
@@ -1204,7 +1347,7 @@ void Studio::Frame(float dt) {
 			c.Line(dst.x + dst.w * f, dst.y, dst.x + dst.w * f, dst.Bottom(), Rgba(255, 255, 255, 40));
 			c.Line(dst.x, dst.y + dst.h * f, dst.Right(), dst.y + dst.h * f, Rgba(255, 255, 255, 40));
 		}
-		c.Text(r.x + 8, dst.Bottom() + 6, "UV 0..1 · texture 16×16", th.textDim, 12);
+		c.Text(r.x + 8, dst.Bottom() + 6, ui::Tr("studio.uv.info"), th.textDim, 12);
 	};
 
 
@@ -1234,7 +1377,7 @@ void Studio::Frame(float dt) {
 		s.editUndo.pop_back();
 		s.editRedo.push_back({ch.pos, gm.World().GetBlock(ch.pos.x, ch.pos.y, ch.pos.z)});
 		applyBlock(gm, ch.pos, ch.before);
-		s.editStatus = "Annulé";
+		s.editStatus = i18n::Msg("studio.edit.undone");
 	};
 	auto redoEdit = [&](Game &gm) {
 		if (s.editRedo.empty())
@@ -1243,7 +1386,7 @@ void Studio::Frame(float dt) {
 		s.editRedo.pop_back();
 		s.editUndo.push_back({ch.pos, gm.World().GetBlock(ch.pos.x, ch.pos.y, ch.pos.z)});
 		applyBlock(gm, ch.pos, ch.before);
-		s.editStatus = "Rétabli";
+		s.editStatus = i18n::Msg("studio.edit.redone");
 	};
 	auto editAt = [&](Game &gm, const Rect &view, float mx, float my, int button, bool shift) {
 		const math::FVector3 o = s.viewport.Camera().position;
@@ -1255,11 +1398,11 @@ void Studio::Frame(float dt) {
 			s.editBlock = hit->id;
 			s.editBlockName = app.content.blocks.Get(hit->id).name;
 			s.editPick = false;
-			s.editStatus = std::format("Pinceau : {}", s.editBlockName);
+			s.editStatus = i18n::Msg("studio.edit.brush", s.editBlockName);
 			return;
 		}
 		if (button == 1 && s.editTool == 0 && s.editBlock == voxel::kAir) {
-			s.editStatus = "Choisis un bloc (panneau « Blocs » ou pipette).";
+			s.editStatus = i18n::Msg("studio.edit.choose_block", i18n::Msg("ui.blocks"));
 			return;
 		}
 		const int radius = std::clamp(s.editRadius, 0, 4);
@@ -1279,9 +1422,9 @@ void Studio::Frame(float dt) {
 					recordEdit(gm, {x, y, z}, remove ? voxel::kAir : s.editBlock);
 					++n;
 				}
-		s.editStatus = remove ? std::format("{} bloc(s) cassé(s)", n)
-					  : replace ? std::format("{} bloc(s) remplacé(s) par {}", n, s.editBlockName)
-								: std::format("{} bloc(s) posé(s) : {}", n, s.editBlockName);
+		s.editStatus = remove ? i18n::Msg("studio.edit.broken", n)
+					  : replace ? i18n::Msg("studio.edit.replaced", n, s.editBlockName)
+								: i18n::Msg("studio.edit.placed", n, s.editBlockName);
 	};
 
 	// ── Vue 3D du monde en direct (onglet « viewport ») ──────────────────
@@ -1309,66 +1452,66 @@ void Studio::Frame(float dt) {
 			x += 8;
 		};
 		const bool paused = game && game->Paused();
-		if (button(paused ? icons::Codepoint(icons::MaterialIcons::PLAY_ARROW) : icons::Codepoint(icons::MaterialIcons::PAUSE), paused ? "Reprendre la simulation (F8)" : "Suspendre la simulation (F8)", game != nullptr,
+		if (button(paused ? icons::Codepoint(icons::MaterialIcons::PLAY_ARROW) : icons::Codepoint(icons::MaterialIcons::PAUSE), ui::Tr(paused ? "studio.viewport.resume" : "studio.viewport.pause"), game != nullptr,
 				   paused))
 			game->SetPaused(!paused);
-		if (button(icons::Codepoint(icons::MaterialIcons::SKIP_NEXT), "Avancer d'un pas de simulation (F9)", paused, false))
+		if (button(icons::Codepoint(icons::MaterialIcons::SKIP_NEXT), ui::Tr("studio.viewport.step"), paused, false))
 			game->Step();
 		separator();
 		const bool translate = s.viewport.GetGizmo() == ui::Viewport3D::Gizmo::Translate;
-		if (button(icons::Codepoint(icons::MaterialIcons::OPEN_WITH), "Gizmo : déplacer (G)", true, translate))
+		if (button(icons::Codepoint(icons::MaterialIcons::OPEN_WITH), ui::Tr("studio.viewport.gizmo_move"), true, translate))
 			s.viewport.SetGizmo(ui::Viewport3D::Gizmo::Translate);
-		if (button(icons::Codepoint(icons::MaterialIcons::ROTATE_RIGHT), "Gizmo : tourner autour de Y (G)", true, !translate))
+		if (button(icons::Codepoint(icons::MaterialIcons::ROTATE_RIGHT), ui::Tr("studio.viewport.gizmo_rotate"), true, !translate))
 			s.viewport.SetGizmo(ui::Viewport3D::Gizmo::Rotate);
 		separator();
 		const bool hasSel = g && s.selectedEntity && g->Ecs().IsAlive(s.selectedEntity);
-		bool focus = button(icons::Codepoint(icons::MaterialIcons::CENTER_FOCUS_STRONG), "Cadrer la sélection (F)", hasSel, false);
+		bool focus = button(icons::Codepoint(icons::MaterialIcons::CENTER_FOCUS_STRONG), ui::Tr("studio.viewport.frame_selection"), hasSel, false);
 		const bool following = g && s.follow && g->Ecs().IsAlive(s.follow);
-		if (button(icons::Codepoint(icons::MaterialIcons::MY_LOCATION), following ? "Ne plus suivre (caméra libre)" : "Suivre la sélection, sinon le joueur", g != nullptr, following))
+		if (button(icons::Codepoint(icons::MaterialIcons::MY_LOCATION), ui::Tr(following ? "studio.viewport.unfollow" : "studio.viewport.follow"), g != nullptr, following))
 			s.follow = following ? ecs::Entity{} : (hasSel ? s.selectedEntity : g->Player());
 		separator();
 		// Superpositions de débogage (phase 5).
-		if (button(icons::Codepoint(icons::MaterialIcons::CROP_FREE), "Boîtes de collision (AABB)", true, s.debugView.boxes))
+		if (button(icons::Codepoint(icons::MaterialIcons::CROP_FREE), ui::Tr("studio.viewport.debug.boxes"), true, s.debugView.boxes))
 			s.debugView.boxes = !s.debugView.boxes;
-		if (button(icons::Codepoint(icons::MaterialIcons::ARROW_FORWARD), "Vecteurs vitesse", true, s.debugView.velocity))
+		if (button(icons::Codepoint(icons::MaterialIcons::ARROW_FORWARD), ui::Tr("studio.viewport.debug.velocity"), true, s.debugView.velocity))
 			s.debugView.velocity = !s.debugView.velocity;
-		if (button(icons::Codepoint(icons::MaterialIcons::GRID_ON), "Bordures des chunks", true, s.debugView.chunks))
+		if (button(icons::Codepoint(icons::MaterialIcons::GRID_ON), ui::Tr("studio.viewport.debug.chunks"), true, s.debugView.chunks))
 			s.debugView.chunks = !s.debugView.chunks;
-		if (button(icons::Codepoint(icons::MaterialIcons::LIGHTBULB), "Lumières : portée et rayons", true, s.debugView.lights))
+		if (button(icons::Codepoint(icons::MaterialIcons::LIGHTBULB), ui::Tr("studio.viewport.debug.lights"), true, s.debugView.lights))
 			s.debugView.lights = !s.debugView.lights;
-		if (button(icons::Codepoint(icons::MaterialIcons::BUILD), "Joints", true, s.debugView.joints))
+		if (button(icons::Codepoint(icons::MaterialIcons::BUILD), ui::Tr("studio.viewport.debug.joints"), true, s.debugView.joints))
 			s.debugView.joints = !s.debugView.joints;
 		separator();
 		// Édition du monde : pinceau de blocs (poser / casser / remplacer).
-		if (button(icons::Codepoint(icons::MaterialIcons::BRUSH), s.editWorld ? "Quitter l'édition des blocs" : "Éditer les blocs (pinceau)", g != nullptr, s.editWorld)) {
+		if (button(icons::Codepoint(icons::MaterialIcons::BRUSH), ui::Tr(s.editWorld ? "studio.edit.exit" : "studio.edit.enter"), g != nullptr, s.editWorld)) {
 			s.editWorld = !s.editWorld;
 			if (s.editWorld) { // pas de gizmo d'entité pendant l'édition des blocs
 				s.selectedEntity = {};
 				s.viewport.ClearSelection();
 			}
 		}
-		if (s.editWorld && button(icons::Codepoint(icons::MaterialIcons::UNDO), "Annuler la dernière édition", !s.editUndo.empty(), false)) {
+		if (s.editWorld && button(icons::Codepoint(icons::MaterialIcons::UNDO), ui::Tr("studio.edit.undo"), !s.editUndo.empty(), false)) {
 			undoEdit(*g);
 			s.status = s.editStatus;
 		}
-		if (s.editWorld && button(icons::Codepoint(icons::MaterialIcons::REDO), "Rétablir", !s.editRedo.empty(), false)) {
+		if (s.editWorld && button(icons::Codepoint(icons::MaterialIcons::REDO), ui::Tr("studio.edit.redo"), !s.editRedo.empty(), false)) {
 			redoEdit(*g);
 			s.status = s.editStatus;
 		}
 		// État à droite de la barre.
 		std::string state;
 		if (game)
-			state = std::format("{}tick {}", paused ? "EN PAUSE · " : "", game->Tick());
+			state = i18n::Fmt(paused ? "studio.viewport.tick_paused" : "studio.viewport.tick", game->Tick());
 		if (following)
 			if (const auto *k = g->Ecs().Get<voxel::Kind>(s.follow))
-				state += std::format(" · suivi : {}", k->id);
+				state += " · " + i18n::Fmt("studio.viewport.following", k->id);
 		if (!state.empty()) {
 			const float sw = std::min(c.MeasureText(state, 12), bar.Right() - x - 16);
 			c.Text(bar.Right() - sw - 10, bar.y + (barH - c.LineHeight(12)) * 0.5f, c.Ellipsize(state, sw + 1, 12), paused ? th.warning : th.textDim, 12);
 		}
 		if (!g || !app.renderer) {
 			c.FillRect(r, style::kBackdrop);
-			c.TextCentered(r, "Ouvrez un monde dans le menu du jeu", th.textDim, 14);
+			c.TextCentered(r, ui::Tr("studio.view3d.no_game"), th.textDim, 14);
 			return;
 		}
 		// Barre d'édition des blocs (pinceau).
@@ -1383,37 +1526,37 @@ void Studio::Frame(float dt) {
 				ex += 30;
 				return u.IconButton(b, icon, tip, true, on ? th.text : sdl3::Color{0, 0, 0, 0});
 			};
-			if (etool(icons::Codepoint(icons::MaterialIcons::BRUSH), "Placer un bloc (clic gauche)", s.editTool == 0))
+			if (etool(icons::Codepoint(icons::MaterialIcons::BRUSH), ui::Tr("studio.edit.tool.place"), s.editTool == 0))
 				s.editTool = 0;
-			if (etool(icons::Codepoint(icons::MaterialIcons::DELETE), "Casser un bloc (clic droit)", s.editTool == 1))
+			if (etool(icons::Codepoint(icons::MaterialIcons::DELETE), ui::Tr("studio.edit.tool.break"), s.editTool == 1))
 				s.editTool = 1;
-			if (etool(icons::Codepoint(icons::MaterialIcons::SWAP_HORIZ), "Remplacer le bloc visé", s.editTool == 2))
+			if (etool(icons::Codepoint(icons::MaterialIcons::SWAP_HORIZ), ui::Tr("studio.edit.tool.replace"), s.editTool == 2))
 				s.editTool = 2;
 			c.FillRect({ex + 2, editBar.y + 8, 1, editBar.h - 16}, th.panelBorder);
 			ex += 10;
-			if (u.IconButton({ex, editBar.y + 2, 24, 28}, icons::Codepoint(icons::MaterialIcons::REMOVE), "Réduire le rayon", s.editRadius > 0))
+			if (u.IconButton({ex, editBar.y + 2, 24, 28}, icons::Codepoint(icons::MaterialIcons::REMOVE), ui::Tr("studio.edit.radius_less"), s.editRadius > 0))
 				--s.editRadius;
 			ex += 26;
-			const std::string radius = std::format("Rayon {}", s.editRadius);
+			const std::string radius = i18n::Fmt("studio.edit.radius", s.editRadius);
 			c.Text(ex, editBar.y + (editBar.h - c.LineHeight(12)) * 0.5f, radius, th.textDim, 12);
 			ex += c.MeasureText(radius, 12) + 6;
-			if (u.IconButton({ex, editBar.y + 2, 24, 28}, icons::Codepoint(icons::MaterialIcons::ADD), "Agrandir le rayon", s.editRadius < 4))
+			if (u.IconButton({ex, editBar.y + 2, 24, 28}, icons::Codepoint(icons::MaterialIcons::ADD), ui::Tr("studio.edit.radius_more"), s.editRadius < 4))
 				++s.editRadius;
 			ex += 30;
 			c.FillRect({ex + 2, editBar.y + 8, 1, editBar.h - 16}, th.panelBorder);
 			ex += 10;
-			if (u.ButtonAt({ex, editBar.y + 4, 68, 24}, "Pipette##editpick", true, s.editPick))
+			if (u.ButtonAt({ex, editBar.y + 4, 68, 24}, std::string(ui::Tr("studio.edit.pick")) + "##editpick", true, s.editPick))
 				s.editPick = !s.editPick;
 			ex += 76;
-			const std::string blockText = s.editBlockName.empty() ? std::string("Aucun bloc") : s.editBlockName;
+			const std::string blockText = s.editBlockName.empty() ? std::string(ui::Tr("studio.edit.no_block")) : s.editBlockName;
 			const float saveW = 150.f;
 			c.Text(ex, editBar.y + (editBar.h - c.LineHeight(12)) * 0.5f,
-				   c.Ellipsize("Bloc : " + blockText, std::max(40.f, editBar.Right() - ex - saveW - 12.f), 12),
+				   c.Ellipsize(i18n::Fmt("studio.edit.block", blockText), std::max(40.f, editBar.Right() - ex - saveW - 12.f), 12),
 				   s.editBlock == voxel::kAir ? th.warning : th.text, 12);
 			const bool canSave = !g->Remote(); // un client n'écrit pas le monde du serveur
-			if (u.ButtonAt({editBar.Right() - saveW + 2, editBar.y + 4, saveW - 10, 24}, "Enregistrer le monde##editsave", canSave) && canSave) {
+			if (u.ButtonAt({editBar.Right() - saveW + 2, editBar.y + 4, saveW - 10, 24}, std::string(ui::Tr("world.save.world")) + "##editsave", canSave) && canSave) {
 				g->Save();
-				s.status = "Monde enregistré";
+				s.status = i18n::Msg("studio.status.world_saved");
 			}
 		}
 		if (s.followGame != g) { // autre monde : on suit son joueur, sélection oubliée
@@ -1510,7 +1653,7 @@ void Studio::Frame(float dt) {
 				if (inside && moved < 4.f) {
 					editAt(*g, r, u.MouseX(), u.MouseY(), s.editPressButton, u.Shift());
 					s.status = s.editStatus;
-					core::log::Info("studio (édition) : {}", s.editStatus);
+					core::log::Info("studio (édition) : {}", i18n::Localize(s.editStatus));
 				}
 				s.editPress = false;
 			}
@@ -1528,11 +1671,10 @@ void Studio::Frame(float dt) {
 				t->position = s.viewport.Selection();
 				t->yaw = s.viewport.SelectionYaw();
 			}
-		const std::string hint = s.editWorld
-									 ? "Édition : clic gauche poser · clic droit casser · Maj+clic pipette · glisser : orbiter · molette : zoom"
-								 : !s.viewport.HasSelection() ? "clic : sélectionner une entité · glisser : orbiter · molette : zoom · milieu / Maj : déplacer"
-								 : translate					 ? "glisser un axe : déplacer · G : rotation · F : cadrer"
-															 : "glisser : pivoter autour de Y · G : translation · F : cadrer";
+		const std::string_view hint = ui::Tr(s.editWorld				   ? "studio.edit.hint"
+											 : !s.viewport.HasSelection() ? "studio.viewport.hint.select"
+											 : translate				   ? "studio.viewport.hint.move"
+																		   : "studio.viewport.hint.rotate");
 		c.FillRect({r.x, r.Bottom() - 24, r.w, 24}, sdl3::WithAlpha(style::kBackdrop, 170));
 		c.Text(r.x + 8, r.Bottom() - 19, c.Ellipsize(hint, r.w - 16, 12), th.textDim, 12);
 	};
@@ -1543,8 +1685,7 @@ void Studio::Frame(float dt) {
 		const uint16_t *layerPtr = s.selectedTexture.empty() ? nullptr : app.content.layerOf.Find(s.selectedTexture);
 		if (!layerPtr) {
 			u.BeginColumn(r.Inset(20, 24));
-			u.Wrapped("Choisissez une texture dans l'onglet « Textures » : elle s'affiche ici au pixel près (molette : zoom, clic droit ou milieu "
-					  ": déplacer).",
+			u.Wrapped(i18n::Fmt("studio.paint.choose", ui::Tr("studio.textures")),
 					  th.textDim, 14);
 			u.EndColumn();
 			return;
@@ -1585,12 +1726,12 @@ void Studio::Frame(float dt) {
 				c.Line(img.x + f, img.y, img.x + f, img.Bottom(), gc);
 				c.Line(img.x, img.y + f, img.Right(), img.y + f, gc);
 			}
-		std::string info = std::format("{} · 16×16 · zoom ×{:.0f}", s.selectedTexture, s.paintZoom);
+		std::string info = i18n::Fmt("studio.paint.info", s.selectedTexture, s.paintZoom);
 		if (img.Contains(u.MouseX(), u.MouseY()) && hover) {
 			const int ix = std::clamp(int((u.MouseX() - img.x) / s.paintZoom), 0, 15), iy = std::clamp(int((u.MouseY() - img.y) / s.paintZoom), 0, 15);
 			const uint8_t *p = px + size_t(iy * 16 + ix) * 4;
 			c.StrokeRect({img.x + float(ix) * s.paintZoom, img.y + float(iy) * s.paintZoom, s.paintZoom, s.paintZoom}, th.accent, 2);
-			info += std::format(" · pixel ({}, {}) · #{:02X}{:02X}{:02X} · opacité {}", ix, iy, p[0], p[1], p[2], p[3]);
+			info += " · " + i18n::Fmt("studio.paint.pixel", ix, iy, p[0], p[1], p[2], p[3]);
 		}
 		c.PopClip();
 		c.FillRect({r.x, r.Bottom() - 26, r.w, 26}, style::kSurface);
@@ -1599,9 +1740,9 @@ void Studio::Frame(float dt) {
 		const std::string texName = s.selectedTexture.substr(0, s.selectedTexture.find('|'));
 		const auto src = app.content.mods.ResolveTexture(texName);
 		const bool editable = src && src->compose.empty() && !src->path.empty() && fs::exists(src->path);
-		if (u.ButtonAt({r.Right() - 228, r.Bottom() - 24, 126, 22}, "Peindre la source##paintsrc", editable) && editable)
+		if (u.ButtonAt({r.Right() - 228, r.Bottom() - 24, 126, 22}, std::string(ui::Tr("studio.paint.source")) + "##paintsrc", editable) && editable)
 			s.models->OpenImage(src->path, texName);
-		if (u.ButtonAt({r.Right() - 96, r.Bottom() - 24, 88, 22}, "Ajuster##paintfit")) {
+		if (u.ButtonAt({r.Right() - 96, r.Bottom() - 24, 88, 22}, std::string(ui::Tr("studio.paint.fit")) + "##paintfit")) {
 			s.paintZoom = fit;
 			s.paintPanX = s.paintPanY = 0;
 		}
@@ -1614,7 +1755,7 @@ void Studio::Frame(float dt) {
 	};
 	auto noWorld = [&](const Rect &r) {
 		u.BeginColumn(r.Inset(16, 20));
-		u.Wrapped("Aucun monde chargé : lancez une partie pour inspecter ses entités.", th.textDim, 13);
+		u.Wrapped(ui::Tr("studio.no_world.entities"), th.textDim, 13);
 		u.EndColumn();
 	};
 	auto drawPanel = [&](const Rect &r, std::string_view tab) {
@@ -1627,8 +1768,12 @@ void Studio::Frame(float dt) {
 		} else if (tab == "paint") {
 			if (!s.models->DrawPaint(u, r, s.renderer))
 				drawPaint(r);
-		} else if (tab == "models")
-			s.models->DrawCatalog(u, r);
+		} else if (tab == "models") {
+			const Rect rect = r;
+			if (u.MousePressed(sdl3::MouseButton::Left) && u.MouseIn(r))
+				s.models->SetFocused(true);
+			s.deferredJobs.push_back([&, rect] { s.models->PresentCatalog(*s.modelsUi, u, rect, dt); });
+		}
 		else if (tab == "model")
 			s.models->DrawView(u, r, s.renderer);
 		else if (tab == "parts")
@@ -1658,6 +1803,14 @@ void Studio::Frame(float dt) {
 		else if (tab == "perf") {
 			const Rect rect = r;
 			s.deferredJobs.push_back([&, rect] { studio::PresentPerformance(*s.perfUi, rect, s.perf, app, game ? game : app.background.get(), dt); });
+		} else if (tab == "content") {
+			const Rect rect = r;
+			if (u.MousePressed(sdl3::MouseButton::Left)) {
+				s.content->SetFocused(u.MouseIn(r));
+				if (u.MouseIn(r))
+					s.models->SetFocused(false);
+			}
+			s.deferredJobs.push_back([&, rect] { s.content->Present(*s.contentUi, rect, dt); });
 		} else if (tab == "mods") {
 			// Panneau retenu, reconstruit quand le dossier des mods change (surveillé en arrière-plan).
 			const Rect rect = r;
@@ -1703,7 +1856,7 @@ void Studio::Frame(float dt) {
 				const studio::PropertiesActions act = studio::PresentProperties(*s.propsUi, rect, s.props, *gg, s.selectedEntity, following, app.audio.SoundIds(), dt);
 				if (act.despawned) {
 					s.selectedEntity = {};
-					s.status = "entité supprimée du monde";
+					s.status = i18n::Msg("studio.status.entity_removed");
 				}
 				if (act.toggleFollow)
 					s.follow = following ? ecs::Entity{} : s.selectedEntity;
@@ -1805,6 +1958,7 @@ void Studio::Frame(float dt) {
 			for (voxel::ModInfo &m : next)
 				if (const voxel::ModInfo *cur = app.content.mods.Find(m.id); cur && m.blockCount == 0)
 					m.blockCount = cur->blockCount;
+			app.content.LocalizeMods(next);
 			app.content.mods.Mods() = std::move(next);
 			app.contentDirty = true;
 			s.treeDirty = true;
@@ -1831,12 +1985,12 @@ void Studio::Frame(float dt) {
 	s.uiHasGame = game != nullptr;
 	s.uiHasDoc = doc != nullptr;
 	s.uiCanReloadScripts = game && game->Scripts();
-	s.uiStatusText = s.status;
-	s.uiWhereText = doc ? std::format("{} · ligne {}, colonne {}", doc->path.string(), doc->cy + 1, ByteToColumn(doc->lines[doc->cy], doc->cx) + 1) : "";
-	s.uiGameText = game ? std::format("« {} » · {} entités · {} chunks{}", game->WorldInfo().name, game->Ecs().EntityCount(), game->World().LoadedChunkCount(),
-									  game->Paused() ? " · en pause" : "")
-						: std::string("aucune partie en cours");
-	s.uiTabLabel = s.tabMode ? std::format("Tab · {}", s.tabSize) : std::format("Espaces · {}", s.tabSize);
+	s.uiStatusText = i18n::Localize(s.status);
+	s.uiWhereText = doc ? i18n::Fmt("studio.status.position", doc->path.string(), doc->cy + 1, ByteToColumn(doc->lines[doc->cy], doc->cx) + 1) : "";
+	s.uiGameText = game ? i18n::Fmt(game->Paused() ? "studio.status.game_paused" : "studio.status.game", game->WorldInfo().name, game->Ecs().EntityCount(),
+									game->World().LoadedChunkCount())
+						: std::string(ui::Tr("studio.console.no_game"));
+	s.uiTabLabel = std::format("{} · {}", ui::Tr(s.tabMode ? "studio.tabcfg.tab" : "studio.tabcfg.spaces"), s.tabSize);
 
 	// ── Panneau de droite : sondage, rafraîchissement asynchrone et analyse ──
 	PanelsState &ps = s.panels;
@@ -1875,16 +2029,16 @@ void Studio::Frame(float dt) {
 			for (const auto &sys : game->Schedule().Stats())
 				cap.systems.emplace_back(sys.name, sys.avgMs);
 			ps.world.Request(*ps.worker, [cap = std::move(cap)](std::stop_token) mutable {
-				WorldView v;
+				WorldView v; // messages traduits à l'affichage : le catalogue ne se lit que sur le thread principal
 				const auto &st = cap.stats;
-				v.info.push_back(std::format("« {} » · graine {}", cap.name, cap.seed));
-				v.info.push_back(std::format("mise à jour {:.2f} ms · {} chunks ({:.1f} Mo)", cap.updateMs, st.loadedChunks, double(st.memoryBytes) / 1048576.0));
-				v.info.push_back(std::format("{} entités · {} déplacements de grille", st.entities, st.gridMoves));
-				v.info.push_back(std::format("base : {} lus, {} générés, {} sauvés, {} déchargés", st.chunksLoadedFromDisk, st.chunksGenerated, st.chunksSaved,
+				v.info.push_back(i18n::Msg("studio.right.world.summary", cap.name, cap.seed));
+				v.info.push_back(i18n::Msg("studio.right.world.update", cap.updateMs, st.loadedChunks, double(st.memoryBytes) / 1048576.0));
+				v.info.push_back(i18n::Msg("studio.right.world.entities", st.entities, st.gridMoves));
+				v.info.push_back(i18n::Msg("studio.right.world.storage", st.chunksLoadedFromDisk, st.chunksGenerated, st.chunksSaved,
 											 st.chunksUnloaded));
-				v.info.push_back(std::format("en attente : {} chargements, {} maillages", st.pendingLoads, st.pendingMeshes));
+				v.info.push_back(i18n::Msg("studio.right.world.pending", st.pendingLoads, st.pendingMeshes));
 				if (cap.player)
-					v.info.push_back(std::format("joueur : {:.1f} {:.1f} {:.1f}", cap.player->x, cap.player->y, cap.player->z));
+					v.info.push_back(i18n::Msg("studio.right.world.player", cap.player->x, cap.player->y, cap.player->z));
 				v.systems = std::move(cap.systems);
 				std::ranges::stable_sort(v.systems, std::greater{}, &std::pair<std::string, double>::second);
 				for (const auto &sys : v.systems)
@@ -1974,9 +2128,9 @@ void Studio::Frame(float dt) {
 				for (const std::string &dep : m.dependencies) {
 					const voxel::ModInfo *found = app.content.mods.Find(dep);
 					if (!found)
-						ps.analysisProblems.push_back(std::format("mod {} : dépendance manquante « {} »", m.id, dep));
+						ps.analysisProblems.push_back(i18n::Msg("studio.analysis.problem.dependency_missing", m.id, dep));
 					else if (!found->enabled)
-						ps.analysisProblems.push_back(std::format("mod {} : dépendance désactivée « {} »", m.id, dep));
+						ps.analysisProblems.push_back(i18n::Msg("studio.analysis.problem.dependency_disabled", m.id, dep));
 				}
 			}
 			s.rightDirty = true;
@@ -1984,16 +2138,7 @@ void Studio::Frame(float dt) {
 	}
 	s.PollFileTree();
 	{
-		uint64_t sig = game ? uint64_t(game->ConsoleLines().size()) * 1315423911ull : 0;
-		if (game) {
-			sig ^= uint64_t(reinterpret_cast<uintptr_t>(game));
-			if (!game->ConsoleLines().empty()) {
-				for (char ch : game->ConsoleLines().back())
-					sig = sig * 1315423911ull ^ uint64_t(static_cast<unsigned char>(ch));
-				for (char ch : game->ConsoleLines().front())
-					sig = sig * 1315423911ull ^ uint64_t(static_cast<unsigned char>(ch));
-			}
-		}
+		const uint64_t sig = game ? ui::Signature{}.Add(reinterpret_cast<uintptr_t>(game)).Add(game->ConsoleRevision()).value : 0;
 		if (sig != s.consoleSignature) {
 			s.consoleSignature = sig;
 			s.consoleDirty = true;
@@ -2061,7 +2206,7 @@ void Studio::Frame(float dt) {
 			const std::string pathStr = d.path.string();
 			ui::WidgetBuilder tab = ui::Row().Height(26.f).Gap(0.f).AlignItems(ui::Align::Center);
 			tab.Child(ui::Selectable(label).Icon(ico(json ? icons::MaterialIcons::DESCRIPTION : icons::MaterialIcons::CODE)).FontSize(12.f).Height(26.f)
-				.Selected(on).Tooltip(pathStr + (d.dirty ? " — modifié" : "") + (d.errorMessage.empty() ? "" : " — " + d.errorMessage))
+				.Selected(on).Tooltip(pathStr + (d.dirty ? " — " + std::string(ui::Tr("studio.document.modified")) : "") + (d.errorMessage.empty() ? "" : " — " + i18n::Localize(d.errorMessage)))
 				.Color(d.errorMessage.empty() ? th.text : Rgba(255, 150, 150))
 				.OnClick([sp, i] {
 					sp->active = int(i);
@@ -2135,25 +2280,13 @@ void Studio::Frame(float dt) {
 		static constexpr std::array<std::string_view, 5> kFilterKeys = {"studio.console.filter.all", "studio.console.filter.errors",
 																		"studio.console.filter.warnings", "studio.console.filter.commands",
 																		"studio.console.filter.reloads"};
-		std::deque<std::string> empty;
-		std::deque<std::string> &lines = game ? game->ConsoleLines() : empty;
-		size_t counts[5] = {lines.size(), 0, 0, 0, 0};
-		for (const std::string &l : lines) {
-			const ConsoleKind kind = ClassifyConsole(l);
-			if (kind == ConsoleKind::Error)
-				++counts[1];
-			else if (kind == ConsoleKind::Warning)
-				++counts[2];
-			else if (kind == ConsoleKind::Command)
-				++counts[3];
-			else if (kind == ConsoleKind::Reload)
-				++counts[4];
-		}
+		s.consoleText.Update(game);
+		const size_t(&counts)[5] = s.consoleText.counts;
 		ui::WidgetBuilder panel = ui::Column().Id("panel.console").Grow().Background(style::kCanvas);
-		ui::WidgetBuilder bar = ui::Row().Height(30.f).Gap(4.f).Padding(math::Sides{8.f, 3.f, 8.f, 3.f}).AlignItems(ui::Align::Center);
+		ui::WidgetBuilder bar = ui::Row().Shrink(0.f).Gap(4.f).Padding(math::Sides{8.f, 3.f, 8.f, 3.f}).AlignItems(ui::Align::Center);
 		for (int f = 0; f < 5; ++f) {
 			const std::string label = std::format("{} {}", ui::Tr(kFilterKeys[size_t(f)]), counts[f]);
-			bar.Child(ui::Button(label).Class(s.consoleFilter == f ? "primary" : "small").OnClick([sp, f] {
+			bar.Child(ui::Button(label).Class("small").Class(s.consoleFilter == f ? "primary" : "neutral").OnClick([sp, f] {
 				sp->consoleFilter = f;
 				sp->consoleFollow = true;
 				sp->consoleDirty = true;
@@ -2162,7 +2295,7 @@ void Studio::Frame(float dt) {
 		bar.Child(ui::Spacer());
 		bar.Child(ui::Button(ui::Tr("studio.console.clear")).Class("small").Disabled(!game).OnClick([sp] {
 			if (Game *g = sp->app.game.get())
-				g->ConsoleLines().clear();
+				g->ClearConsole();
 			sp->consoleDirty = true;
 			sp->consoleFollow = true;
 		}));
@@ -2187,8 +2320,8 @@ void Studio::Frame(float dt) {
 		for (size_t i = 0; i < ps.tabs.size(); ++i) {
 			const RightPanel &rp = ps.tabs[i];
 			const bool on = int(i) == ps.active;
-			const std::string label = rp.tab.label;
-			tabRow.Child(ui::Selectable(label).Icon(rp.tab.icon).FontSize(12.f).Height(26.f).Selected(on).Tooltip(rp.tab.tooltip).Shrink(0.f)
+			const std::string label(ui::Tr(rp.tab.label));
+			tabRow.Child(ui::Selectable(label).Icon(rp.tab.icon).FontSize(12.f).Height(26.f).Selected(on).Tooltip(std::string(ui::Tr(rp.tab.tooltip))).Shrink(0.f)
 				.MinWidth(s.canvas.MeasureText(label, 12.f) + 58.f)
 				.OnClick([sp, i] {
 					sp->panels.active = int(i);
@@ -2214,8 +2347,10 @@ void Studio::Frame(float dt) {
 			if (!v) {
 				page.Child(ui::Label(ui::Tr("studio.right.world.loading")).Class("muted").FontSize(12.f));
 			} else {
-				for (size_t i = 0; i < v->info.size(); ++i)
-					page.Child(i ? ui::Label(v->info[i]).Class("muted").FontSize(12.f).WordWrap() : ui::Label(v->info[i]).FontSize(13.f).WordWrap());
+				for (size_t i = 0; i < v->info.size(); ++i) {
+					const std::string info = i18n::Localize(v->info[i]);
+					page.Child(i ? ui::Label(info).Class("muted").FontSize(12.f).WordWrap() : ui::Label(info).FontSize(13.f).WordWrap());
+				}
 			}
 			page.Child(ui::Section(v ? ui::TrF("studio.right.systems", v->totalMs) : std::string(ui::Tr("studio.right.systems.title")), ico(icons::MaterialIcons::SPEED)));
 			if (!v) {
@@ -2306,7 +2441,7 @@ void Studio::Frame(float dt) {
 						if (sp->editWorld) {
 							sp->editBlock = sp->app.content.blocks.Find(name);
 							sp->editBlockName = name;
-							sp->editStatus = std::format("Pinceau : {}", name);
+							sp->editStatus = i18n::Msg("studio.edit.brush", name);
 							return;
 						}
 						Document *d = sp->active >= 0 && sp->active < int(sp->docs.size()) ? &sp->docs[size_t(sp->active)] : nullptr;
@@ -2314,7 +2449,7 @@ void Studio::Frame(float dt) {
 							return;
 						d->lines[d->cy].insert(std::min(d->cx, d->lines[d->cy].size()), "\"" + name + "\"");
 						d->dirty = true;
-						sp->status = std::format("« {} » inséré", name);
+						sp->status = i18n::Msg("studio.status.inserted", name);
 					}));
 				}
 				page.Child(ui::Label(sp->editWorld ? ui::TrF("studio.right.blocks.count.brush", v->matched, v->total) : ui::TrF("studio.right.blocks.count", v->matched, v->total))
@@ -2402,9 +2537,7 @@ void Studio::Frame(float dt) {
 				page.Child(ui::Label(ui::Tr("studio.analysis.ok")).Color(th.success).FontSize(12.f));
 			} else {
 				for (const std::string &problem : ps.analysisProblems) {
-					const bool hard = problem.find("introuvable") != std::string::npos || problem.find("inconnu") != std::string::npos ||
-									  problem.find("manquante") != std::string::npos || problem.find("désactivée") != std::string::npos;
-					page.Child(ui::Label("• " + problem).Color(hard ? th.danger : th.warning).FontSize(12.f).WordWrap());
+					page.Child(ui::Label("• " + i18n::Localize(problem)).Color(IsHardProblem(problem) ? th.danger : th.warning).FontSize(12.f).WordWrap());
 				}
 			}
 			page.Child(ui::Button(ui::Tr("studio.analysis.refresh")).Class("small").OnClick([sp] {
@@ -2532,7 +2665,8 @@ void Studio::Frame(float dt) {
 		for (const ui::DockTab &t : tabs) {
 			const bool on = t.id == active;
 			const std::string id = t.id;
-			ui::WidgetBuilder tbBtn = ui::Selectable(t.title).Icon(t.icon).FontSize(12.f).Height(26.f).Selected(on).Tooltip(t.title).Shrink(0.f)
+			const std::string title(ui::Tr(t.title));
+			ui::WidgetBuilder tbBtn = ui::Selectable(title).Icon(t.icon).FontSize(12.f).Height(26.f).Selected(on).Tooltip(title).Shrink(0.f)
 				.Draggable(id)
 				.OnClick([sp, side, id] {
 					sp->dock.Activate(side, id);
@@ -2550,149 +2684,152 @@ void Studio::Frame(float dt) {
 		return ui::Column().Grow().Background(style::kCanvas).Children({std::move(strip), std::move(content)});
 	};
 
-	// Barre d'outils retenue.
-	ui::WidgetBuilder toolbar = ui::Row().Id("studio.toolbar").Width(W).Height(tb).Gap(3.f).Padding(math::Sides{8.f, 0.f, 8.f, 0.f})
-		.AlignItems(ui::Align::Center).Background(style::kSurface);
-	toolbar.Child(ui::ImageView(ico(icons::MaterialIcons::VIEW_IN_AR)).Width(26.f).Height(26.f).Color(th.info));
-	toolbar.Child(ui::Label("Voxelia Studio").Bold().FontSize(16.f).Margin(math::Sides{4.f, 0.f, 12.f, 0.f}));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::SAVE)).Tooltip(std::string(ui::Tr("studio.toolbar.save"))).BindEnabled(s.uiCanSave)
-		.OnClick([sp] { if (sp->actSave) sp->actSave(); }));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::CHECK)).Tooltip(std::string(ui::Tr("studio.toolbar.check"))).BindEnabled(s.uiCanCheck)
-		.OnClick([sp] { if (sp->actCheck) sp->actCheck(); }));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::PLAY_ARROW)).Tooltip(std::string(ui::Tr("studio.toolbar.run"))).BindEnabled(s.uiCanRun)
-		.OnClick([sp] { if (sp->actRun) sp->actRun(); }));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::REFRESH)).Tooltip(std::string(ui::Tr("studio.toolbar.reload_file"))).BindEnabled(s.uiCanReload)
-		.OnClick([sp] { if (sp->actReloadFile) sp->actReloadFile(); }));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::VISIBILITY)).Tooltip(std::string(ui::Tr("studio.toolbar.view3d"))).BindEnabled(s.uiHasGame)
-		.OnClick([sp] {
-			sp->show3d = true;
-			++sp->shellRevision;
-		}));
-	toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::REPLAY)).Tooltip(std::string(ui::Tr("studio.toolbar.reload_scripts"))).BindEnabled(s.uiCanReloadScripts)
-		.OnClick([sp] { if (sp->actReloadScripts) sp->actReloadScripts(); }));
-	toolbar.Child(ui::Separator().Vertical().Height(tb - 18.f).Margin(math::Sides{4.f, 0.f, 4.f, 0.f}));
-	ui::WidgetBuilder wsRow = ui::Row().Gap(3.f).AlignItems(ui::Align::Center);
-	for (size_t i = 0; i < s.workspaces.size(); ++i) {
-		const studio::Workspace &ws = s.workspaces[i];
-		wsRow.Child(ui::ToolButton(ws.icon).Tooltip(std::format("{} — {}", ws.title, ws.tooltip)).Selected(i == s.workspace).OnClick([sp, i] {
-			sp->SwitchWorkspace(i);
-			++sp->shellRevision;
-		}));
-	}
-	wsRow.Child(ui::ToolButton(ico(icons::MaterialIcons::UNDO)).Tooltip(std::string(ui::Tr("studio.toolbar.reset_layout"))).OnClick([sp] {
-		if (sp->actResetLayout)
-			sp->actResetLayout();
-	}));
-	toolbar.Child(std::move(wsRow));
-	toolbar.Child(ui::Spacer());
-	toolbar.Child(ui::Label("").Bind(s.uiGameText).FontSize(12.f).Color(game ? th.success : th.textDim).Ellipsis().Shrink(1.f));
-
-	// Dock retenu : séparateurs redimensionnables (ratios déduits des tailles de régions).
-	const float lw = s.dock.Visible(Side::Left) ? s.dock.Size(Side::Left) : 24.f;
-	const float rw = s.dock.Visible(Side::Right) ? s.dock.Size(Side::Right) : 24.f;
-	const float bh = s.dock.Visible(Side::Bottom) ? s.dock.Size(Side::Bottom) : 24.f;
-	const float dockH = std::max(1.f, dockArea.h);
-	const float topH = std::max(1.f, dockH - bh);
-	const float centerW = std::max(1.f, W - lw - rw);
-	const float ratioBottom = std::clamp(topH / (topH + bh), 0.05f, 0.95f);
-	const float ratioLeft = std::clamp(lw / std::max(1.f, lw + centerW + rw), 0.04f, 0.92f);
-	const float ratioRight = std::clamp(centerW / std::max(1.f, centerW + rw), 0.08f, 0.92f);
-	s.lastSplitLeft = ratioLeft;
-	s.lastSplitRight = ratioRight;
-	s.lastSplitBottom = ratioBottom;
-	ui::WidgetBuilder rightCluster = ui::Splitter().Id("dock.splitRight").FlexDirection(ui::FlexDirection::Row).Value(ratioRight)
-		.Children({buildRegion(Side::Center), buildRegion(Side::Right)});
-	ui::WidgetBuilder topRow = ui::Splitter().Id("dock.splitLeft").FlexDirection(ui::FlexDirection::Row).Value(ratioLeft)
-		.Children({buildRegion(Side::Left), std::move(rightCluster)});
-	ui::WidgetBuilder dockTree = ui::Splitter().Id("dock.splitBottom").FlexDirection(ui::FlexDirection::Column).Value(ratioBottom).Grow()
-		.Children({std::move(topRow), buildRegion(Side::Bottom)});
-
-	// Barre d'état retenue.
-	ui::WidgetBuilder statusBar = ui::Row().Id("studio.statusbar").Width(W).Height(statusH).Gap(8.f).Padding(math::Sides{10.f, 0.f, 10.f, 0.f})
-		.AlignItems(ui::Align::Center).Background(style::kBackdrop);
-	statusBar.Child(ui::Label("").Bind(s.uiStatusText).FontSize(12.f).Color(th.textDim).Ellipsis().Grow());
-	statusBar.Child(ui::Button("").Bind(s.uiTabLabel).Class("small").Tooltip(std::string(ui::Tr("studio.status.tab_config")))
-		.OnClick([sp] {
-			sp->tabConfigOpen = !sp->tabConfigOpen;
-			++sp->shellRevision;
-		}));
-	statusBar.Child(ui::Label("").Bind(s.uiWhereText).FontSize(12.f).Color(th.textDim).Ellipsis().Shrink(1.f));
-
-	// Racine en pile : colonne principale + dialogues flottants/modal.
-	ui::WidgetBuilder root = ui::Box().Id("studio.root").Display(ui::Display::Stack).Width(W).Height(H).Background(style::kBackdrop);
-	ui::WidgetBuilder mainCol = ui::Column().Width(W).Height(H - top).Margin(math::Sides{0.f, top, 0.f, 0.f})
-		.Children({std::move(toolbar), std::move(dockTree), std::move(statusBar)});
-	root.Child(std::move(mainCol));
-
-	// Dialogue « Nouveau mod » retenu (champs liés, erreur et actions).
-	if (s.newModOpen) {
-		ui::WidgetBuilder body = ui::Column().Gap(5.f).Padding(4.f).Children({
-			ui::Label(ui::Tr("studio.newmod.subtitle")).FontSize(12.f).Color(th.textDim).WordWrap(),
-			ui::Label(ui::Tr("studio.newmod.id")).FontSize(12.f).Color(th.textDim),
-			ui::LineEdit().Id("newmod.id").Bind(s.newModId).Placeholder("mon_mod").AutoFocus(s.newModFocus),
-			ui::Label(ui::Tr("studio.newmod.name")).FontSize(12.f).Color(th.textDim),
-			ui::LineEdit().Id("newmod.name").Bind(s.newModName),
-			ui::Row().Gap(12.f).Children({
-				ui::Column().Grow().Gap(2.f).Children({
-					ui::Label(ui::Tr("studio.newmod.author")).FontSize(12.f).Color(th.textDim),
-					ui::LineEdit().Id("newmod.author").Bind(s.newModAuthor),
-				}),
-				ui::Column().Grow().Gap(2.f).Children({
-					ui::Label(ui::Tr("studio.newmod.version")).FontSize(12.f).Color(th.textDim),
-					ui::LineEdit().Id("newmod.version").Bind(s.newModVersion),
-				}),
-			}),
-			ui::Label(ui::Tr("studio.newmod.description")).FontSize(12.f).Color(th.textDim),
-			ui::LineEdit().Id("newmod.desc").Bind(s.newModDesc),
-			ui::Spacer(),
-		});
-		if (!s.newModError.empty())
-			body.Child(ui::Label(ui::TrF("studio.newmod.error", s.newModError)).FontSize(12.f).Color(th.danger).Ellipsis());
-		body.Child(ui::Row().Gap(8.f).Children({
-			ui::Spacer(),
-			ui::Button(ui::Tr("studio.newmod.cancel")).OnClick([sp] { if (sp->actCancelMod) sp->actCancelMod(); }),
-			ui::PrimaryButton(ui::Tr("studio.newmod.create")).Disabled(s.newModId.empty()).OnClick([sp] { if (sp->actCreateMod) sp->actCreateMod(); }),
-		}));
-		ui::WidgetBuilder modal = ui::Modal().Id("newmod.modal").Title(std::string(ui::Tr("studio.newmod.title"))).Width(std::min(560.f, W - 40.f)).Height(410.f)
-			.OnClose([sp] { if (sp->actCancelMod) sp->actCancelMod(); });
-		modal.Child(std::move(body));
-		root.Child(std::move(modal));
-	}
-
-	// Panneau de configuration de la tabulation (popup retenu).
-	if (s.tabConfigOpen) {
-		ui::WidgetBuilder pop = ui::Popup().Id("tabcfg").At(W - 224.f, H - statusH - 104.f).Size(212.f, 96.f).Background(style::kSurface)
-			.Padding(10.f).Gap(4.f);
-		ui::WidgetBuilder typeRow = ui::Row().Gap(4.f).AlignItems(ui::Align::Center);
-		typeRow.Child(ui::Label(ui::Tr("studio.tabcfg.type")).FontSize(12.f).Color(th.textDim).Width(42.f));
-		typeRow.Child(ui::Button(ui::Tr("studio.tabcfg.spaces")).Class(!s.tabMode ? "primary" : "small").OnClick([sp] {
-			sp->tabMode = false;
-			++sp->shellRevision;
-		}));
-		typeRow.Child(ui::Button(ui::Tr("studio.tabcfg.tab")).Class(s.tabMode ? "primary" : "small").OnClick([sp] {
-			sp->tabMode = true;
-			++sp->shellRevision;
-		}));
-		ui::WidgetBuilder sizeRow = ui::Row().Gap(4.f).AlignItems(ui::Align::Center);
-		sizeRow.Child(ui::Label(ui::Tr("studio.tabcfg.size")).FontSize(12.f).Color(th.textDim).Width(42.f));
-		for (int sz : {2, 4, 8})
-			sizeRow.Child(ui::Button(std::to_string(sz)).Class(s.tabSize == sz ? "primary" : "small").OnClick([sp, sz] {
-				sp->tabSize = sz;
+	const auto buildShell = [&]() -> ui::WidgetBuilder {
+		// Barre d'outils retenue.
+		ui::WidgetBuilder toolbar = ui::Row().Id("studio.toolbar").Width(W).Height(tb).Gap(3.f).Padding(math::Sides{8.f, 0.f, 8.f, 0.f})
+			.AlignItems(ui::Align::Center).Background(style::kSurface);
+		toolbar.Child(ui::ImageView(ico(icons::MaterialIcons::VIEW_IN_AR)).Width(26.f).Height(26.f).Color(th.info));
+		toolbar.Child(ui::Label("Voxelia Studio").Bold().FontSize(16.f).Margin(math::Sides{4.f, 0.f, 12.f, 0.f}));
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::SAVE)).Tooltip(std::string(ui::Tr("studio.toolbar.save"))).BindEnabled(s.uiCanSave)
+			.OnClick([sp] { if (sp->actSave) sp->actSave(); }));
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::CHECK)).Tooltip(std::string(ui::Tr("studio.toolbar.check"))).BindEnabled(s.uiCanCheck)
+			.OnClick([sp] { if (sp->actCheck) sp->actCheck(); }));
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::PLAY_ARROW)).Tooltip(std::string(ui::Tr("studio.toolbar.run"))).BindEnabled(s.uiCanRun)
+			.OnClick([sp] { if (sp->actRun) sp->actRun(); }));
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::REFRESH)).Tooltip(std::string(ui::Tr("studio.toolbar.reload_file"))).BindEnabled(s.uiCanReload)
+			.OnClick([sp] { if (sp->actReloadFile) sp->actReloadFile(); }));
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::VISIBILITY)).Tooltip(std::string(ui::Tr("studio.toolbar.view3d"))).BindEnabled(s.uiHasGame)
+			.OnClick([sp] {
+				sp->show3d = true;
 				++sp->shellRevision;
 			}));
-		ui::WidgetBuilder col = ui::Column().Gap(5.f).Children({
-			ui::Label(ui::Tr("studio.tabcfg.title")).Bold().FontSize(13.f),
-			std::move(typeRow),
-			std::move(sizeRow),
-		});
-		pop.Child(std::move(col));
-		root.Child(std::move(pop));
-	}
+		toolbar.Child(ui::ToolButton(ico(icons::MaterialIcons::REPLAY)).Tooltip(std::string(ui::Tr("studio.toolbar.reload_scripts"))).BindEnabled(s.uiCanReloadScripts)
+			.OnClick([sp] { if (sp->actReloadScripts) sp->actReloadScripts(); }));
+		toolbar.Child(ui::Separator().Vertical().Height(tb - 18.f).Margin(math::Sides{4.f, 0.f, 4.f, 0.f}));
+		ui::WidgetBuilder wsRow = ui::Row().Gap(3.f).AlignItems(ui::Align::Center);
+		for (size_t i = 0; i < s.workspaces.size(); ++i) {
+			const studio::Workspace &ws = s.workspaces[i];
+			wsRow.Child(ui::ToolButton(ws.icon).Tooltip(std::format("{} — {}", ui::Tr(ws.title), ui::Tr(ws.tooltip))).Selected(i == s.workspace).OnClick([sp, i] {
+				sp->SwitchWorkspace(i);
+				++sp->shellRevision;
+			}));
+		}
+		wsRow.Child(ui::ToolButton(ico(icons::MaterialIcons::UNDO)).Tooltip(std::string(ui::Tr("studio.toolbar.reset_layout"))).OnClick([sp] {
+			if (sp->actResetLayout)
+				sp->actResetLayout();
+		}));
+		toolbar.Child(std::move(wsRow));
+		toolbar.Child(ui::Spacer());
+		toolbar.Child(ui::Label("").Bind(s.uiGameText).FontSize(12.f).Color(game ? th.success : th.textDim).Ellipsis().Shrink(1.f));
+
+		// Dock retenu : séparateurs redimensionnables (ratios déduits des tailles de régions).
+		const float lw = s.dock.Visible(Side::Left) ? s.dock.Size(Side::Left) : 24.f;
+		const float rw = s.dock.Visible(Side::Right) ? s.dock.Size(Side::Right) : 24.f;
+		const float bh = s.dock.Visible(Side::Bottom) ? s.dock.Size(Side::Bottom) : 24.f;
+		const float dockH = std::max(1.f, dockArea.h);
+		const float topH = std::max(1.f, dockH - bh);
+		const float centerW = std::max(1.f, W - lw - rw);
+		const float ratioBottom = std::clamp(topH / (topH + bh), 0.05f, 0.95f);
+		const float ratioLeft = std::clamp(lw / std::max(1.f, lw + centerW + rw), 0.04f, 0.92f);
+		const float ratioRight = std::clamp(centerW / std::max(1.f, centerW + rw), 0.08f, 0.92f);
+		s.lastSplitLeft = ratioLeft;
+		s.lastSplitRight = ratioRight;
+		s.lastSplitBottom = ratioBottom;
+		ui::WidgetBuilder rightCluster = ui::Splitter().Id("dock.splitRight").FlexDirection(ui::FlexDirection::Row).Value(ratioRight)
+			.Children({buildRegion(Side::Center), buildRegion(Side::Right)});
+		ui::WidgetBuilder topRow = ui::Splitter().Id("dock.splitLeft").FlexDirection(ui::FlexDirection::Row).Value(ratioLeft)
+			.Children({buildRegion(Side::Left), std::move(rightCluster)});
+		ui::WidgetBuilder dockTree = ui::Splitter().Id("dock.splitBottom").FlexDirection(ui::FlexDirection::Column).Value(ratioBottom).Grow()
+			.Children({std::move(topRow), buildRegion(Side::Bottom)});
+
+		// Barre d'état retenue.
+		ui::WidgetBuilder statusBar = ui::Row().Id("studio.statusbar").Width(W).Height(statusH).Gap(8.f).Padding(math::Sides{10.f, 0.f, 10.f, 0.f})
+			.AlignItems(ui::Align::Center).Background(style::kBackdrop);
+		statusBar.Child(ui::Label("").Bind(s.uiStatusText).FontSize(12.f).Color(th.textDim).Ellipsis().Grow());
+		statusBar.Child(ui::Button("").Bind(s.uiTabLabel).Class("small").Tooltip(std::string(ui::Tr("studio.status.tab_config")))
+			.OnClick([sp] {
+				sp->tabConfigOpen = !sp->tabConfigOpen;
+				++sp->shellRevision;
+			}));
+		statusBar.Child(ui::Label("").Bind(s.uiWhereText).FontSize(12.f).Color(th.textDim).Ellipsis().Shrink(1.f));
+
+		// Racine en pile : colonne principale + dialogues flottants/modal.
+		ui::WidgetBuilder root = ui::Box().Id("studio.root").Display(ui::Display::Stack).Width(W).Height(H).Background(style::kBackdrop);
+		ui::WidgetBuilder mainCol = ui::Column().Width(W).Height(H - top).Margin(math::Sides{0.f, top, 0.f, 0.f})
+			.Children({std::move(toolbar), std::move(dockTree), std::move(statusBar)});
+		root.Child(std::move(mainCol));
+
+		// Dialogue « Nouveau mod » retenu (champs liés, erreur et actions).
+		if (s.newModOpen) {
+			ui::WidgetBuilder body = ui::Column().Gap(5.f).Padding(4.f).Children({
+				ui::Label(ui::Tr("studio.newmod.subtitle")).FontSize(12.f).Color(th.textDim).WordWrap(),
+				ui::Label(ui::Tr("studio.newmod.id")).FontSize(12.f).Color(th.textDim),
+				ui::LineEdit().Id("newmod.id").Bind(s.newModId).Placeholder(std::string(ui::Tr("studio.newmod.default_id"))).AutoFocus(s.newModFocus),
+				ui::Label(ui::Tr("studio.newmod.name")).FontSize(12.f).Color(th.textDim),
+				ui::LineEdit().Id("newmod.name").Bind(s.newModName),
+				ui::Row().Gap(12.f).Children({
+					ui::Column().Grow().Gap(2.f).Children({
+						ui::Label(ui::Tr("studio.newmod.author")).FontSize(12.f).Color(th.textDim),
+						ui::LineEdit().Id("newmod.author").Bind(s.newModAuthor),
+					}),
+					ui::Column().Grow().Gap(2.f).Children({
+						ui::Label(ui::Tr("studio.newmod.version")).FontSize(12.f).Color(th.textDim),
+						ui::LineEdit().Id("newmod.version").Bind(s.newModVersion),
+					}),
+				}),
+				ui::Label(ui::Tr("studio.newmod.description")).FontSize(12.f).Color(th.textDim),
+				ui::LineEdit().Id("newmod.desc").Bind(s.newModDesc),
+				ui::Spacer(),
+			});
+			if (!s.newModError.empty())
+				body.Child(ui::Label(ui::TrF("studio.newmod.error", i18n::Localize(s.newModError))).FontSize(12.f).Color(th.danger).Ellipsis());
+			body.Child(ui::Row().Gap(8.f).Children({
+				ui::Spacer(),
+				ui::Button(ui::Tr("studio.newmod.cancel")).OnClick([sp] { if (sp->actCancelMod) sp->actCancelMod(); }),
+				ui::PrimaryButton(ui::Tr("studio.newmod.create")).Disabled(s.newModId.empty()).OnClick([sp] { if (sp->actCreateMod) sp->actCreateMod(); }),
+			}));
+			ui::WidgetBuilder modal = ui::Modal().Id("newmod.modal").Title(std::string(ui::Tr("studio.newmod.title"))).Width(std::min(560.f, W - 40.f)).Height(410.f)
+				.OnClose([sp] { if (sp->actCancelMod) sp->actCancelMod(); });
+			modal.Child(std::move(body));
+			root.Child(std::move(modal));
+		}
+
+		// Panneau de configuration de la tabulation (popup retenu).
+		if (s.tabConfigOpen) {
+			ui::WidgetBuilder pop = ui::Popup().Id("tabcfg").At(W - 224.f, H - statusH - 104.f).Size(212.f, 96.f).Background(style::kSurface)
+				.Padding(10.f).Gap(4.f);
+			ui::WidgetBuilder typeRow = ui::Row().Gap(4.f).AlignItems(ui::Align::Center);
+			typeRow.Child(ui::Label(ui::Tr("studio.tabcfg.type")).FontSize(12.f).Color(th.textDim).Width(42.f));
+			typeRow.Child(ui::Button(ui::Tr("studio.tabcfg.spaces")).Class(!s.tabMode ? "primary" : "small").OnClick([sp] {
+				sp->tabMode = false;
+				++sp->shellRevision;
+			}));
+			typeRow.Child(ui::Button(ui::Tr("studio.tabcfg.tab")).Class(s.tabMode ? "primary" : "small").OnClick([sp] {
+				sp->tabMode = true;
+				++sp->shellRevision;
+			}));
+			ui::WidgetBuilder sizeRow = ui::Row().Gap(4.f).AlignItems(ui::Align::Center);
+			sizeRow.Child(ui::Label(ui::Tr("studio.tabcfg.size")).FontSize(12.f).Color(th.textDim).Width(42.f));
+			for (int sz : {2, 4, 8})
+				sizeRow.Child(ui::Button(std::to_string(sz)).Class(s.tabSize == sz ? "primary" : "small").OnClick([sp, sz] {
+					sp->tabSize = sz;
+					++sp->shellRevision;
+				}));
+			ui::WidgetBuilder col = ui::Column().Gap(5.f).Children({
+				ui::Label(ui::Tr("studio.tabcfg.title")).Bold().FontSize(13.f),
+				std::move(typeRow),
+				std::move(sizeRow),
+			});
+			pop.Child(std::move(col));
+			root.Child(std::move(pop));
+		}
+		return root;
+	};
 
 	if (u.MousePressed(sdl3::MouseButton::Left))
 		s.models->SetFocused(false);
 	s.deferredJobs.clear();
-	const bool shellRebuilt = s.shellUi->Rebuild(shellKey, [&] { return std::move(root); });
+	const bool shellRebuilt = s.shellUi->Rebuild(shellKey, buildShell);
 	s.shellBuiltKey = shellKey;
 	if (s.newModOpen && s.newModFocus) {
 		(void)s.shellUi->Focus("newmod.id");
@@ -2747,6 +2884,10 @@ void Studio::Frame(float dt) {
 	if (s.tabConfigOpen)
 		if (ui::Widget w = s.shellUi->Find("tabcfg"); w && w->hidden)
 			s.tabConfigOpen = false;
+	if (std::string st = s.content->TakeStatus(); !st.empty())
+		s.status = std::move(st);
+	if (auto file = s.content->TakeOpenFile())
+		s.pendingDefinition = std::move(file);
 	if (std::string st = s.models->TakeStatus(); !st.empty())
 		s.status = std::move(st);
 	if (s.models->TakeTexturesChanged()) {

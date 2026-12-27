@@ -5,6 +5,9 @@
 //    annuler / rétablir (Ctrl+Z / Ctrl+Y, frappe regroupée par mot).
 //  - Recherche et remplacement (Ctrl+F, Ctrl+H), aller à la ligne (Ctrl+G), commenter
 //    (Ctrl+/), dupliquer la ligne (Ctrl+D), indentation automatique et Tab sur sélection.
+//  - Script, JSON, GLSL, OBJ, MTL et Markdown (voir code_language.hpp) ; prototype de la fonction en
+//    cours d'appel, argument courant en gras ; survol d'un nom : prototype et description ; F12 ou
+//    Ctrl+clic : définition ; F4 : problème suivant ; parenthèses et guillemets fermés à la frappe.
 //  - Coloration syntaxique, diagnostic en direct (analyse 0,4 s après la dernière frappe :
 //    ligne soulignée, marqueur dans la gouttière, message), complétion (Ctrl+Espace ou
 //    automatique après « . » / 2 lettres : fonctions et modules de l'interpréteur).
@@ -16,6 +19,7 @@
 #include <ui/ui.hpp>
 
 #include "voxelia/app/app.hpp"
+#include "voxelia/studio/code_language.hpp"
 
 namespace voxelia::studio {
 
@@ -34,7 +38,13 @@ struct CodeDocument {
 	bool dirty = false;
 	int errorLine = -1;				  // diagnostic (ligne 0-based, -1 : aucun)
 	int errorColumn = 0;
-	std::string errorMessage;
+	std::string errorMessage;		  // première erreur (vide : aucune)
+	std::vector<Diagnostic> diagnostics; // toutes les erreurs et tous les avertissements
+	std::vector<Symbol> symbols;	  // fonctions du fichier
+	// Mise en forme, refaite quand le texte change.
+	uint64_t layoutVersion = UINT64_MAX;
+	std::vector<int> states; // état du lexeur au début de chaque ligne
+	size_t columns = 0;		 // plus longue ligne
 	// Annulation.
 	struct Snapshot {
 		std::vector<std::string> lines;
@@ -47,7 +57,7 @@ struct CodeDocument {
 
 	[[nodiscard]] std::string Text() const;
 	void SetText(std::string_view text);
-	[[nodiscard]] bool IsScript() const { return path.extension() == ".script"; }
+	[[nodiscard]] Language Lang() const { return LanguageOf(path); }
 };
 
 /// Réglages et services fournis par le Studio.
@@ -56,6 +66,8 @@ struct EditorEnv {
 	int tabSize = 4;
 	/// Noms complétables pour un préfixe (« voxel.o » → membres du module voxel).
 	std::function<std::vector<std::string>(std::string_view prefix)> complete;
+	std::span<const Symbol> symbols;						// fonctions des autres fichiers des mods
+	std::function<void(const fs::path &, int line)> open; // ouvre une définition (ligne à partir de 1)
 };
 
 class CodeEditor {
@@ -64,8 +76,8 @@ public:
 	void Draw(ui::Context &u, const sdl3::FRect &r, CodeDocument &doc, const EditorEnv &env, bool &focus);
 	/// Place le curseur (lien de la console, diagnostic) ; ligne et colonne 1-based.
 	void Goto(CodeDocument &doc, int line, int column = 1);
-	/// Vérifie le document (script : analyse ; JSON : lecture) ; met à jour l'erreur.
-	static void Check(CodeDocument &doc);
+	/// Vérifie le document ; `compile` : aussi avec le compilateur de shaders (à l'enregistrement).
+	static void Check(CodeDocument &doc, bool compile = false);
 
 private:
 	void Edit(CodeDocument &doc, int kind);
@@ -75,6 +87,12 @@ private:
 	void Insert(CodeDocument &doc, std::string_view text);
 	[[nodiscard]] std::string SelectedText(const CodeDocument &doc) const;
 	void FindNext(CodeDocument &doc, bool backwards);
+	void AcceptCompletion(CodeDocument &doc);
+	void NextProblem(CodeDocument &doc, bool backwards);
+	/// Va à la déclaration de `name` (fichier courant, sinon les autres) ; faux si inconnue.
+	bool GotoDefinition(CodeDocument &doc, const EditorEnv &env, std::string_view name);
+	[[nodiscard]] std::optional<Signature> SignatureOf(const CodeDocument &doc, const EditorEnv &env, std::string_view name) const;
+	void DrawSignature(ui::Context &u, const sdl3::FRect &view, const CodeDocument &doc, const EditorEnv &env, float x, float y);
 
 	bool m_findOpen = false, m_replaceOpen = false, m_gotoOpen = false;
 	std::string m_find, m_replace, m_goto;

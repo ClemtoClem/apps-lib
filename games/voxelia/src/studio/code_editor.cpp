@@ -6,12 +6,14 @@
 #include <cctype>
 #include <cmath>
 #include <format>
+#include <iterator>
+#include <set>
 
 #include <sdl3/sdl3.hpp>
 
 #include <core/string.hpp>
-#include <dataio/json.hpp>
-#include <script/script.hpp>
+#include <i18n/i18n.hpp>
+#include <ui/i18n.hpp>
 
 namespace voxelia::studio {
 
@@ -21,9 +23,24 @@ using sdl3::Rgba;
 
 namespace {
 
-constexpr std::string_view kKeywords[] = {"let", "var", "const", "fn", "if", "else", "while", "for", "in", "return", "break", "continue",
-										  "and", "or", "not", "nil", "true", "false", "import"};
-constexpr std::string_view kModules[] = {"voxel", "world", "entity", "game", "content", "sql", "math", "structure", "formula"};
+sdl3::Color TokenColor(TokenKind kind, const ui::Theme &th) {
+	switch (kind) {
+	case TokenKind::Comment: return Rgba(110, 130, 110);
+	case TokenKind::String: return Rgba(214, 170, 110);
+	case TokenKind::Number: return Rgba(180, 206, 140);
+	case TokenKind::Keyword: return Rgba(198, 120, 221);
+	case TokenKind::Type: return Rgba(229, 192, 123);
+	case TokenKind::Function: return Rgba(97, 175, 239);
+	case TokenKind::Module: return Rgba(86, 182, 194);
+	case TokenKind::Property: return Rgba(132, 184, 236);
+	case TokenKind::Punctuation: return Rgba(160, 168, 186);
+	case TokenKind::Preprocessor: return Rgba(200, 146, 120);
+	case TokenKind::Heading: return Rgba(120, 190, 255);
+	case TokenKind::Emphasis: return Rgba(240, 242, 248);
+	case TokenKind::Link: return Rgba(86, 182, 194);
+	default: return th.text;
+	}
+}
 constexpr size_t kMaxUndo = 200;
 
 size_t Prev(const std::string &l, size_t p) {
@@ -68,6 +85,20 @@ std::string WordBefore(const CodeDocument &d) {
 		--b;
 	return l.substr(b, std::min(d.cx, l.size()) - b);
 }
+
+/// Nom (avec ses points : « world.get ») sous une position.
+std::string WordAt(const CodeDocument &d, Pos p) {
+	const std::string &l = d.lines[p.y];
+	size_t b = std::min(p.x, l.size()), e = b;
+	while (b > 0 && (WordChar(l[b - 1]) || l[b - 1] == '.'))
+		--b;
+	while (e < l.size() && WordChar(l[e]))
+		++e;
+	return l.substr(b, e - b);
+}
+
+/// Fermeture ajoutée après un caractère ouvrant ; 0 : aucune.
+char ClosingOf(char c) { return c == '(' ? ')' : c == '[' ? ']' : c == '{' ? '}' : c == '"' ? '"' : '\0'; }
 
 } // namespace
 
@@ -242,27 +273,110 @@ void CodeEditor::Goto(CodeDocument &d, int line, int column) {
 	m_lastCx = m_lastCy = SIZE_MAX; // défilement vers le curseur
 }
 
-void CodeEditor::Check(CodeDocument &d) {
+void CodeEditor::Check(CodeDocument &d, bool compile) {
 	d.checkedVersion = d.version;
-	d.errorLine = -1;
-	d.errorColumn = 0;
-	d.errorMessage.clear();
-	if (d.path.extension() == ".json") {
-		auto r = dataio::ParseJson(d.Text());
-		if (!r) {
-			d.errorLine = r.Error().line - 1;
-			d.errorColumn = r.Error().column;
-			d.errorMessage = r.Error().Format();
-		}
-	} else if (d.IsScript()) {
-		script::Interpreter vm;
-		auto r = vm.Check(d.Text(), d.path.filename().string());
-		if (!r) {
-			d.errorLine = r.Error().line - 1;
-			d.errorColumn = r.Error().column;
-			d.errorMessage = r.Error().Format();
-		}
+	const std::string text = d.Text();
+	d.diagnostics = Diagnose(d.Lang(), text, d.path);
+	if (compile && std::ranges::all_of(d.diagnostics, &Diagnostic::warning))
+		std::ranges::move(CompileShader(text, d.path), std::back_inserter(d.diagnostics));
+	d.symbols = ParseSymbols(d.Lang(), text, d.path);
+	const auto error = std::ranges::find(d.diagnostics, false, &Diagnostic::warning);
+	const bool found = error != d.diagnostics.end();
+	d.errorLine = found ? error->line : -1;
+	d.errorColumn = found ? error->column + 1 : 0;
+	d.errorMessage = found ? error->message : std::string();
+}
+
+void CodeEditor::AcceptCompletion(CodeDocument &d) {
+	const size_t dot = m_prefix.rfind('.');
+	const size_t typed = dot == std::string::npos ? m_prefix.size() : m_prefix.size() - dot - 1;
+	Edit(d, 0);
+	const size_t n = std::min(d.cx, typed);
+	d.cx -= n;
+	d.lines[d.cy].erase(d.cx, n);
+	d.selecting = false;
+	Insert(d, m_items[size_t(m_item)]);
+	m_completing = false;
+}
+
+void CodeEditor::NextProblem(CodeDocument &d, bool backwards) {
+	if (d.diagnostics.empty())
+		return;
+	const int at = int(d.cy);
+	const Diagnostic *target = nullptr;
+	if (backwards) {
+		for (const Diagnostic &p : d.diagnostics)
+			if (p.line < at)
+				target = &p;
+		target = target ? target : &d.diagnostics.back();
+	} else {
+		const auto it = std::ranges::find_if(d.diagnostics, [&](const Diagnostic &p) { return p.line > at; });
+		target = it != d.diagnostics.end() ? &*it : &d.diagnostics.front();
 	}
+	Goto(d, target->line + 1, target->column + 1);
+}
+
+bool CodeEditor::GotoDefinition(CodeDocument &d, const EditorEnv &env, std::string_view name) {
+	name = name.substr(name.rfind('.') + 1); // « module.fonction » : npos + 1 = 0
+	if (const auto it = std::ranges::find(d.symbols, name, &Symbol::name); it != d.symbols.end()) {
+		Goto(d, it->line + 1);
+		return true;
+	}
+	if (const auto it = std::ranges::find(env.symbols, name, &Symbol::name); it != env.symbols.end() && env.open) {
+		env.open(it->file, it->line + 1);
+		return true;
+	}
+	return false;
+}
+
+std::optional<Signature> CodeEditor::SignatureOf(const CodeDocument &d, const EditorEnv &env, std::string_view name) const {
+	if (auto own = FindSignature(d.Lang(), name, d.symbols))
+		return own;
+	return FindSignature(d.Lang(), name, env.symbols);
+}
+
+/// Prototype de la fonction en cours d'appel, au-dessus de la ligne : argument courant en évidence.
+void CodeEditor::DrawSignature(ui::Context &u, const Rect &view, const CodeDocument &d, const EditorEnv &env, float x, float y) {
+	const auto call = FindCall(d.Lang(), d.lines, d.cy, d.cx);
+	if (!call)
+		return;
+	const auto sig = SignatureOf(d, env, call->name);
+	if (!sig)
+		return;
+	sdl3::Canvas &c = u.Canvas();
+	const ui::Theme &th = u.Style();
+	const std::string doc = i18n::Localize(sig->doc), tail = sig->result.empty() ? ")" : ") → " + sig->result;
+	std::vector<std::pair<std::string, bool>> spans{{sig->name + "(", false}};
+	const int current = std::min(call->argument, int(sig->params.size()) - 1);
+	for (size_t i = 0; i < sig->params.size(); ++i) {
+		if (i)
+			spans.emplace_back(", ", false);
+		spans.emplace_back(sig->params[i], int(i) == current);
+	}
+	spans.emplace_back(tail, false);
+	float w = 0;
+	for (const auto &[text, on] : spans)
+		w += c.MeasureText(text, 13, sdl3::CanvasFont::Mono);
+	const float maxW = std::max(120.f, view.w - 16);
+	const float width = std::min(maxW, std::max(w, c.MeasureText(doc, 12)) + 20);
+	const float height = doc.empty() ? 26.f : 44.f;
+	Rect box{std::clamp(x, view.x + 4, std::max(view.x + 4, view.Right() - width - 4)), y - height - 4, width, height};
+	if (box.y < view.y) // première ligne : sous le curseur
+		box.y = y + c.LineHeight(14, sdl3::CanvasFont::Mono) + 6;
+	c.FillRoundRect(box, 6, Rgba(24, 27, 35, 250));
+	c.StrokeRoundRect(box, 6, th.panelBorder);
+	c.PushClip(box);
+	float tx = box.x + 10;
+	for (const auto &[text, on] : spans) {
+		c.Text(tx, box.y + 5, text, on ? th.accentHover : th.text, 13, sdl3::CanvasFont::Mono);
+		const float tw = c.MeasureText(text, 13, sdl3::CanvasFont::Mono);
+		if (on)
+			c.FillRect({tx, box.y + 21, tw, 1.5f}, th.accentHover);
+		tx += tw;
+	}
+	if (!doc.empty())
+		c.Text(box.x + 10, box.y + 25, c.Ellipsize(doc, box.w - 20, 12), th.textDim, 12);
+	c.PopClip();
 }
 
 // ── Affichage et saisie ────────────────────────────────────────────────────
@@ -289,12 +403,12 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		c.FillRect({bar.x, bar.Bottom() - 1, bar.w, 1}, th.panelBorder);
 		if (m_gotoOpen) {
 			bool submitted = false;
-			c.Text(bar.x + 10, bar.y + 9, "Aller à la ligne", th.textDim, 13);
+			c.Text(bar.x + 10, bar.y + 9, ui::Tr("studio.editor.goto"), th.textDim, 13);
 			if (m_focusField) {
 				u.ClearFocus();
 				m_focusField = false;
 			}
-			u.TextInputAt({bar.x + 130, bar.y + 4, 120, 26}, "##goto", m_goto, &submitted, "n° de ligne");
+			u.TextInputAt({bar.x + 130, bar.y + 4, 120, 26}, "##goto", m_goto, &submitted, ui::Tr("studio.editor.goto.placeholder"));
 			if (submitted) {
 				Goto(d, std::atoi(m_goto.c_str()));
 				m_gotoOpen = false;
@@ -302,7 +416,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			}
 		} else {
 			bool submitted = false;
-			u.TextInputAt({bar.x + 8, bar.y + 4, std::min(320.f, bar.w * 0.45f), 26}, "##find", m_find, &submitted, "Rechercher (Entrée : suivant)");
+			u.TextInputAt({bar.x + 8, bar.y + 4, std::min(320.f, bar.w * 0.45f), 26}, "##find", m_find, &submitted, ui::Tr("studio.editor.find.placeholder"));
 			if (submitted) {
 				FindNext(d, u.Shift());
 				focus = false;
@@ -316,23 +430,23 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 						++count;
 			}
 			float x = bar.x + 16 + std::min(320.f, bar.w * 0.45f);
-			c.Text(x, bar.y + 9, std::format("{} résultat(s)", count), th.textDim, 12);
+			c.Text(x, bar.y + 9, i18n::TrN("studio.editor.find.count", int64_t(count)), th.textDim, 12);
 			x += 96;
-			if (u.IconButton({x, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_UP), "Précédent (Maj+Entrée)"))
+			if (u.IconButton({x, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_UP), ui::Tr("studio.editor.find.previous")))
 				FindNext(d, true);
-			if (u.IconButton({x + 28, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_DOWN), "Suivant (Entrée)"))
+			if (u.IconButton({x + 28, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_DOWN), ui::Tr("studio.editor.find.next")))
 				FindNext(d, false);
-			if (u.IconButton({x + 56, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::EDIT), "Remplacer (Ctrl+H)", true, m_replaceOpen ? th.accent : sdl3::Color{}))
+			if (u.IconButton({x + 56, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::EDIT), ui::Tr("studio.editor.replace.toggle"), true, m_replaceOpen ? th.accent : sdl3::Color{}))
 				m_replaceOpen = !m_replaceOpen;
 			if (m_replaceOpen) {
-				u.TextInputAt({bar.x + 8, bar.y + 36, std::min(320.f, bar.w * 0.45f), 26}, "##replace", m_replace, nullptr, "Remplacer par");
+				u.TextInputAt({bar.x + 8, bar.y + 36, std::min(320.f, bar.w * 0.45f), 26}, "##replace", m_replace, nullptr, ui::Tr("studio.editor.replace.placeholder"));
 				const float rx = bar.x + 16 + std::min(320.f, bar.w * 0.45f);
-				if (u.ButtonAt({rx, bar.y + 36, 96, 26}, "Remplacer") && d.selecting && Lower(SelectedText(d)) == Lower(m_find)) {
+				if (u.ButtonAt({rx, bar.y + 36, 96, 26}, std::format("{}##replace-one", ui::Tr("studio.editor.replace"))) && d.selecting && Lower(SelectedText(d)) == Lower(m_find)) {
 					Edit(d, 0);
 					Insert(d, m_replace);
 					FindNext(d, false);
 				}
-				if (u.ButtonAt({rx + 102, bar.y + 36, 70, 26}, "Tout") && !m_find.empty()) {
+				if (u.ButtonAt({rx + 102, bar.y + 36, 70, 26}, std::format("{}##replace-all", ui::Tr("studio.editor.replace.all"))) && !m_find.empty()) {
 					Edit(d, 0);
 					const std::string needle = Lower(m_find);
 					for (std::string &l : d.lines)
@@ -342,7 +456,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 				}
 			}
 		}
-		if (u.IconButton({bar.Right() - 30, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::CLOSE), "Fermer (Échap)")) {
+		if (u.IconButton({bar.Right() - 30, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::CLOSE), ui::Tr("studio.editor.find.close"))) {
 			m_findOpen = m_gotoOpen = false;
 			focus = true;
 		}
@@ -368,6 +482,10 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		m_completing = false;
 		const Pos p = posAt(u.MouseX(), u.MouseY());
 		const uint64_t now = sdl3::GetTicksMS();
+		if (u.Ctrl() && GotoDefinition(d, env, WordAt(d, p))) {
+			u.PopId();
+			return;
+		}
 		if (now - m_lastClick < 350 && p.y == d.cy) { // double-clic : mot entier
 			const std::string &l = d.lines[p.y];
 			size_t b = std::min(p.x, l.size()), e = b;
@@ -431,14 +549,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 					m_item = (m_item + 1) % int(m_items.size());
 					completionKeyUsed = true;
 				} else if (k == sdl3::keyboard::Key::RETURN || k == sdl3::keyboard::Key::TAB) {
-					const size_t dot = m_prefix.rfind('.');
-					const std::string last = dot == std::string::npos ? m_prefix : m_prefix.substr(dot + 1);
-					Edit(d, 0);
-					d.cx -= std::min(d.cx, last.size());
-					d.lines[d.cy].erase(d.cx, last.size());
-					d.selecting = false;
-					Insert(d, m_items[size_t(m_item)]);
-					m_completing = false;
+					AcceptCompletion(d);
 					completionKeyUsed = true;
 				} else if (k == sdl3::keyboard::Key::ESCAPE) {
 					m_completing = false;
@@ -502,8 +613,10 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 					d.selecting = false;
 					break;
 				case SDLK_SLASH: { // commenter / décommenter
+					const std::string mark(LineComment(d.Lang()));
+					if (mark.empty())
+						break;
 					Edit(d, 0);
-					const std::string mark = d.path.extension() == ".json" ? "//" : "#";
 					const auto [a, b] = d.selecting ? Range(d) : std::pair<Pos, Pos>{Pos{d.cy, 0}, Pos{d.cy, 0}};
 					bool all = true;
 					for (size_t y = a.y; y <= b.y; ++y) {
@@ -529,9 +642,19 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			}
 		}
 		if (!u.TextInput().empty() && !u.Ctrl()) {
-			Edit(d, 1);
-			Insert(d, u.TextInput());
-			const char last = u.TextInput().back();
+			const std::string typed(u.TextInput());
+			const std::string &line = d.lines[d.cy];
+			const char after = d.cx < line.size() ? line[d.cx] : '\0';
+			const char closing = typed.size() == 1 && d.Lang() != Language::Markdown && d.Lang() != Language::Text ? ClosingOf(typed[0]) : '\0';
+			if (typed.size() == 1 && !d.selecting && after == typed[0] && (after == ')' || after == ']' || after == '}' || after == '"')) {
+				++d.cx; // fermeture déjà écrite : on passe par-dessus
+			} else {
+				Edit(d, 1);
+				Insert(d, typed);
+				if (closing && !WordChar(after) && !(typed[0] == '"' && d.cx >= 2 && WordChar(d.lines[d.cy][d.cx - 2])))
+					d.lines[d.cy].insert(d.cx, 1, closing);
+			}
+			const char last = typed.back();
 			m_completing = last == '.' || (WordChar(last) && WordBefore(d).size() >= 2) || (m_completing && WordChar(last));
 		}
 		for (sdl3::Keycode code : u.Events().PressedKeycodes()) { const sdl3::keyboard::Key k = static_cast<sdl3::keyboard::Key>(code);
@@ -590,6 +713,8 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 					DeleteSelection(d);
 				} else if (d.cx > 0) {
 					const size_t p = Prev(line, d.cx);
+					if (d.cx < line.size() && d.cx - p == 1 && ClosingOf(line[p]) == line[d.cx]) // paire vide : les deux
+						line.erase(d.cx, 1);
 					line.erase(p, d.cx - p);
 					d.cx = p;
 				} else if (d.cy > 0) {
@@ -668,6 +793,12 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			default: break;
 			}
 		}
+		if (u.KeycodePressed(SDLK_F4))
+			NextProblem(d, u.Shift());
+		if (u.KeycodePressed(SDLK_F12) && GotoDefinition(d, env, WordAt(d, {d.cy, d.cx}))) {
+			u.PopId();
+			return;
+		}
 		if (m_findOpen && !m_find.empty() && u.KeycodePressed(SDLK_F3))
 			FindNext(d, u.Shift());
 	}
@@ -681,10 +812,24 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		Check(d);
 
 	// ── Défilement : barres, molette, curseur toujours visible ──
-	size_t maxColumns = 0;
-	for (const std::string &l : d.lines)
-		if (l.size() > maxColumns)
-			maxColumns = std::max(maxColumns, unicode::CodepointCount(l));
+	const Language language = d.Lang();
+	std::vector<Token> tokens;
+	if (d.layoutVersion != d.version || d.states.size() != d.lines.size()) {
+		d.layoutVersion = d.version;
+		d.columns = 0;
+		d.states.assign(d.lines.size(), 0);
+		int state = 0;
+		for (size_t i = 0; i < d.lines.size(); ++i) {
+			if (d.lines[i].size() > d.columns)
+				d.columns = std::max(d.columns, unicode::CodepointCount(d.lines[i]));
+			d.states[i] = state;
+			if (language != Language::Obj && language != Language::Mtl) { // pas de commentaire sur plusieurs lignes
+				tokens.clear();
+				state = Tokenize(language, d.lines[i], state, tokens);
+			}
+		}
+	}
+	const size_t maxColumns = d.columns;
 	const float contentH = float(d.lines.size() + size_t(visible) - 1) * lineH + 8;
 	const float contentW = gutter + 6 + float(maxColumns + 4) * m_charW;
 	const float maxY = std::max(0.f, contentH - view.h), maxX = std::max(0.f, contentW - view.w);
@@ -717,7 +862,9 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		const std::string &line = d.lines[i];
 		if (i == d.cy && focus && !d.selecting)
 			c.FillRect({view.x + gutter, y - 1, view.w - gutter, lineH}, Rgba(30, 34, 44));
-		if (int(i) == d.errorLine)
+		const auto problem = std::ranges::find(d.diagnostics, int(i), &Diagnostic::line);
+		const bool flagged = problem != d.diagnostics.end();
+		if (flagged && !problem->warning)
 			c.FillRect({view.x + gutter, y - 1, view.w - gutter, lineH}, Rgba(120, 30, 34, 90));
 		if (d.selecting && i >= sa.y && i <= sb.y) { // sélection
 			const float x0 = i == sa.y ? colX(line, sa.x) : textX - d.scrollX;
@@ -729,47 +876,18 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			for (size_t p = low.find(needle); p != std::string::npos; p = low.find(needle, p + needle.size()))
 				c.StrokeRect({colX(line, p), y - 1, colX(line, p + needle.size()) - colX(line, p), lineH}, Rgba(236, 180, 72), 1.f);
 		}
-		// Coloration syntaxique.
 		float x = textX - d.scrollX;
-		size_t p = 0;
-		const bool json = d.path.extension() == ".json";
-		while (p < line.size()) {
-			size_t e = p + 1;
-			sdl3::Color col = th.text;
-			const char ch = line[p];
-			if ((ch == '#' && !json) || line.compare(p, 2, "//") == 0) {
-				e = line.size();
-				col = Rgba(110, 130, 110);
-			} else if (ch == '"' || ch == '\'') {
-				while (e < line.size() && line[e] != ch)
-					e += line[e] == '\\' ? 2u : 1u;
-				e = std::min(e + 1, line.size());
-				col = Rgba(214, 170, 110);
-			} else if (std::isdigit(static_cast<unsigned char>(ch))) {
-				while (e < line.size() && (std::isalnum(static_cast<unsigned char>(line[e])) || line[e] == '.'))
-					++e;
-				col = Rgba(180, 206, 140);
-			} else if (std::isalpha(static_cast<unsigned char>(ch)) || ch == '_') {
-				while (e < line.size() && (std::isalnum(static_cast<unsigned char>(line[e])) || line[e] == '_'))
-					++e;
-				const std::string_view word(line.data() + p, e - p);
-				if (std::ranges::find(kKeywords, word) != std::end(kKeywords))
-					col = Rgba(198, 120, 221);
-				else if (std::ranges::find(kModules, word) != std::end(kModules))
-					col = Rgba(86, 182, 194);
-				else if (e < line.size() && line[e] == '(')
-					col = Rgba(97, 175, 239);
-			} else if (std::string_view("{}()[]").find(ch) != std::string_view::npos) {
-				col = Rgba(160, 168, 186);
-			}
-			const std::string_view token(line.data() + p, e - p);
-			if (x < view.Right() && x + m_charW * float(token.size()) > view.x)
-				c.Text(x, y, token, col, 14, sdl3::CanvasFont::Mono);
-			x += m_charW * float(unicode::CodepointCount(token));
-			p = e;
+		tokens.clear();
+		(void)Tokenize(language, line, d.states[i], tokens);
+		for (const Token &t : tokens) {
+			const std::string_view token = std::string_view(line).substr(t.begin, t.end - t.begin);
+			const float w = m_charW * float(unicode::CodepointCount(token));
+			if (x < view.Right() && x + w > view.x)
+				c.Text(x, y, token, TokenColor(t.kind, th), 14, sdl3::CanvasFont::Mono);
+			x += w;
 		}
-		if (int(i) == d.errorLine) { // soulignement ondulé
-			const size_t from = std::min(line.find_first_not_of(" \t"), line.size());
+		if (flagged) { // soulignement ondulé
+			const size_t from = problem->column > 0 ? std::min(size_t(problem->column), line.size()) : std::min(line.find_first_not_of(" \t"), line.size());
 			float wx = colX(line, from);
 			const float end = std::max(wx + m_charW * 3, colX(line, line.size()));
 			std::vector<float> pts;
@@ -778,7 +896,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 				pts.push_back(y + lineH - 3 + (k % 2 ? 2.f : 0.f));
 			}
 			if (pts.size() >= 4)
-				c.Polyline(pts.data(), pts.size() / 2, th.danger, 1.f);
+				c.Polyline(pts.data(), pts.size() / 2, problem->warning ? th.warning : th.danger, 1.f);
 		}
 		if (i == d.cy && focus)
 			c.FillRect({colX(line, d.cx), y, 2, lineH - 2}, th.accentHover);
@@ -791,22 +909,48 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		const float y = y0 + float(i - first) * lineH;
 		const std::string num = std::to_string(i + 1);
 		c.Text(view.x + gutter - 10 - c.MeasureText(num, 12, sdl3::CanvasFont::Mono), y + 1, num, i == d.cy ? th.text : Rgba(90, 98, 116), 12, sdl3::CanvasFont::Mono);
-		if (int(i) == d.errorLine)
-			c.FillCircle(view.x + 9, y + lineH * 0.5f, 4, th.danger);
+		if (const auto problem = std::ranges::find(d.diagnostics, int(i), &Diagnostic::line); problem != d.diagnostics.end())
+			c.FillCircle(view.x + 9, y + lineH * 0.5f, 4, problem->warning ? th.warning : th.danger);
 	}
 	c.PopClip();
 
+	for (const Diagnostic &p : d.diagnostics) // repères dans l'ascenseur
+		c.FillRect({view.Right() + 1, view.y + view.h * float(p.line) / float(std::max<size_t>(1, d.lines.size())), bars.thickness - 2, 2.5f}, p.warning ? th.warning : th.danger);
+	const float caretX = colX(d.lines[d.cy], d.cx), caretY = y0 + (float(d.cy) - float(first)) * lineH;
+	// Survol : problème de la ligne, sinon prototype du nom.
+	if (it.hovered && !m_dragging && u.MouseX() > view.x + gutter) {
+		const Pos p = posAt(u.MouseX(), u.MouseY());
+		const auto problem = std::ranges::find(d.diagnostics, int(p.y), &Diagnostic::line);
+		if (problem != d.diagnostics.end()) {
+			u.Tooltip(i18n::Localize(problem->message));
+		} else if (const std::string word = WordAt(d, p); !word.empty()) {
+			if (const auto sig = SignatureOf(d, env, word))
+				u.Tooltip(sig->doc.empty() ? sig->Text() : sig->Text() + "\n" + i18n::Localize(sig->doc));
+		}
+	}
+	if (focus && !d.selecting && !m_completing && caretY >= view.y && caretY < view.Bottom())
+		DrawSignature(u, view, d, env, caretX, caretY);
+
 	// ── Complétion ──
-	if (m_completing && focus && env.complete) {
+	if (m_completing && focus) {
 		m_prefix = WordBefore(d);
-		m_items = env.complete(m_prefix);
+		m_items = language == Language::Script && env.complete ? env.complete(m_prefix) : std::vector<std::string>();
+		if (language != Language::Script || m_prefix.find('.') == std::string::npos) {
+			for (const std::span<const Symbol> list : {std::span<const Symbol>(d.symbols), env.symbols})
+				for (const Symbol &f : list)
+					if (language == Language::Script && !m_prefix.empty() && f.name.starts_with(m_prefix))
+						m_items.push_back(f.name);
+			std::ranges::move(LanguageWords(language, m_prefix, d.lines), std::back_inserter(m_items));
+			std::set<std::string> seen;
+			std::erase_if(m_items, [&](const std::string &w) { return !seen.insert(w).second; });
+		}
 		if (m_items.empty() || (m_items.size() == 1 && m_prefix.ends_with(m_items[0])))
 			m_completing = m_items.empty() ? false : m_completing;
 		if (!m_items.empty()) {
 			m_item = std::clamp(m_item, 0, int(m_items.size()) - 1);
 			const size_t shown = std::min<size_t>(m_items.size(), 9);
 			const float px = colX(d.lines[d.cy], d.cx), py = y0 + float(d.cy - first + 1) * lineH;
-			const float w = 280;
+			const float w = std::min(560.f, view.w * 0.8f);
 			const Rect pop{std::min(px, view.Right() - w), py + 2, w, float(shown) * 22 + 26};
 			c.FillRoundRect(pop, 6, Rgba(24, 27, 35, 250));
 			c.StrokeRoundRect(pop, 6, th.panelBorder);
@@ -817,21 +961,29 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 				if (sel)
 					c.FillRoundRect(row, 4, style::kSelection);
 				const std::string &item = m_items[start + k];
-				const bool isModule = std::ranges::find(kModules, item) != std::end(kModules);
-				u.Icon({row.x + 2, row.y, 18, row.h}, isModule ? icons::Codepoint(icons::MaterialIcons::EXTENSION) : icons::Codepoint(icons::MaterialIcons::CODE), isModule ? Rgba(86, 182, 194) : Rgba(97, 175, 239), 13);
+				const size_t dot = m_prefix.rfind('.');
+				const auto sig = SignatureOf(d, env, dot == std::string::npos ? item : m_prefix.substr(0, dot + 1) + item);
+				u.Icon({row.x + 2, row.y, 18, row.h}, icons::Codepoint(sig ? icons::MaterialIcons::CODE : icons::MaterialIcons::EXTENSION), sig ? Rgba(97, 175, 239) : Rgba(86, 182, 194), 13);
 				c.Text(row.x + 24, row.y + 3, item, th.text, 13, sdl3::CanvasFont::Mono);
+				if (sig) { // prototype, grisé, à la suite du nom
+					const float px2 = row.x + 34 + c.MeasureText(item, 13, sdl3::CanvasFont::Mono);
+					std::string rest = sig->Text();
+					rest = rest.substr(std::min(rest.find('('), rest.size()));
+					c.Text(px2, row.y + 4, c.Ellipsize(rest, row.Right() - px2 - 6, 12, sdl3::CanvasFont::Mono), th.textDim, 12, sdl3::CanvasFont::Mono);
+				}
 				if (u.Interact(u.MakeId(std::format("##comp{}", k)), row).leftClicked) {
 					m_item = int(start + k);
-					const size_t dot = m_prefix.rfind('.');
-					const std::string last = dot == std::string::npos ? m_prefix : m_prefix.substr(dot + 1);
-					Edit(d, 0);
-					d.cx -= std::min(d.cx, last.size());
-					d.lines[d.cy].erase(d.cx, last.size());
-					Insert(d, item);
-					m_completing = false;
+					AcceptCompletion(d);
+					break;
 				}
 			}
-			c.Text(pop.x + 8, pop.Bottom() - 18, "flèches · Entrée / Tab · Échap", th.textDim, 11);
+			if (m_item >= 0 && m_item < int(m_items.size())) { // description de l'élément choisi, sinon aide
+				const size_t dot = m_prefix.rfind('.');
+				const std::string &item = m_items[size_t(m_item)];
+				const auto sig = SignatureOf(d, env, dot == std::string::npos ? item : m_prefix.substr(0, dot + 1) + item);
+				const std::string hint = sig && !sig->doc.empty() ? i18n::Localize(sig->doc) : std::string(ui::Tr("studio.editor.completion_hint"));
+				c.Text(pop.x + 8, pop.Bottom() - 18, c.Ellipsize(hint, pop.w - 16, 11), th.textDim, 11);
+			}
 		}
 	}
 
@@ -841,13 +993,13 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 		const auto eit = u.Interact(u.MakeId("##err"), err);
 		c.FillRoundRect(err, 6, eit.hovered ? Rgba(90, 28, 32, 240) : Rgba(70, 22, 26, 235));
 		u.Icon({err.x + 4, err.y, 24, err.h}, icons::Codepoint(icons::MaterialIcons::WARNING), th.danger, 18);
-		c.Text(err.x + 32, err.y + (err.h - c.LineHeight(13)) * 0.5f, c.Ellipsize(d.errorMessage, err.w - 40, 13), Rgba(255, 190, 190), 13);
+		c.Text(err.x + 32, err.y + (err.h - c.LineHeight(13)) * 0.5f, c.Ellipsize(i18n::Localize(d.errorMessage), err.w - 40, 13), Rgba(255, 190, 190), 13);
 		if (eit.leftClicked) {
 			Goto(d, d.errorLine + 1, d.errorColumn);
 			focus = true;
 		}
 		if (eit.hovered)
-			u.Tooltip("clic : aller à l'erreur");
+			u.Tooltip(ui::Tr("studio.editor.goto_error"));
 	}
 	u.PopId();
 }

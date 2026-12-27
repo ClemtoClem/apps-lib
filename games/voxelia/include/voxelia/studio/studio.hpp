@@ -28,7 +28,7 @@ public:
 	/// Capture la fenêtre du Studio dans `path` après `delayFrames` images (panneaux remplis).
 	void RequestScreenshot(std::string path, int delayFrames = 1);
 	/// Glisser simulé dans la fenêtre du Studio (tests automatisés) : de (x0, y0) à (x1, y1).
-	void SimulateDrag(float x0, float y0, float x1, float y1, int delayFrames);
+	void SimulateDrag(float x0, float y0, float x1, float y1, int delayFrames, uint16_t mods = 0, std::string typed = {}); ///< touches maintenues, texte tapé après
 	/// Ouvre un fichier dans un onglet (à la prochaine image).
 	void QueueOpen(fs::path path);
 	/// Des fichiers des mods ont été rechargés à chaud (caches, catalogue, documents ouverts).

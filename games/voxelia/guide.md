@@ -570,6 +570,82 @@ suite), ou la console : `/feature` (liste : ● active, ○ inactive, ◐ bloqu�
 
 # 5. Utiliser le Studio
 
+## Éditeur de code
+
+`.script`, `.json`, `.vert` / `.frag` / `.comp` / `.glsl`, `.obj`, `.mtl` et `.md` : coloration, erreurs et
+avertissements pendant la frappe (gouttière, soulignement, repères dans l'ascenseur).
+
+| Geste | Effet |
+|---|---|
+| Écrire `world.fill(` | prototype, argument courant souligné, description |
+| Survoler un nom | prototype, ou message d'erreur |
+| `Ctrl+Espace` | complétion avec prototypes |
+| `F12` ou `Ctrl+clic` | définition de la fonction, dans tous les mods |
+| `F4` / `Maj+F4` | problème suivant / précédent |
+| `F7`, `Ctrl+S` | vérifie ; un shader passe aussi par `glslc` à l'enregistrement, s'il est installé |
+
+`voxelia --studio --open fichier:ligne:colonne` ouvre un fichier au bon endroit. Les prototypes sont dans
+`src/studio/api_table.inc`, leurs descriptions dans les catalogues (`api.world.fill`) : un test échoue si une
+fonction du jeu n'y figure pas.
+
+## Contenu : blocs, biomes, structures
+
+- **Blocs** : nature en un clic (solide, décor, liquide, tombant, source de lumière, glissant), puis aspect,
+  physique, dureté, écoulement.
+- **Biomes** : climat, relief, sols, couleurs, végétation. Un biome créé ici reçoit une règle dans
+  `world/biome_rules.json` ; sans elle, il n'apparaîtrait jamais.
+- **Structures** : une couche à la fois, celle du dessous en transparence ; clic pour poser, clic droit pour
+  effacer, `Maj+clic` pour l'ancre, molette pour changer de couche.
+
+Seule la définition modifiée est réécrite dans son fichier. Un nom traduit est aussi mis à jour dans le
+catalogue du mod, pour la langue en cours.
+
+## Peinture et cartes
+
+Outils : sélection (`S`), crayon (`B`), gomme (`E`), pipette (`I`), remplissage (`G`), remplacement (`H`), ligne
+(`L`), rectangle (`R`), ellipse (`O`), dégradé (`D`), éclaircir (`U`), assombrir (`J`) ; `X` échange les deux
+couleurs ; `Ctrl+C` / `X` / `V` sur la sélection ; symétries. Panneau de droite : réglages, filtres, nouvelle
+image, et cartes de hauteur, de normales et d'occultation d'après l'image, ou de profondeur d'après le modèle 3D
+ouvert.
+
+**Matière des blocs** (`graphics`, réglable dans l'éditeur de contenu) : `reflectivity`, `roughness` (0 poli, 1 rugueux ;
+étale et affaiblit les reflets), `grain` (0 à 1), `relief` (0 à 4). Le relief vient d'une carte de normales nommée `<texture>_n.png`,
+à côté de la texture : le panneau « Cartes » la crée sous ce nom. Les reflets viennent du soleil,
+de la lune et des lumières posées dans l'éditeur de monde, pas des torches ; ils ne se voient que si `reflectivity` dépasse 0. Ces réglages appartiennent à la texture : deux blocs
+qui la partagent ont le même aspect. Chaque carte occupe une des 2048 couches de textures du jeu.
+
+## Dessiner en 3D
+
+Dans la vue « Modèle 3D », mode Édition :
+
+- **Dessiner un volume** (`T`) : tire un rectangle sur une face ou au sol, relâche, puis monte pour ajouter de la matière
+  ou descends pour percer. Un clic valide ; des chiffres puis `Entrée` donnent la hauteur exacte, en pixels (seizièmes de
+  bloc). `Échap` abandonne. Un perçage découpe toutes les boîtes de la partie ; il s'annule en une fois.
+- **Formes** : le bouton à côté choisit boîte, cylindre, pente ou sphère ; `Alt` pendant le tracé force un carré, donc un
+  cercle. Les formes sont faites de boîtes, sur la grille (16 cases par côté au plus) ; elles servent aussi à percer. Dans un
+  bloc, chaque forme ajoutée est une partie, qui se déplace d'un seul tenant tant que le modèle reste ouvert : le fichier
+  du bloc ne garde que les boîtes.
+- **Copier en tirant** : `Alt` + une flèche de déplacement laisse l'original et déplace une copie (boîte, partie ou boîte de
+  collision). Tape ensuite `5` pour cinq copies au même pas, ou `/5` pour cinq copies réparties sur la distance.
+- **Sélectionner plusieurs boîtes** (mode « box », `1`) : `Maj` + clic ajoute ou retire une boîte ; `Maj` + glisser trace un
+  cadre, qui prend les boîtes entières vers la droite et toutes celles qu'il touche vers la gauche ; `Ctrl+A` prend tout.
+  Dans l'arborescence, `Ctrl` + clic ajoute et `Maj` + clic prend une suite. Le groupe se déplace, se copie (`Alt`, `Ctrl+C`,
+  `Ctrl+D`), se reflète (`M`), se répète (`P`) et se supprime d'un coup ; redimensionner et diviser restent boîte par boîte.
+- **Mesurer** (`L`) : tire entre deux points ; les deux deviennent des repères, sur lesquels le dessin s'accroche.
+  `Échap` les efface.
+- **Accrochage** : bords (vert), milieux (bleu), repères (rose), sinon la grille ; `Maj` : grille quatre fois plus fine,
+  `Ctrl` : libre.
+
+Ces outils travaillent sur des boîtes : ils ne modifient pas les maillages `.obj` et `.b3d`.
+
+## UV et collisions
+
+- **UV** (modèles articulés) : « Boîte entière » déplace tout le dépliage ; « Face par face » place chaque face à la
+  main (glisser, tirer un coin, quart de tour, retournement, ou « placer sur la sélection » de la peinture). Dans le
+  JSON : `"faces": {"south": {"uv": [u0, v0, u1, v1], "rotation": 90}}`. « UV automatique » efface ces placements.
+- **Collisions** : menu `+` de l'arborescence, « Collision automatique » ; les boîtes suivent la forme, parties
+  tournées et maillages compris.
+
 ## 5.1 Ouvrir et naviguer
 
 - **F10** en jeu, ou lancer `voxelia --studio`. La seconde fenêtre s'ouvre sur la même partie.
