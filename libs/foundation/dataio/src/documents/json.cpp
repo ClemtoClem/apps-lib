@@ -82,6 +82,40 @@ void EncodeString(String &out, const String &s) {
 	out.Append('"');
 }
 
+/// Quatre chiffres hexadécimaux d'un « \uXXXX ».
+bool ReadHex4(Reader &r, uint32_t &code) {
+	code = 0;
+	for (int i = 0; i < 4; ++i) {
+		const auto c = r.Get();
+		if (!c)
+			return false;
+		const char d = *c;
+		const int v = d >= '0' && d <= '9' ? d - '0' : d >= 'a' && d <= 'f' ? d - 'a' + 10 : d >= 'A' && d <= 'F' ? d - 'A' + 10 : -1;
+		if (v < 0)
+			return false;
+		code = code * 16 + uint32_t(v);
+	}
+	return true;
+}
+
+void AppendUtf8(String &out, uint32_t code) {
+	if (code < 0x80) {
+		out += char(code);
+	} else if (code < 0x800) {
+		out += char(0xC0 | (code >> 6));
+		out += char(0x80 | (code & 0x3F));
+	} else if (code < 0x10000) {
+		out += char(0xE0 | (code >> 12));
+		out += char(0x80 | ((code >> 6) & 0x3F));
+		out += char(0x80 | (code & 0x3F));
+	} else {
+		out += char(0xF0 | (code >> 18));
+		out += char(0x80 | ((code >> 12) & 0x3F));
+		out += char(0x80 | ((code >> 6) & 0x3F));
+		out += char(0x80 | (code & 0x3F));
+	}
+}
+
 void WriteIndent(String &out, int level, int width) {
 	for (int i = 0; i < level * width; ++i)
 		out.Append(' ');
@@ -241,10 +275,25 @@ Result<String, ParseError> JsonDocument::ParseStringLiteral(Reader &r) {
 				case 't':
 					value += '\t';
 					break;
-				case 'u':
-					for (int i = 0; i < 4 && !r.Eof(); ++i)
-						r.Get(); // \uXXXX non décodé en UTF-8 ici
+				case 'u': {
+					uint32_t code = 0;
+					if (!ReadHex4(r, code))
+						return FailStr(r, "échappement \\u invalide");
+					if (code >= 0xD800 && code < 0xDC00) { // paire de substitution : \uD83D\uDE00
+						uint32_t low = 0;
+						if (!r.PeekIs('\\')) {
+							code = 0xFFFD; // moitié seule : caractère de remplacement
+						} else {
+							if ((r.Get(), !r.PeekIs('u')) || (r.Get(), !ReadHex4(r, low)) || low < 0xDC00 || low > 0xDFFF)
+								return FailStr(r, "paire \\u incomplète");
+							code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+						}
+					} else if (code >= 0xDC00 && code < 0xE000) {
+						code = 0xFFFD;
+					}
+					AppendUtf8(value, code);
 					break;
+				}
 				default:
 					value += nx;
 			}

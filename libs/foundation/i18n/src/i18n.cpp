@@ -6,10 +6,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <system_error>
 
+#include <core/log.hpp>
+#include <core/string.hpp>
 #include <dataio/json.hpp>
 
 #if defined(_WIN32)
@@ -55,7 +59,7 @@ Result<size_t, std::string> ReadJsonFile(const std::filesystem::path &path, std:
 }
 
 struct ParsedCatalog {
-	std::unordered_map<std::string, std::string> entries;
+	Table entries;
 	std::string locale, language;
 };
 
@@ -86,21 +90,64 @@ Result<ParsedCatalog, std::string> ParseCatalog(std::string_view json) {
 	return Ok(std::move(out));
 }
 
-/// Accolades du motif, dans l'ordre (« {} », « {:g} »…) ; « <invalide> » si mal formé.
-std::vector<std::string_view> Fields(std::string_view s) {
-	std::vector<std::string_view> out;
-	for (size_t i = 0; i < s.size(); ++i)
-		if (s[i] == '{') {
-			const size_t end = s.find('}', i);
-			if (end == std::string_view::npos)
-				return {"<invalide>"};
-			out.push_back(s.substr(i, end - i + 1));
-			i = end;
-		} else if (s[i] == '}') {
-			return {"<invalide>"};
+/// Champs d'un motif, « numéro:format », triés ; nullopt si le motif est mal formé (accolade
+/// seule, numéros mêlés à des champs automatiques). « {{ » et « }} » sont du texte.
+std::optional<std::vector<std::string>> Fields(std::string_view s) {
+	std::vector<std::string> out;
+	size_t automatic = 0, numbered = 0;
+	for (size_t i = 0; i < s.size(); ++i) {
+		if (s[i] != '{' && s[i] != '}')
+			continue;
+		if (i + 1 < s.size() && s[i + 1] == s[i]) {
+			++i;
+			continue;
 		}
+		const size_t end = s[i] == '{' ? s.find('}', i) : std::string_view::npos;
+		if (end == std::string_view::npos)
+			return std::nullopt;
+		const std::string_view field = s.substr(i + 1, end - i - 1);
+		const std::string_view index = field.substr(0, field.find(':'));
+		if (field.find('{') != std::string_view::npos || !std::ranges::all_of(index, [](char c) { return c >= '0' && c <= '9'; }))
+			return std::nullopt;
+		std::string normalized = index.empty() ? std::to_string(automatic) : std::string(index);
+		++(index.empty() ? automatic : numbered);
+		normalized += field.substr(index.size());
+		out.push_back(std::move(normalized));
+		i = end;
+	}
+	if (automatic && numbered)
+		return std::nullopt;
+	std::ranges::sort(out);
 	return out;
 }
+
+/// Identifiant `section.nom` (et non un texte source).
+bool LooksLikeKey(std::string_view text) noexcept {
+	return text.find('.') != std::string_view::npos && !text.ends_with('.') && std::ranges::all_of(text, [](char c) {
+			   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == ':' || c == '/';
+		   });
+}
+
+std::string_view Primary(std::string_view code) noexcept { return code.substr(0, code.find_first_of("-_")); }
+
+/// Conventions d'écriture d'une langue (extrait du CLDR).
+struct LocaleFormat {
+	std::string_view language, decimal, group, percent;
+	enum class Date : uint8_t { DayFirst, MonthFirst, YearFirst } date;
+	char dateSeparator;
+	bool twelveHours;
+};
+constexpr LocaleFormat kFormats[] = {
+	{"en", ".", ",", "%", LocaleFormat::Date::MonthFirst, '/', true},
+	{"fr", ",", "\u202F", "\u00A0%", LocaleFormat::Date::DayFirst, '/', false},
+	{"ja", ".", ",", "%", LocaleFormat::Date::YearFirst, '/', false},
+	{"zh", ".", ",", "%", LocaleFormat::Date::YearFirst, '/', false},
+	{"de", ",", ".", "\u00A0%", LocaleFormat::Date::DayFirst, '.', false},
+	{"es", ",", ".", "\u00A0%", LocaleFormat::Date::DayFirst, '/', false},
+	{"it", ",", ".", "%", LocaleFormat::Date::DayFirst, '/', false},
+	{"nl", ",", ".", "%", LocaleFormat::Date::DayFirst, '-', false},
+	{"pt", ",", ".", "%", LocaleFormat::Date::DayFirst, '/', false},
+};
 
 struct GlobalState {
 	std::filesystem::path directory;
@@ -108,7 +155,17 @@ struct GlobalState {
 	std::string current;
 	std::string source = "fr";
 	std::string fallback = "en";
+	std::vector<std::filesystem::path> overlays;
 };
+
+struct MissingState {
+	std::mutex mutex;
+	std::set<std::string, std::less<>> keys;
+};
+MissingState &Missing() {
+	static MissingState state;
+	return state;
+}
 
 GlobalState &State() {
 	static GlobalState state;
@@ -311,7 +368,25 @@ Translator &I18n() noexcept {
 	return translator;
 }
 
-std::string_view Tr(std::string_view key) { return I18n().Tr(key); }
+std::string_view Tr(std::string_view key) {
+	if (const std::string *found = I18n().Find(key))
+		return *found;
+	if (I18n().Size() > 0 && LooksLikeKey(key)) {
+		MissingState &missing = Missing();
+		std::scoped_lock lock(missing.mutex);
+		if (!missing.keys.contains(key)) {
+			missing.keys.emplace(key);
+			core::log::Warn("traduction absente : « {} »", key);
+		}
+	}
+	return key;
+}
+
+std::vector<std::string> MissingKeys() {
+	MissingState &missing = Missing();
+	std::scoped_lock lock(missing.mutex);
+	return {missing.keys.begin(), missing.keys.end()};
+}
 
 std::vector<std::string> SystemLanguages() {
 	std::vector<std::string> out;
@@ -444,35 +519,135 @@ std::filesystem::path FindDirectory(std::string_view appName, std::span<const st
 	return {};
 }
 
-bool LoadLanguage(std::string_view code, const std::filesystem::path &directory, std::string_view source) {
-	if (!IsLanguageCode(code))
-		return false; // code de langue, jamais un chemin
-	const std::filesystem::path target = directory / (std::string(code) + ".json");
-	if (!FileExists(target)) {
-		// Ancien comportement : langue des sources sans fichier = textes du code (table vide).
-		if (!source.empty() && code == source) {
-			I18n().Clear();
-			State().current.clear();
-			return true;
+std::string PseudoLocalize(std::string_view text) {
+	static constexpr std::pair<char, std::string_view> kAccents[] = {
+		{'a', "á"}, {'e', "ê"}, {'i', "ï"}, {'o', "ö"}, {'u', "ù"}, {'c', "ç"}, {'n', "ñ"}, {'y', "ÿ"}, {'A', "Å"}, {'E', "É"}, {'I', "Î"}, {'O', "Ø"}, {'U', "Û"},
+	};
+	static constexpr std::string_view kFiller[] = {"世", "界", "あ", "漢"};
+	std::string out = "[";
+	size_t letters = 0;
+	for (size_t i = 0; i < text.size(); ++i) {
+		if (text[i] == '{') { // champ : copié tel quel
+			const size_t end = std::min(text.find('}', i), text.size() - 1);
+			out += text.substr(i, end - i + 1);
+			i = end;
+			continue;
 		}
-		return false;
+		const auto accent = std::ranges::find(kAccents, text[i], &std::pair<char, std::string_view>::first);
+		if (accent != std::end(kAccents))
+			out += accent->second;
+		else
+			out += text[i];
+		letters += (static_cast<unsigned char>(text[i]) & 0xC0) != 0x80;
 	}
-	Translator loaded;
-	if (!source.empty() && source != code) {
-		const std::filesystem::path sourcePath = directory / (std::string(source) + ".json");
-		if (FileExists(sourcePath))
-			(void)loaded.LoadFile(sourcePath); // repli : les clés absentes restent dans la langue des sources
+	for (size_t i = 0; i < (letters * 2 + 4) / 5; ++i) // environ 40 % de plus, un idéogramme sur quatre
+		out += i % 4 == 3 ? kFiller[(i / 4) % std::size(kFiller)] : std::string_view("~");
+	return out + "]";
+}
+
+Catalog BuildCatalog(CatalogRequest request) {
+	Catalog catalog;
+	const bool pseudo = request.code == kPseudoLanguage;
+	if (!IsLanguageCode(request.code)) // code de langue, jamais un chemin
+		return catalog;
+	Table table;
+	std::string language;
+	const auto merge = [&](const std::filesystem::path &directory, std::string_view code) {
+		const std::filesystem::path path = directory / (std::string(code) + ".json");
+		if (!FileExists(path))
+			return false;
+		std::string text;
+		if (auto read = ReadJsonFile(path, text); read.IsError()) {
+			catalog.problems.push_back(read.Error());
+			return false;
+		}
+		auto parsed = ParseCatalog(text);
+		if (parsed.IsError()) {
+			catalog.problems.push_back(path.string() + " : " + parsed.Error());
+			return false;
+		}
+		for (auto &[key, value] : parsed.Value().entries) {
+			const auto [slot, inserted] = table.try_emplace(key, std::move(value));
+			if (inserted)
+				continue;
+			if (SamePlaceholders(slot->second, value))
+				slot->second = std::move(value);
+			else
+				catalog.problems.push_back(std::format("{} : champs différents pour « {} »", path.string(), key));
+		}
+		if (directory == request.directory)
+			language = parsed.Value().language;
+		return true;
+	};
+	std::vector<std::string> layers;
+	for (const std::string &code : {request.source, request.fallback, pseudo ? std::string() : request.code})
+		if (!code.empty() && std::ranges::find(layers, code) == layers.end())
+			layers.push_back(code);
+	if (!pseudo) { // la langue demandée passe en dernier, même si c'est la source ou le repli
+		std::erase(layers, request.code);
+		layers.push_back(request.code);
 	}
-	if (auto result = loaded.MergeFile(target); result.IsError())
+	bool found = false;
+	for (const std::string &code : layers) {
+		for (const std::filesystem::path &overlay : request.overlays)
+			(void)merge(overlay, code);
+		found = merge(request.directory, code);
+	}
+	catalog.ok = found;
+	if (pseudo) {
+		catalog.ok = !table.empty();
+		for (auto &[key, value] : table)
+			value = PseudoLocalize(value);
+	}
+	for (auto &[key, value] : table)
+		catalog.translator.Add(key, std::move(value));
+	catalog.translator.SetLocale(request.code, pseudo ? "[Pséudö]" : language);
+	catalog.request = std::move(request);
+	return catalog;
+}
+
+bool InstallCatalog(Catalog &&catalog) {
+	for (const std::string &problem : catalog.problems)
+		core::log::Warn("traductions : {}", problem);
+	if (!catalog.ok)
 		return false;
-	const std::string language = loaded.Language().empty() ? LanguageName(code) : loaded.Language();
-	loaded.SetLocale(std::string(code), language);
-	I18n() = std::move(loaded);
-	State().current = std::string(code);
-	State().directory = directory;
-	State().languages = DiscoverLanguages(directory, source.empty() ? "fr" : std::string(source));
-	State().source = std::string(source);
+	const uint64_t previous = I18n().Version();
+	I18n() = std::move(catalog.translator);
+	I18n().AdvanceVersion(previous);
+	{
+		MissingState &missing = Missing();
+		std::scoped_lock lock(missing.mutex);
+		missing.keys.clear();
+	}
+	GlobalState &state = State();
+	const CatalogRequest &request = catalog.request;
+	if (state.directory != request.directory || state.languages.size() != LanguageFiles(request.directory).size())
+		state.languages = DiscoverLanguages(request.directory, request.source.empty() ? "fr" : request.source);
+	state.current = request.code;
+	state.directory = request.directory;
+	state.source = request.source;
+	state.fallback = request.fallback;
 	return true;
+}
+
+CatalogRequest RequestFor(std::string_view code) {
+	const GlobalState &state = State();
+	return {std::string(code), state.source, state.fallback, state.directory, state.overlays};
+}
+
+void SetOverlayDirectories(std::vector<std::filesystem::path> directories) { State().overlays = std::move(directories); }
+
+bool LoadLanguage(std::string_view code, const std::filesystem::path &directory, std::string_view source) {
+	// Langue des sources sans fichier = textes du code (table vide).
+	if (!source.empty() && code == source && !FileExists(directory / (std::string(code) + ".json"))) {
+		I18n().Clear();
+		State().current.clear();
+		return true;
+	}
+	CatalogRequest request = RequestFor(code);
+	request.directory = directory;
+	request.source = std::string(source);
+	return InstallCatalog(BuildCatalog(std::move(request)));
 }
 
 std::string_view CurrentLanguage(std::string_view source) noexcept {
@@ -500,11 +675,12 @@ SetupResult Setup(const SetupOptions &options) {
 	std::vector<std::string> candidates = {requested, options.fallback, options.source};
 	for (const LanguageInfo &l : result.languages)
 		candidates.push_back(l.code);
+	State().fallback = options.fallback;
 	std::string chosen;
 	for (const std::string &code : candidates) {
 		if (code.empty())
 			continue;
-		if (!FileExists(directory / (code + ".json")))
+		if (code != kPseudoLanguage && !FileExists(directory / (code + ".json")))
 			continue;
 		if (LoadLanguage(code, directory, options.source)) {
 			chosen = code;
@@ -516,7 +692,6 @@ SetupResult Setup(const SetupOptions &options) {
 	State().directory = directory;
 	State().languages = result.languages;
 	State().source = options.source;
-	State().fallback = options.fallback;
 	State().current = chosen;
 	result.ok = true;
 	result.directory = std::move(directory);
@@ -527,22 +702,218 @@ SetupResult Setup(const SetupOptions &options) {
 const std::filesystem::path &LanguageDirectory() noexcept { return State().directory; }
 const std::vector<LanguageInfo> &Languages() noexcept { return State().languages; }
 
-bool SamePlaceholders(std::string_view source, std::string_view translated) { return Fields(source) == Fields(translated); }
+bool SamePlaceholders(std::string_view source, std::string_view translated) {
+	if (source.find_first_of("{}") == std::string_view::npos && translated.find_first_of("{}") == std::string_view::npos)
+		return true;
+	const auto a = Fields(source), b = Fields(translated);
+	return a && b && *a == *b;
+}
 
-std::string FmtArg(std::string_view key, std::string_view argument) {
-	std::string pattern(Tr(key));
-	if (const size_t at = pattern.find("{}"); at != std::string::npos)
-		pattern.replace(at, 2, argument);
+// ── Pluriels et formats ───────────────────────────────────────────────────────
+
+std::string_view PluralCategory(std::string_view language, int64_t n) noexcept {
+	const std::string_view l = Primary(language);
+	const uint64_t v = n < 0 ? uint64_t(0) - uint64_t(n) : uint64_t(n);
+	if (l == "ja" || l == "zh" || l == "ko")
+		return "other";
+	if (l == "ru" || l == "uk") {
+		if (v % 10 == 1 && v % 100 != 11)
+			return "one";
+		return v % 10 >= 2 && v % 10 <= 4 && (v % 100 < 12 || v % 100 > 14) ? "few" : "many";
+	}
+	if (l == "pl") {
+		if (v == 1)
+			return "one";
+		return v % 10 >= 2 && v % 10 <= 4 && (v % 100 < 12 || v % 100 > 14) ? "few" : "many";
+	}
+	const bool zeroIsSingular = l == "fr" || l == "pt";
+	if (v == 1 || (v == 0 && zeroIsSingular))
+		return "one";
+	if (v != 0 && v % 1'000'000 == 0 && (l == "fr" || l == "es" || l == "it" || l == "pt"))
+		return "many"; // « un million de mondes »
+	return "other";
+}
+
+std::string_view PluralPattern(std::string_view key, int64_t n) {
+	std::string full = std::format("{}.{}", key, PluralCategory(CurrentLanguage(), n));
+	if (const std::string *found = I18n().Find(full))
+		return *found;
+	full = std::format("{}.other", key);
+	if (const std::string *found = I18n().Find(full))
+		return *found;
+	return Tr(key);
+}
+
+namespace {
+const LocaleFormat &CurrentFormat() noexcept {
+	const auto it = std::ranges::find(kFormats, Primary(CurrentLanguage()), &LocaleFormat::language);
+	return it != std::end(kFormats) ? *it : kFormats[0];
+}
+} // namespace
+
+std::string FormatNumber(double value, int decimals) {
+	const LocaleFormat &format = CurrentFormat();
+	const std::string digits = std::format("{:.{}f}", value, std::clamp(decimals, 0, 12));
+	const size_t start = digits.starts_with('-') ? 1 : 0;
+	const size_t end = std::min(digits.find('.'), digits.size());
+	if (end - start > 0 && !std::isdigit(static_cast<unsigned char>(digits[start])))
+		return digits; // inf, nan
+	std::string out(digits, 0, start);
+	for (size_t i = start; i < end; ++i) {
+		if (i > start && (end - i) % 3 == 0)
+			out += format.group;
+		out += digits[i];
+	}
+	if (end < digits.size()) {
+		out += format.decimal;
+		out += std::string_view(digits).substr(end + 1);
+	}
+	return out;
+}
+
+std::string FormatPercent(double ratio, int decimals) { return FormatNumber(ratio * 100.0, decimals) + std::string(CurrentFormat().percent); }
+
+std::string FormatBytes(uint64_t bytes) {
+	static constexpr std::string_view kUnits[] = {"B", "KB", "MB", "GB", "TB"}, kFrench[] = {"o", "Ko", "Mo", "Go", "To"};
+	double value = double(bytes);
+	size_t unit = 0;
+	for (; value >= 1024.0 && unit + 1 < std::size(kUnits); ++unit)
+		value /= 1024.0;
+	return FormatNumber(value, unit == 0 || value >= 100.0 ? 0 : 1) + " " + std::string(Primary(CurrentLanguage()) == "fr" ? kFrench[unit] : kUnits[unit]);
+}
+
+std::string FormatDate(int year, int month, int day) {
+	const LocaleFormat &format = CurrentFormat();
+	const char s = format.dateSeparator;
+	switch (format.date) {
+	case LocaleFormat::Date::MonthFirst: return std::format("{:02}{}{:02}{}{}", month, s, day, s, year);
+	case LocaleFormat::Date::YearFirst: return std::format("{}{}{:02}{}{:02}", year, s, month, s, day);
+	case LocaleFormat::Date::DayFirst: break;
+	}
+	return std::format("{:02}{}{:02}{}{}", day, s, month, s, year);
+}
+
+std::string FormatTime(int hour, int minute) {
+	if (CurrentFormat().twelveHours)
+		return std::format("{}:{:02} {}", hour % 12 == 0 ? 12 : hour % 12, minute, hour < 12 ? "AM" : "PM");
+	return std::format("{:02}:{:02}", hour, minute);
+}
+
+namespace {
+
+/// Un argument selon la précision du champ (« :.1f », « :02 »…) ; tel quel si ce n'est pas un nombre.
+std::string FormatField(std::string_view argument, std::string_view spec) {
+	if (spec.empty() || argument.empty())
+		return std::string(argument);
+	const std::string text(argument);
+	char *end = nullptr;
+	const double value = std::strtod(text.c_str(), &end);
+	if (*end != '\0')
+		return text;
+	const bool zero = spec.starts_with('0');
+	int width = 0, precision = -1;
+	size_t i = 0;
+	for (; i < spec.size() && std::isdigit(static_cast<unsigned char>(spec[i])); ++i)
+		width = std::min(width * 10 + (spec[i] - '0'), 32);
+	if (i < spec.size() && spec[i] == '.')
+		for (precision = 0, ++i; i < spec.size() && std::isdigit(static_cast<unsigned char>(spec[i])); ++i)
+			precision = std::min(precision * 10 + (spec[i] - '0'), 12);
+	std::string out = precision >= 0 ? std::format("{:.{}f}", value, precision) : text;
+	if (out.size() < size_t(width))
+		out.insert(zero && out.starts_with('-') ? 1 : 0, size_t(width) - out.size(), zero ? '0' : ' ');
+	return out;
+}
+
+std::string FillPattern(std::string_view pattern, std::span<const std::string> arguments) {
+	std::string out;
+	size_t next = 0;
+	for (size_t i = 0; i < pattern.size(); ++i) {
+		const char c = pattern[i];
+		if ((c == '{' || c == '}') && i + 1 < pattern.size() && pattern[i + 1] == c) {
+			out += c;
+			++i;
+			continue;
+		}
+		const size_t end = c == '{' ? pattern.find('}', i) : std::string_view::npos;
+		if (end == std::string_view::npos) {
+			out += c;
+			continue;
+		}
+		const std::string_view field = pattern.substr(i + 1, end - i - 1);
+		const size_t colon = std::min(field.find(':'), field.size());
+		const size_t index = colon > 0 ? size_t(std::strtoul(std::string(field.substr(0, colon)).c_str(), nullptr, 10)) : next++;
+		if (index < arguments.size())
+			out += FormatField(arguments[index], colon < field.size() ? field.substr(colon + 1) : std::string_view());
+		i = end;
+	}
+	return out;
+}
+
+/// Lit jusqu'à la fin du texte, ou jusqu'au séparateur du message englobant.
+std::string LocalizeUntil(std::string_view text, size_t &at, int depth) {
+	std::string out;
+	while (at < text.size()) {
+		const char c = text[at];
+		if (c == '\x1F' || c == '\x1D') {
+			if (depth > 0)
+				return out;
+			++at; // marque orpheline
+			continue;
+		}
+		++at;
+		if (c != '\x1E') {
+			out += c;
+			continue;
+		}
+		if (depth >= 16)
+			continue;
+		const size_t start = at;
+		at = std::min(text.find_first_of("\x1D\x1E\x1F", at), text.size());
+		const std::string_view key = text.substr(start, at - start);
+		std::vector<std::string> arguments;
+		while (at < text.size() && text[at] == '\x1F' && arguments.size() < 32) {
+			++at;
+			arguments.push_back(LocalizeUntil(text, at, depth + 1));
+		}
+		if (at < text.size() && text[at] == '\x1D')
+			++at;
+		const bool plural = !arguments.empty() && I18n().Contains(std::string(key) + ".other");
+		out += FillPattern(plural ? PluralPattern(key, std::strtoll(arguments[0].c_str(), nullptr, 10)) : Tr(key), arguments);
+	}
+	return out;
+}
+
+} // namespace
+
+std::string Localize(std::string_view text) {
+	if (text.find('\x1E') == std::string_view::npos)
+		return std::string(text);
+	size_t at = 0;
+	return LocalizeUntil(text, at, 0);
+}
+
+std::string StripControls(std::string_view text) {
+	std::string out;
+	out.reserve(text.size());
+	for (const char c : text)
+		if (static_cast<unsigned char>(c) >= 32 || c == '\n' || c == '\t')
+			out += c;
+	return out;
+}
+
+std::string FillFirst(std::string pattern, std::string_view argument) {
+	for (const std::string_view field : {std::string_view("{}"), std::string_view("{0}")})
+		if (const size_t at = pattern.find(field); at != std::string::npos)
+			return pattern.replace(at, field.size(), argument);
 	return pattern;
 }
 
+std::string FmtArg(std::string_view key, std::string_view argument) { return FillFirst(std::string(Tr(key)), argument); }
+
 std::string TrArg(std::string_view source, std::string_view argument) {
-	std::string pattern(Tr(source));
-	if (source.find('{') != std::string_view::npos && !SamePlaceholders(source, pattern))
-		pattern = std::string(source);
-	if (const size_t at = pattern.find("{}"); at != std::string::npos)
-		pattern.replace(at, 2, argument);
-	return pattern;
+	const std::string_view pattern = Tr(source);
+	const bool usable = source.find('{') == std::string_view::npos || SamePlaceholders(source, pattern);
+	return FillFirst(std::string(usable ? pattern : source), argument);
 }
 
 TrList::TrList(std::span<const std::string_view> source) {

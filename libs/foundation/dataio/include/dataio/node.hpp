@@ -112,7 +112,7 @@ public:
 	// ── Lectures tolérantes (valeur par défaut si le type ne correspond pas) ──
 	[[nodiscard]] bool AsBool(bool def = false) const noexcept;
 	[[nodiscard]] double AsNumber(double def = 0.0) const noexcept;
-	[[nodiscard]] float AsFloat(float def = 0.f) const noexcept { return static_cast<float>(AsNumber(def)); }
+	[[nodiscard]] float AsFloat(float def = 0.f) const noexcept { return static_cast<float>(AsNumber(double(def))); }
 	[[nodiscard]] int64_t AsInt(int64_t def = 0) const noexcept;
 	[[nodiscard]] StringView AsString(StringView def = {}) const noexcept;
 	/// Enfants d'un tableau (ou d'un objet) dans l'ordre d'insertion.

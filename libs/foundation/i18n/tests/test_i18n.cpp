@@ -117,3 +117,95 @@ TEST(I18n_LoadLanguageFallbackAndAtomicity) {
 	CHECK_EQ(i18n::Tr("common.ok"), std::string_view("Valider"));
 	std::filesystem::remove_all(root);
 }
+
+TEST(I18n_PlaceholdersReorderAndEscape) {
+	CHECK(i18n::SamePlaceholders("{} par {}", "{1} {0}"));
+	CHECK(!i18n::SamePlaceholders("{} par {}", "{0} {0}"));
+	CHECK(!i18n::SamePlaceholders("{} {}", "{0} {}")); // numéros et champs automatiques mêlés
+	CHECK(i18n::SamePlaceholders("{{x}} {}", "{} {{x}}"));
+	CHECK(!i18n::SamePlaceholders("{", "{")); // mal formé : jamais formatable
+}
+
+TEST(I18n_FallbackChainOverlaysAndBadFields) {
+	const std::filesystem::path root = TempTree("apps-lib-i18n-chain");
+	Write(root / "app" / "fr.json", R"({"locale":"fr","strings":{"a.fr":"fr","a.en":"fr","a.ja":"fr","a.n":"{} sur {}"}})");
+	Write(root / "app" / "en.json", R"({"locale":"en","strings":{"a.en":"en","a.ja":"en","a.n":"{} of {}"}})");
+	Write(root / "app" / "ja.json", R"({"locale":"ja","language":"日本語","strings":{"a.ja":"日本","a.n":"{} だけ"}})");
+	Write(root / "mod" / "en.json", R"({"locale":"en","strings":{"block.m.x.name":"Stone","a.ja":"mod"}})");
+	i18n::CatalogRequest request{.code = "ja", .source = "fr", .fallback = "en", .directory = root / "app", .overlays = {root / "mod"}};
+	i18n::Catalog catalog = i18n::BuildCatalog(request);
+	REQUIRE(catalog.ok);
+	CHECK_EQ(catalog.translator.Tr("a.ja"), std::string_view("日本")); // l'application prime sur le mod
+	CHECK_EQ(catalog.translator.Tr("a.en"), std::string_view("en"));
+	CHECK_EQ(catalog.translator.Tr("a.fr"), std::string_view("fr"));
+	CHECK_EQ(catalog.translator.Tr("block.m.x.name"), std::string_view("Stone"));
+	CHECK_EQ(catalog.translator.Tr("a.n"), std::string_view("{} of {}")); // champs faux : écartée
+	CHECK_EQ(catalog.problems.size(), size_t(1));
+	const uint64_t version = i18n::I18n().Version();
+	REQUIRE(i18n::InstallCatalog(std::move(catalog)));
+	CHECK(i18n::I18n().Version() > version);
+	CHECK_EQ(i18n::Tr("a.absente"), std::string_view("a.absente"));
+	CHECK_EQ(i18n::Tr("Texte. Source"), std::string_view("Texte. Source")); // pas une clé
+	CHECK(i18n::MissingKeys() == std::vector<std::string>{"a.absente"});
+	// La langue demandée passe après le repli, même si c'est la langue des sources.
+	request.code = "fr";
+	CHECK_EQ(i18n::BuildCatalog(request).translator.Tr("a.en"), std::string_view("fr"));
+	request.code = "xx";
+	CHECK(!i18n::InstallCatalog(i18n::BuildCatalog(request)));
+	CHECK_EQ(i18n::CurrentLanguage(), std::string_view("ja"));
+	std::filesystem::remove_all(root);
+}
+
+TEST(I18n_PluralsAndFormats) {
+	CHECK_EQ(i18n::PluralCategory("fr", 0), std::string_view("one"));
+	CHECK_EQ(i18n::PluralCategory("en", 0), std::string_view("other"));
+	CHECK_EQ(i18n::PluralCategory("fr-FR", 2'000'000), std::string_view("many"));
+	CHECK_EQ(i18n::PluralCategory("zh-CN", 1), std::string_view("other"));
+	CHECK_EQ(i18n::PluralCategory("ru", 22), std::string_view("few"));
+	const std::filesystem::path root = TempTree("apps-lib-i18n-plural");
+	Write(root / "fr.json", R"({"locale":"fr","strings":{"w.one":"{} monde","w.other":"{} mondes"}})");
+	Write(root / "en.json", R"({"locale":"en","strings":{"w.one":"{} world","w.other":"{} worlds"}})");
+	Write(root / "ja.json", R"({"locale":"ja","strings":{"w.one":"{} 個","w.other":"{} 個"}})");
+	REQUIRE(i18n::LoadLanguage("fr", root));
+	CHECK_EQ(i18n::TrN("w", 0), std::string("0 monde"));
+	CHECK_EQ(i18n::TrN("w", 1500), std::string("1\u202F500 mondes"));
+	CHECK_EQ(i18n::FormatNumber(-1234567.891, 2), std::string("-1\u202F234\u202F567,89"));
+	CHECK_EQ(i18n::FormatPercent(0.5), std::string("50\u00A0%"));
+	CHECK_EQ(i18n::FormatBytes(1536 * 1024), std::string("1,5 Mo"));
+	CHECK_EQ(i18n::FormatDate(2026, 12, 5), std::string("05/12/2026"));
+	CHECK_EQ(i18n::FormatTime(14, 5), std::string("14:05"));
+	REQUIRE(i18n::LoadLanguage("en", root));
+	CHECK_EQ(i18n::TrN("w", 1), std::string("1 world"));
+	CHECK_EQ(i18n::FormatNumber(1234.5, 1), std::string("1,234.5"));
+	CHECK_EQ(i18n::FormatDate(2026, 12, 5), std::string("12/05/2026"));
+	CHECK_EQ(i18n::FormatTime(0, 5), std::string("12:05 AM"));
+	REQUIRE(i18n::LoadLanguage("ja", root));
+	CHECK_EQ(i18n::TrN("w", 1), std::string("1 個"));
+	CHECK_EQ(i18n::FormatDate(2026, 12, 5), std::string("2026/12/05"));
+	// Pseudo-localisation : champs gardés, texte allongé.
+	REQUIRE(i18n::LoadLanguage(i18n::kPseudoLanguage, root));
+	CHECK(i18n::SamePlaceholders("{} worlds", i18n::Tr("w.other")));
+	CHECK(i18n::Tr("w.other").size() > std::string_view("{} worlds").size());
+	std::filesystem::remove_all(root);
+}
+
+TEST(I18n_TransportableMessages) {
+	const std::filesystem::path root = TempTree("apps-lib-i18n-msg");
+	Write(root / "fr.json", R"json({"locale":"fr","strings":{"m.join":"{} rejoint la partie ({})","m.role":"administrateur","m.pos":"en {:.1f}, à {:02}:{:02}","m.n.one":"{} bloc","m.n.other":"{} blocs"}})json");
+	Write(root / "ja.json", R"json({"locale":"ja","strings":{"m.join":"{1}の{0}が参加","m.role":"管理者","m.pos":"{:.1f}、{:02}:{:02}","m.n.one":"{} 個","m.n.other":"{} 個"}})json");
+	const std::string join = i18n::Msg("m.join", "Ada", i18n::Msg("m.role"));
+	REQUIRE(i18n::LoadLanguage("fr", root));
+	CHECK_EQ(i18n::Localize("> " + join + " !"), std::string("> Ada rejoint la partie (administrateur) !"));
+	CHECK_EQ(i18n::Localize(i18n::Msg("m.pos", 1.25f, 7, 5)), std::string("en 1.2, à 07:05"));
+	CHECK_EQ(i18n::Localize(i18n::Msg("m.n", 1)) + i18n::Localize(i18n::Msg("m.n", 3)), std::string("1 bloc3 blocs"));
+	REQUIRE(i18n::LoadLanguage("ja", root)); // même chaîne, autre lecteur, autre ordre
+	CHECK_EQ(i18n::Localize(join), std::string("管理者のAdaが参加"));
+	// Données hostiles ou tronquées : jamais d'arrêt, plus aucune marque.
+	CHECK_EQ(i18n::Localize("texte {} brut"), std::string("texte {} brut"));
+	CHECK_EQ(i18n::Localize(i18n::Msg("m.pos", "x{}", "{:9}")), std::string("x{}、{:9}:"));
+	for (size_t n = 0; n <= join.size(); ++n)
+		CHECK(i18n::Localize(std::string_view(join).substr(0, n)).find_first_of("\x1D\x1E\x1F") == std::string::npos);
+	(void)i18n::Localize(std::string(5000, '\x1E'));
+	CHECK_EQ(i18n::Localize(i18n::StripControls(join)), std::string("m.joinAdam.role"));
+	std::filesystem::remove_all(root);
+}

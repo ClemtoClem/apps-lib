@@ -11,7 +11,7 @@
 
 namespace core::log {
 
-enum class Level : unsigned char { Trace, Debug, Info, Warn, Error };
+enum class Level : unsigned char { Trace, Debug, Info, Warn, Error, Critical };
 
 using Sink = std::function<void(Level, std::string_view message)>;
 
@@ -32,5 +32,6 @@ template <typename... Args> void Debug(std::format_string<Args...> f, Args &&...
 template <typename... Args> void Info(std::format_string<Args...> f, Args &&...a) { Print(Level::Info, f, std::forward<Args>(a)...); }
 template <typename... Args> void Warn(std::format_string<Args...> f, Args &&...a) { Print(Level::Warn, f, std::forward<Args>(a)...); }
 template <typename... Args> void Error(std::format_string<Args...> f, Args &&...a) { Print(Level::Error, f, std::forward<Args>(a)...); }
+template <typename... Args> void Critical(std::format_string<Args...> f, Args &&...a) { Print(Level::Critical, f, std::forward<Args>(a)...); }
 
 } // namespace core::log

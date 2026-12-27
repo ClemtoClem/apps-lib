@@ -26,6 +26,7 @@ std::string_view LevelName(Level level) noexcept {
 	case Level::Info: return "info";
 	case Level::Warn: return "warn";
 	case Level::Error: return "error";
+	case Level::Critical: return "critical";
 	}
 	return "?";
 }

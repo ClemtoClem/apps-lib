@@ -13,6 +13,8 @@
  * - `AsyncValue<T>` : valeur calculée en arrière-plan (chargement d'un panneau sans figer
  *   l'interface) ; seule la dernière demande compte, les précédentes sont annulées.
  */
+#include <iterator>
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -166,6 +168,12 @@ public:
 		out.clear();
 		std::scoped_lock lock(m_mutex);
 		std::swap(out, m_items);
+	}
+	/// Ajoute le contenu à la fin de `out`.
+	void DrainAppend(std::vector<T> &out) {
+		std::scoped_lock lock(m_mutex);
+		std::ranges::move(m_items, std::back_inserter(out));
+		m_items.clear();
 	}
 	[[nodiscard]] size_t Size() const {
 		std::scoped_lock lock(m_mutex);

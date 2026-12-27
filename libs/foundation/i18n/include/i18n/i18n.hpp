@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <span>
 #include <string>
@@ -35,6 +36,13 @@
 #include <core/result.hpp>
 
 namespace i18n {
+
+/// Hachage transparent : recherche par `string_view` sans copie de la clé.
+struct KeyHash {
+	using is_transparent = void;
+	[[nodiscard]] size_t operator()(std::string_view key) const noexcept { return std::hash<std::string_view>{}(key); }
+};
+using Table = std::unordered_map<std::string, std::string, KeyHash, std::equal_to<>>;
 
 /// Traducteur de chaînes (table clé → traduction), avec repli sur la clé.
 class Translator {
@@ -50,9 +58,9 @@ public:
 		const std::string *found = Find(key);
 		return found ? std::string_view(*found) : key;
 	}
-	/// Traduction de `key`, ou nullptr si absente.
+	/// Traduction de `key`, ou nullptr si absente (recherche sans allocation).
 	[[nodiscard]] const std::string *Find(std::string_view key) const {
-		const auto it = m_table.find(std::string(key));
+		const auto it = m_table.find(key);
 		return it == m_table.end() ? nullptr : &it->second;
 	}
 
@@ -86,11 +94,13 @@ public:
 	[[nodiscard]] const std::string &Language() const noexcept { return m_language; }
 	/// Augmente à chaque modification : l'interface sait quand réappliquer les textes.
 	[[nodiscard]] uint64_t Version() const noexcept { return m_version; }
+	/// Garde la version croissante après un remplacement complet du traducteur.
+	void AdvanceVersion(uint64_t previous) noexcept { m_version = previous + 1; }
 	/// Table clé → texte (lecture seule), pour l'audit et les tests de complétude.
-	[[nodiscard]] const std::unordered_map<std::string, std::string> &Table() const noexcept { return m_table; }
+	[[nodiscard]] const i18n::Table &Table() const noexcept { return m_table; }
 
 private:
-	std::unordered_map<std::string, std::string> m_table;
+	i18n::Table m_table;
 	std::string m_locale, m_language;
 	uint64_t m_version = 1;
 };
@@ -98,8 +108,12 @@ private:
 /// Traducteur global (partagé par les applications).
 [[nodiscard]] Translator &I18n() noexcept;
 
-/// Traduction globale de `key` (repli sur la clé).
+/// Traduction globale de `key` (repli sur la clé). Une clé `section.nom` absente de tous les
+/// catalogues est signalée une fois dans le journal. À appeler depuis le thread principal ; la
+/// vue rendue est valable jusqu'au prochain changement de langue.
 [[nodiscard]] std::string_view Tr(std::string_view key);
+/// Clés demandées à `Tr` et absentes des catalogues depuis le dernier chargement.
+[[nodiscard]] std::vector<std::string> MissingKeys();
 
 // ── Langues et catalogues ─────────────────────────────────────────────────────
 
@@ -141,9 +155,40 @@ struct LanguageInfo {
 [[nodiscard]] std::vector<LanguageInfo> DiscoverLanguages(const std::filesystem::path &directory,
 														  std::string_view source = "fr");
 
-/// Charge la langue `code` dans le traducteur global : lit `directory/<code>.json` et, si
-/// `source` est non vide et différent de `code`, superpose `directory/<source>.json` comme
-/// repli. Si `code == source` et que le fichier source n'existe pas, vide la table (ancien
+/// Langue d'essai : textes de la langue de repli allongés d'environ 40 %, accentués et semés
+/// d'idéogrammes, pour révéler les débordements et les textes oubliés.
+inline constexpr std::string_view kPseudoLanguage = "qps";
+/// Version « pseudo-localisée » d'un texte (champs `{}` conservés).
+[[nodiscard]] std::string PseudoLocalize(std::string_view text);
+
+/// Tout ce qu'il faut pour construire un catalogue, sans état global.
+struct CatalogRequest {
+	std::string code;
+	std::string source = "fr";
+	std::string fallback = "en";
+	std::filesystem::path directory;
+	/// Dossiers de catalogues complémentaires (mods), de même format ; l'application est prioritaire.
+	std::vector<std::filesystem::path> overlays;
+};
+struct Catalog {
+	bool ok = false;
+	CatalogRequest request;
+	Translator translator;
+	std::vector<std::string> problems; ///< fichiers illisibles, traductions aux champs incompatibles
+};
+/// Construit un catalogue : source, puis repli, puis langue demandée (chacune remplace la
+/// précédente). Une traduction dont les champs `{}` diffèrent est écartée. Sans état global :
+/// utilisable sur un thread de fond, puis `InstallCatalog` sur le thread principal.
+[[nodiscard]] Catalog BuildCatalog(CatalogRequest request);
+/// Remplace le traducteur global (instantané). Faux, sans effet, si le catalogue a échoué.
+bool InstallCatalog(Catalog &&catalog);
+/// Demande pour `code` avec le dossier, les langues de repli et les compléments en vigueur.
+[[nodiscard]] CatalogRequest RequestFor(std::string_view code);
+/// Catalogues complémentaires pris en compte par les prochains chargements.
+void SetOverlayDirectories(std::vector<std::filesystem::path> directories);
+
+/// Charge la langue `code` dans le traducteur global : lit `directory/<code>.json`, avec
+/// `source` puis la langue de repli (« en ») pour les clés absentes. Si `code == source` et que le fichier source n'existe pas, vide la table (ancien
 /// comportement « langue des sources »). Faux si le fichier demandé manque ou est invalide
 /// (la langue précédente reste chargée).
 bool LoadLanguage(std::string_view code, const std::filesystem::path &directory, std::string_view source = "fr");
@@ -181,8 +226,9 @@ struct SetupResult {
 
 // ── Aides de formatage ────────────────────────────────────────────────────────
 
-/// Mêmes accolades (« {} », « {:g} »…, dans le même ordre) : une traduction est formatable
-/// comme son motif source (le projet est compilé sans exceptions : un motif faux arrêterait tout).
+/// Mêmes champs (« {} », « {:g} »…), éventuellement réordonnés avec des numéros (« {1} {0} ») :
+/// une traduction est formatable comme son motif source (le projet est compilé sans
+/// exceptions : un motif faux arrêterait tout).
 [[nodiscard]] bool SamePlaceholders(std::string_view source, std::string_view translated);
 
 /// Traduit `key` puis formate le résultat avec `args` (mêmes règles que `std::format`).
@@ -192,6 +238,53 @@ template <typename... Args> [[nodiscard]] std::string Fmt(std::string_view key, 
 	return out;
 }
 
+// ── Messages transportables ───────────────────────────────────────────────────
+
+/// Message traduit par celui qui l'affiche : `Msg("net.join", name)` rend une chaîne qui contient la
+/// clé et ses arguments, transportable telle quelle (réseau, journal d'actions, concaténation) ;
+/// `Localize` la remplace par le texte dans la langue du lecteur. Un argument peut être un message.
+template <typename... Args> [[nodiscard]] std::string Msg(std::string_view key, const Args &...args) {
+	std::string out = "\x1E";
+	out += key;
+	((out += '\x1F', std::format_to(std::back_inserter(out), "{}", args)), ...);
+	out += '\x1D';
+	return out;
+}
+/// Texte où chaque message de `Msg` est traduit. Sûr sur des données reçues : une clé inconnue est
+/// rendue telle quelle, un message tronqué ou mal formé perd seulement ses marques.
+[[nodiscard]] std::string Localize(std::string_view text);
+/// Retire les caractères de contrôle (sauf saut de ligne et tabulation) : à appliquer à ce qu'écrit un joueur,
+/// pour qu'il ne puisse pas fabriquer un message.
+[[nodiscard]] std::string StripControls(std::string_view text);
+
+// ── Pluriels et formats selon la langue ───────────────────────────────────────
+
+/// Catégorie CLDR d'un entier : « one », « few », « many » ou « other ».
+[[nodiscard]] std::string_view PluralCategory(std::string_view language, int64_t n) noexcept;
+/// Motif de `key` pour `n` : `key.<catégorie>`, sinon `key.other`, sinon `key`.
+[[nodiscard]] std::string_view PluralPattern(std::string_view key, int64_t n);
+
+/// Nombre avec séparateurs de la langue courante (« 1 234,5 », « 1,234.5 »).
+[[nodiscard]] std::string FormatNumber(double value, int decimals = 0);
+/// `ratio` 0..1 en pourcentage (« 50 % », « 50% »).
+[[nodiscard]] std::string FormatPercent(double ratio, int decimals = 0);
+/// Taille de fichier (« 1,5 Mo », « 1.5 MB »).
+[[nodiscard]] std::string FormatBytes(uint64_t bytes);
+/// Date courte (« 25/12/2026 », « 12/25/2026 », « 2026/12/25 ») et heure (« 14:05 », « 2:05 PM »).
+[[nodiscard]] std::string FormatDate(int year, int month, int day);
+[[nodiscard]] std::string FormatTime(int hour, int minute);
+
+/// Texte accordé avec `n`, premier champ du motif, suivi de `args` :
+/// `TrN("ui.worlds.count", 3)` lit `ui.worlds.count.other` = « {} mondes ».
+template <typename... Args> [[nodiscard]] std::string TrN(std::string_view key, int64_t n, Args &&...args) {
+	const std::string number = FormatNumber(double(n));
+	std::string out;
+	std::vformat_to(std::back_inserter(out), PluralPattern(key, n), std::make_format_args(number, args...));
+	return out;
+}
+
+/// Remplace le premier champ (« {} » ou « {0} ») de `pattern` par `argument`.
+[[nodiscard]] std::string FillFirst(std::string pattern, std::string_view argument);
 /// Traduit `key` puis remplace son premier « {} » par `argument` (motif clé → texte).
 [[nodiscard]] std::string FmtArg(std::string_view key, std::string_view argument);
 

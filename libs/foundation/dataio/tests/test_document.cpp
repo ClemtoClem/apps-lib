@@ -1,4 +1,5 @@
 #include <cpp-maker/test.hpp>
+#include <dataio/json.hpp>
 #include <dataio/dataio.hpp>
 
 using dataio::Node;
@@ -147,4 +148,18 @@ TEST(ini_settings_roundtrip) {
     NodePtr top = back->Get("keys")->Get("view.top");
     REQUIRE(top != nullptr);
     CHECK(top->IsInt() || top->IsString());
+}
+
+TEST(Json_UnicodeEscapes) {
+	auto r = dataio::ParseJson(R"({"a":"\u00e9\u65e5\uD83D\uDE00\u001e","b":"\udc00|\ud800"})");
+	REQUIRE(r.IsOk());
+	CHECK_EQ((*r.Value())["a"]->AsString(), std::string_view("é日😀\x1E"));
+	CHECK_EQ((*r.Value())["b"]->AsString(), std::string_view("\uFFFD|\uFFFD"));
+	// Aller-retour d'un texte à caractères de contrôle.
+	const auto node = dataio::Node::MakeString("\x1E" "cle\x1F\"é\"\x1D");
+	auto back = dataio::ParseJson(dataio::WriteJson(node, -1));
+	REQUIRE(back.IsOk());
+	CHECK_EQ(back.Value()->AsString(), std::string_view("\x1E" "cle\x1F\"é\"\x1D"));
+	CHECK(!dataio::ParseJson(R"("\u00g1")").IsOk());
+	CHECK(!dataio::ParseJson(R"("\ud83d\u0041")").IsOk());
 }
