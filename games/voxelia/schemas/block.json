@@ -1,0 +1,114 @@
+{
+	"kind": "block",
+	"order": 10,
+	"icon": "VIEW_IN_AR",
+	"folder": "blocks",
+	"newFile": "blocks/studio_blocks.json",
+	"sample": {"displayName": "", "sounds": "vanilla:stone", "graphics": {"texture": "vanilla:stone", "material": "OPAQUE"}, "gameplay": {"hardness": 1.5}},
+	"groups": {
+		"general": {
+			"id": "text",
+			"displayName": "message",
+			"description": "longmessage",
+			"tags": ["text"],
+			"icon": "texture",
+			"item": "bool =true",
+			"schemaVersion": "int 1 1 =1"
+		},
+		"look": {
+			"graphics": {
+				"texture": "texture",
+				"textures": {"oneOf": [{"top": "texture", "bottom": "texture", "side": "texture", "north": "texture", "south": "texture", "east": "texture", "west": "texture"}, ["texture"], "texture"]},
+				"material": "choice OPAQUE CUTOUT TRANSLUCENT TRANSPARENT =OPAQUE",
+				"light": "int 0 15 =0",
+				"reflectivity": "float 0 1 =0",
+				"roughness": "float 0 1 =0.44",
+				"grain": "float 0 1 =0",
+				"relief": "float 0 4 =1",
+				"thickness": "int 1 16 =16",
+				"connected": "bool =false",
+				"frameWidth": "int 1 7 =1",
+				"biomeTint": "choice grass foliage water",
+				"season": "choice none grass deciduous evergreen blossom fallen snow =none",
+				"tint": "color",
+				"backfaceCulling": "bool =true"
+			}
+		},
+		"shape": {
+			"type": "choice block nodebox obj b3d =block",
+			"path": "file models",
+			"nodebox": {"oneOf": [["any"], {"type": "choice FIXED =FIXED", "shape": "choice FIXED =FIXED", "fixed": ["any"]}]},
+			"shape": {"oneOf": ["choice cube cross nodebox =cube", {"type": "choice model", "model": "ref model"}]},
+			"size": {"x": "float 0 16 =1", "y": "float 0 16 =1", "z": "float 0 16 =1"},
+			"orientation": {"auto": "bool =true"},
+			"connects": {"to": ["tag"], "north": ["any"], "south": ["any"], "east": ["any"], "west": ["any"]},
+			"parts": [{"offset": "ivec3", "block": "ref block"}],
+			"partOf": "ivec3"
+		},
+		"physics": {
+			"physics": {
+				"solid": "bool =true",
+				"replaceable": "bool =false",
+				"climbable": "bool =false",
+				"bounciness": "float 0 1 =0",
+				"sinking": "float 0 1 =0",
+				"viscosity": "float 0 1 =0",
+				"gravityField": "int -1 1 =0",
+				"collision": {"shape": "choice FULL_CUBE FIXED FROM_NODEBOX NONE =FULL_CUBE", "fixed": ["any"]},
+				"surface": {"slipperiness": "float 0 1 =0", "speed": "float 0.1 4 =1", "grip": "float 0 2 =1", "walkable": "bool =true"},
+				"structural": {"requiresSupport": "bool", "supportStrength": "int 0 16"}
+			},
+			"simulation": {
+				"falling": {"enabled": "bool =false", "behavior": "choice FALL_AS_BLOCK =FALL_AS_BLOCK"},
+				"randomTick": {"chance": "float 0 1", "replaceWith": "ref block", "requiresBelow": ["tag"], "structure": "ref structure"}
+			},
+			"placement": {"on": ["tag"]}
+		},
+		"game": {
+			"gameplay": {
+				"hardness": "float -1 100 =1",
+				"blastResistance": "float 0 2000 =1",
+				"tool": "choice pickaxe axe shovel hoe sword shears",
+				"drops": {"oneOf": ["ref item,block", {"item": "ref item,block", "count": "int 1 64 =1", "chance": "float 0 1 =1"}]},
+				"solid": "bool =true",
+				"selectable": "bool =true",
+				"replaceable": "bool =false",
+				"maxStack": "int 1 999 =64",
+				"damagePerSecond": "float 0 100 =0",
+				"damageCause": "text",
+				"explosion": {"radius": "float 0 16", "delay": "float 0 60"}
+			}
+		},
+		"sound": {
+			"sounds": {"oneOf": ["sound", {"step": "sound", "break": "sound", "place": "sound"}]}
+		},
+		"interaction": {
+			"interact": {
+				"toggle": "ref block",
+				"sound": "sound",
+				"action": "choice sleep sit",
+				"call": "function",
+				"turn": "int 0 3 =0",
+				"swingTime": "float 0 5 =0.35",
+				"swing": [{"pivot": "vec3", "axis": "choice x y z =y", "angle": "float -360 360", "box": ["any"]}]
+			},
+			"container": {"title": "message", "slots": "int 1 108", "columns": "int 1 18 =9", "openSound": "sound", "closeSound": "sound"},
+			"furnace": {"title": "message", "off": "ref block", "lit": "ref block", "speed": "float 0.1 16 =1"},
+			"door": {"base": "ref block", "side": "int -1 1"},
+			"portal": {"dimension": "ref dimension", "delay": "float 0 30 =1.5"},
+			"altar": {"boss": "ref entity", "key": "ref item"},
+			"sensor": {"radius": "float 0 64", "near": "ref block", "far": "ref block", "sound": "sound"},
+			"anomaly": {"effect": "text", "seconds": "float 0 600", "level": "int 1 10"}
+		},
+		"liquid": {
+			"liquid": {
+				"range": "int 0 15",
+				"tick": "float 0.05 10 =1",
+				"current": "float 0 10 =0",
+				"renewable": "bool =false",
+				"flowingTexture": "texture",
+				"mix": [{"with": "ref block", "source": "ref block", "flowing": "ref block"}]
+			}
+		}
+	}
+}

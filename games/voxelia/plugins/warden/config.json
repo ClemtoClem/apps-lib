@@ -1,0 +1,9 @@
+// Garde : mots refusés dans la discussion (majuscules et signes ignorés).
+{
+	"type": "config",
+	"values": {
+		"warden": {
+			"words": []
+		}
+	}
+}

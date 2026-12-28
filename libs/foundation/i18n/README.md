@@ -75,7 +75,7 @@ CLDR). `other` suffit pour le japonais et le chinois.
 
 ## Catalogues complémentaires et chargement en arrière-plan
 
-`SetOverlayDirectories` ajoute des dossiers de catalogues (mods) ; à clé égale, l'application
+`SetOverlayDirectories` ajoute des dossiers de catalogues (plugins) ; à clé égale, l'application
 est prioritaire. `BuildCatalog(RequestFor("ja"))` n'utilise aucun état global : il peut
 s'exécuter sur un thread de fond, puis `InstallCatalog` remplace le traducteur sur le thread
 principal. `Tr` s'appelle depuis le thread principal.

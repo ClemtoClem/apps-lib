@@ -1,0 +1,16 @@
+{
+	"id": "toolkit",
+	"name": "plugin.toolkit.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "library",
+	"category": "plugin.toolkit.category",
+	"description": "plugin.toolkit.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"tags": [
+		"library",
+		"records"
+	]
+}

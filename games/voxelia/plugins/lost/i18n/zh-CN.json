@@ -1,0 +1,30 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"item.lost.needle.description": "在“无处”手持时，会指向最近的拱门。",
+		"item.lost.needle.name": "迷途者之针",
+		"plugin.lost.board.close": "非常近",
+		"plugin.lost.board.cold": "一无所见",
+		"plugin.lost.board.exit": "出口",
+		"plugin.lost.board.feeling": "感觉",
+		"plugin.lost.board.time": "已过",
+		"plugin.lost.board.title": "迷失",
+		"plugin.lost.board.warm": "正在接近",
+		"plugin.lost.category": "生存",
+		"plugin.lost.command.description": "迷失到无处",
+		"plugin.lost.description": "睡觉不再安全：有时会在“无处”醒来。指针会指示出口，而久留者会被浓雾所累。",
+		"plugin.lost.msg.already": "你已经迷路了。",
+		"plugin.lost.msg.arrived": "你在哪里？在雾中寻找光柱。",
+		"plugin.lost.msg.arrived.needle": "你在哪里？请手持迷途者之针。",
+		"plugin.lost.msg.found": "用 {} 秒找到了出口。",
+		"plugin.lost.msg.heavy": "浓雾让你麻木。该离开了。",
+		"plugin.lost.msg.points": "指针指向 {}：{} 米",
+		"plugin.lost.msg.still": "指针一动不动：你并没有迷路。",
+		"plugin.lost.name": "迷失",
+		"plugin.lost.setting.chance.label": "每晚睡觉时迷失的几率",
+		"plugin.lost.setting.chance.unit": "%",
+		"plugin.lost.setting.patience.label": "浓雾产生影响前的时间（0：从不）",
+		"plugin.lost.setting.patience.unit": "秒"
+	}
+}

@@ -1,0 +1,62 @@
+[
+	{
+		"type": "sound",
+		"id": "baby",
+		"path": "sounds/baby.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "bite",
+		"path": "sounds/bite.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "breath_fire",
+		"path": "sounds/breath_fire.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "breath_ice",
+		"path": "sounds/breath_ice.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "fire_dragon_idle",
+		"path": "sounds/fire_dragon_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "flap",
+		"path": "sounds/flap.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "ice_dragon_idle",
+		"path": "sounds/ice_dragon_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "jungle_wyvern_idle",
+		"path": "sounds/jungle_wyvern_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "roar",
+		"path": "sounds/roar.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "roar_fire",
+		"path": "sounds/roar_fire.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "roar_ice",
+		"path": "sounds/roar_ice.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "slam",
+		"path": "sounds/slam.ogg"
+	}
+]

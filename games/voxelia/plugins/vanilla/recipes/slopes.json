@@ -1,0 +1,453 @@
+// Produit par tools/gen_slopes.py.
+[
+	{
+		"type": "recipe",
+		"id": "stone_slope_half_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope"
+		},
+		"result": {
+			"item": "stone_slope_half_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_slope_half_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope_half_1"
+		},
+		"result": {
+			"item": "stone_slope_half_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_slope_quarter_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope_half_2"
+		},
+		"result": {
+			"item": "stone_slope_quarter_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_slope_quarter_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope_quarter_1"
+		},
+		"result": {
+			"item": "stone_slope_quarter_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_slope_quarter_3",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope_quarter_2"
+		},
+		"result": {
+			"item": "stone_slope_quarter_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_slope_quarter_4",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone_slope_quarter_3"
+		},
+		"result": {
+			"item": "stone_slope_quarter_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_half_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope"
+		},
+		"result": {
+			"item": "cobble_slope_half_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_half_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope_half_1"
+		},
+		"result": {
+			"item": "cobble_slope_half_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_quarter_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope_half_2"
+		},
+		"result": {
+			"item": "cobble_slope_quarter_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_quarter_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope_quarter_1"
+		},
+		"result": {
+			"item": "cobble_slope_quarter_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_quarter_3",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope_quarter_2"
+		},
+		"result": {
+			"item": "cobble_slope_quarter_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_slope_quarter_4",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:cobble_slope_quarter_3"
+		},
+		"result": {
+			"item": "cobble_slope_quarter_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_half_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope"
+		},
+		"result": {
+			"item": "sandstone_slope_half_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_half_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope_half_1"
+		},
+		"result": {
+			"item": "sandstone_slope_half_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_quarter_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope_half_2"
+		},
+		"result": {
+			"item": "sandstone_slope_quarter_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_quarter_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope_quarter_1"
+		},
+		"result": {
+			"item": "sandstone_slope_quarter_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_quarter_3",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope_quarter_2"
+		},
+		"result": {
+			"item": "sandstone_slope_quarter_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sandstone_slope_quarter_4",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:sandstone_slope_quarter_3"
+		},
+		"result": {
+			"item": "sandstone_slope_quarter_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_half_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope"
+		},
+		"result": {
+			"item": "oak_slope_half_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_half_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope_half_1"
+		},
+		"result": {
+			"item": "oak_slope_half_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_quarter_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope_half_2"
+		},
+		"result": {
+			"item": "oak_slope_quarter_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_quarter_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope_quarter_1"
+		},
+		"result": {
+			"item": "oak_slope_quarter_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_quarter_3",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope_quarter_2"
+		},
+		"result": {
+			"item": "oak_slope_quarter_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_slope_quarter_4",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:oak_slope_quarter_3"
+		},
+		"result": {
+			"item": "oak_slope_quarter_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_half_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope"
+		},
+		"result": {
+			"item": "white_concrete_slope_half_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_half_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope_half_1"
+		},
+		"result": {
+			"item": "white_concrete_slope_half_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_quarter_1",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope_half_2"
+		},
+		"result": {
+			"item": "white_concrete_slope_quarter_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_quarter_2",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope_quarter_1"
+		},
+		"result": {
+			"item": "white_concrete_slope_quarter_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_quarter_3",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope_quarter_2"
+		},
+		"result": {
+			"item": "white_concrete_slope_quarter_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "white_concrete_slope_quarter_4",
+		"category": "building",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:white_concrete_slope_quarter_3"
+		},
+		"result": {
+			"item": "white_concrete_slope_quarter_4",
+			"count": 1
+		}
+	}
+]

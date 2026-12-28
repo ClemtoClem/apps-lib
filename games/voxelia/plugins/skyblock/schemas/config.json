@@ -1,0 +1,46 @@
+{
+	"kind": "config",
+	"groups": {
+		"skyblock": {
+			"values": {
+				"skyblock": {
+					"starter": [
+						{
+							"item": "ref item,block",
+							"count": "int 1 999 =1"
+						}
+					],
+					"heart": [
+						{
+							"from": "int 0 1000000",
+							"name": "message",
+							"blocks": {
+								"*": "float 0 1000"
+							},
+							"extras": [
+								{
+									"item": "ref item,block",
+									"count": "int 1 999 =1",
+									"chance": "float 0 1 =1"
+								}
+							]
+						}
+					],
+					"challenges": [
+						{
+							"id": "text",
+							"title": "message",
+							"plugin": "ref plugin",
+							"need": {
+								"*": "int 1 9999"
+							},
+							"reward": {
+								"*": "int 1 9999"
+							}
+						}
+					]
+				}
+			}
+		}
+	}
+}

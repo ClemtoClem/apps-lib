@@ -7,7 +7,7 @@
 // `ui::Section`, `ui::Setting*`, `ui::MenuButton`…) et la boucle principale l'affiche
 // automatiquement (`WidgetTree::Begin / Render / End`). La fonction de construction est
 // ré-évaluée à chaque image (comme le `build` de Flutter), si bien que les listes
-// dynamiques (mondes, mods, skins) restent à jour. Les écrans au dessin personnalisé
+// dynamiques (mondes, plugins, skins) restent à jour. Les écrans au dessin personnalisé
 // (menu principal, aperçus 3D, grilles de cartes) passent par `ui::Custom`.
 #include <algorithm>
 #include <charconv>
@@ -40,7 +40,7 @@ constexpr std::string_view kTips[] = {
 	"net.multiplayer.join.a.server.as.visitor.survival.creative",
 	"studio.each.modified.setting.shows.an.arrow.one.click.restores",
 	"ui.tip.sql_events",
-	"studio.mod.settings.are.declared.in.their.mod.json.and.apply.to",
+	"studio.plugin.settings.are.declared.in.their.plugin.json.and.apply.to",
 	"ui.tip.f2_f5",
 };
 
@@ -293,28 +293,22 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 						  .OnClick([&app, folder] { app.StartGame(folder, std::nullopt); }));
 	} else {
 		actions.Child(ui::MenuButton(ui::Tr("ui.menu.play"), ui::Tr("world.create.a.first.world"), Ico(icons::MaterialIcons::PLAY_ARROW)).Class("primary").OnClick([&app] {
-			app.newWorld = WorldSettings{};
-			app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
-			app.newWorld.seed = core::Mix64(sdl3::GetTicksMS()) % 1000000000;
-			app.newSeedText = std::to_string(app.newWorld.seed);
+			app.PrepareNewWorld();
 			app.screen = Screen::NewWorld;
 		}));
 	}
 	size_t enabled = 0;
-	for (const auto &m : app.content.mods.Mods())
-		enabled += !app.settings.disabledMods.contains(m.id);
+	for (const voxel::PluginInfo &m : app.PluginPlan())
+		enabled += m.enabled;
 	actions.Children({
 		ui::MenuButton(ui::Tr("ui.menu.new_world"), ui::Tr("world.choose.the.mode.generation.and.creatures"), Ico(icons::MaterialIcons::ADD)).OnClick([&app] {
-			app.newWorld = WorldSettings{};
-			app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
-			app.newWorld.seed = core::Mix64(sdl3::GetTicksMS() * 7919) % 1000000000;
-			app.newSeedText = std::to_string(app.newWorld.seed);
+			app.PrepareNewWorld();
 			app.screen = Screen::NewWorld;
 		}),
 		ui::MenuButton(ui::Tr("ui.menu.worlds"), ui::TrF("ui.worlds.saved", worlds.size()), Ico(icons::MaterialIcons::PUBLIC)).OnClick([&app] { app.screen = Screen::Worlds; }),
 		ui::MenuButton(ui::Tr("ui.menu.multiplayer"), ui::Tr("net.join.a.server.on.the.network"), Ico(icons::MaterialIcons::LAN)).OnClick([&app] { app.screen = Screen::Multiplayer; }),
-		ui::MenuButton(ui::Tr("ui.menu.mods"), ui::TrF("ui.mods.installed_enabled", app.content.mods.Mods().size(), enabled), Ico(icons::MaterialIcons::EXTENSION))
-			.OnClick([&app] { app.screen = Screen::Mods; }),
+		ui::MenuButton(ui::Tr("ui.menu.plugins"), ui::TrF("ui.plugins.installed_enabled", app.content.plugins.Plugins().size(), enabled), Ico(icons::MaterialIcons::EXTENSION))
+			.OnClick([&app] { app.screen = Screen::Plugins; }),
 		ui::MenuButton(ui::Tr("ui.menu.servers"), ui::Tr("net.manage.local.servers.f9"), Ico(icons::MaterialIcons::DNS)).OnClick([&app] { app.OpenServers(); }),
 		ui::MenuButton(ui::Tr("ui.menu.settings"), ui::Tr("ui.graphics.controls.audio.interface"), Ico(icons::MaterialIcons::SETTINGS)).OnClick([&app] {
 			app.draft = app.settings;
@@ -328,7 +322,7 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 			app.skinReturn = Screen::Main;
 			app.screen = Screen::Skins;
 		}),
-		ui::MenuButton(ui::Tr("ui.menu.open_studio"), ui::Tr("studio.mod.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
+		ui::MenuButton(ui::Tr("ui.menu.open_studio"), ui::Tr("studio.plugin.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
 	});
 	ui::WidgetBuilder side = ui::Column().Class("menu-side").Width(panelW).Gap(10).Children({
 		ui::Label("VOXELIA").Class("menu-title"),
@@ -461,7 +455,7 @@ ui::WidgetBuilder BuildSkinScreen(App &app) {
 	else
 		right.Child(std::move(grid));
 	return ui::Modal().Title(std::string(ui::Tr("ui.menu.player_skin"))).Width(1180).Height(680).OnClose([&app] { app.screen = app.skinReturn; }).Child(ui::Column().Gap(12).Children({
-		ui::Label(ui::TrF("studio.skins.available.mod.textures.skins", app.content.skins.size())).Class("muted").FontSize(13.f),
+		ui::Label(ui::TrF("studio.skins.available.plugin.textures.skins", app.content.skins.size())).Class("muted").FontSize(13.f),
 		ui::Row().Gap(20).Grow().Children({std::move(preview), std::move(right)}),
 	}));
 }
@@ -481,7 +475,7 @@ ui::WidgetBuilder BuildConsole(App &app) {
 }
 
 ui::WidgetBuilder BuildStatusBar(App &app) {
-	std::string text = ui::TrF("ui.status.main_menu", kVersion, app.content.mods.Mods().size());
+	std::string text = ui::TrF("ui.status.main_menu", kVersion, app.content.plugins.Plugins().size());
 	if ((app.screen == Screen::Paused || app.screen == Screen::Features) && app.game)
 		text = ui::TrF("ui.pause.title", app.game->WorldInfo().name);
 	const std::string track = app.audio.CurrentTrack();
@@ -495,7 +489,7 @@ ui::WidgetBuilder BuildStatusBar(App &app) {
 uint64_t ScreenKey(App &app) {
 	ui::Signature k;
 	k.Add(int(app.screen)).Add(app.consoleOpen).Add(ui::I18n().Version()).Add(app.Canvas().Width()).Add(app.Canvas().Height());
-	k.Add(app.audio.CurrentTrack()).Add(app.content.mods.Mods().size()).Add(app.settings.disabledMods.size()).Add(app.settings.playerSkin);
+	k.Add(app.audio.CurrentTrack()).Add(app.content.plugins.Plugins().size()).Add(app.settings.disabledPlugins.size()).Add(app.settings.game).Add(app.settings.playerSkin);
 	if (app.screen == Screen::Main)
 		k.Add(app.tipIndex).Add(app.settings.showTips).Add(app.settings.lastWorld).Add(app.menuWorlds.size()).Add(app.content.skins.size());
 	if (app.screen == Screen::Skins)

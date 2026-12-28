@@ -142,6 +142,16 @@ TEST(TextEdit_CodeIndentation) {
 	CHECK(!b.IndentLines(block, true)); // plus rien à retirer
 }
 
+TEST(CodeEditor_JsonKeys) {
+	std::vector<ui::Token> tokens;
+	bool block = false;
+	ui::Tokenize(R"("solid" : true, "a:b")", *ui::JsonSyntax(), block, tokens);
+	REQUIRE(tokens.size() == 5);
+	CHECK(tokens[0].kind == ui::TokenKind::Property);
+	CHECK(tokens[2].kind == ui::TokenKind::Keyword);
+	CHECK(tokens[4].kind == ui::TokenKind::String);
+}
+
 TEST(CodeEditor_Tokenize) {
 	ui::SyntaxRules rules;
 	rules.keywords = {"let", "fn"};

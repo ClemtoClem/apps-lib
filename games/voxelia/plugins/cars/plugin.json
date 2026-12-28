@@ -1,0 +1,14 @@
+{
+	"id": "cars",
+	"name": "plugin.cars.name",
+	"author": "voxelia, APercy",
+	"version": "1.0.0",
+	"priority": 6,
+	"description": "plugin.cars.description",
+	"dependencies": ["vanilla"],
+	"category": "plugin.cars.category",
+	"tags": ["vehicle", "car", "models"],
+	"settings": [
+		{"id": "fuel", "type": "bool", "default": false, "label": "plugin.cars.setting.fuel.label"}
+	]
+}

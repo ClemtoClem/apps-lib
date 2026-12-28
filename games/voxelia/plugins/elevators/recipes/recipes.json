@@ -1,0 +1,479 @@
+// Recettes de l'ascenseur (complétées par tools/gen_content.py).
+[
+	{
+		"type": "recipe",
+		"id": "modern_cabin_kit",
+		"category": "machines",
+		"pattern": [
+			"III",
+			"IGI",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glowstone"
+		},
+		"result": {
+			"item": "modern_cabin_kit",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "modern_landing_kit",
+		"category": "machines",
+		"pattern": [
+			"II",
+			"II",
+			"II"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "modern_landing_kit",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "modern_landing_kit_glass",
+		"category": "machines",
+		"pattern": [
+			"IG",
+			"IG",
+			"IG"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "modern_landing_kit_glass",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "industrial_cabin_kit",
+		"category": "machines",
+		"pattern": [
+			"III",
+			"IGI",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glowstone"
+		},
+		"result": {
+			"item": "industrial_cabin_kit",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "industrial_landing_kit",
+		"category": "machines",
+		"pattern": [
+			"II",
+			"II",
+			"II"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "industrial_landing_kit",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "industrial_landing_kit_glass",
+		"category": "machines",
+		"pattern": [
+			"IG",
+			"IG",
+			"IG"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "industrial_landing_kit_glass",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "backrooms_cabin_kit",
+		"category": "machines",
+		"pattern": [
+			"III",
+			"IGI",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glowstone"
+		},
+		"result": {
+			"item": "backrooms_cabin_kit",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "backrooms_landing_kit",
+		"category": "machines",
+		"pattern": [
+			"II",
+			"II",
+			"II"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "backrooms_landing_kit",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "backrooms_landing_kit_glass",
+		"category": "machines",
+		"pattern": [
+			"IG",
+			"IG",
+			"IG"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "backrooms_landing_kit_glass",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "motor",
+		"category": "machines",
+		"pattern": [
+			"IRI",
+			"RGR",
+			"IRI"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"R": "vanilla:redstone",
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "motor",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "rail",
+		"category": "machines",
+		"pattern": [
+			"I",
+			"I",
+			"I"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "rail",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cable",
+		"category": "machines",
+		"pattern": [
+			"S",
+			"I",
+			"S"
+		],
+		"key": {
+			"S": "vanilla:string",
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "cable",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shaft_wall",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "shaft_wall",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "counterweight",
+		"category": "machines",
+		"pattern": [
+			"III",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "counterweight",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "pulley",
+		"category": "machines",
+		"pattern": [
+			" I ",
+			"IGI",
+			" I "
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "pulley",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "glass_cabin_kit",
+		"category": "machines",
+		"pattern": [
+			"GGG",
+			"GLG",
+			"III"
+		],
+		"key": {
+			"G": "vanilla:glass",
+			"L": "vanilla:glowstone",
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "glass_cabin_kit",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "glass_landing_kit",
+		"category": "machines",
+		"pattern": [
+			"IG",
+			"IG",
+			"IG"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "glass_landing_kit",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "glass_landing_kit_glass",
+		"category": "machines",
+		"pattern": [
+			"GG",
+			"GG",
+			"IG"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "glass_landing_kit_glass",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shaft_wall_glass",
+		"category": "machines",
+		"pattern": [
+			"IGI",
+			"GGG",
+			"IGI"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "shaft_wall_glass",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "switchboard",
+		"category": "machines",
+		"pattern": [
+			"IRI",
+			"RGR",
+			"ICI"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"R": "vanilla:redstone",
+			"G": "vanilla:glass",
+			"C": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "switchboard",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "modern_cabin_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "modern_cabin_door"
+		},
+		"result": {
+			"item": "modern_cabin_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "modern_landing_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "modern_landing_door"
+		},
+		"result": {
+			"item": "modern_landing_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "industrial_cabin_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "industrial_cabin_door"
+		},
+		"result": {
+			"item": "industrial_cabin_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "industrial_landing_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "industrial_landing_door"
+		},
+		"result": {
+			"item": "industrial_landing_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "backrooms_cabin_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "backrooms_cabin_door"
+		},
+		"result": {
+			"item": "backrooms_cabin_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "backrooms_landing_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "backrooms_landing_door"
+		},
+		"result": {
+			"item": "backrooms_landing_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "glass_cabin_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "glass_cabin_door"
+		},
+		"result": {
+			"item": "glass_cabin_door_wide",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "glass_landing_door_wide",
+		"category": "machines",
+		"pattern": [
+			"DD"
+		],
+		"key": {
+			"D": "glass_landing_door"
+		},
+		"result": {
+			"item": "glass_landing_door_wide",
+			"count": 1
+		}
+	}
+]

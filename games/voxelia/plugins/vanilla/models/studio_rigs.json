@@ -1,0 +1,265 @@
+[
+
+	{
+		"type": "model",
+		"id": "Dalle",
+		"format": "rig",
+		"textureSize": [
+			64,
+			64
+		],
+		"parts": [
+			{
+				"name": "dalle",
+				"pivot": [
+					0,
+					0,
+					0
+				],
+				"boxes": [
+					{
+						"from": [
+							-8,
+							0,
+							-8
+						],
+						"size": [
+							16,
+							8,
+							16
+						],
+						"uv": [
+							0,
+							0
+						]
+					}
+				]
+			}
+		]
+	},
+	{
+		"type": "model",
+		"id": "Porte",
+		"format": "rig",
+		"textureSize": [
+			64,
+			64
+		],
+		"parts": [
+			{
+				"name": "panneau",
+				"pivot": [
+					-8.0,
+					16.0,
+					0.0
+				],
+				"boxes": [
+					{
+						"from": [
+							-8.0,
+							0.0,
+							-1.0
+						],
+						"size": [
+							16.0,
+							32.0,
+							2.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					}
+				]
+			},
+			{
+				"name": "poignee",
+				"pivot": [
+					-8.0,
+					16.0,
+					0.0
+				],
+				"boxes": [
+					{
+						"from": [
+							11.0,
+							14.0,
+							1.0
+						],
+						"size": [
+							1.0,
+							4.0,
+							1.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					}
+				]
+			}
+		],
+		"animations": [
+			{
+				"name": "ouvrir",
+				"length": 0.5,
+				"loop": false,
+				"tracks": [
+					{
+						"part": "panneau",
+						"rotation": [
+							[
+								0.0,
+								0.0,
+								0.0,
+								0.0
+							],
+							[
+								0.5,
+								0.0,
+								-90.0,
+								0.0
+							]
+						]
+					}
+				]
+			}
+		],
+		"mechanic": {
+			"type": "door",
+			"animation": "ouvrir",
+			"toggle": true
+		},
+		"displayName": "Porte"
+	},
+	{
+		"type": "model",
+		"id": "Dalle2",
+		"format": "rig",
+		"textureSize": [
+			64,
+			64
+		],
+		"parts": [
+			{
+				"name": "dalle",
+				"pivot": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"boxes": [
+					{
+						"from": [
+							-8.0,
+							0.0,
+							-8.0
+						],
+						"size": [
+							16.0,
+							8.0,
+							16.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					}
+				]
+			}
+		],
+		"displayName": "Dalle2"
+	},
+	{
+		"type": "model",
+		"id": "Torche",
+		"format": "rig",
+		"textureSize": [
+			64,
+			64
+		],
+		"parts": [
+			{
+				"name": "torche",
+				"pivot": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"boxes": [
+					{
+						"from": [
+							-1.0,
+							0.0,
+							-1.0
+						],
+						"size": [
+							2.0,
+							8.0,
+							2.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					},
+					{
+						"from": [
+							-2.0,
+							8.0,
+							-2.0
+						],
+						"size": [
+							4.0,
+							6.0,
+							4.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					}
+				]
+			}
+		],
+		"displayName": "Torche"
+	},
+	{
+		"type": "model",
+		"id": "Cube",
+		"format": "rig",
+		"textureSize": [
+			64,
+			64
+		],
+		"parts": [
+			{
+				"name": "corps",
+				"pivot": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"boxes": [
+					{
+						"from": [
+							-4.0,
+							0.0,
+							-4.0
+						],
+						"size": [
+							8.0,
+							8.0,
+							8.0
+						],
+						"uv": [
+							0.0,
+							0.0
+						]
+					}
+				]
+			}
+		],
+		"displayName": "Cube"
+	}
+]

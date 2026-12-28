@@ -153,8 +153,8 @@ std::vector<ecs::Entity> CommandContext::Entities(std::string_view token) const 
 	}
 	const bool category = kind.empty() || kind == "creature" || kind == "item" || kind.starts_with('#') || kind == "*";
 	if (!category && kind.find(':') == std::string::npos)
-		kind = "core:" + kind;
-	if (kind == "core:item")
+		kind = "vanilla:" + kind;
+	if (kind == "vanilla:item")
 		kind = "item";
 	std::vector<ecs::Entity> found, out;
 	game.World().QueryEntities(Position(), radius, found);

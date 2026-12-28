@@ -1,0 +1,1687 @@
+// Blocs des dimensions (portails, terrains, minerais, autels, champs de
+// gravité, anomalies) et sables mouvants du monde ordinaire. Textures
+// composées depuis celles du pack (« a^colorize(r,g,b,part) »…).
+[
+	{
+		"id": "portal_inverted",
+		"displayName": "block.vanilla.portal_inverted.name",
+		"description": "block.vanilla.portal_inverted.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(170,80,255,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "vanilla:inverted",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_living",
+		"displayName": "block.vanilla.portal_living.name",
+		"description": "block.vanilla.portal_living.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(60,220,110,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "vanilla:living",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_fragmented",
+		"displayName": "block.vanilla.portal_fragmented.name",
+		"description": "block.vanilla.portal_fragmented.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(240,200,90,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "vanilla:fragmented",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_core",
+		"displayName": "block.vanilla.portal_core.name",
+		"description": "block.vanilla.portal_core.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(255,110,30,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "vanilla:core",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_void",
+		"displayName": "block.vanilla.portal_void.name",
+		"description": "block.vanilla.portal_void.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(40,40,60,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "vanilla:void",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "portal_return",
+		"displayName": "block.vanilla.portal_return.name",
+		"description": "block.vanilla.portal_return.description",
+		"tags": [
+			"portal"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_portal^frame(0,32)^resize(16,16)^colorize(200,230,255,0.65)",
+			"material": "TRANSLUCENT",
+			"light": 11
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"solid": false,
+			"hardness": 1.0
+		},
+		"physics": {
+			"solid": false
+		},
+		"portal": {
+			"dimension": "@return",
+			"delay": 1.2
+		}
+	},
+	{
+		"id": "quicksand",
+		"displayName": "block.vanilla.quicksand.name",
+		"description": "block.vanilla.quicksand.description",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "vanilla:sand^colorize(150,120,70,0.35)"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.6,
+			"tool": "shovel",
+			"drops": "vanilla:sand"
+		},
+		"physics": {
+			"solid": false,
+			"sinking": 0.55
+		}
+	},
+	{
+		"id": "vanilla:crystal_dirt",
+		"displayName": "block.vanilla.crystal_dirt.name",
+		"description": "block.vanilla.crystal_dirt.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": "crystal_dirt.png"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "vanilla:inverted_soil",
+		"displayName": "block.vanilla.inverted_soil.name",
+		"description": "block.vanilla.inverted_soil.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "crystal_dirt.png^colorize(90,50,120,0.5)"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "inverted_grass",
+		"displayName": "block.vanilla.inverted_grass.name",
+		"description": "block.vanilla.inverted_grass.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:crystal_grass^colorize(150,80,230,0.55)",
+				"bottom": "crystal_dirt.png^colorize(90,50,120,0.5)",
+				"side": "(crystal_dirt.png^colorize(90,50,120,0.5))^(vanilla:crystal_grass_side^colorize(150,80,230,0.5))"
+			}
+		},
+		"sounds": "vanilla:grass",
+		"gameplay": {
+			"hardness": 1.2,
+			"tool": "shovel",
+			"drops": "vanilla:inverted_soil"
+		}
+	},
+	{
+		"id": "inverted_stone",
+		"displayName": "block.vanilla.inverted_stone.name",
+		"description": "block.vanilla.inverted_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone^colorize(120,80,170,0.55)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "inverted_debris",
+		"displayName": "block.vanilla.inverted_debris.name",
+		"description": "block.vanilla.inverted_debris.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone^colorize(60,30,90,0.6)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "inverted_bricks",
+		"displayName": "block.vanilla.inverted_bricks.name",
+		"description": "block.vanilla.inverted_bricks.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks^colorize(130,90,200,0.4)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gravity_crystal_block",
+		"displayName": "block.vanilla.gravity_crystal_block.name",
+		"description": "block.vanilla.gravity_crystal_block.description",
+		"tags": [
+			"crystal"
+		],
+		"graphics": {
+			"texture": "vanilla:crystal_block_purple",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe",
+			"drops": "vanilla:gravity_crystal"
+		}
+	},
+	{
+		"id": "gravity_crystal_ore",
+		"displayName": "block.vanilla.gravity_crystal_ore.name",
+		"description": "block.vanilla.gravity_crystal_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:amethyst_ore^colorize(160,90,255,0.4)",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:gravity_crystal"
+		}
+	},
+	{
+		"id": "inversion_crystal_ore",
+		"displayName": "block.vanilla.inversion_crystal_ore.name",
+		"description": "block.vanilla.inversion_crystal_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:diamond_ore^colorize(230,80,255,0.6)",
+			"light": 6
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6,
+			"tool": "pickaxe",
+			"drops": "vanilla:inversion_crystal"
+		}
+	},
+	{
+		"id": "inverted_flower",
+		"displayName": "block.vanilla.inverted_flower.name",
+		"description": "block.vanilla.inverted_flower.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:crystal_lily_flower_small",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "void_lily",
+		"displayName": "block.vanilla.void_lily.name",
+		"description": "block.vanilla.void_lily.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:allium^colorize(180,90,255,0.4)",
+			"material": "CUTOUT",
+			"light": 2
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "inverted_tall_grass",
+		"displayName": "block.vanilla.inverted_tall_grass.name",
+		"description": "block.vanilla.inverted_tall_grass.description",
+		"tags": [
+			"plant",
+			"replaceable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:crystal_grass_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "gravity_field_up",
+		"displayName": "block.vanilla.gravity_field_up.name",
+		"description": "block.vanilla.gravity_field_up.description",
+		"tags": [
+			"gravity",
+			"field"
+		],
+		"graphics": {
+			"texture": "vanilla:floating_crystal_animated^frame(0,7)^colorize(170,110,255,0.65)^opacity(0.3)",
+			"material": "TRANSPARENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"replaceable": true,
+			"selectable": false
+		},
+		"physics": {
+			"solid": false,
+			"gravityField": -1
+		}
+	},
+	{
+		"id": "gravity_field_down",
+		"displayName": "block.vanilla.gravity_field_down.name",
+		"description": "block.vanilla.gravity_field_down.description",
+		"tags": [
+			"gravity",
+			"field"
+		],
+		"graphics": {
+			"texture": "vanilla:floating_crystal_animated^frame(0,7)^colorize(110,230,160,0.65)^opacity(0.3)",
+			"material": "TRANSPARENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"replaceable": true,
+			"selectable": false
+		},
+		"physics": {
+			"solid": false,
+			"gravityField": 1
+		}
+	},
+	{
+		"id": "zenith_altar",
+		"displayName": "block.vanilla.zenith_altar.name",
+		"description": "block.vanilla.zenith_altar.description",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:end_portal_frame_top^colorize(170,90,255,0.5)",
+				"bottom": "vanilla:end_stone",
+				"side": "vanilla:end_portal_frame_side^colorize(170,90,255,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "vanilla:zenith_guardian",
+			"key": "vanilla:zenith_sigil"
+		}
+	},
+	{
+		"id": "living_moss",
+		"displayName": "block.vanilla.living_moss.name",
+		"description": "block.vanilla.living_moss.description",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:moss_block",
+				"bottom": "vanilla:dirt",
+				"side": "vanilla:dirt^(vanilla:moss_block^crop(0,0,16,5))"
+			}
+		},
+		"sounds": "vanilla:grass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel",
+			"drops": "vanilla:living_soil"
+		}
+	},
+	{
+		"id": "living_soil",
+		"displayName": "block.vanilla.living_soil.name",
+		"description": "block.vanilla.living_soil.description",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"texture": "vanilla:dirt^colorize(70,50,40,0.4)"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "living_mycelium",
+		"displayName": "block.vanilla.living_mycelium.name",
+		"description": "block.vanilla.living_mycelium.description",
+		"tags": [
+			"terrain",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:mycelium_top^colorize(80,170,200,0.5)",
+				"bottom": "vanilla:dirt",
+				"side": "vanilla:mycelium_side^colorize(80,170,200,0.4)"
+			},
+			"light": 3
+		},
+		"sounds": "vanilla:grass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel",
+			"drops": "vanilla:living_soil"
+		}
+	},
+	{
+		"id": "primordial_log",
+		"displayName": "block.vanilla.primordial_log.name",
+		"description": "block.vanilla.primordial_log.description",
+		"tags": [
+			"logs",
+			"living"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sequoia_tree_top",
+				"bottom": "vanilla:sequoia_tree_top",
+				"side": "vanilla:sequoia_tree_side^colorize(110,70,140,0.3)"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "primordial_planks",
+		"displayName": "block.vanilla.primordial_planks.name",
+		"description": "block.vanilla.primordial_planks.description",
+		"tags": [
+			"planks"
+		],
+		"graphics": {
+			"texture": "vanilla:sequoia_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "primordial_leaves",
+		"displayName": "block.vanilla.primordial_leaves.name",
+		"description": "block.vanilla.primordial_leaves.description",
+		"tags": [
+			"leaves",
+			"living"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_magic",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.3,
+			"drops": {
+				"item": "vanilla:glow_fern",
+				"chance": 0.05
+			}
+		}
+	},
+	{
+		"id": "primordial_sap_block",
+		"displayName": "block.vanilla.primordial_sap_block.name",
+		"description": "block.vanilla.primordial_sap_block.description",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "vanilla:amber_block^colorize(255,190,60,0.4)",
+			"light": 10
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe",
+			"drops": "vanilla:primordial_sap"
+		}
+	},
+	{
+		"id": "glow_fruit",
+		"displayName": "block.vanilla.glow_fruit.name",
+		"description": "block.vanilla.glow_fruit.description",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "vanilla:glowstone^colorize(150,255,160,0.5)",
+			"light": 13
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.4,
+			"drops": "vanilla:glow_fruit_item"
+		}
+	},
+	{
+		"id": "root_heart",
+		"displayName": "block.vanilla.root_heart.name",
+		"description": "block.vanilla.root_heart.description",
+		"tags": [
+			"living",
+			"boss"
+		],
+		"graphics": {
+			"texture": "vanilla:redstone_block^colorize(200,40,60,0.3)",
+			"light": 8
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 12,
+			"tool": "axe",
+			"drops": ""
+		}
+	},
+	{
+		"id": "glow_fern",
+		"displayName": "block.vanilla.glow_fern.name",
+		"description": "block.vanilla.glow_fern.description",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:koru",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "lumen_flower",
+		"displayName": "block.vanilla.lumen_flower.name",
+		"description": "block.vanilla.lumen_flower.description",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:glowflower",
+			"material": "CUTOUT",
+			"light": 11
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "spore_cap",
+		"displayName": "block.vanilla.spore_cap.name",
+		"description": "block.vanilla.spore_cap.description",
+		"tags": [
+			"plant",
+			"living",
+			"spores"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:red_mushroom^colorize(220,60,200,0.4)",
+			"material": "CUTOUT",
+			"light": 3
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "creeping_vine",
+		"displayName": "block.vanilla.creeping_vine.name",
+		"description": "block.vanilla.creeping_vine.description",
+		"tags": [
+			"plant",
+			"living",
+			"climbable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dense_vine_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "giant_mushroom_stem",
+		"displayName": "block.vanilla.giant_mushroom_stem.name",
+		"description": "block.vanilla.giant_mushroom_stem.description",
+		"tags": [
+			"living"
+		],
+		"graphics": {
+			"texture": "vanilla:mushroom_stem"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spore_cap_block",
+		"displayName": "block.vanilla.spore_cap_block.name",
+		"description": "block.vanilla.spore_cap_block.description",
+		"tags": [
+			"living",
+			"spores"
+		],
+		"graphics": {
+			"texture": "vanilla:red_mushroom_block^colorize(200,60,220,0.4)",
+			"light": 5
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "glow_mushroom",
+		"displayName": "block.vanilla.glow_mushroom.name",
+		"description": "block.vanilla.glow_mushroom.description",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:glowshroom",
+			"material": "CUTOUT",
+			"light": 9
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "thorn_bush",
+		"displayName": "block.vanilla.thorn_bush.name",
+		"description": "block.vanilla.thorn_bush.description",
+		"tags": [
+			"plant",
+			"living"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bush_branch^colorize(120,60,40,0.3)",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"damagePerSecond": 1,
+			"damageCause": "thorns"
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "magmacobble_block",
+		"displayName": "block.vanilla.magmacobble_block.name",
+		"description": "block.vanilla.magmacobble_block.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:magmacobble",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "giant_fern",
+		"displayName": "block.vanilla.giant_fern.name",
+		"description": "block.vanilla.giant_fern.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:large_fern_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "ruined_wall",
+		"displayName": "block.vanilla.ruined_wall.name",
+		"description": "block.vanilla.ruined_wall.description",
+		"tags": [
+			"stone",
+			"ruined"
+		],
+		"graphics": {
+			"texture": "vanilla:cracked_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "restored_wall",
+		"displayName": "block.vanilla.restored_wall.name",
+		"description": "block.vanilla.restored_wall.description",
+		"tags": [
+			"stone",
+			"restored"
+		],
+		"graphics": {
+			"texture": "vanilla:chiseled_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "time_vault",
+		"displayName": "block.vanilla.time_vault.name",
+		"description": "block.vanilla.time_vault.description",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top^colorize(120,200,230,0.3)",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_front^colorize(120,200,230,0.3)"
+			},
+			"light": 3
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "time_vault_past",
+		"displayName": "block.vanilla.time_vault_past.name",
+		"description": "block.vanilla.time_vault_past.description",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top^colorize(240,200,90,0.4)",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_front^colorize(240,200,90,0.4)"
+			},
+			"light": 10
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "time_vault_open",
+		"displayName": "block.vanilla.time_vault_open.name",
+		"description": "block.vanilla.time_vault_open.description",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top^darken(0.4)",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_front^darken(0.4)"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "sealed_chest",
+		"displayName": "block.vanilla.sealed_chest.name",
+		"description": "block.vanilla.sealed_chest.description",
+		"tags": [
+			"vault"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top^colorize(90,90,110,0.5)",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_front^colorize(90,90,110,0.5)"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "future_pavement",
+		"displayName": "block.vanilla.future_pavement.name",
+		"description": "block.vanilla.future_pavement.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:light_gray_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "future_concrete",
+		"displayName": "block.vanilla.future_concrete.name",
+		"description": "block.vanilla.future_concrete.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:gray_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "future_glass",
+		"displayName": "block.vanilla.future_glass.name",
+		"description": "block.vanilla.future_glass.description",
+		"tags": [
+			"glass"
+		],
+		"graphics": {
+			"texture": "vanilla:cyan_stained_glass",
+			"material": "TRANSLUCENT",
+			"connected": true
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe",
+			"drops": ""
+		}
+	},
+	{
+		"id": "future_lamp",
+		"displayName": "block.vanilla.future_lamp.name",
+		"description": "block.vanilla.future_lamp.description",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "vanilla:sea_lantern",
+			"light": 15
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_present",
+		"displayName": "block.vanilla.chrono_stone_present.name",
+		"description": "block.vanilla.chrono_stone_present.description",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "vanilla:quartz_block_lines^colorize(120,160,220,0.4)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_past",
+		"displayName": "block.vanilla.chrono_stone_past.name",
+		"description": "block.vanilla.chrono_stone_past.description",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "vanilla:quartz_block_lines^colorize(200,160,90,0.5)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chrono_stone_future",
+		"displayName": "block.vanilla.chrono_stone_future.name",
+		"description": "block.vanilla.chrono_stone_future.description",
+		"tags": [
+			"stone",
+			"chrono"
+		],
+		"graphics": {
+			"texture": "vanilla:quartz_block_lines^colorize(90,220,230,0.5)",
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "anomaly_fast",
+		"displayName": "block.vanilla.anomaly_fast.name",
+		"description": "block.vanilla.anomaly_fast.description",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "vanilla:glass^colorize(255,220,80,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "speed",
+			"seconds": 6,
+			"level": 3
+		}
+	},
+	{
+		"id": "anomaly_slow",
+		"displayName": "block.vanilla.anomaly_slow.name",
+		"description": "block.vanilla.anomaly_slow.description",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "vanilla:glass^colorize(80,160,255,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "slowness",
+			"seconds": 6,
+			"level": 3
+		}
+	},
+	{
+		"id": "anomaly_frozen",
+		"displayName": "block.vanilla.anomaly_frozen.name",
+		"description": "block.vanilla.anomaly_frozen.description",
+		"tags": [
+			"anomaly"
+		],
+		"graphics": {
+			"texture": "vanilla:glass^colorize(220,240,255,0.7)^opacity(0.45)",
+			"material": "TRANSLUCENT",
+			"light": 6
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": -1,
+			"drops": "",
+			"selectable": false,
+			"replaceable": true
+		},
+		"physics": {
+			"solid": false
+		},
+		"anomaly": {
+			"effect": "slowness",
+			"seconds": 6,
+			"level": 7
+		}
+	},
+	{
+		"id": "chrono_altar",
+		"displayName": "block.vanilla.chrono_altar.name",
+		"description": "block.vanilla.chrono_altar.description",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:end_portal_frame_top^colorize(230,190,90,0.5)",
+				"bottom": "vanilla:end_stone",
+				"side": "vanilla:end_portal_frame_side^colorize(230,190,90,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "vanilla:chronophage",
+			"key": "vanilla:chrono_sigil"
+		}
+	},
+	{
+		"id": "time_crystal_ore",
+		"displayName": "block.vanilla.time_crystal_ore.name",
+		"description": "block.vanilla.time_crystal_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:diamond_ore^colorize(240,200,90,0.6)",
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:time_fragment"
+		}
+	},
+	{
+		"id": "core_ash",
+		"displayName": "block.vanilla.core_ash.name",
+		"description": "block.vanilla.core_ash.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:ash_block"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "core_basalt",
+		"displayName": "block.vanilla.core_basalt.name",
+		"description": "block.vanilla.core_basalt.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:netherrack^colorize(40,30,30,0.6)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "core_stone",
+		"displayName": "block.vanilla.core_stone.name",
+		"description": "block.vanilla.core_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:netherrack^colorize(120,60,40,0.4)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ember_crystal",
+		"displayName": "block.vanilla.ember_crystal.name",
+		"description": "block.vanilla.ember_crystal.description",
+		"tags": [
+			"crystal"
+		],
+		"graphics": {
+			"texture": "vanilla:crystal_block_orange",
+			"light": 13
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "vanilla:ember_shard"
+		}
+	},
+	{
+		"id": "magma_vent",
+		"displayName": "block.vanilla.magma_vent.name",
+		"description": "block.vanilla.magma_vent.description",
+		"tags": [
+			"molten"
+		],
+		"graphics": {
+			"texture": "vanilla:magma",
+			"light": 12
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe",
+			"damagePerSecond": 1.5,
+			"damageCause": "heat"
+		}
+	},
+	{
+		"id": "ancient_bronze",
+		"displayName": "block.vanilla.ancient_bronze.name",
+		"description": "block.vanilla.ancient_bronze.description",
+		"tags": [
+			"metal"
+		],
+		"graphics": {
+			"texture": "vanilla:pyrite_block_forged"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ancient_machine_broken",
+		"displayName": "block.vanilla.ancient_machine_broken.name",
+		"description": "block.vanilla.ancient_machine_broken.description",
+		"tags": [
+			"machine"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top",
+				"bottom": "vanilla:piston_bottom",
+				"side": "vanilla:observer_front^colorize(120,90,60,0.5)"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "ancient_machine",
+		"displayName": "block.vanilla.ancient_machine.name",
+		"description": "block.vanilla.ancient_machine.description",
+		"tags": [
+			"machine"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top",
+				"bottom": "vanilla:piston_bottom",
+				"side": "vanilla:observer_front^colorize(255,170,60,0.3)"
+			},
+			"light": 15
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "core_altar",
+		"displayName": "block.vanilla.core_altar.name",
+		"description": "block.vanilla.core_altar.description",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:end_portal_frame_top^colorize(255,90,30,0.5)",
+				"bottom": "vanilla:end_stone",
+				"side": "vanilla:end_portal_frame_side^colorize(255,90,30,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "vanilla:magma_titan",
+			"key": "vanilla:titan_sigil"
+		}
+	},
+	{
+		"id": "core_shadow_rock",
+		"displayName": "block.vanilla.core_shadow_rock.name",
+		"description": "block.vanilla.core_shadow_rock.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:black_concrete^(vanilla:stone^opacity(0.3))"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "shadow_moss",
+		"displayName": "block.vanilla.shadow_moss.name",
+		"description": "block.vanilla.shadow_moss.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:shadow_shroom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "core_metal_floor",
+		"displayName": "block.vanilla.core_metal_floor.name",
+		"description": "block.vanilla.core_metal_floor.description",
+		"tags": [
+			"metal"
+		],
+		"graphics": {
+			"texture": "vanilla:iron_block^colorize(140,90,60,0.4)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "core_seal",
+		"displayName": "block.vanilla.core_seal.name",
+		"description": "block.vanilla.core_seal.description",
+		"tags": [
+			"seal"
+		],
+		"graphics": {
+			"texture": "vanilla:pyriteblock_brick^colorize(200,80,40,0.4)",
+			"light": 2
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "solar_ore",
+		"displayName": "block.vanilla.solar_ore.name",
+		"description": "block.vanilla.solar_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:gold_ore^colorize(255,150,40,0.5)",
+			"light": 8
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6,
+			"tool": "pickaxe",
+			"drops": "vanilla:raw_solar"
+		}
+	},
+	{
+		"id": "unstable_ore",
+		"displayName": "block.vanilla.unstable_ore.name",
+		"description": "block.vanilla.unstable_ore.description",
+		"tags": [
+			"ore",
+			"unstable"
+		],
+		"graphics": {
+			"texture": "vanilla:redstone_ore^colorize(255,60,30,0.5)",
+			"light": 6
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:unstable_shard"
+		}
+	},
+	{
+		"id": "ember_ore",
+		"displayName": "block.vanilla.ember_ore.name",
+		"description": "block.vanilla.ember_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:coal_ore^colorize(255,120,40,0.5)",
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:ember_shard"
+		}
+	},
+	{
+		"id": "void_crumble",
+		"displayName": "block.vanilla.void_crumble.name",
+		"description": "block.vanilla.void_crumble.description",
+		"tags": [
+			"terrain",
+			"crumbling"
+		],
+		"graphics": {
+			"texture": "vanilla:black_concrete_powder^colorize(40,40,60,0.3)"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel",
+			"drops": ""
+		}
+	},
+	{
+		"id": "void_stone",
+		"displayName": "block.vanilla.void_stone.name",
+		"description": "block.vanilla.void_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:black_concrete^(vanilla:end_stone^opacity(0.15))"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "monolith_stone",
+		"displayName": "block.vanilla.monolith_stone.name",
+		"description": "block.vanilla.monolith_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 30,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_runes",
+		"displayName": "block.vanilla.void_runes.name",
+		"description": "block.vanilla.void_runes.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:blue_crying_obsidian",
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 30,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_beacon",
+		"displayName": "block.vanilla.void_beacon.name",
+		"description": "block.vanilla.void_beacon.description",
+		"tags": [
+			"light"
+		],
+		"graphics": {
+			"texture": "vanilla:beacon",
+			"light": 15
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "void_door",
+		"displayName": "block.vanilla.void_door.name",
+		"description": "block.vanilla.void_door.description",
+		"tags": [
+			"door"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:obsidian",
+				"bottom": "vanilla:obsidian",
+				"side": "vanilla:door_umbran_lower^colorize(60,40,120,0.4)"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"id": "void_altar",
+		"displayName": "block.vanilla.void_altar.name",
+		"description": "block.vanilla.void_altar.description",
+		"tags": [
+			"altar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:end_portal_frame_top^colorize(80,80,140,0.5)",
+				"bottom": "vanilla:end_stone",
+				"side": "vanilla:end_portal_frame_side^colorize(80,80,140,0.4)"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1
+		},
+		"altar": {
+			"boss": "vanilla:eraser",
+			"key": "vanilla:void_sigil"
+		}
+	},
+	{
+		"id": "void_shard_block",
+		"displayName": "block.vanilla.void_shard_block.name",
+		"description": "block.vanilla.void_shard_block.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian^colorize(70,60,110,0.3)"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "erased_ground",
+		"displayName": "block.vanilla.erased_ground.name",
+		"description": "block.vanilla.erased_ground.description",
+		"tags": [
+			"terrain",
+			"erased"
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete^(vanilla:end_stone^opacity(0.2))^grayscale()"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel",
+			"drops": ""
+		}
+	},
+	{
+		"id": "void_fragment_ore",
+		"displayName": "block.vanilla.void_fragment_ore.name",
+		"description": "block.vanilla.void_fragment_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:diamond_ore^grayscale()^colorize(60,40,120,0.4)",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 8,
+			"tool": "pickaxe",
+			"drops": "vanilla:void_fragment"
+		}
+	}
+]

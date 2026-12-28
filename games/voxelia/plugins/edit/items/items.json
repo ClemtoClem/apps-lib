@@ -1,0 +1,136 @@
+// Outils du plugin « edit » (un par action) et alias des blocs Minetest pour l'import
+// des fichiers .we / .mts (« structures.aliases » de la configuration).
+[
+	{
+		"type": "item",
+		"id": "tool_wand",
+		"displayName": "item.edit.tool_wand.name",
+		"description": "item.edit.tool_wand.description",
+		"icon": "edit:tool_wand",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_copy",
+		"displayName": "item.edit.tool_copy.name",
+		"description": "item.edit.tool_copy.description",
+		"icon": "edit:tool_copy",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_paste",
+		"displayName": "item.edit.tool_paste.name",
+		"description": "item.edit.tool_paste.description",
+		"icon": "edit:tool_paste",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_move",
+		"displayName": "item.edit.tool_move.name",
+		"description": "item.edit.tool_move.description",
+		"icon": "edit:tool_move",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_fill",
+		"displayName": "item.edit.tool_fill.name",
+		"description": "item.edit.tool_fill.description",
+		"icon": "edit:tool_fill",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_delete",
+		"displayName": "item.edit.tool_delete.name",
+		"description": "item.edit.tool_delete.description",
+		"icon": "edit:tool_delete",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_replace",
+		"displayName": "item.edit.tool_replace.name",
+		"description": "item.edit.tool_replace.description",
+		"icon": "edit:tool_replace",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_undo",
+		"displayName": "item.edit.tool_undo.name",
+		"description": "item.edit.tool_undo.description",
+		"icon": "edit:tool_undo",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_shape",
+		"displayName": "item.edit.tool_shape.name",
+		"description": "item.edit.tool_shape.description",
+		"icon": "edit:tool_shape",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_formula",
+		"displayName": "item.edit.tool_formula.name",
+		"description": "item.edit.tool_formula.description",
+		"icon": "edit:tool_formula",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+	{
+		"type": "item",
+		"id": "tool_library",
+		"displayName": "item.edit.tool_library.name",
+		"description": "item.edit.tool_library.description",
+		"icon": "edit:tool_library",
+		"maxStack": 1,
+		"tags": [
+			"edit_tool",
+			"creative"
+		]
+	},
+]

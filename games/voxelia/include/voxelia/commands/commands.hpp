@@ -35,7 +35,7 @@ struct CommandContext {
 	[[nodiscard]] math::FVector3 Position() const;
 	/// Joueurs désignés : pseudo, @s (soi), @p (le plus proche), @a (tous), @r (au hasard). Vide : soi.
 	[[nodiscard]] std::vector<PlayerRef> Targets(std::string_view token) const;
-	/// Créatures et objets : @e, @e[type=core:sheep,r=20], ou un genre.
+	/// Créatures et objets : @e, @e[type=vanilla:sheep,r=20], ou un genre.
 	[[nodiscard]] std::vector<ecs::Entity> Entities(std::string_view token) const;
 	/// Trois mots à partir de `i` ; « ~ » : relatif à la position. Faux si illisible.
 	[[nodiscard]] bool Coordinates(size_t i, math::FVector3 &out) const;

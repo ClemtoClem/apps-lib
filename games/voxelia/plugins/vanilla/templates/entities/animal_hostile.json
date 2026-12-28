@@ -1,0 +1,14 @@
+{
+ "type": "entity_template",
+ "id": "animal_hostile",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "animal",
+  "hostile"
+ ],
+ "behaviors": [
+  "wander",
+  "vanilla:chase",
+  "float"
+ ]
+}

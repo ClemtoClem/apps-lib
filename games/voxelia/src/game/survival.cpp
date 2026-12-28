@@ -1,8 +1,9 @@
 // Voxelia — survie : MÉCANISMES seulement (stockage des effets, de la faim et de
 // l'expérience, pipeline des dégâts, mort et réapparition, évènements). Les RÈGLES —
 // baisse de la faim, régénération, dégâts de chute et de lave, alimentation, action des
-// effets — sont écrites dans les scripts du mod core (scripts/survival.script), chacune
+// effets — sont écrites par le plugin vanilla (src/survival.cpp), chacune
 // activable et réglable dans le registre des fonctionnalités (features/*.json).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -19,31 +20,24 @@ namespace voxelia {
 
 namespace {
 
-/// Nom affiché d'un effet de statut (identifiants des mods, en anglais).
-std::string EffectLabel(std::string_view id) {
-	static constexpr std::pair<std::string_view, std::string_view> kNames[] = {
-		{"regeneration", "effect.regeneration.name"}, {"poison", "effect.poison.name"}, {"wither", "effect.wither.name"}, {"speed", "effect.speed.name"},
-		{"slowness", "effect.slowness.name"}, {"jump_boost", "effect.jump_boost.name"}, {"haste", "effect.haste.name"}, {"mining_fatigue", "effect.mining_fatigue.name"},
-		{"fire_resistance", "effect.fire_resistance.name"}, {"resistance", "effect.resistance.name"}, {"night_vision", "effect.night_vision.name"},
-		{"darkness", "effect.darkness.name"}, {"hunger", "effect.hunger.name"}, {"saturation", "effect.saturation.name"}, {"absorption", "effect.absorption.name"},
-		{"water_breathing", "effect.water_breathing.name"}, {"strength", "effect.strength.name"}, {"weakness", "effect.weakness.name"}, {"levitation", "effect.levitation.name"},
-		{"slow_falling", "effect.slow_falling.name"}, {"instant_health", "effect.instant_health.name"}, {"instant_damage", "effect.instant_damage.name"},
-		{"nausea", "effect.nausea.name"}, {"blindness", "effect.blindness.name"}, {"luck", "effect.luck.name"},
-	};
-	for (const auto &[k, v] : kNames)
-		if (k == id)
-			return std::string(ui::Tr(v));
-	return std::string(id);
+/// Effet déclaré par un plugin (« effects » de config.json : nom, couleur, sens) ; vide s'il ne l'est pas.
+dataio::NodePtr EffectInfo(const Content &content, std::string_view id) {
+	const dataio::NodePtr config = content.plugins.Config();
+	const dataio::NodePtr all = config ? config->Get("effects") : nullptr;
+	return all && all->IsObject() ? all->Get(id) : nullptr;
 }
 
-/// Effet néfaste (affiché en rouge).
-bool Harmful(std::string_view id) noexcept {
-	for (std::string_view h : {"poison", "wither", "slowness", "mining_fatigue", "darkness", "hunger", "weakness", "nausea", "blindness",
-							   "instant_damage", "levitation"})
-		if (h == id)
-			return true;
-	return false;
+/// Nom affiché d'un effet : clé i18n du plugin qui le déclare, sinon `effect.<id>.name`.
+std::string EffectLabel(const dataio::NodePtr &info, std::string_view id) {
+	if (info)
+		if (const std::string_view name = (*info)["name"]->AsString(); !name.empty())
+			return std::string(ui::Tr(name));
+	const std::string key = std::format("effect.{}.name", id);
+	return ui::I18n().Contains(key) ? std::string(ui::Tr(key)) : std::string(id);
 }
+
+/// Effet néfaste (affiché en rouge) ; un effet que rien ne déclare est supposé bénéfique.
+bool Harmful(const dataio::NodePtr &info) { return info && !(*info)["good"]->AsBool(true); }
 
 std::string Roman(int n) {
 	static constexpr const char *kRoman[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -71,10 +65,10 @@ void Game::AddEffect(ecs::Entity e, std::string_view id, float seconds, int leve
 			return;
 		}
 	list.push_back({std::string(id), seconds, level});
-	Emit("effect_added", script::Value(script::Map{{"entity", script::Value(double(e.Bits()))},
-												   {"effect", script::Value(std::string(id))},
-												   {"seconds", script::Value(seconds)},
-												   {"level", script::Value(double(level))}}));
+	Emit("effect_added", Value(Map{{"entity", Value(double(e.Bits()))},
+												   {"effect", Value(std::string(id))},
+												   {"seconds", Value(seconds)},
+												   {"level", Value(double(level))}}));
 }
 
 void Game::RemoveEffect(ecs::Entity e, std::string_view id) {
@@ -109,52 +103,62 @@ void Game::HealPlayer(float amount) {
 		h->current = std::min(h->max, h->current + amount);
 }
 
-void Game::DamagePlayer(float amount, std::string_view cause) {
+bool Game::DamageRefused(ecs::Entity target, float amount, ecs::Entity source, std::string_view cause) {
+	return Emit("entity_damage", Value(Map{{"entity", Value(double(target.Bits()))}, {"amount", Value(amount)}, {"cause", Value(std::string(cause))},
+										   {"source", source ? Value(double(source.Bits())) : Value()}}));
+}
+
+bool Game::DamagePlayer(float amount, std::string_view cause) {
 	auto *h = m_ecs.Get<voxel::Health>(m_player);
 	if (!h || amount <= 0.f || Dead() || m_options.cinematic)
-		return;
+		return false;
 	if (((Creative() || m_god) && cause != "void") || Visitor())
-		return;
-	// Coups des créatures (cause « mod:genre ») : force, répit entre deux coups, protection
-	// après une réapparition (fonctionnalité core:combat).
-	if (cause.find(':') != std::string_view::npos && FeatureOn("core:combat")) {
+		return false;
+	// Coups des créatures (cause « plugin:genre ») : force, répit entre deux coups, protection
+	// après une réapparition (fonctionnalité vanilla:combat).
+	if (cause.find(':') != std::string_view::npos && FeatureOn("vanilla:combat")) {
 		const FeatureRegistry &f = m_content.features;
 		if (m_entityAnimTime < m_invulnerableUntil)
-			return;
-		m_invulnerableUntil = m_entityAnimTime + float(f.Number("core:combat", "invulnerability", 0.6));
-		amount *= float(f.Number("core:combat", "creatureDamage", 0.75));
+			return false;
+		m_invulnerableUntil = m_entityAnimTime + float(f.Number("vanilla:combat", "invulnerability", 0.6));
+		amount *= float(f.Number("vanilla:combat", "creatureDamage", 0.75));
 	}
-	// Armure et effet « resistance » (fonctionnalité core:armor, paramètres réglables).
-	if (FeatureOn("core:armor") && cause != "starve" && cause != "drown" && cause != "magic" && cause != "void") {
+	// Armure et effet « resistance » (fonctionnalité vanilla:armor, paramètres réglables).
+	if (FeatureOn("vanilla:armor") && cause != "starve" && cause != "drown" && cause != "magic" && cause != "void") {
 		const FeatureRegistry &f = m_content.features;
-		const float perPoint = float(f.Number("core:armor", "perPoint", 0.04));
-		const float cap = float(f.Number("core:armor", "maxReduction", 0.8));
+		const float perPoint = float(f.Number("vanilla:armor", "perPoint", 0.04));
+		const float cap = float(f.Number("vanilla:armor", "maxReduction", 0.8));
 		amount *= 1.f - std::min(cap, float(ArmorPoints()) * perPoint);
-		amount *= std::max(0.f, 1.f - float(f.Number("core:armor", "resistancePerLevel", 0.2)) * float(EffectLevel(m_player, "resistance")));
+		amount *= std::max(0.f, 1.f - float(f.Number("vanilla:armor", "resistancePerLevel", 0.2)) * float(EffectLevel(m_player, "resistance")));
 	}
-	if (amount <= 0.f)
-		return;
+	if (amount <= 0.f || (cause != "void" && DamageRefused(m_player, amount, m_damageSource, cause)))
+		return false;
+	h = m_ecs.Get<voxel::Health>(m_player); // un gestionnaire a pu créer des entités
+	if (!h)
+		return false;
 	h->current -= amount;
 	m_hurtFlash = 0.55f;
 	PlaySound(m_content.SoundFor("hurt"), m_camera.position, 0.8f);
-	const script::Value player(double(m_player.Bits()));
-	Emit("player_damaged", script::Value(script::Map{{"player", player}, {"amount", script::Value(amount)}, {"cause", script::Value(std::string(cause))},
-													 {"health", script::Value(h->current)}}));
+	const Value player(double(m_player.Bits()));
+	Emit("player_damaged", Value(Map{{"player", player}, {"amount", Value(amount)}, {"cause", Value(std::string(cause))},
+													 {"health", Value(h->current)},
+													 {"source", m_damageSource ? Value(double(m_damageSource.Bits())) : Value()}}));
 	if (h->current > 0.f)
-		return;
-	if (!FeatureOn("core:death")) { // mort désactivée : la vie reste au minimum
+		return true;
+	if (!FeatureOn("vanilla:death")) { // mort désactivée : la vie reste au minimum
 		h->current = 0.5f;
-		return;
+		return true;
 	}
-	// Mort : écran rouge, puis réapparition (délai et inventaire selon core:death).
+	// Mort : écran rouge, puis réapparition (délai et inventaire selon vanilla:death).
 	h->current = 0.f;
-	m_deathTimer = std::max(0.2f, float(m_content.features.Number("core:death", "respawnDelay", 3.5)));
+	m_deathTimer = std::max(0.2f, float(m_content.features.Number("vanilla:death", "respawnDelay", 3.5)));
 	m_deathCause = std::string(cause);
 	PlaySound(m_content.SoundFor("death"), m_camera.position, 1.f);
 	CloseSlots();
 	StopMining();
+	Dismount();
 	StandUp();
-	if (!m_content.features.Flag("core:death", "keepInventory", true)) {
+	if (!m_content.features.Flag("vanilla:death", "keepInventory", true)) {
 		const auto *t = m_ecs.Get<voxel::Transform>(m_player);
 		const math::FVector3 at = t ? t->position : m_camera.position;
 		auto spill = [&](ItemStack &s) {
@@ -168,8 +172,10 @@ void Game::DamagePlayer(float amount, std::string_view cause) {
 			spill(s);
 		spill(m_offhand);
 	}
-	Emit("entity_died", script::Value(script::Map{{"entity", player}, {"e", player}, {"kind", script::Value("voxel:player")},
-												  {"cause", script::Value(std::string(cause))}}));
+	Emit("entity_died", Value(Map{{"entity", player}, {"e", player}, {"kind", Value("voxel:player")},
+												  {"cause", Value(std::string(cause))},
+												  {"killer", m_damageSource ? Value(double(m_damageSource.Bits())) : Value()}}));
+	return true;
 }
 
 math::FVector3 Game::SpawnPoint() const {
@@ -182,7 +188,7 @@ math::FVector3 Game::SpawnPoint() const {
 
 void Game::Respawn() {
 	m_deathTimer = 0.f;
-	m_invulnerableUntil = m_entityAnimTime + float(m_content.features.Number("core:combat", "respawnProtection", 6));
+	m_invulnerableUntil = m_entityAnimTime + float(m_content.features.Number("vanilla:combat", "respawnProtection", 6));
 	m_playerGravity = 1.f;
 	const math::FVector3 at = SpawnPoint();
 	Teleport(at);
@@ -194,7 +200,7 @@ void Game::Respawn() {
 	m_effects.clear();
 	m_fallStartY = at.y;
 	Say(i18n::Msg("game.respawned"));
-	Emit("player_respawn", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}}));
+	Emit("player_respawn", Value(Map{{"player", Value(double(m_player.Bits()))}}));
 }
 
 // ── Objets utilisés ───────────────────────────────────────────────────────
@@ -202,21 +208,21 @@ bool Game::UseItem(ItemId item) {
 	if (item == 0 || Dead())
 		return false;
 	const std::string name = m_content.ItemName(item);
-	const script::Value player(double(m_player.Bits()));
-	script::Map ev{{"player", player}, {"actor", player}, {"item", script::Value(name)}};
+	const Value player(double(m_player.Bits()));
+	Map ev{{"player", player}, {"actor", player}, {"item", Value(name)}};
 	if (m_target) {
-		ev.emplace("x", script::Value(m_target->block.x));
-		ev.emplace("y", script::Value(m_target->block.y));
-		ev.emplace("z", script::Value(m_target->block.z));
+		ev.emplace("x", Value(m_target->block.x));
+		ev.emplace("y", Value(m_target->block.y));
+		ev.emplace("z", Value(m_target->block.z));
 	}
 	// `return false` d'un gestionnaire = objet consommé / action prise en charge.
-	const script::Value payload(std::move(ev));
+	const Value payload(std::move(ev));
 	bool handled = Emit("item_use", payload);
 	// Puis la fonction « onUse » de la définition de l'objet (briquet, arc, canne à pêche…).
-	if (!handled && m_scripts)
+	if (!handled && m_pluginHost)
 		if (const auto it = m_content.contentDefs.find("item:" + name); it != m_content.contentDefs.end() && it->second)
 			if (const auto on = it->second->Get("onUse"); on && on->IsString() && !std::string_view(on->AsString()).empty())
-				handled = m_scripts->CallItemFunction(std::string_view(on->AsString()), payload);
+				handled = m_pluginHost->CallItemFunction(std::string_view(on->AsString()), payload);
 	if (handled)
 		m_swing = 0.f;
 	return handled;
@@ -249,7 +255,7 @@ void Game::AddXp(int amount) {
 	PlaySound(m_content.SoundFor("xp"), m_camera.position, 0.5f);
 	if (const int after = XpLevel(); after > before) {
 		PlaySound(m_content.SoundFor("level_up"), m_camera.position, 0.8f);
-		Emit("player_level_up", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}, {"level", script::Value(double(after))}}));
+		Emit("player_level_up", Value(Map{{"player", Value(double(m_player.Bits()))}, {"level", Value(double(after))}}));
 	}
 }
 
@@ -288,7 +294,7 @@ void Game::PlayAmbient(std::string sound, float volume, std::string channel, boo
 	if (sound.empty())
 		return;
 	if (sound.find(':') == std::string::npos)
-		sound = "core:" + sound;
+		sound = "vanilla:" + sound;
 	if (channel.empty())
 		channel = sound;
 	if (m_options.sink) {
@@ -351,8 +357,9 @@ void Game::ApplyEngineFeatures() {
 	if (!m_world)
 		return;
 	voxel::WorldConfig &c = m_world->Config();
-	c.fallingBlocks = FeatureOn("core:falling_blocks");
-	c.liquidFlow = FeatureOn("core:liquid_flow");
+	c.fallingBlocks = FeatureOn("vanilla:falling_blocks");
+	c.liquidFlow = FeatureOn("vanilla:liquid_flow");
+	m_vehicleDefs.clear();
 	m_creaturePlans.clear(); // définitions éventuellement rechargées
 }
 
@@ -411,7 +418,7 @@ void Game::LoadVitals() {
 		if (f.size() == 3)
 			m_effects.push_back({std::string(f[0]), std::strtof(f[1].c_str(), nullptr), std::max(1, int(std::strtol(f[2].c_str(), nullptr, 10)))});
 	}
-	// Réglages des fonctionnalités propres à ce monde (défauts des mods sinon).
+	// Réglages des fonctionnalités propres à ce monde (défauts des plugins sinon).
 	m_content.features.Reset();
 	if (const std::string fx = m_world->Storage().GetMeta("features"); !fx.empty())
 		if (auto j = dataio::ParseJson(fx))
@@ -422,7 +429,7 @@ void Game::LoadVitals() {
 void Game::DrawSurvivalOverlay(sdl3::Canvas &c, float s) {
 	const sdl3::FRect screen{0, 0, c.Width(), c.Height()};
 	const float dt = 1.f / 60.f;
-	// Surbrillances des mods (sélections, aperçus) : boîtes filaires par-dessus la vue.
+	// Surbrillances des plugins (sélections, aperçus) : boîtes filaires par-dessus la vue.
 	if (!m_highlights.empty()) {
 		const Projector proj = Projector::From(m_camera, screen);
 		std::vector<DebugLine> lines;
@@ -454,16 +461,17 @@ void Game::DrawSurvivalOverlay(sdl3::Canvas &c, float s) {
 		m_hurtFlash = std::max(0.f, m_hurtFlash - dt);
 	}
 	// Effets actifs (en bas à droite, loin des notifications) : nom, niveau, temps restant.
-	if (!m_effects.empty() && FeatureOn("core:effects_hud")) {
+	if (!m_effects.empty() && FeatureOn("vanilla:effects_hud")) {
 		const float w = 190.f * s, rowH = 24.f * s, pad = 12.f * s;
 		float y = screen.h - pad - float(m_effects.size()) * (rowH + 4.f * s);
 		for (const StatusEffect &e : m_effects) {
 			const sdl3::FRect r{screen.w - w - pad, y, w, rowH};
 			c.FillRoundRect(r, 6.f * s, sdl3::Rgba(16, 18, 24, 190));
-			const sdl3::Color tone = Harmful(e.id) ? sdl3::Rgba(236, 96, 96, 255) : sdl3::Rgba(120, 210, 140, 255);
+			const dataio::NodePtr info = EffectInfo(m_content, e.id);
+			const sdl3::Color tone = Harmful(info) ? sdl3::Rgba(236, 96, 96, 255) : sdl3::Rgba(120, 210, 140, 255);
 			c.FillRoundRect({r.x + 4.f * s, r.y + 4.f * s, 4.f * s, rowH - 8.f * s}, 2.f * s, tone);
 			const int secs = int(std::ceil(e.remaining));
-			c.Text(r.x + 14.f * s, r.y + 5.f * s, std::format("{} {}", EffectLabel(e.id), e.level > 1 ? Roman(e.level) : ""), sdl3::Rgba(235, 238, 245, 255),
+			c.Text(r.x + 14.f * s, r.y + 5.f * s, std::format("{} {}", EffectLabel(info, e.id), e.level > 1 ? Roman(e.level) : ""), sdl3::Rgba(235, 238, 245, 255),
 				   13.f * s);
 			const std::string left = std::format("{}:{:02}", secs / 60, secs % 60);
 			c.Text(r.Right() - 8.f * s - c.MeasureText(left, 13.f * s), r.y + 5.f * s, left, sdl3::Rgba(180, 186, 200, 255), 13.f * s);
@@ -472,7 +480,7 @@ void Game::DrawSurvivalOverlay(sdl3::Canvas &c, float s) {
 	}
 	// Écran de mort.
 	if (Dead()) {
-		const float total = std::max(0.2f, float(m_content.features.Number("core:death", "respawnDelay", 3.5)));
+		const float total = std::max(0.2f, float(m_content.features.Number("vanilla:death", "respawnDelay", 3.5)));
 		const float k = std::clamp((total - m_deathTimer) / 1.f, 0.f, 1.f);
 		c.FillRect(screen, sdl3::Rgba(90, 8, 8, uint8_t(150.f * k)));
 		const sdl3::FRect title = ui::Place(screen, 600 * s, 60 * s, ui::Anchor::Center, 0, -40 * s);
@@ -487,7 +495,7 @@ void Game::DrawSurvivalOverlay(sdl3::Canvas &c, float s) {
 		std::string killedBy;
 		if (const auto it = m_content.contentDefs.find("entity:" + m_deathCause); it != m_content.contentDefs.end() && it->second)
 			killedBy = i18n::Fmt("hud.death.killed_by", std::string_view((*it->second)["displayName"]->AsString(m_deathCause)));
-		const bool keep = m_content.features.Flag("core:death", "keepInventory", true);
+		const bool keep = m_content.features.Flag("vanilla:death", "keepInventory", true);
 		const std::string line = i18n::Fmt("hud.death.respawn", !killedBy.empty() ? killedBy : cause, std::ceil(std::max(0.f, m_deathTimer)),
 										   keep ? std::string(ui::Tr("hud.death.keep_inventory")) : std::string());
 		c.TextCentered({title.x, title.y + 58 * s, title.w, 28 * s}, line, sdl3::Rgba(250, 210, 210, uint8_t(230.f * k)), 17 * s);

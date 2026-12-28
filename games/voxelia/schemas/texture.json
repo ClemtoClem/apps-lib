@@ -1,0 +1,23 @@
+{
+	"kind": "texture",
+	"order": 60,
+	"icon": "PALETTE",
+	"folder": "textures",
+	"recursive": false,
+	"types": ["texture"],
+	"newFile": "textures/assets.json",
+	"sample": {"type": "texture", "procedural": {"color": [140, 150, 170]}},
+	"groups": {
+		"general": {"type": "choice texture", "id": "text"},
+		"source": {
+			"path": "file textures",
+			"compose": "longtext",
+			"procedural": {"color": "color", "noise": "float 0 1 =0"}
+		},
+		"look": {
+			"biomeTint": "choice grass foliage water",
+			"reflectivity": "float 0 1 =0",
+			"animation": {"fps": "float -1 60 =8", "frames": "int 0 256 =0"}
+		}
+	}
+}

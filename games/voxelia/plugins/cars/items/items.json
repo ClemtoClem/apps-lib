@@ -1,0 +1,163 @@
+[
+	{
+		"type": "item",
+		"id": "beetle",
+		"displayName": "item.cars.beetle.name",
+		"icon": "cars:items/beetle",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.beetle.description"
+	},
+	{
+		"type": "item",
+		"id": "convertible",
+		"displayName": "item.cars.convertible.name",
+		"icon": "cars:items/convertible",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.convertible.description"
+	},
+	{
+		"type": "item",
+		"id": "buggy",
+		"displayName": "item.cars.buggy.name",
+		"icon": "cars:items/buggy",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.buggy.description"
+	},
+	{
+		"type": "item",
+		"id": "catrelle",
+		"displayName": "item.cars.catrelle.name",
+		"icon": "cars:items/catrelle",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.catrelle.description"
+	},
+	{
+		"type": "item",
+		"id": "coupe",
+		"displayName": "item.cars.coupe.name",
+		"icon": "cars:items/coupe",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.coupe.description"
+	},
+	{
+		"type": "item",
+		"id": "delorean",
+		"displayName": "item.cars.delorean.name",
+		"icon": "cars:items/delorean",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.delorean.description"
+	},
+	{
+		"type": "item",
+		"id": "time_machine",
+		"displayName": "item.cars.time_machine.name",
+		"icon": "cars:items/time_machine",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.time_machine.description"
+	},
+	{
+		"type": "item",
+		"id": "roadster",
+		"displayName": "item.cars.roadster.name",
+		"icon": "cars:items/roadster",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.roadster.description"
+	},
+	{
+		"type": "item",
+		"id": "trans_am",
+		"displayName": "item.cars.trans_am.name",
+		"icon": "cars:items/trans_am",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.trans_am.description"
+	},
+	{
+		"type": "item",
+		"id": "motorcycle",
+		"displayName": "item.cars.motorcycle.name",
+		"icon": "cars:items/motorcycle",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.motorcycle.description"
+	},
+	{
+		"type": "item",
+		"id": "vespa",
+		"displayName": "item.cars.vespa.name",
+		"icon": "cars:items/vespa",
+		"tags": [
+			"tools",
+			"vehicle"
+		],
+		"maxStack": 1,
+		"onUse": "cars:place",
+		"description": "item.cars.vespa.description"
+	},
+	{
+		"type": "item",
+		"id": "wheel",
+		"displayName": "item.cars.wheel.name",
+		"icon": "cars:items/wheel",
+		"tags": [
+			"material"
+		]
+	},
+	{
+		"type": "item",
+		"id": "engine",
+		"displayName": "item.cars.engine.name",
+		"icon": "cars:items/engine",
+		"tags": [
+			"material"
+		]
+	}
+]

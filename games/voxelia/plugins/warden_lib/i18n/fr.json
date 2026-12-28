@@ -1,0 +1,9 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.warden_lib.category": "bibliothèque",
+		"plugin.warden_lib.description": "Bibliothèque de modération pour les serveurs : journal des faits et avertissements, partagés entre plugins.",
+		"plugin.warden_lib.name": "Garde (commun)"
+	}
+}

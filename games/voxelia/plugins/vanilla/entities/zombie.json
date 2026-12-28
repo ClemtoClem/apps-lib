@@ -1,0 +1,77 @@
+{
+ "type": "creature",
+ "id": "zombie",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.zombie.name",
+ "description": "entity.vanilla.zombie.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:zombie",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/zombie/zombie",
+   "vanilla:mobs/zombie/zombie2",
+   "vanilla:mobs/zombie/zombie3",
+   "vanilla:mobs/zombie/zombie4",
+   "vanilla:mobs/zombie/zombie5",
+   "vanilla:mobs/zombie/zombie6"
+  ],
+  "sounds": {
+   "idle": "vanilla:zombie_idle",
+   "hurt": "vanilla:zombie_hurt",
+   "death": "vanilla:zombie_death"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 20,
+ "behaviors": [
+  "vanilla:burn_in_daylight",
+  {
+   "id": "vanilla:chase",
+   "range": 18,
+   "speed": 2.1,
+   "damage": 3
+  },
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:rotten_flesh",
+   2
+  ]
+ ],
+ "spawn": {
+  "chance": 0.012,
+  "max": 6,
+  "night": true
+ },
+ "xp": 5
+}

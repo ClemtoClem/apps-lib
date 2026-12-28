@@ -1,0 +1,267 @@
+[
+	{
+		"type": "recipe",
+		"id": "beetle",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:red_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "beetle",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "convertible",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:white_wool",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "convertible",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "buggy",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:yellow_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "buggy",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "catrelle",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:white_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "catrelle",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "coupe",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:blue_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "coupe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "delorean",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:iron_block",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "delorean",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "time_machine",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:diamond",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "time_machine",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "roadster",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:oak_planks",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "roadster",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "trans_am",
+		"category": "tools",
+		"pattern": [
+			"IGI",
+			"WXW",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:orange_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "trans_am",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "motorcycle",
+		"category": "tools",
+		"pattern": [
+			"III",
+			" X ",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:black_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine"
+		},
+		"result": {
+			"item": "motorcycle",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vespa",
+		"category": "tools",
+		"pattern": [
+			"III",
+			" X ",
+			"WEW"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"X": "vanilla:green_dye",
+			"W": "cars:wheel",
+			"E": "cars:engine"
+		},
+		"result": {
+			"item": "vespa",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "wheel",
+		"category": "materials",
+		"pattern": [
+			" C ",
+			"CIC",
+			" C "
+		],
+		"key": {
+			"C": "vanilla:coal",
+			"I": "vanilla:iron_ingot"
+		},
+		"result": {
+			"item": "wheel",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "engine",
+		"category": "materials",
+		"pattern": [
+			"III",
+			"IRI",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"R": "vanilla:redstone"
+		},
+		"result": {
+			"item": "engine",
+			"count": 1
+		}
+	}
+]

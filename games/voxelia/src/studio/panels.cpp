@@ -1,4 +1,5 @@
-// Voxelia Studio — espaces de travail, World Outliner, propriétés d'entité, mods.
+// Voxelia Studio — espaces de travail, World Outliner, propriétés d'entité, plugins.
+#include "voxelia/plugins/plugin_toolchain.hpp"
 #include "voxelia/studio/panels.hpp"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <i18n/i18n.hpp>
 #include <ui/i18n.hpp>
 
+#include "voxelia/ui/plugins.hpp"
 #include "voxelia/ui/style.hpp"
 
 namespace voxelia::studio {
@@ -26,48 +28,13 @@ using sdl3::Rgba;
 // Panneaux et espaces de travail
 // ══════════════════════════════════════════════════════════════════════════
 
-// Titres : clés, traduites à l'affichage du dock.
-const std::vector<ui::DockTab> &PanelCatalog() {
-	static const std::vector<ui::DockTab> catalog = {
-		{"explorer", "ui.explorer", icons::Codepoint(icons::MaterialIcons::FOLDER)},
-		{"outliner", "studio.outliner", icons::Codepoint(icons::MaterialIcons::LIST)},
-		{"mods", "ui.menu.mods", icons::Codepoint(icons::MaterialIcons::EXTENSION)},
-		{"viewport", "studio.panel.viewport", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR)},
-		{"script", "studio.script", icons::Codepoint(icons::MaterialIcons::CODE)},
-		{"paint", "ui.painting", icons::Codepoint(icons::MaterialIcons::BRUSH)},
-		{"properties", "studio.properties", icons::Codepoint(icons::MaterialIcons::TUNE)},
-		{"world", "world.world", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
-		{"texture", "studio.textures", icons::Codepoint(icons::MaterialIcons::PALETTE)},
-		{"uv", "studio.panel.uv", icons::Codepoint(icons::MaterialIcons::GRID_ON)},
-		{"content", "studio.content", icons::Codepoint(icons::MaterialIcons::INVENTORY2)},
-		{"console", "studio.console", icons::Codepoint(icons::MaterialIcons::TERMINAL)},
-		{"nodal", "ui.mechanics", icons::Codepoint(icons::MaterialIcons::BUILD)},
-		{"perf", "ui.performance", icons::Codepoint(icons::MaterialIcons::SPEED)},
-		// Phase 6 : génération du monde.
-		{"worldgen", "world.generator", icons::Codepoint(icons::MaterialIcons::TERRAIN)},
-		{"worldmap", "ui.map", icons::Codepoint(icons::MaterialIcons::PUBLIC)},
-		{"sandbox", "ui.test.bench", icons::Codepoint(icons::MaterialIcons::PLAY_ARROW)},
-		// Phase 2 : atelier de modélisation.
-		{"models", "studio.models", icons::Codepoint(icons::MaterialIcons::CATEGORY)},
-		{"model", "studio.panel.model", icons::Codepoint(icons::MaterialIcons::TRANSFORM)},
-		{"parts", "world.tree", icons::Codepoint(icons::MaterialIcons::LAYERS)},
-		{"element", "ui.element", icons::Codepoint(icons::MaterialIcons::TUNE)},
-		{"animation", "ui.animation", icons::Codepoint(icons::MaterialIcons::ANIMATION)},
-	};
-	return catalog;
-}
-
 namespace {
 
-constexpr int kLayoutVersion = 4; // 2 : atelier de modélisation ; 3 : performances ; 4 : génération (phase 6)
+constexpr int kLayoutVersion = 6; // change quand un panneau s'ajoute ou disparaît (6 : données, problèmes)
 
 // Dispositions : structure, défauts et JSON communs à toutes les applications (ui/dock.hpp).
 ui::DockRegionState Region(std::vector<std::string> tabs, std::string active, float size, bool visible = true) {
 	return ui::DockRegion(std::move(tabs), std::move(active), size, visible);
-}
-
-Workspace MakeWorkspace(std::string id, std::string title, char32_t icon, std::string tooltip, ui::DockState layout) {
-	return ui::MakeDockWorkspace(std::move(id), std::move(title), icon, std::move(tooltip), std::move(layout));
 }
 
 } // namespace
@@ -75,29 +42,31 @@ Workspace MakeWorkspace(std::string id, std::string title, char32_t icon, std::s
 // Titres et info-bulles : clés, traduites à l'affichage de la barre d'outils.
 std::vector<Workspace> DefaultWorkspaces() {
 	using R = ui::DockState;
+	using MI = icons::MaterialIcons;
 	std::vector<Workspace> w;
-	w.push_back(MakeWorkspace("world", "world.in.game.world", icons::Codepoint(icons::MaterialIcons::PUBLIC), "world.the.game.in.the.3d.view.live.entities.properties.pause",
-							  R{{Region({"outliner", "mods"}, "outliner", 270), Region({"viewport", "script"}, "viewport", 0),
-								 Region({"properties", "world"}, "properties", 340), Region({"console", "nodal", "perf"}, "console", 180)}}));
-	w.push_back(MakeWorkspace("content", "studio.content", icons::Codepoint(icons::MaterialIcons::INVENTORY2), "studio.content.tooltip",
-							  R{{Region({"explorer", "mods"}, "explorer", 240, false), Region({"content", "viewport", "script"}, "content", 0),
-								 Region({"properties"}, "properties", 320, false), Region({"console"}, "console", 160, false)}}));
-	w.push_back(MakeWorkspace("modeling", "studio.modeling", icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR),
-							  "studio.mod.3d.shapes.nodebox.rig.obj.b3d.cubes.pivots.collision",
-							  R{{Region({"models", "parts", "explorer"}, "models", 270), Region({"model", "viewport", "script"}, "model", 0),
-								 Region({"element", "uv", "parts"}, "element", 330), Region({"animation", "console"}, "animation", 190)}}));
-	w.push_back(MakeWorkspace("painting", "studio.workspace.painting", icons::Codepoint(icons::MaterialIcons::BRUSH), "studio.pixel.art.model.or.block.texture.palette.uv.face",
-							  R{{Region({"texture", "models"}, "texture", 270), Region({"paint", "model"}, "paint", 0), Region({"uv", "element"}, "uv", 320),
-								 Region({"console"}, "console", 150, false)}}));
-	w.push_back(MakeWorkspace("scripting", "studio.scripting", icons::Codepoint(icons::MaterialIcons::CODE), "studio.mod.scripts.editing.checking.hot.reload",
-							  R{{Region({"explorer", "mods"}, "explorer", 260), Region({"script"}, "script", 0), Region({"perf", "world"}, "perf", 340),
-								 Region({"console", "nodal"}, "console", 220)}}));
-	w.push_back(MakeWorkspace("entities", "world.entity.properties", icons::Codepoint(icons::MaterialIcons::TUNE), "world.entity.selection.and.component.editing",
-							  R{{Region({"outliner"}, "outliner", 280), Region({"viewport"}, "viewport", 0), Region({"properties"}, "properties", 380),
-								 Region({"nodal", "console"}, "nodal", 200)}}));
-	w.push_back(MakeWorkspace("worldgen", "ui.generation", icons::Codepoint(icons::MaterialIcons::TERRAIN), "world.relief.climate.biomes.structures.map.test.bench",
-							  R{{Region({"worldgen"}, "worldgen", 360), Region({"worldmap", "viewport"}, "worldmap", 0),
-								 Region({"sandbox", "mods"}, "sandbox", 320), Region({"console", "perf"}, "console", 160)}}));
+	const auto add = [&w](std::string id, MI icon, R layout) {
+		const std::string key = "studio.workspace." + id;
+		w.push_back(ui::MakeDockWorkspace(std::move(id), key, icons::Codepoint(icon), key + ".tooltip", std::move(layout)));
+	};
+	// Régions : gauche, centre, droite, bas.
+	add("world", MI::PUBLIC,
+		{{Region({"outliner", "entities"}, "outliner", 290), Region({"viewport"}, "viewport", 0), Region({"properties", "world", "blocks"}, "properties", 340),
+		  Region({"console", "nodal", "perf", "sql"}, "console", 200)}});
+	add("data", MI::INVENTORY2,
+		{{Region({"data"}, "data", 440), Region({"definition", "script"}, "definition", 0), Region({"viewport", "properties"}, "viewport", 420, false),
+		  Region({"problems", "console"}, "problems", 170)}});
+	add("modeling", MI::VIEW_IN_AR,
+		{{Region({"models", "parts"}, "models", 280), Region({"model", "viewport"}, "model", 0), Region({"element", "uv"}, "element", 340),
+		  Region({"animation", "console"}, "animation", 200)}});
+	add("painting", MI::BRUSH,
+		{{Region({"texture", "models"}, "texture", 290), Region({"paint", "model"}, "paint", 0), Region({"uv", "element"}, "uv", 340), Region({"console"}, "console", 150, false)}});
+	add("scripting", MI::CODE,
+		{{Region({"explorer", "plugins"}, "explorer", 280), Region({"script"}, "script", 0), Region({"data", "perf"}, "data", 340, false),
+		  Region({"terminal", "problems", "console"}, "terminal", 230)}});
+	add("worldgen", MI::TERRAIN,
+		{{Region({"worldgen"}, "worldgen", 370), Region({"worldmap", "viewport"}, "worldmap", 0), Region({"sandbox"}, "sandbox", 330), Region({"console", "perf"}, "console", 160, false)}});
+	add("texts", MI::TRANSLATE,
+		{{Region({"plugins", "data"}, "plugins", 320), Region({"translations"}, "translations", 0), Region({"definition"}, "definition", 380, false), Region({"problems"}, "problems", 150, false)}});
 	return w;
 }
 
@@ -190,59 +159,58 @@ std::string_view JointMotorLabel(voxel::JointType t) {
 
 /// Réglages d'un joint (partagés par les propriétés et l'éditeur de mécanismes).
 /// Retourne faux si le joint doit être supprimé.
-bool JointEditor(ui::Context &u, voxel::Joint &j, std::string_view target) {
-	const ui::Theme &th = u.Style();
-	u.Row({3, 1}, 26);
+bool JointEditor(ui::Form &f, voxel::Joint &j, std::string_view target) {
+	const ui::Theme &th = f.Host().GetTheme();
+	f.Row({3, 2});
 	int type = int(j.type);
-	if (u.Choice(u.Next(), "##type", type, JointLabels())) {
+	if (f.Choice("##type", type, JointLabels())) {
 		j.type = voxel::JointType(type);
 		j.initialized = false; // nouvel état de référence
 		j.position = j.velocity = 0;
 	}
-	const bool keep = !u.Button(std::string(ui::Tr("ui.action.delete")) + "##joint");
-	u.Label(i18n::Fmt("studio.joint.target_position", target, j.position, j.type == voxel::JointType::Hinge ? "°" : " m"), th.textDim, 12);
+	const bool keep = !f.Button(std::string(ui::Tr("ui.action.delete")) + "##joint");
+	f.Label(i18n::Fmt("studio.joint.target_position", target, j.position, j.type == voxel::JointType::Hinge ? "°" : " m"), th.textDim, 12);
 	float anchor[3] = {j.anchor.x, j.anchor.y, j.anchor.z};
-	if (u.DragFloats(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, "{:.2f}")) {
+	if (f.DragFloats(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, 2)) {
 		j.anchor = {anchor[0], anchor[1], anchor[2]};
 		j.initialized = false;
 	}
 	if (j.type == voxel::JointType::Slider) {
 		float axis[3] = {j.axis.x, j.axis.y, j.axis.z};
-		if (u.DragFloats(ui::Tr("ui.slide.axis"), axis, 0.02f, "{:.2f}"))
+		if (f.DragFloats(ui::Tr("ui.slide.axis"), axis, 0.02f, 2))
 			j.axis = {axis[0], axis[1], axis[2]};
 	}
 	if (j.type == voxel::JointType::Pulley) {
 		float rl[2] = {j.ratio, j.length};
-		if (u.DragFloats(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, "{:.2f}")) {
+		if (f.DragFloats(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, 2)) {
 			j.ratio = std::max(0.05f, rl[0]);
 			j.length = rl[1];
 		}
 	}
 	if (j.type == voxel::JointType::Rope) {
 		float len[1] = {j.length};
-		if (u.DragFloats(ui::Tr("studio.joint.rope_length"), len, 0.02f, "{:.2f}", 0.f, 256.f))
+		if (f.DragFloats(ui::Tr("studio.joint.rope_length"), len, 0.02f, 2, 0.f, 256.f))
 			j.length = len[0];
 	}
 	if (j.type != voxel::JointType::Attach && j.type != voxel::JointType::Rope) {
 		float lim[2] = {j.minLimit, j.maxLimit};
-		if (u.DragFloats(JointLimitsLabel(j.type),
-						 lim, j.type == voxel::JointType::Hinge ? 1.f : 0.05f, "{:.2f}")) {
+		if (f.DragFloats(JointLimitsLabel(j.type), lim, j.type == voxel::JointType::Hinge ? 1.f : 0.05f, 2)) {
 			j.minLimit = lim[0];
 			j.maxLimit = lim[1];
 		}
-		u.Checkbox(ui::Tr("ui.motor"), j.motor);
+		f.Checkbox(ui::Tr("ui.motor"), j.motor);
 		if (j.motor) {
 			float mv[2] = {j.motorSpeed, j.motorForce};
-			if (u.DragFloats(JointMotorLabel(j.type), mv, 0.05f, "{:.2f}")) {
+			if (f.DragFloats(JointMotorLabel(j.type), mv, 0.05f, 2)) {
 				j.motorSpeed = mv[0];
 				j.motorForce = std::max(0.f, mv[1]);
 			}
-			u.Row({1, 1, 1}, 26);
-			if (u.Button(ui::Tr("ui.reverse")))
+			f.Row({1, 1, 1});
+			if (f.Button(ui::Tr("ui.reverse")))
 				j.motorSpeed = -j.motorSpeed;
-			if (u.Button(ui::Tr("ui.stop")))
+			if (f.Button(ui::Tr("ui.stop")))
 				j.motorSpeed = 0;
-			if (u.Button(ui::Tr("world.restart")))
+			if (f.Button(ui::Tr("world.restart")))
 				j.motorSpeed = j.motorSpeed == 0 ? 1.f : j.motorSpeed;
 		}
 	}
@@ -444,12 +412,12 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		page.Child(Card(ui::Tr("ui.behavior.wandering"), MI::PETS, std::move(body)));
 	}
 
-	// ── Apparence et données des mods ──
+	// ── Apparence et données des plugins ──
 	if (const auto *sk = w.Get<voxel::Skin>(e))
 		page.Child(Card(ui::Tr("ui.appearance"), MI::FACE,
 						ui::Column().Child(ui::PropertyRow(ui::Tr("ui.menu.skin"), ui::Label(sk->id.empty() ? std::string(ui::Tr("ui.default")) : sk->id).Ellipsis()))));
 	if (const auto *p = w.Get<voxel::Props>(e); p && !p->json.empty())
-		page.Child(Card(ui::Tr("ui.mods.properties_json"), MI::DESCRIPTION, ui::Column().Child(ui::Label(p->json).WordWrap().FontSize(12.f).Opacity(0.8f))));
+		page.Child(Card(ui::Tr("ui.plugins.properties_json"), MI::DESCRIPTION, ui::Column().Child(ui::Label(p->json).WordWrap().FontSize(12.f).Opacity(0.8f))));
 
 	// ── Éclairage ──
 	{
@@ -637,7 +605,7 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 		for (const float d : kDistances)
 			dists.push_back(d > 0.f ? std::format("{:.0f} m", d) : std::string(ui::Tr("studio.outliner.anywhere")));
 		ui::WidgetBuilder col = ui::Column().Gap(8).Padding(8);
-		col.Child(ui::LineEdit().Id("outliner.filter").Bind(st.text).Placeholder(std::string(ui::Tr("ui.filter.by.identifier"))).OnEdited(refresh));
+		col.Child(ui::LineEdit().Icon(ui::icons::Codepoint(ui::icons::MaterialIcons::SEARCH)).Id("outliner.filter").Bind(st.text).Placeholder(std::string(ui::Tr("ui.filter.by.identifier"))).OnEdited(refresh));
 		col.Child(ui::Row().Gap(6).Children({
 			ui::ComboBox().Options(std::move(cats)).Bind(st.category).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("ui.category"))),
 			ui::ComboBox().Options(std::move(dists)).Bind(st.distance).Grow().OnIndexChanged(refresh).Tooltip(std::string(ui::Tr("ui.maximum.distance"))),
@@ -680,7 +648,7 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 						  if (i >= 0 && size_t(i) < rows->entries.size())
 							  st.pending = OutlinerEvent{rows->entries[size_t(i)].entity, true};
 					  }));
-		col.Child(ui::Label(ui::Tr("ui.click.select.double.click.frame.in.3d.view.click.header")).FontSize(11.f).Opacity(0.6f).Ellipsis());
+		col.Child(ui::Label(ui::Tr("ui.click.select.double.click.frame.in.3d.view.click.header")).FontSize(11.f).Opacity(0.6f).WordWrap());
 		return col;
 	});
 	st.pending.reset();
@@ -689,12 +657,12 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// Gestionnaire de mods : surveillance du dossier (thread de fond) + panneau retenu
+// Gestionnaire de plugins : surveillance du dossier (thread de fond) + panneau retenu
 // ══════════════════════════════════════════════════════════════════════════
 
 namespace {
 
-/// Signature du dossier des mods : chemins relatifs, tailles et dates de modification de
+/// Signature du dossier des plugins : chemins relatifs, tailles et dates de modification de
 /// tous ses fichiers (un ajout, une suppression ou une modification la change).
 uint64_t DirectorySignature(const fs::path &dir, const std::stop_token &stop) {
 	ui::Signature sig;
@@ -716,7 +684,7 @@ uint64_t DirectorySignature(const fs::path &dir, const std::stop_token &stop) {
 
 } // namespace
 
-bool ModWatcher::Update(jobs::ThreadPool &pool, const fs::path &dir, const std::set<std::string> &disabled, uint64_t now, uint64_t periodMs) {
+bool PluginWatcher::Update(jobs::ThreadPool &pool, const fs::path &dir, const voxel::PluginSelection &selection, uint64_t now, uint64_t periodMs) {
 	bool changed = false;
 	if (m_scan.Poll())
 		if (const Scan *scan = m_scan.Get(); scan && !scan->unchanged) {
@@ -729,16 +697,16 @@ bool ModWatcher::Update(jobs::ThreadPool &pool, const fs::path &dir, const std::
 		// Copies seulement : la tâche ne touche à rien de partagé (pas de verrou côté interface).
 		m_scan.Request(
 			pool,
-			[dir, disabled, known = m_latest.signature, first = m_version == 0](std::stop_token stop) {
+			[dir, selection, known = m_latest.signature, first = m_version == 0](std::stop_token stop) {
 				Scan scan;
 				scan.snapshot.signature = DirectorySignature(dir, stop);
 				if (stop.stop_requested() || (!first && scan.snapshot.signature == known)) {
 					scan.unchanged = true;
 					return scan;
 				}
-				voxel::ModManager mods;
-				mods.Discover(dir, disabled); // lecture des mod.json hors du thread de l'interface
-				scan.snapshot.mods = std::move(mods.Mods());
+				voxel::PluginManager plugins;
+				plugins.Discover(dir, selection); // lecture des plugin.json hors du thread de l'interface
+				scan.snapshot.plugins = std::move(plugins.Plugins());
 				return scan;
 			},
 			jobs::Priority::Low);
@@ -746,19 +714,20 @@ bool ModWatcher::Update(jobs::ThreadPool &pool, const fs::path &dir, const std::
 	return changed;
 }
 
-std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
+std::string ApplyPluginsSnapshot(App &app, const PluginsSnapshot &snapshot) {
 	std::vector<std::string> added, removed, updated;
-	std::vector<voxel::ModInfo> next = snapshot.mods;
-	app.content.LocalizeMods(next); // comparé et affiché dans la langue courante
-	for (const voxel::ModInfo &m : next) {
-		const voxel::ModInfo *cur = app.content.mods.Find(m.id);
+	std::vector<voxel::PluginInfo> next = snapshot.plugins;
+	app.content.LocalizePlugins(next); // comparé et affiché dans la langue courante
+	for (const voxel::PluginInfo &m : next) {
+		const voxel::PluginInfo *cur = app.content.plugins.Find(m.id);
 		if (!cur)
 			added.push_back(m.name.empty() ? m.id : m.name);
-		else if (cur->version != m.version || cur->name != m.name || cur->description != m.description || cur->settings.size() != m.settings.size())
+		else if (cur->version != m.version || cur->name != m.name || cur->description != m.description || cur->settings.size() != m.settings.size() ||
+				 cur->kind != m.kind || cur->serverOnly != m.serverOnly || cur->dependencies != m.dependencies || cur->optionalDependencies != m.optionalDependencies)
 			updated.push_back(m.name.empty() ? m.id : m.name); // le nombre de blocs n'est connu qu'au chargement du contenu
 	}
-	for (const voxel::ModInfo &m : app.content.mods.Mods())
-		if (std::ranges::none_of(snapshot.mods, [&](const voxel::ModInfo &s) { return s.id == m.id; }))
+	for (const voxel::PluginInfo &m : app.content.plugins.Plugins())
+		if (std::ranges::none_of(snapshot.plugins, [&](const voxel::PluginInfo &s) { return s.id == m.id; }))
 			removed.push_back(m.name.empty() ? m.id : m.name);
 	if (added.empty() && removed.empty() && updated.empty())
 		return {};
@@ -770,7 +739,7 @@ std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
 	};
 	std::string message;
 	if (!added.empty())
-		message += ui::TrArg("ui.mods.added", join(added));
+		message += ui::TrArg("ui.plugins.added", join(added));
 	if (!removed.empty())
 		message += (message.empty() ? "" : " · ") + ui::TrArg("ui.removed", join(removed));
 	if (!updated.empty())
@@ -778,65 +747,66 @@ std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot) {
 	if (app.game) // partie en cours : contenu figé, pris en compte au prochain monde
 		return message + " · " + std::string(ui::Tr("world.applies.to.next.world"));
 	// Listes à jour (menus, Studio) ; le contenu sera rechargé au prochain monde. Les nombres de
-	// blocs, comptés au chargement du contenu, sont repris pour les mods déjà chargés.
-	for (voxel::ModInfo &m : next)
-		if (const voxel::ModInfo *cur = app.content.mods.Find(m.id); cur && m.blockCount == 0)
+	// blocs, comptés au chargement du contenu, sont repris pour les plugins déjà chargés.
+	for (voxel::PluginInfo &m : next)
+		if (const voxel::PluginInfo *cur = app.content.plugins.Find(m.id); cur && m.blockCount == 0)
 			m.blockCount = cur->blockCount;
-	app.content.mods.Mods() = std::move(next);
+	app.content.plugins.Plugins() = std::move(next);
 	app.contentDirty = true;
 	return message;
 }
 
-std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelState &st, App &app, const ModWatcher &watcher, float dt) {
-	st.createMod = false;
+std::optional<PluginFileRequest> PresentPlugins(ui::Ui &ui, const Rect &r, PluginsPanelState &st, App &app, const PluginWatcher &watcher, float dt) {
+	st.createPlugin = false;
 	ui::Signature key;
-	key.Add(watcher.Version()).Add(app.content.mods.Mods().size()).Add(app.contentDirty).Add(app.hotReload.enabled).Add(app.game != nullptr)
+	key.Add(watcher.Version()).Add(app.content.plugins.Plugins().size()).Add(app.contentDirty).Add(app.hotReload.enabled).Add(app.game != nullptr).Add(app.builder.Running())
 		.Add(app.reloadLog.size()).Add(app.content.blocks.Count());
-	for (const std::string &d : app.settings.disabledMods)
+	for (const std::string &d : app.settings.disabledPlugins)
 		key.Add(d);
+	key.Add(app.settings.game);
 	ui.Rebuild(key.value, [&] {
 		const ui::Theme &th = ui.GetTheme();
-		const auto &mods = app.content.mods.Mods();
+		const std::vector<voxel::PluginInfo> plugins = app.PluginPlan();
 		const bool inGame = app.game != nullptr;
 		size_t enabled = 0;
-		for (const voxel::ModInfo &m : mods)
-			enabled += !app.settings.disabledMods.contains(m.id);
+		for (const voxel::PluginInfo &m : plugins)
+			enabled += m.enabled;
 		ui::WidgetBuilder page = ui::Column().Class("page").Gap(12).Padding(8);
 		// Tableau de bord.
 		page.Child(ui::Row().Wrap().Gap(8).Children({
-			ui::StatTile(ui::Tr("ui.menu.mods"), std::to_string(mods.size()), Ico(MI::EXTENSION)).Grow(),
+			ui::StatTile(ui::Tr("ui.menu.plugins"), std::to_string(plugins.size()), Ico(MI::EXTENSION)).Grow(),
 			ui::StatTile(ui::Tr("ui.active.2"), std::to_string(enabled), Ico(MI::CHECK_CIRCLE), th.success).Grow(),
 			ui::StatTile(ui::Tr("ui.blocks"), std::to_string(app.content.blocks.Count()), Ico(MI::VIEW_IN_AR)).Grow(),
 			ui::StatTile(ui::Tr("studio.textures"), std::to_string(app.content.layerCount), Ico(MI::PALETTE)).Grow(),
 		}));
-		// Actions : rechargement des scripts, rechargement à chaud.
+		// Actions : rechargement des plugins, rechargement à chaud.
 		page.Child(ui::Row().Wrap().Class("card").Gap(10).AlignItems(ui::Align::Center).Padding(10).Children({
-			ui::PrimaryButton(ui::Tr("ui.mods.new_mod")).Id("studio.mods.new").OnClick([&st] { st.createMod = true; })
-				.Tooltip(std::string(ui::Tr("world.create.a.starter.mod.in.the.mods.folder"))),
-			ui::Button(ui::Tr("studio.reload.scripts")).Id("studio.mods.reload").Disabled(!inGame || !app.game->Scripts()).OnClick([&app] {
-				if (app.game && app.game->Scripts())
-					app.game->ReloadScripts();
+			ui::PrimaryButton(ui::Tr("ui.plugins.new_mod")).Id("studio.plugins.new").OnClick([&st] { st.createPlugin = true; })
+				.Tooltip(std::string(ui::Tr("world.create.a.starter.plugin.in.the.plugins.folder"))),
+			ui::Button(ui::Tr("studio.reload.scripts")).Id("studio.plugins.reload").Disabled(!inGame || !app.game->PluginsHost()).OnClick([&app] {
+				if (app.game && app.game->PluginsHost())
+					app.game->RequestReloadPlugins();
 			}).Tooltip(std::string(ui::Tr("world.world.state.is.preserved"))),
 			ui::Spacer(),
-			ui::Label(ui::Tr("studio.hot.reload")).Id("studio.mods.hotreload").FontSize(12.f).Opacity(0.8f),
+			ui::Label(ui::Tr("studio.hot.reload")).Id("studio.plugins.hotreload").FontSize(12.f).Opacity(0.8f),
 			ui::Switch().Bind(app.hotReload.enabled).Tooltip(std::string(ui::Tr("studio.scripts.definitions.and.textures.reloaded.when.modified"))),
 		}));
 		if (app.contentDirty)
 			page.Child(ui::Label(ui::Tr("studio.pending.changes.content.will.be.reloaded.on.the.next")).WordWrap().Color(th.warning).FontSize(12.f));
-		if (const ModsSnapshot *snap = watcher.Latest(); snap && inGame) {
+		if (const PluginsSnapshot *snap = watcher.Latest(); snap && inGame) {
 			size_t fresh = 0;
-			for (const voxel::ModInfo &m : snap->mods)
-				fresh += app.content.mods.Find(m.id) == nullptr;
+			for (const voxel::PluginInfo &m : snap->plugins)
+				fresh += app.content.plugins.Find(m.id) == nullptr;
 			if (fresh)
-				page.Child(ui::Label(ui::TrF("ui.mods.detected", fresh)).WordWrap().Color(th.info).FontSize(12.f));
+				page.Child(ui::Label(ui::TrF("ui.plugins.detected", fresh)).WordWrap().Color(th.info).FontSize(12.f));
 		}
 		if (!app.reloadLog.empty())
 			page.Child(ui::Label(i18n::Localize(app.reloadLog.back())).Ellipsis().Tooltip(i18n::Localize(app.reloadLog.back())).Color(th.info).FontSize(12.f));
-		if (mods.empty())
-			page.Child(ui::EmptyState(Ico(MI::EXTENSION), ui::Tr("studio.no.mod"), ui::TrArg("studio.add.a.mod.folder.in.it.appears.here.automatically", app.opt.mods.string())));
-		// Une carte par mod.
-		for (const voxel::ModInfo &m : mods) {
-			const bool on = !app.settings.disabledMods.contains(m.id);
+		if (plugins.empty())
+			page.Child(ui::EmptyState(Ico(MI::EXTENSION), ui::Tr("studio.no.plugin"), ui::TrArg("studio.add.a.plugin.folder.in.it.appears.here.automatically", app.opt.plugins.string())));
+		// Une carte par plugin.
+		for (const voxel::PluginInfo &m : plugins) {
+			const bool on = m.enabled;
 			const std::string id = m.id;
 			ui::WidgetBuilder card = ui::Column().Class("card").Gap(8).Padding(12);
 			card.Child(ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({
@@ -845,30 +815,40 @@ std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelSt
 					ui::Label(m.name.empty() ? m.id : m.name).Bold().Ellipsis(),
 					ui::Label(std::format("{} · v{}{}", m.id, m.version.empty() ? "?" : m.version, m.author.empty() ? "" : " · " + m.author)).FontSize(12.f).Opacity(0.65f).Ellipsis(),
 				}),
-				ui::Switch().Id("studio.mod." + id).Selected(on).Disabled(inGame || id == "core")
-					.Tooltip(std::string(ui::Tr(inGame ? "studio.mods.toggle_in_game" : id == "core" ? "ui.base.content.always.enabled" : "studio.enable.or.disable.the.mod")))
-					.OnClick([&app, id] {
-						if (const voxel::ModInfo *mod = app.content.mods.Find(id); mod && !app.game)
-							app.ToggleMod(*mod, app.settings.disabledMods.contains(id));
-					}),
+				style::PluginSwitch(plugins, m, inGame, inGame ? std::string(ui::Tr("studio.plugins.toggle_in_game")) : std::string(), [&app, id](bool value) {
+					if (!app.game)
+						app.TogglePlugin(id, value);
+				}).Id("studio.plugin." + id),
+			}));
+			card.Child(ui::Row().Gap(6).AlignItems(ui::Align::Center).Children({
+				ui::Badge(style::PluginKindLabel(m), th.info),
+				ui::Label(style::PluginStateText(plugins, m)).Color(style::PluginStateColor(th, m)).FontSize(12.f).Ellipsis().Grow(),
 			}));
 			if (!m.description.empty())
 				card.Child(ui::Label(m.description).WordWrap().FontSize(12.f).Opacity(0.8f));
-			std::vector<std::string> chips = {ui::TrF("ui.count.blocks", m.blockCount), ui::TrF("ui.count.scripts", m.scripts.size()), ui::TrF("ui.count.settings", m.settings.size())};
+			std::vector<std::string> chips = {ui::TrF("ui.count.blocks", m.blockCount), ui::TrF("ui.count.scripts", m.sources.size()), ui::TrF("ui.count.settings", m.settings.size())};
 			for (const std::string &d : m.dependencies)
 				chips.push_back(ui::TrArg("ui.depends.on", d));
+			for (const std::string &d : m.optionalDependencies)
+				chips.push_back(ui::TrArg("plugin.uses", d));
 			card.Child(ui::ChipList(chips, on ? th.info : th.textDim));
-			// Fichiers du mod à ouvrir dans l'éditeur du Studio.
+			// Fichiers du plugin à ouvrir dans l'éditeur du Studio.
 			ui::WidgetBuilder files = ui::Row().Wrap().Gap(6);
 			const auto fileButton = [&](std::string label, const fs::path &file) {
-				files.Child(ui::Button(label).Class("small").Disabled(!fs::exists(file)).Tooltip(file.string()).OnClick([&st, file, id] { st.request = ModFileRequest{file, id}; }));
+				files.Child(ui::Button(label).Class("small").Disabled(!fs::exists(file)).Tooltip(file.string()).OnClick([&st, file, id] { st.request = PluginFileRequest{file, id}; }));
 			};
-			fileButton("mod.json", m.directory / "mod.json");
+			fileButton("plugin.json", m.directory / "plugin.json");
 			if (m.hasConfig)
 				fileButton("config.json", m.directory / "config.json");
-			for (size_t i = 0; i < m.scripts.size() && i < 3; ++i)
-				fileButton(fs::relative(m.scripts[i], m.directory).generic_string(), m.scripts[i]);
+			for (size_t i = 0; i < m.sources.size() && i < 3; ++i)
+				fileButton(fs::relative(m.sources[i], m.directory).generic_string(), m.sources[i]);
 			card.Child(std::move(files));
+			if (!m.sources.empty())
+				card.Child(ui::Row().Gap(6).Children({
+					ui::Button(ui::Tr("studio.build.compile")).Class("small").Id("studio.plugin.build." + id).Disabled(app.builder.Running()).OnClick([&app, dir = m.directory] { app.BuildPlugins({dir}); }),
+					ui::Button(ui::Tr("studio.build.test")).Class("small").Id("studio.plugin.test." + id).Disabled(app.builder.Running()).Tooltip(std::string(ui::Tr("studio.build.test.tooltip")))
+						.OnClick([&app, dir = m.directory] { app.BuildPlugins({dir}, true); }),
+				}));
 			page.Child(std::move(card));
 		}
 		return ui::Scroll().Child(std::move(page));
@@ -879,11 +859,11 @@ std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const Rect &r, ModsPanelSt
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// Création d'un mod de départ
+// Création d'un plugin de départ
 // ══════════════════════════════════════════════════════════════════════════
 
-bool ValidModId(std::string_view id) noexcept {
-	if (id.empty() || id.size() > 48 || id == "core")
+bool ValidPluginId(std::string_view id) noexcept {
+	if (id.empty() || id.size() > 48 || id == "vanilla")
 		return false;
 	for (const char c : id)
 		if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
@@ -891,45 +871,55 @@ bool ValidModId(std::string_view id) noexcept {
 	return true;
 }
 
-Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::string_view id, std::string_view name, std::string_view description,
-											   std::string_view author, std::string_view version) {
-	if (!ValidModId(id))
+Result<fs::path, std::string> CreateStarterPlugin(const fs::path &pluginsDir, std::string_view id, std::string_view name, std::string_view description,
+											   std::string_view author, std::string_view version, std::string_view kind) {
+	if (!ValidPluginId(id))
 		return Err(i18n::Msg("studio.newmod.error.invalid_id"));
-	const std::string modId(id);
-	const fs::path dir = modsDir / modId;
+	const std::string pluginId(id);
+	const fs::path dir = pluginsDir / pluginId;
 	std::error_code ec;
 	if (fs::exists(dir, ec))
 		return Err(i18n::Msg("studio.newmod.error.exists", dir.string()));
-	for (const char *sub : {"textures", "blocks", "recipes"})
-		fs::create_directories(dir / sub, ec);
+	// Un plugin réservé aux serveurs n'apporte que du code : les joueurs connectés ne verraient pas ses blocs.
+	const auto known = std::ranges::find(voxel::kPluginKinds, kind, &voxel::PluginKindName::name);
+	const bool content = known == voxel::kPluginKinds.end() || !known->serverOnly;
+	fs::create_directories(dir, ec);
+	if (content)
+		for (const char *sub : {"textures", "blocks", "recipes"})
+			fs::create_directories(dir / sub, ec);
 	if (ec)
 		return Err(i18n::Msg("studio.newmod.error.folder", ec.message()));
-	const std::string displayName = name.empty() ? modId : std::string(name);
+	const std::string displayName = name.empty() ? pluginId : std::string(name);
 	const std::string desc = description.empty() ? std::string(ui::Tr("studio.starter.description")) : std::string(description);
 	const std::string who = author.empty() ? std::string("studio") : std::string(author);
 	const std::string ver = version.empty() ? std::string("0.1.0") : std::string(version);
 
-	// mod.json
+	const std::string base = "plugin." + pluginId;
+
+	// plugin.json
 	dataio::NodePtr meta = dataio::Node::MakeObject();
-	meta->Set("id", dataio::Node::MakeString(modId));
-	meta->Set("name", dataio::Node::MakeString(displayName));
+	meta->Set("id", dataio::Node::MakeString(pluginId));
+	meta->Set("name", dataio::Node::MakeString(base + ".name")); // textes visibles : des clés, traduites dans i18n/
 	meta->Set("author", dataio::Node::MakeString(who));
 	meta->Set("version", dataio::Node::MakeString(ver));
+	meta->Set("kind", dataio::Node::MakeString(std::string(known == voxel::kPluginKinds.end() ? std::string_view("normal") : known->name)));
 	meta->Set("priority", dataio::Node::MakeInt(10));
-	meta->Set("category", dataio::Node::MakeString(std::string(ui::Tr("studio.starter.tag"))));
-	meta->Set("description", dataio::Node::MakeString(desc));
+	meta->Set("category", dataio::Node::MakeString(base + ".category"));
+	meta->Set("description", dataio::Node::MakeString(base + ".description"));
 	dataio::NodePtr deps = dataio::Node::MakeArray();
-	deps->Push(dataio::Node::MakeString("core"));
+	deps->Push(dataio::Node::MakeString("vanilla"));
 	meta->Set("dependencies", std::move(deps));
+	meta->Set("optionalDependencies", dataio::Node::MakeArray());
 	dataio::NodePtr tags = dataio::Node::MakeArray();
-	tags->Push(dataio::Node::MakeString(std::string(ui::Tr("studio.starter.tag"))));
 	tags->Push(dataio::Node::MakeString("studio"));
 	meta->Set("tags", std::move(tags));
-	dataio::NodePtr added = dataio::Node::MakeArray();
-	added->Push(dataio::Node::MakeString("starter_block"));
-	meta->Set("addedBlocks", std::move(added));
-	if (!dataio::SaveJsonFile((dir / "mod.json").string(), meta))
-		return Err(i18n::Msg("studio.newmod.error.write", "mod.json"));
+	if (content) {
+		dataio::NodePtr added = dataio::Node::MakeArray();
+		added->Push(dataio::Node::MakeString("starter_block"));
+		meta->Set("addedBlocks", std::move(added));
+	}
+	if (!dataio::SaveJsonFile((dir / "plugin.json").string(), meta))
+		return Err(i18n::Msg("studio.newmod.error.write", "plugin.json"));
 
 	// config.json
 	dataio::NodePtr cfg = dataio::Node::MakeObject();
@@ -938,86 +928,123 @@ Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::str
 	if (!dataio::SaveJsonFile((dir / "config.json").string(), cfg))
 		return Err(i18n::Msg("studio.newmod.error.write", "config.json"));
 
-	// textures/assets.json : texture procédurale (aucun PNG à fournir pour démarrer).
-	dataio::NodePtr assets = dataio::Node::MakeArray();
-	dataio::NodePtr tex = dataio::Node::MakeObject();
-	tex->Set("type", dataio::Node::MakeString("texture"));
-	tex->Set("id", dataio::Node::MakeString("starter_block"));
-	dataio::NodePtr proc = dataio::Node::MakeObject();
-	dataio::NodePtr color = dataio::Node::MakeArray();
-	for (const int v : {96, 158, 232})
-		color->Push(dataio::Node::MakeInt(v));
-	proc->Set("color", std::move(color));
-	tex->Set("procedural", std::move(proc));
-	assets->Push(std::move(tex));
-	if (!dataio::SaveJsonFile((dir / "textures" / "assets.json").string(), assets))
-		return Err(i18n::Msg("studio.newmod.error.write", "textures/assets.json"));
+	if (content) {
+		// textures/assets.json : texture procédurale (aucun PNG à fournir pour démarrer).
+		dataio::NodePtr assets = dataio::Node::MakeArray();
+		dataio::NodePtr tex = dataio::Node::MakeObject();
+		tex->Set("type", dataio::Node::MakeString("texture"));
+		tex->Set("id", dataio::Node::MakeString("starter_block"));
+		dataio::NodePtr proc = dataio::Node::MakeObject();
+		dataio::NodePtr color = dataio::Node::MakeArray();
+		for (const int v : {96, 158, 232})
+			color->Push(dataio::Node::MakeInt(v));
+		proc->Set("color", std::move(color));
+		tex->Set("procedural", std::move(proc));
+		assets->Push(std::move(tex));
+		if (!dataio::SaveJsonFile((dir / "textures" / "assets.json").string(), assets))
+			return Err(i18n::Msg("studio.newmod.error.write", "textures/assets.json"));
 
-	// blocks/starter_block.json
-	dataio::NodePtr blocks = dataio::Node::MakeArray();
-	dataio::NodePtr block = dataio::Node::MakeObject();
-	block->Set("id", dataio::Node::MakeString("starter_block"));
-	block->Set("displayName", dataio::Node::MakeString(std::string(ui::Tr("studio.starter.block.name"))));
-	block->Set("description", dataio::Node::MakeString(i18n::Fmt("studio.starter.block.description", modId)));
-	dataio::NodePtr btags = dataio::Node::MakeArray();
-	btags->Push(dataio::Node::MakeString("starter"));
-	block->Set("tags", std::move(btags));
-	dataio::NodePtr graphics = dataio::Node::MakeObject();
-	graphics->Set("texture", dataio::Node::MakeString("starter_block"));
-	graphics->Set("material", dataio::Node::MakeString("OPAQUE"));
-	block->Set("graphics", std::move(graphics));
-	block->Set("sounds", dataio::Node::MakeString("core:stone"));
-	dataio::NodePtr gameplay = dataio::Node::MakeObject();
-	gameplay->Set("hardness", dataio::Node::MakeFloat(1.5));
-	gameplay->Set("tool", dataio::Node::MakeString("pickaxe"));
-	gameplay->Set("drops", dataio::Node::MakeString(modId + ":starter_block"));
-	block->Set("gameplay", std::move(gameplay));
-	blocks->Push(std::move(block));
-	if (!dataio::SaveJsonFile((dir / "blocks" / "starter_block.json").string(), blocks))
-		return Err(i18n::Msg("studio.newmod.error.write", "blocks/starter_block.json"));
+		// blocks/starter_block.json
+		dataio::NodePtr blocks = dataio::Node::MakeArray();
+		dataio::NodePtr block = dataio::Node::MakeObject();
+		block->Set("id", dataio::Node::MakeString("starter_block"));
+		block->Set("displayName", dataio::Node::MakeString("block." + pluginId + ".starter_block.name"));
+		block->Set("description", dataio::Node::MakeString("block." + pluginId + ".starter_block.description"));
+		dataio::NodePtr btags = dataio::Node::MakeArray();
+		btags->Push(dataio::Node::MakeString("starter"));
+		block->Set("tags", std::move(btags));
+		dataio::NodePtr graphics = dataio::Node::MakeObject();
+		graphics->Set("texture", dataio::Node::MakeString("starter_block"));
+		graphics->Set("material", dataio::Node::MakeString("OPAQUE"));
+		block->Set("graphics", std::move(graphics));
+		block->Set("sounds", dataio::Node::MakeString("vanilla:stone"));
+		dataio::NodePtr gameplay = dataio::Node::MakeObject();
+		gameplay->Set("hardness", dataio::Node::MakeFloat(1.5));
+		gameplay->Set("tool", dataio::Node::MakeString("pickaxe"));
+		gameplay->Set("drops", dataio::Node::MakeString(pluginId + ":starter_block"));
+		block->Set("gameplay", std::move(gameplay));
+		blocks->Push(std::move(block));
+		if (!dataio::SaveJsonFile((dir / "blocks" / "starter_block.json").string(), blocks))
+			return Err(i18n::Msg("studio.newmod.error.write", "blocks/starter_block.json"));
 
-	// recipes/starter.json : recette simple (planches + pierre → bloc de départ).
-	dataio::NodePtr recipes = dataio::Node::MakeArray();
-	dataio::NodePtr recipe = dataio::Node::MakeObject();
-	recipe->Set("type", dataio::Node::MakeString("recipe"));
-	recipe->Set("id", dataio::Node::MakeString(modId + ":starter_block"));
-	recipe->Set("result", dataio::Node::MakeString(modId + ":starter_block"));
-	recipe->Set("count", dataio::Node::MakeInt(1));
-	dataio::NodePtr ingredients = dataio::Node::MakeArray();
-	ingredients->Push(dataio::Node::MakeString("core:oak_planks"));
-	ingredients->Push(dataio::Node::MakeString("core:stone"));
-	recipe->Set("ingredients", std::move(ingredients));
-	recipes->Push(std::move(recipe));
-	if (!dataio::SaveJsonFile((dir / "recipes" / "starter.json").string(), recipes))
-		return Err(i18n::Msg("studio.newmod.error.write", "recipes/starter.json"));
+		// recipes/starter.json : recette simple (planches + pierre → bloc de départ).
+		dataio::NodePtr recipes = dataio::Node::MakeArray();
+		dataio::NodePtr recipe = dataio::Node::MakeObject();
+		recipe->Set("type", dataio::Node::MakeString("recipe"));
+		recipe->Set("id", dataio::Node::MakeString(pluginId + ":starter_block"));
+		recipe->Set("result", dataio::Node::MakeString(pluginId + ":starter_block"));
+		recipe->Set("count", dataio::Node::MakeInt(1));
+		dataio::NodePtr ingredients = dataio::Node::MakeArray();
+		ingredients->Push(dataio::Node::MakeString("vanilla:oak_planks"));
+		ingredients->Push(dataio::Node::MakeString("vanilla:stone"));
+		recipe->Set("ingredients", std::move(ingredients));
+		recipes->Push(std::move(recipe));
+		if (!dataio::SaveJsonFile((dir / "recipes" / "starter.json").string(), recipes))
+			return Err(i18n::Msg("studio.newmod.error.write", "recipes/starter.json"));
+	}
 
-	// init.script : commande et message de bienvenue, prêts à étendre. L'identifiant de
-	// commande remplace les tirets du nom de mod (les deux restent valides en script).
-	std::string scriptId = modId;
-	std::ranges::replace(scriptId, '-', '_');
+	// Code : commande et message de bienvenue, prêts à étendre. Une commande n'a pas de tiret.
+	std::string command = "hello_" + pluginId;
+	std::ranges::replace(command, '-', '_');
+
+	// i18n : les textes du plugin dans chaque langue du jeu ; un nom ou une description saisis restent tels quels.
+	for (const i18n::LanguageInfo &language : i18n::Languages()) {
+		const i18n::Catalog texts = i18n::BuildCatalog(i18n::RequestFor(language.code));
+		const auto text = [&](std::string_view key) { return std::string(texts.translator.Tr(key)); };
+		std::map<std::string, std::string> strings{
+			{base + ".name", displayName},
+			{base + ".description", description.empty() ? text("studio.starter.description") : desc},
+			{base + ".category", text("studio.starter.tag")},
+			{base + ".command.hello.description", i18n::FillFirst(text("studio.starter.code.help"), pluginId)},
+			{base + ".msg.hello", i18n::FillFirst(text("studio.starter.code.hello"), pluginId)},
+			{base + ".msg.welcome", i18n::FillFirst(text("studio.starter.code.loaded"), pluginId)},
+		};
+		if (content) {
+			strings.emplace("block." + pluginId + ".starter_block.name", text("studio.starter.block.name"));
+			strings.emplace("block." + pluginId + ".starter_block.description", i18n::FillFirst(text("studio.starter.block.description"), pluginId));
+		}
+		const dataio::NodePtr catalog = dataio::Node::MakeObject(), table = dataio::Node::MakeObject();
+		for (const auto &[key, value] : strings)
+			table->Set(key, dataio::Node::MakeString(value));
+		catalog->Set("locale", dataio::Node::MakeString(language.code));
+		catalog->Set("language", dataio::Node::MakeString(language.name));
+		catalog->Set("strings", table);
+		fs::create_directories(dir / "i18n", ec);
+		if (!dataio::SaveJsonFile((dir / "i18n" / (language.code + ".json")).string(), catalog))
+			return Err(i18n::Msg("studio.newmod.error.write", "i18n/" + language.code + ".json"));
+	}
+
+	fs::create_directories(dir / "src", ec);
 	{
-		std::ofstream script(dir / "init.script", std::ios::binary | std::ios::trunc);
-		if (!script)
-			return Err(i18n::Msg("studio.newmod.error.write", "init.script"));
-		script << "# " << i18n::Fmt("studio.starter.script.title", modId) << "\n"
-			   << "# " << ui::Tr("studio.starter.script.content") << "\n\n"
-			   << "voxel.command(\"hello_" << scriptId << "\", \"/hello_" << scriptId << "\", \"" << i18n::Fmt("studio.starter.script.help", modId) << "\", fn(sender, args) {\n"
-			   << "    return \"" << i18n::Fmt("studio.starter.script.hello", modId) << "\"\n"
-			   << "})\n\n"
-			   << "voxel.on(\"player_join\", fn(player) {\n"
-			   << "    game.say(\"" << i18n::Fmt("studio.starter.script.loaded", modId, "/hello_" + scriptId) << "\")\n"
-			   << "})\n";
-		if (!script)
-			return Err(i18n::Msg("studio.newmod.error.write", "init.script"));
+		std::ofstream source(dir / "src" / "main.cpp", std::ios::binary | std::ios::trunc);
+		source << "// " << i18n::Fmt("studio.starter.code.title", pluginId) << "\n"
+			   << "// " << ui::Tr("studio.starter.code.content") << "\n"
+			   << "// " << ui::Tr("studio.starter.code.texts") << "\n"
+			   << "#include <voxelia/plugins/sdk.hpp>\n\n"
+			   << "using namespace voxelia::sdk;\n\n"
+			   << "static void Init() {\n"
+			   << "	voxel::Command(\"" << command << "\", \"/" << command << "\", i18n::Msg(\"" << base << ".command.hello.description\"), {}, [](Entity, const Args &) {\n"
+			   << "		return i18n::Msg(\"" << base << ".msg.hello\");\n"
+			   << "	});\n\n"
+			   << "	voxel::On(\"player_join\", [](const Event &ev) { game::Say(ev.Ent(\"player\"), i18n::Msg(\"" << base << ".msg.welcome\", \"/" << command << "\")); });\n"
+			   << "}\n\n"
+			   << "VOXELIA_PLUGIN(Init)\n";
+		if (!source)
+			return Err(i18n::Msg("studio.newmod.error.write", "src/main.cpp"));
+	}
+	{
+		std::ofstream(dir / "plugin.toml", std::ios::binary | std::ios::trunc) << PluginToml(dir);
 	}
 	{
 		std::ofstream readme(dir / "README.md", std::ios::binary | std::ios::trunc);
 		readme << "# " << displayName << "\n\n"
 			   << ui::Tr("studio.starter.readme.intro") << "\n\n"
-			   << "- " << i18n::Fmt("studio.starter.readme.mod", "`mod.json`") << "\n"
-			   << "- " << i18n::Fmt("studio.starter.readme.block", "`blocks/starter_block.json`", "`" + modId + ":starter_block`", "`textures/assets.json`") << "\n"
-			   << "- " << i18n::Fmt("studio.starter.readme.recipe", "`recipes/starter.json`") << "\n"
-			   << "- " << i18n::Fmt("studio.starter.readme.script", "`init.script`", "`/hello_" + scriptId + "`") << "\n\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.plugin", "`plugin.json`") << "\n";
+		if (content)
+			readme << "- " << i18n::Fmt("studio.starter.readme.block", "`blocks/starter_block.json`", "`" + pluginId + ":starter_block`", "`textures/assets.json`") << "\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.recipe", "`recipes/starter.json`") << "\n";
+		readme << "- " << i18n::Fmt("studio.starter.readme.code", "`src/main.cpp`", "`/" + command + "`", "`cpp-maker build " + pluginId + "`") << "\n"
+			   << "- " << i18n::Fmt("studio.starter.readme.texts", "`i18n/`") << "\n\n"
 			   << ui::Tr("studio.starter.readme.reload") << "\n";
 	}
 	return Ok(dir);
@@ -1031,6 +1058,14 @@ ui::WidgetBuilder BuildWorldPanel(App &app) {
 		if (app.game)
 			app.game->SetTimeOfDay(t);
 	};
+	const auto setSeason = [&app](float date) {
+		if (app.game)
+			app.game->SetSeason(date, true);
+	};
+	const auto setWeather = [&app](WeatherKind kind) {
+		if (app.game)
+			app.game->SetWeather(kind, 0.f);
+	};
 	return ui::Column().Gap(10).Padding(4).Children({
 		ui::Section(ui::Tr("world.time"), Ico(MI::SCHEDULE)).Id("world.sec.time"),
 		ui::Slider(0.f, 0.999f).Id("world.time").OnChange(setTime),
@@ -1038,6 +1073,22 @@ ui::WidgetBuilder BuildWorldPanel(App &app) {
 			ui::Button(ui::Tr("world.start_time.dawn")).Grow().OnClick([setTime] { setTime(0.27f); }),
 			ui::Button(ui::Tr("world.start_time.noon")).Grow().OnClick([setTime] { setTime(0.5f); }),
 			ui::Button(ui::Tr("world.start_time.night")).Grow().OnClick([setTime] { setTime(0.0f); }),
+		}),
+		ui::Section(ui::Tr("world.season"), Ico(MI::CALENDAR_MONTH)).Id("world.sec.season"),
+		ui::Label("").Id("world.season.status").Class("muted").FontSize(12.f).Ellipsis(),
+		ui::Slider(0.f, 3.999f).Id("world.season").Tooltip(std::string(ui::Tr("world.season.tip"))).OnChange(setSeason),
+		ui::Row().Wrap().Gap(6).Children({
+			ui::Button(ui::Tr("game.season.spring")).Id("world.season.spring").Grow().OnClick([setSeason] { setSeason(0.5f); }),
+			ui::Button(ui::Tr("game.season.summer")).Id("world.season.summer").Grow().OnClick([setSeason] { setSeason(1.5f); }),
+			ui::Button(ui::Tr("game.season.autumn")).Id("world.season.autumn").Grow().OnClick([setSeason] { setSeason(2.5f); }),
+			ui::Button(ui::Tr("game.season.winter")).Id("world.season.winter").Grow().OnClick([setSeason] { setSeason(3.5f); }),
+		}),
+		ui::Section(ui::Tr("world.weather"), Ico(MI::WB_SUNNY)).Id("world.sec.weather").Tooltip(std::string(ui::Tr("world.weather.tip"))),
+		ui::Label("").Id("world.weather.status").Class("muted").FontSize(12.f).Ellipsis(),
+		ui::Row().Wrap().Gap(6).Children({
+			ui::Button(ui::Tr("game.weather.clear")).Id("world.weather.clear").Grow().OnClick([setWeather] { setWeather(WeatherKind::Clear); }),
+			ui::Button(ui::Tr("game.weather.rain")).Id("world.weather.rain").Grow().OnClick([setWeather] { setWeather(WeatherKind::Rain); }),
+			ui::Button(ui::Tr("game.weather.snow")).Id("world.weather.snow").Grow().OnClick([setWeather] { setWeather(WeatherKind::Snow); }),
 		}),
 		ui::Section(ui::Tr("ui.actions"), Ico(MI::BOLT)).Id("world.sec.actions"),
 		ui::Row().Wrap().Gap(6).Children({
@@ -1051,15 +1102,46 @@ ui::WidgetBuilder BuildWorldPanel(App &app) {
 			}),
 		}),
 		ui::Section(ui::Tr("ui.menu.multiplayer"), Ico(MI::LAN)).Id("world.sec.multiplayer"),
-		ui::Label(ui::Tr("ui.tip.mods_server"))
+		ui::Label(ui::Tr("ui.tip.plugins_server"))
 			.Class("muted").FontSize(12).WordWrap(),
 		ui::Button(ui::Tr("net.open.servers.window.f9")).Grow().OnClick([&app] { app.OpenServers(); }),
 	});
 }
 
 void SyncWorldPanel(ui::Ui &ui, Game *game) {
-	if (ui::Widget w = ui.Find("world.time"); w && game)
+	if (!game)
+		return;
+	if (ui::Widget w = ui.Find("world.time"); w)
 		w.SetValue(game->TimeOfDay());
+	const bool seasons = game->SeasonsOn();
+	if (ui::Widget w = ui.Find("world.season"); w) {
+		w.SetValue(game->SeasonDate());
+		w.SetEnabled(seasons);
+	}
+	static constexpr const char *kSeasons[4] = {"spring", "summer", "autumn", "winter"};
+	for (int k = 0; k < 4; ++k)
+		if (ui::Widget w = ui.Find(std::format("world.season.{}", kSeasons[k])); w) {
+			w.SetEnabled(seasons);
+			if (seasons && game->Season() == k)
+				w.AddClass("primary");
+			else
+				w.RemoveClass("primary");
+		}
+	if (ui::Widget w = ui.Find("world.season.status"); w)
+		w.SetText(seasons ? ui::TrF("world.season.status", ui::Tr(std::format("game.season.{}", SeasonId(game->Season()))),
+									int((game->SeasonDate() - float(game->Season())) * 100.f), double(game->SnowPack()))
+						  : std::string(ui::Tr("world.season.off")));
+	const WeatherKind weather = game->CurrentWeather();
+	static constexpr const char *kWeather[3] = {"clear", "rain", "snow"};
+	for (int k = 0; k < 3; ++k)
+		if (ui::Widget w = ui.Find(std::format("world.weather.{}", kWeather[k])); w) {
+			if (weather == WeatherKind(k))
+				w.AddClass("primary");
+			else
+				w.RemoveClass("primary");
+		}
+	if (ui::Widget w = ui.Find("world.weather.status"); w)
+		w.SetText(ui::TrF("world.weather.status", ui::Tr(std::format("game.weather.{}", WeatherId(weather))), double(game->WeatherIntensity() * 100.f)));
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1102,64 +1184,17 @@ math::FVector2 *NodePos(MechanismState &st, uint64_t uid) {
 
 } // namespace
 
-std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, MechanismState &st, Game &game, ecs::Entity selected) {
+namespace {
+
+/// Graphe : nœuds (entités), liens (joints), glisser, relier, choisir.
+void DrawGraph(ui::Context &u, MechanismState &st) {
 	sdl3::Canvas &c = u.Canvas();
 	const ui::Theme &th = u.Style();
-	ecs::World &w = game.Ecs();
-	std::optional<MechanismEvent> event;
-	u.PushId("mechanisms");
-	// ── Barre d'outils ──
-	const float barH = 34;
-	c.FillRect({r.x, r.y, r.w, barH}, style::kSurface);
-	float bx = r.x + 6;
-	auto button = [&](std::string_view label, bool enabled = true) {
-		const float bw = c.MeasureText(label, th.fontSize) + 26;
-		const bool clicked = u.ButtonAt({bx, r.y + 4, bw, 26}, label, enabled);
-		bx += bw + 6;
-		return clicked;
-	};
-	const bool hasSel = selected && w.IsAlive(selected);
-	if (button(ui::Tr("studio.mechanisms.add_selection"), hasSel)) {
-		const uint64_t uid = voxel::EnsureUid(w, selected);
-		if (!NodePos(st, uid))
-			st.nodes.push_back({uid, {40.f + float(st.nodes.size() % 4) * 190.f - st.panX, 30.f + float(st.nodes.size() / 4) * 90.f - st.panY}});
-	}
-	const auto *pt = w.Get<voxel::Transform>(game.Player());
-	const math::FVector3 front = pt ? pt->position + math::FVector3{std::sin(pt->yaw) * 6.f, 0, -std::cos(pt->yaw) * 6.f} : math::FVector3{};
-	if (button(ui::Tr("studio.mechanisms.demo_elevator"), pt != nullptr)) {
-		const ecs::Entity cabin = BuildDemoElevator(game, front, {});
-		event = MechanismEvent{cabin, true};
-	}
-	if (button(ui::Tr("studio.mechanisms.demo_door"), pt != nullptr)) {
-		const ecs::Entity door = BuildDemoDoor(game, front);
-		event = MechanismEvent{door, true};
-	}
-	const std::string stats = i18n::Fmt("studio.mechanisms.stats", game.Mechanics().joints, game.Mechanics().active);
-	c.Text(r.Right() - c.MeasureText(stats, 12) - 10, r.y + 10, stats, th.textDim, 12);
-
-	// ── Nœuds : entités à joints (ajoutées automatiquement) + entités épinglées ──
+	ecs::World &w = st.game->Ecs();
+	const ecs::Entity selected = st.selected;
+	const Rect canvas = u.Remaining();
 	core::RobinMap<uint64_t, ecs::Entity> byUid;
 	w.MakeQuery<const voxel::Uid>().Each([&](ecs::Entity e, const voxel::Uid &id) { byUid.InsertOrAssign(id.value, e); });
-	// Disposition automatique : porteurs en colonne, leurs cibles en éventail à droite.
-	float nextOwnerY = 20.f;
-	for (const auto &[uid, p] : st.nodes)
-		nextOwnerY = std::max(nextOwnerY, p.y + 70.f);
-	w.MakeQuery<const voxel::Joints, const voxel::Uid>().Each([&](const voxel::Joints &js, const voxel::Uid &id) {
-		if (!NodePos(st, id.value)) {
-			st.nodes.push_back({id.value, {30.f, nextOwnerY}});
-			nextOwnerY += 70.f;
-		}
-		const math::FVector2 owner = *NodePos(st, id.value);
-		int k = 0;
-		for (const voxel::Joint &j : js.list)
-			if (byUid.Find(j.target) && !NodePos(st, j.target)) {
-				st.nodes.push_back({j.target, {owner.x + 300.f, owner.y + float(k++) * 66.f}});
-				nextOwnerY = std::max(nextOwnerY, owner.y + float(k) * 66.f);
-			}
-	});
-	std::erase_if(st.nodes, [&](const auto &n) { return !byUid.Find(n.first); }); // entités disparues
-
-	const Rect canvas{r.x, r.y + barH, r.w, r.h - barH};
 	c.FillRect(canvas, style::kCanvas);
 	c.PushClip(canvas);
 	for (float gx = std::fmod(st.panX, 24.f); gx < canvas.w; gx += 24.f) // trame
@@ -1231,7 +1266,7 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 			} else if (hover) {
 				st.dragNode = uid;
 				st.dragOffset = {u.MouseX() - nr.x, u.MouseY() - nr.y};
-				event = MechanismEvent{*ep, false};
+				st.event = MechanismEvent{*ep, false};
 			}
 		}
 	}
@@ -1291,26 +1326,81 @@ std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const Rect &r, Mech
 					   th.textDim, 13);
 	c.PopClip();
 
-	// ── Réglages du lien sélectionné ──
+}
+
+} // namespace
+
+std::optional<MechanismEvent> Mechanisms(ui::Form &f, MechanismState &st, Game &game, ecs::Entity selected) {
+	const ui::Theme &th = f.Host().GetTheme();
+	ecs::World &w = game.Ecs();
+	f.PushId("mechanisms");
+	// ── Barre d'outils ──
+	f.BeginBar();
+	if (f.Button(ui::Tr("studio.mechanisms.add_selection"), selected && w.IsAlive(selected))) {
+		const uint64_t uid = voxel::EnsureUid(w, selected);
+		if (!NodePos(st, uid))
+			st.nodes.push_back({uid, {40.f + float(st.nodes.size() % 4) * 190.f - st.panX, 30.f + float(st.nodes.size() / 4) * 90.f - st.panY}});
+	}
+	const auto *pt = w.Get<voxel::Transform>(game.Player());
+	const math::FVector3 front = pt ? pt->position + math::FVector3{std::sin(pt->yaw) * 6.f, 0, -std::cos(pt->yaw) * 6.f} : math::FVector3{};
+	if (f.Button(ui::Tr("studio.mechanisms.demo_elevator"), pt != nullptr))
+		st.event = MechanismEvent{BuildDemoElevator(game, front, {}), true};
+	if (f.Button(ui::Tr("studio.mechanisms.demo_door"), pt != nullptr))
+		st.event = MechanismEvent{BuildDemoDoor(game, front), true};
+	f.Fill();
+	f.Label(i18n::Fmt("studio.mechanisms.stats", game.Mechanics().joints, game.Mechanics().active), th.textDim, 12);
+	f.EndBar();
+
+	// ── Nœuds : entités à joints (ajoutées automatiquement) + entités épinglées ──
+	core::RobinMap<uint64_t, ecs::Entity> byUid;
+	w.MakeQuery<const voxel::Uid>().Each([&](ecs::Entity e, const voxel::Uid &id) { byUid.InsertOrAssign(id.value, e); });
+	// Disposition automatique : porteurs en colonne, leurs cibles en éventail à droite.
+	float nextOwnerY = 20.f;
+	for (const auto &[uid, p] : st.nodes)
+		nextOwnerY = std::max(nextOwnerY, p.y + 70.f);
+	w.MakeQuery<const voxel::Joints, const voxel::Uid>().Each([&](const voxel::Joints &js, const voxel::Uid &id) {
+		if (!NodePos(st, id.value)) {
+			st.nodes.push_back({id.value, {30.f, nextOwnerY}});
+			nextOwnerY += 70.f;
+		}
+		const math::FVector2 owner = *NodePos(st, id.value);
+		int k = 0;
+		for (const voxel::Joint &j : js.list)
+			if (byUid.Find(j.target) && !NodePos(st, j.target)) {
+				st.nodes.push_back({j.target, {owner.x + 300.f, owner.y + float(k++) * 66.f}});
+				nextOwnerY = std::max(nextOwnerY, owner.y + float(k) * 66.f);
+			}
+	});
+	std::erase_if(st.nodes, [&](const auto &n) { return !byUid.Find(n.first); }); // entités disparues
+
+	st.game = &game;
+	st.selected = selected;
+	f.BeginColumns();
+	f.BeginColumn();
+	f.Canvas("graph", 0, [&st](ui::Context &u) { DrawGraph(u, st); });
+	f.EndColumn();
+	// ── Réglages du lien choisi ──
 	if (const ecs::Entity *owner = byUid.Find(st.selOwner))
 		if (auto *js = w.Get<voxel::Joints>(*owner); js && st.selJoint >= 0 && size_t(st.selJoint) < js->list.size()) {
-			const Rect panel{canvas.Right() - 300, canvas.y + 8, 290, std::min(canvas.h - 16, 330.f)};
-			c.FillRoundRect(panel, 8, sdl3::WithAlpha(style::kSurface, 245));
-			c.StrokeRoundRect(panel, 8, th.panelBorder);
 			voxel::Joint &j = js->list[size_t(st.selJoint)];
 			const ecs::Entity *target = byUid.Find(j.target);
-			u.BeginScroll("joint", panel.Inset(10, 8));
-			u.Label(std::format("{} : {} → {}", JointLabel(j.type), EntityLabel(w, *owner), target ? EntityLabel(w, *target) : "?"),
-					th.text, 13);
-			const bool keep = JointEditor(u, j, target ? EntityLabel(w, *target) : "?");
-			u.EndScroll();
+			const std::string to = target ? EntityLabel(w, *target) : "?";
+			f.BeginColumn(300);
+			f.BeginScroll("joint");
+			f.PushId(st.selOwner * 31 + uint64_t(st.selJoint));
+			f.Wrapped(std::format("{} : {} → {}", JointLabel(j.type), EntityLabel(w, *owner), to));
+			const bool keep = JointEditor(f, j, to);
+			f.PopId();
+			f.EndScroll();
+			f.EndColumn();
 			if (!keep) {
 				js->list.erase(js->list.begin() + st.selJoint);
 				st.selJoint = -1;
 			}
 		}
-	u.PopId();
-	return event;
+	f.EndColumns();
+	f.PopId();
+	return std::exchange(st.event, std::nullopt);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1384,7 +1474,7 @@ ecs::Entity BuildDemoDoor(Game &game, const math::FVector3 &origin) {
 	hinge.minLimit = 0.f;
 	hinge.maxLimit = 100.f;
 	w.Add(frame, voxel::Joints{{hinge}});
-	w.Add(frame, voxel::SoundEmitter{"core:door", 0.8f, 12.f, false, true});
+	w.Add(frame, voxel::SoundEmitter{"vanilla:door", 0.8f, 12.f, false, true});
 	return frame;
 }
 

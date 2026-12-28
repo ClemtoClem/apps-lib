@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "sheep",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.sheep.name",
+ "description": "entity.vanilla.sheep.description",
+ "tags": [
+  "animal",
+  "passive",
+  "farm"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:sheep",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/sheep/sheep^entities/sheep/sheep_fur.png"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.3,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   1.3,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 8,
+ "behaviors": [
+  "wander",
+  {
+   "id": "follow",
+   "item": "vanilla:wheat",
+   "range": 8,
+   "speed": 2.0
+  },
+  {
+   "id": "flee",
+   "range": 3
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:white_wool",
+   1
+  ],
+  [
+   "vanilla:mutton",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:mountains",
+   "vanilla:meadow"
+  ],
+  "chance": 0.012,
+  "max": 5,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "xp": 2
+}

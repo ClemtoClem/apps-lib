@@ -1,0 +1,73 @@
+{
+ "type": "creature",
+ "id": "crocodile",
+ "template": "vanilla:aquatic_passive",
+ "displayName": "entity.vanilla.crocodile.name",
+ "description": "entity.vanilla.crocodile.description",
+ "tags": [
+  "animal",
+  "hostile",
+  "aquatic"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:crocodile",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:critter"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/crocodile/crocodile"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 0.6,
+   "z": 2.2
+  },
+  "collider": [
+   0.9,
+   0.6,
+   2.2
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 20,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 8,
+   "speed": 2.4,
+   "damage": 3
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:leather",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:swamp",
+   "vanilla:mangrove_swamp"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:mud"
+  ]
+ },
+ "xp": 4
+}

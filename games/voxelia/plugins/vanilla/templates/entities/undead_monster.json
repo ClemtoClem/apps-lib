@@ -1,0 +1,15 @@
+{
+ "type": "entity_template",
+ "id": "undead_monster",
+ "template": "vanilla:monster_base",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile"
+ ],
+ "behaviors": [
+  "wander",
+  "vanilla:burn_in_daylight",
+  "float"
+ ]
+}

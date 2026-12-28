@@ -1,0 +1,421 @@
+// Fonctionnalités du plugin vanilla : chaque règle du jeu s'active, se désactive et se règle par
+// monde (console : /feature, Studio : panneau Fonctionnalités, scripts : features.*).
+// « engine » dans la description : appliquée par le moteur ; sinon par les scripts du plugin
+// (scripts/survival.script, scripts/creatures.script, scripts/ambience.script).
+[
+ {
+  "type": "feature",
+  "id": "hunger",
+  "name": "feature.vanilla.hunger.name",
+  "category": "feature.vanilla.hunger.category",
+  "description": "feature.vanilla.hunger.description",
+  "params": {
+   "decay": {"value": 0.04, "min": 0, "max": 2, "step": 0.01, "label": "feature.vanilla.hunger.param.decay.label"},
+   "sprintFactor": {"value": 3.0, "min": 1, "max": 10, "step": 0.5, "label": "feature.vanilla.hunger.param.sprintFactor.label"},
+   "starveDamage": {"value": 1, "min": 0, "max": 20, "step": 0.5, "label": "feature.vanilla.hunger.param.starveDamage.label"},
+   "starveInterval": {"value": 4, "min": 0.5, "max": 60, "step": 0.5, "label": "feature.vanilla.hunger.param.starveInterval.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "natural_regen",
+  "name": "feature.vanilla.natural_regen.name",
+  "category": "feature.vanilla.natural_regen.category",
+  "description": "feature.vanilla.natural_regen.description",
+  "params": {
+   "minHunger": {"value": 18, "min": 0, "max": 20, "step": 1, "label": "feature.vanilla.natural_regen.param.minHunger.label"},
+   "interval": {"value": 4, "min": 0.25, "max": 60, "step": 0.25, "label": "feature.vanilla.natural_regen.param.interval.label"},
+   "heal": {"value": 1, "min": 0, "max": 20, "step": 0.5, "label": "feature.vanilla.natural_regen.param.heal.label"},
+   "cost": {"value": 0.75, "min": 0, "max": 5, "step": 0.25, "label": "feature.vanilla.natural_regen.param.cost.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "drowning",
+  "name": "feature.vanilla.drowning.name",
+  "category": "feature.vanilla.drowning.category",
+  "description": "feature.vanilla.drowning.description",
+  "params": {
+   "airLoss": {"value": 1, "min": 0, "max": 10, "step": 0.5, "label": "feature.vanilla.drowning.param.airLoss.label"},
+   "recovery": {"value": 2, "min": 0, "max": 10, "step": 0.5, "label": "feature.vanilla.drowning.param.recovery.label"},
+   "damage": {"value": 2, "min": 0, "max": 20, "step": 0.5, "label": "feature.vanilla.drowning.param.damage.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "suffocation",
+  "name": "feature.vanilla.suffocation.name",
+  "category": "feature.vanilla.suffocation.category",
+  "description": "feature.vanilla.suffocation.description",
+  "params": {
+   "damage": {"value": 2, "min": 0, "max": 20, "step": 0.5, "label": "feature.vanilla.suffocation.param.damage.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "fall_damage",
+  "name": "feature.vanilla.fall_damage.name",
+  "category": "feature.vanilla.fall_damage.category",
+  "description": "feature.vanilla.fall_damage.description",
+  "params": {
+   "safeHeight": {"value": 3, "min": 0, "max": 64, "step": 0.5, "label": "feature.vanilla.fall_damage.param.safeHeight.label"},
+   "perBlock": {"value": 1, "min": 0, "max": 10, "step": 0.25, "label": "feature.vanilla.fall_damage.param.perBlock.label"},
+   "softFactor": {"value": 0.2, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.fall_damage.param.softFactor.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "lava_damage",
+  "name": "feature.vanilla.lava_damage.name",
+  "category": "feature.vanilla.lava_damage.category",
+  "description": "feature.vanilla.lava_damage.description",
+  "params": {
+   "damage": {"value": 2, "min": 0, "max": 20, "step": 0.5, "label": "feature.vanilla.lava_damage.param.damage.label"},
+   "interval": {"value": 0.5, "min": 0.1, "max": 5, "step": 0.1, "label": "feature.vanilla.lava_damage.param.interval.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "eating",
+  "name": "feature.vanilla.eating.name",
+  "category": "feature.vanilla.eating.category",
+  "description": "feature.vanilla.eating.description",
+  "params": {
+   "cooldown": {"value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "feature.vanilla.eating.param.cooldown.label"},
+   "foodFactor": {"value": 1.0, "min": 0, "max": 5, "step": 0.1, "label": "feature.vanilla.eating.param.foodFactor.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "status_effects",
+  "name": "feature.vanilla.status_effects.name",
+  "category": "feature.vanilla.status_effects.category",
+  "description": "feature.vanilla.status_effects.description",
+  "params": {
+   "poisonCanKill": {"value": false, "label": "feature.vanilla.status_effects.param.poisonCanKill.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "armor",
+  "name": "feature.vanilla.armor.name",
+  "category": "feature.vanilla.armor.category",
+  "description": "feature.vanilla.armor.description",
+  "params": {
+   "perPoint": {"value": 0.04, "min": 0, "max": 0.1, "step": 0.005, "label": "feature.vanilla.armor.param.perPoint.label"},
+   "maxReduction": {"value": 0.8, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.armor.param.maxReduction.label"},
+   "resistancePerLevel": {"value": 0.2, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.armor.param.resistancePerLevel.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "death",
+  "name": "feature.vanilla.death.name",
+  "category": "feature.vanilla.death.category",
+  "description": "feature.vanilla.death.description",
+  "params": {
+   "respawnDelay": {"value": 3.5, "min": 0.5, "max": 30, "step": 0.5, "label": "feature.vanilla.death.param.respawnDelay.label"},
+   "keepInventory": {"value": true, "label": "feature.vanilla.death.param.keepInventory.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "bed_spawn",
+  "name": "feature.vanilla.bed_spawn.name",
+  "category": "feature.vanilla.bed_spawn.category",
+  "description": "feature.vanilla.bed_spawn.description"
+ },
+ {
+  "type": "feature",
+  "id": "experience",
+  "name": "feature.vanilla.experience.name",
+  "category": "feature.vanilla.experience.category",
+  "description": "feature.vanilla.experience.description",
+  "params": {
+   "miningXp": {"value": true, "label": "feature.vanilla.experience.param.miningXp.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "effects_hud",
+  "name": "feature.vanilla.effects_hud.name",
+  "category": "feature.vanilla.effects_hud.category",
+  "description": "feature.vanilla.effects_hud.description"
+ },
+ {
+  "type": "feature",
+  "id": "creature_ai",
+  "name": "feature.vanilla.creature_ai.name",
+  "category": "feature.vanilla.creature_ai.category",
+  "description": "feature.vanilla.creature_ai.description",
+  "params": {
+   "radius": {"value": 3, "min": 1, "max": 8, "step": 1, "label": "feature.vanilla.creature_ai.param.radius.label"},
+   "maxPerTick": {"value": 256, "min": 1, "max": 4096, "step": 1, "label": "feature.vanilla.creature_ai.param.maxPerTick.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "creature_physics",
+  "name": "feature.vanilla.creature_physics.name",
+  "category": "feature.vanilla.creature_physics.category",
+  "description": "feature.vanilla.creature_physics.description"
+ },
+ {
+  "type": "feature",
+  "id": "passive_behaviors",
+  "name": "feature.vanilla.passive_behaviors.name",
+  "category": "feature.vanilla.passive_behaviors.category",
+  "description": "feature.vanilla.passive_behaviors.description",
+  "params": {
+   "fleeTime": {"value": 4, "min": 0, "max": 30, "step": 0.5, "label": "feature.vanilla.passive_behaviors.param.fleeTime.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "loot",
+  "name": "feature.vanilla.loot.name",
+  "category": "feature.vanilla.loot.category",
+  "description": "feature.vanilla.loot.description"
+ },
+ {
+  "type": "feature",
+  "id": "item_pickup",
+  "name": "feature.vanilla.item_pickup.name",
+  "category": "feature.vanilla.item_pickup.category",
+  "description": "feature.vanilla.item_pickup.description",
+  "params": {
+   "radius": {"value": 1.3, "min": 0.5, "max": 8, "step": 0.1, "label": "feature.vanilla.item_pickup.param.radius.label"},
+   "magnet": {"value": 2.6, "min": 0, "max": 12, "step": 0.1, "label": "feature.vanilla.item_pickup.param.magnet.label"},
+   "pickupDelay": {"value": 0.6, "min": 0, "max": 10, "step": 0.1, "label": "feature.vanilla.item_pickup.param.pickupDelay.label"},
+   "lifetime": {"value": 300, "min": 0, "max": 3600, "step": 10, "label": "feature.vanilla.item_pickup.param.lifetime.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "natural_spawning",
+  "name": "feature.vanilla.natural_spawning.name",
+  "category": "feature.vanilla.natural_spawning.category",
+  "description": "feature.vanilla.natural_spawning.description",
+  "params": {
+   "interval": {"value": 5, "min": 1, "max": 60, "step": 0.5, "label": "feature.vanilla.natural_spawning.param.interval.label"},
+   "hostileRate": {"value": 0.7, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.natural_spawning.param.hostileRate.label"},
+   "passiveRate": {"value": 0.5, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.natural_spawning.param.passiveRate.label"},
+   "hostileShare": {"value": 0.45, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.natural_spawning.param.hostileShare.label"},
+   "maxHostile": {"value": 5, "min": 0, "max": 40, "step": 1, "label": "feature.vanilla.natural_spawning.param.maxHostile.label"},
+   "maxPassive": {"value": 12, "min": 0, "max": 60, "step": 1, "label": "feature.vanilla.natural_spawning.param.maxPassive.label"},
+   "minDistance": {"value": 26, "min": 8, "max": 64, "step": 1, "label": "feature.vanilla.natural_spawning.param.minDistance.label"},
+   "maxDistance": {"value": 46, "min": 12, "max": 96, "step": 1, "label": "feature.vanilla.natural_spawning.param.maxDistance.label"},
+   "despawnDistance": {"value": 60, "min": 24, "max": 200, "step": 1, "label": "feature.vanilla.natural_spawning.param.despawnDistance.label"},
+   "safeRadius": {"value": 20, "min": 0, "max": 100, "step": 1, "label": "feature.vanilla.natural_spawning.param.safeRadius.label"},
+   "maxLight": {"value": 6, "min": 0, "max": 15, "step": 1, "label": "feature.vanilla.natural_spawning.param.maxLight.label"},
+   "grace": {"value": 90, "min": 0, "max": 900, "step": 5, "label": "feature.vanilla.natural_spawning.param.grace.label"},
+   "peaceful": {"value": false, "label": "feature.vanilla.natural_spawning.param.peaceful.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "combat",
+  "name": "feature.vanilla.combat.name",
+  "category": "feature.vanilla.combat.category",
+  "description": "feature.vanilla.combat.description",
+  "params": {
+   "invulnerability": {"value": 0.6, "min": 0, "max": 5, "step": 0.1, "label": "feature.vanilla.combat.param.invulnerability.label"},
+   "respawnProtection": {"value": 6, "min": 0, "max": 60, "step": 1, "label": "feature.vanilla.combat.param.respawnProtection.label"},
+   "creatureDamage": {"value": 0.75, "min": 0, "max": 5, "step": 0.05, "label": "feature.vanilla.combat.param.creatureDamage.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "hud_info",
+  "name": "feature.vanilla.hud_info.name",
+  "category": "feature.vanilla.hud_info.category",
+  "description": "feature.vanilla.hud_info.description"
+ },
+ {
+  "type": "feature",
+  "id": "containers",
+  "name": "feature.vanilla.containers.name",
+  "category": "feature.vanilla.containers.category",
+  "description": "feature.vanilla.containers.description"
+ },
+ {
+  "type": "feature",
+  "id": "inverted_view",
+  "name": "feature.vanilla.inverted_view.name",
+  "category": "feature.vanilla.inverted_view.category",
+  "description": "feature.vanilla.inverted_view.description"
+ },
+ {
+  "type": "feature",
+  "id": "block_swing",
+  "name": "feature.vanilla.block_swing.name",
+  "category": "feature.vanilla.block_swing.category",
+  "description": "feature.vanilla.block_swing.description"
+ },
+ {
+  "type": "feature",
+  "id": "double_doors",
+  "name": "feature.vanilla.double_doors.name",
+  "category": "feature.vanilla.double_doors.category",
+  "description": "feature.vanilla.double_doors.description"
+ },
+ {
+  "type": "feature",
+  "id": "crafting_table",
+  "name": "feature.vanilla.crafting_table.name",
+  "category": "feature.vanilla.crafting_table.category",
+  "description": "feature.vanilla.crafting_table.description"
+ },
+ {
+  "type": "feature",
+  "id": "furnace",
+  "name": "feature.vanilla.furnace.name",
+  "category": "feature.vanilla.furnace.category",
+  "description": "feature.vanilla.furnace.description",
+  "params": {
+   "cookTime": {"value": 10, "min": 0.5, "max": 120, "step": 0.5, "label": "feature.vanilla.furnace.param.cookTime.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "inventory_smelting",
+  "name": "feature.vanilla.inventory_smelting.name",
+  "category": "feature.vanilla.inventory_smelting.category",
+  "enabled": false,
+  "description": "feature.vanilla.inventory_smelting.description"
+ },
+ {
+  "type": "feature",
+  "id": "climbing",
+  "name": "feature.vanilla.climbing.name",
+  "category": "feature.vanilla.climbing.category",
+  "description": "feature.vanilla.climbing.description",
+  "params": {
+   "speed": {"value": 3, "min": 0.5, "max": 12, "step": 0.5, "label": "feature.vanilla.climbing.param.speed.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "target_info",
+  "name": "feature.vanilla.target_info.name",
+  "category": "feature.vanilla.target_info.category",
+  "description": "feature.vanilla.target_info.description"
+ },
+ {
+  "type": "feature",
+  "id": "break_particles",
+  "name": "feature.vanilla.break_particles.name",
+  "category": "feature.vanilla.break_particles.category",
+  "description": "feature.vanilla.break_particles.description",
+  "params": {
+   "count": {"value": 36, "min": 0, "max": 200, "step": 1, "label": "feature.vanilla.break_particles.param.count.label"},
+   "hitCount": {"value": 4, "min": 0, "max": 40, "step": 1, "label": "feature.vanilla.break_particles.param.hitCount.label"},
+   "speed": {"value": 1.6, "min": 0.1, "max": 8, "step": 0.1, "label": "feature.vanilla.break_particles.param.speed.label"},
+   "size": {"value": 0.11, "min": 0.02, "max": 0.5, "step": 0.01, "label": "feature.vanilla.break_particles.param.size.label"},
+   "life": {"value": 0.8, "min": 0.1, "max": 5, "step": 0.1, "label": "feature.vanilla.break_particles.param.life.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "block_drops",
+  "name": "feature.vanilla.block_drops.name",
+  "category": "feature.vanilla.block_drops.category",
+  "description": "feature.vanilla.block_drops.description",
+  "params": {
+   "itemScale": {"value": 0.28, "min": 0.1, "max": 1, "step": 0.02, "label": "feature.vanilla.block_drops.param.itemScale.label"},
+   "toInventory": {"value": false, "label": "feature.vanilla.block_drops.param.toInventory.label"},
+   "creative": {"value": false, "label": "feature.vanilla.block_drops.param.creative.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "block_light",
+  "name": "feature.vanilla.block_light.name",
+  "category": "feature.vanilla.block_light.category",
+  "description": "feature.vanilla.block_light.description"
+ },
+ {
+  "type": "feature",
+  "id": "block_ticks",
+  "name": "feature.vanilla.block_ticks.name",
+  "category": "feature.vanilla.block_ticks.category",
+  "description": "feature.vanilla.block_ticks.description",
+  "params": {
+   "radius": {"value": 2, "min": 0, "max": 6, "step": 1, "label": "feature.vanilla.block_ticks.param.radius.label"},
+   "perChunk": {"value": 24, "min": 1, "max": 256, "step": 1, "label": "feature.vanilla.block_ticks.param.perChunk.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "fire_spread",
+  "name": "feature.vanilla.fire_spread.name",
+  "category": "feature.vanilla.fire_spread.category",
+  "description": "feature.vanilla.fire_spread.description",
+  "requires": ["block_ticks"],
+  "params": {
+   "spread": {"value": 0.35, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.fire_spread.param.spread.label"},
+   "burn": {"value": 0.2, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.fire_spread.param.burn.label"},
+   "lifetime": {"value": 6, "min": 1, "max": 60, "step": 1, "label": "feature.vanilla.fire_spread.param.lifetime.label"},
+   "lavaIgnites": {"value": true, "label": "feature.vanilla.fire_spread.param.lavaIgnites.label"},
+   "flammable": {"value": "wood,planks,leaves,wool,fuel,plant,logs", "label": "feature.vanilla.fire_spread.param.flammable.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "falling_blocks",
+  "name": "feature.vanilla.falling_blocks.name",
+  "category": "feature.vanilla.falling_blocks.category",
+  "description": "feature.vanilla.falling_blocks.description"
+ },
+ {
+  "type": "feature",
+  "id": "liquid_flow",
+  "name": "feature.vanilla.liquid_flow.name",
+  "category": "feature.vanilla.liquid_flow.category",
+  "description": "feature.vanilla.liquid_flow.description"
+ },
+ {
+  "type": "feature",
+  "id": "weather",
+  "name": "feature.vanilla.weather.name",
+  "category": "feature.vanilla.weather.category",
+  "description": "feature.vanilla.weather.description",
+  "params": {
+   "interval": {"value": 240, "min": 30, "max": 1800, "step": 10, "label": "feature.vanilla.weather.param.interval.label"},
+   "duration": {"value": 120, "min": 15, "max": 900, "step": 5, "label": "feature.vanilla.weather.param.duration.label"},
+   "rainChance": {"value": 0.45, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.weather.param.rainChance.label"},
+   "snowChance": {"value": 0.55, "min": 0, "max": 1, "step": 0.05, "label": "feature.vanilla.weather.param.snowChance.label"},
+   "density": {"value": 1.0, "min": 0.2, "max": 3.0, "step": 0.1, "label": "feature.vanilla.weather.param.density.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "seasons",
+  "name": "feature.vanilla.seasons.name",
+  "category": "feature.vanilla.seasons.category",
+  "description": "feature.vanilla.seasons.description",
+  "params": {
+   "days": {"value": 3, "min": 0.1, "max": 30, "step": 0.1, "label": "feature.vanilla.seasons.param.days.label"},
+   "snow": {"value": 6, "min": 0, "max": 8, "step": 1, "label": "feature.vanilla.seasons.param.snow.label"},
+   "leaves": {"value": 1.0, "min": 0, "max": 3, "step": 0.1, "label": "feature.vanilla.seasons.param.leaves.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "ambience",
+  "name": "feature.vanilla.ambience.name",
+  "category": "feature.vanilla.ambience.category",
+  "description": "feature.vanilla.ambience.description",
+  "params": {
+   "volume": {"value": 1.0, "min": 0, "max": 2, "step": 0.05, "label": "feature.vanilla.ambience.param.volume.label"}
+  }
+ },
+ {
+  "type": "feature",
+  "id": "music",
+  "name": "feature.vanilla.music.name",
+  "category": "feature.vanilla.music.category",
+  "description": "feature.vanilla.music.description",
+  "requires": ["ambience"]
+ }
+]

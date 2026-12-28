@@ -1,0 +1,25 @@
+{
+ "type": "entity_template",
+ "id": "aquatic_passive",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "animal",
+  "aquatic",
+  "passive"
+ ],
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7.0,
+  "gravityScale": 1.0,
+  "friction": 0.0,
+  "flies": false,
+  "swims": true,
+  "pushable": true,
+  "collidesWithEntities": true
+ }
+}

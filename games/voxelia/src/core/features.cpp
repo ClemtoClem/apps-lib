@@ -1,4 +1,4 @@
-// Voxelia — registre des fonctionnalités du jeu (déclarées par les mods, réglables par monde).
+// Voxelia — registre des fonctionnalités du jeu (déclarées par les plugins, réglables par monde).
 #include "voxelia/core/features.hpp"
 
 #include <algorithm>
@@ -69,10 +69,10 @@ FeatureParam ParseParam(std::string_view key, const dataio::NodePtr &j) {
 
 } // namespace
 
-std::string QualifyFeature(std::string_view id, std::string_view mod) {
-	if (id.find(':') != std::string_view::npos || mod.empty())
+std::string QualifyFeature(std::string_view id, std::string_view plugin) {
+	if (id.find(':') != std::string_view::npos || plugin.empty())
 		return std::string(id);
-	return std::format("{}:{}", mod, id);
+	return std::format("{}:{}", plugin, id);
 }
 
 bool FeatureParam::Modified() const { return !SameValue(value, defaultValue); }
@@ -96,7 +96,7 @@ bool Feature::Modified() const {
 }
 
 void FeatureRegistry::Clear() {
-	// Les surcharges en vigueur sont gardées en attente : un rechargement des mods les retrouve.
+	// Les surcharges en vigueur sont gardées en attente : un rechargement des plugins les retrouve.
 	const dataio::NodePtr overrides = OverridesJson();
 	m_features.clear();
 	m_index.clear();
@@ -104,15 +104,15 @@ void FeatureRegistry::Clear() {
 	++m_revision;
 }
 
-Result<std::string, std::string> FeatureRegistry::Declare(const dataio::NodePtr &def, std::string_view mod) {
+Result<std::string, std::string> FeatureRegistry::Declare(const dataio::NodePtr &def, std::string_view plugin) {
 	if (!def || !def->IsObject())
 		return Err(i18n::Msg("game.feature.error.not_object"));
 	const std::string_view rawId = (*def)["id"]->AsString();
 	if (rawId.empty())
 		return Err(i18n::Msg("game.feature.error.no_id"));
 	Feature f;
-	f.id = QualifyFeature(rawId, mod);
-	f.mod = std::string(mod);
+	f.id = QualifyFeature(rawId, plugin);
+	f.plugin = std::string(plugin);
 	f.name = std::string((*def)["name"]->AsString(rawId));
 	f.description = std::string((*def)["description"]->AsString());
 	if (const auto c = def->Get("category"); c && c->IsString())
@@ -123,13 +123,13 @@ Result<std::string, std::string> FeatureRegistry::Declare(const dataio::NodePtr 
 	if (const auto r = def->Get("requires"); r && r->IsArray())
 		for (const auto &x : r->AsArray())
 			if (x && x->IsString())
-				f.dependencies.push_back(QualifyFeature(x->AsString(), mod));
+				f.dependencies.push_back(QualifyFeature(x->AsString(), plugin));
 	if (const auto ps = def->Get("params"); ps && ps->IsObject())
 		for (const auto &[key, j] : ps->AsObject())
 			f.params.push_back(ParseParam(std::string_view(key), j));
 
 	if (const auto it = m_index.find(f.id); it != m_index.end()) {
-		// Redéclaration (mod plus tardif, ou rechargement à chaud) : les réglages du joueur restent.
+		// Redéclaration (plugin plus tardif, ou rechargement à chaud) : les réglages du joueur restent.
 		Feature &old = m_features[it->second];
 		if (old.enabled != old.defaultEnabled)
 			f.enabled = old.enabled;
@@ -148,11 +148,11 @@ Result<std::string, std::string> FeatureRegistry::Declare(const dataio::NodePtr 
 	return Ok(m_features.back().id);
 }
 
-const Feature *FeatureRegistry::Find(std::string_view id, std::string_view mod) const {
+const Feature *FeatureRegistry::Find(std::string_view id, std::string_view plugin) const {
 	if (const auto it = m_index.find(id); it != m_index.end())
 		return &m_features[it->second];
 	if (id.find(':') == std::string_view::npos) {
-		for (std::string_view m : {mod, std::string_view("core")})
+		for (std::string_view m : {plugin, std::string_view("vanilla")})
 			if (!m.empty())
 				if (const auto it = m_index.find(QualifyFeature(id, m)); it != m_index.end())
 					return &m_features[it->second];
@@ -160,12 +160,12 @@ const Feature *FeatureRegistry::Find(std::string_view id, std::string_view mod) 
 	return nullptr;
 }
 
-Feature *FeatureRegistry::Find(std::string_view id, std::string_view mod) {
-	return const_cast<Feature *>(static_cast<const FeatureRegistry *>(this)->Find(id, mod));
+Feature *FeatureRegistry::Find(std::string_view id, std::string_view plugin) {
+	return const_cast<Feature *>(static_cast<const FeatureRegistry *>(this)->Find(id, plugin));
 }
 
-bool FeatureRegistry::Enabled(std::string_view id, bool fallback, std::string_view mod) const {
-	const Feature *f = Find(id, mod);
+bool FeatureRegistry::Enabled(std::string_view id, bool fallback, std::string_view plugin) const {
+	const Feature *f = Find(id, plugin);
 	if (!f)
 		return fallback;
 	if (!f->enabled)
@@ -194,8 +194,8 @@ std::vector<std::string> FeatureRegistry::Blockers(std::string_view id) const {
 	return out;
 }
 
-bool FeatureRegistry::SetEnabled(std::string_view id, bool on, std::string_view mod) {
-	Feature *f = Find(id, mod);
+bool FeatureRegistry::SetEnabled(std::string_view id, bool on, std::string_view plugin) {
+	Feature *f = Find(id, plugin);
 	if (!f)
 		return false;
 	if (f->enabled != on) {
@@ -205,25 +205,25 @@ bool FeatureRegistry::SetEnabled(std::string_view id, bool on, std::string_view 
 	return true;
 }
 
-dataio::NodePtr FeatureRegistry::Param(std::string_view id, std::string_view key, std::string_view mod) const {
-	const Feature *f = Find(id, mod);
+dataio::NodePtr FeatureRegistry::Param(std::string_view id, std::string_view key, std::string_view plugin) const {
+	const Feature *f = Find(id, plugin);
 	const FeatureParam *p = f ? f->Param(key) : nullptr;
 	return p ? p->value : nullptr;
 }
 
-double FeatureRegistry::Number(std::string_view id, std::string_view key, double fallback, std::string_view mod) const {
-	const dataio::NodePtr v = Param(id, key, mod);
+double FeatureRegistry::Number(std::string_view id, std::string_view key, double fallback, std::string_view plugin) const {
+	const dataio::NodePtr v = Param(id, key, plugin);
 	return v && v->IsNumber() ? v->AsNumber() : fallback;
 }
 
-bool FeatureRegistry::Flag(std::string_view id, std::string_view key, bool fallback, std::string_view mod) const {
-	const dataio::NodePtr v = Param(id, key, mod);
+bool FeatureRegistry::Flag(std::string_view id, std::string_view key, bool fallback, std::string_view plugin) const {
+	const dataio::NodePtr v = Param(id, key, plugin);
 	return v && v->IsBool() ? v->AsBool() : fallback;
 }
 
 Result<dataio::NodePtr, std::string> FeatureRegistry::SetParam(std::string_view id, std::string_view key, const dataio::NodePtr &value,
-															   std::string_view mod) {
-	Feature *f = Find(id, mod);
+															   std::string_view plugin) {
+	Feature *f = Find(id, plugin);
 	if (!f)
 		return Err(i18n::Msg("game.feature.error.unknown", id));
 	FeatureParam *p = f->Param(key);
@@ -287,7 +287,7 @@ Result<dataio::NodePtr, std::string> FeatureRegistry::SetParam(std::string_view 
 
 void FeatureRegistry::Reset(std::string_view id) {
 	for (Feature &f : m_features) {
-		if (!id.empty() && f.id != id && !(id.find(':') == std::string_view::npos && f.id == QualifyFeature(id, "core")))
+		if (!id.empty() && f.id != id && !(id.find(':') == std::string_view::npos && f.id == QualifyFeature(id, "vanilla")))
 			continue;
 		f.enabled = f.defaultEnabled;
 		for (FeatureParam &p : f.params)
@@ -322,7 +322,7 @@ dataio::NodePtr FeatureRegistry::OverridesJson() const {
 			o->Set("params", ps);
 		root->Set(f.id, o);
 	}
-	// Surcharges en attente (mod désactivé) : conservées telles quelles.
+	// Surcharges en attente (plugin désactivé) : conservées telles quelles.
 	if (m_pending && m_pending->IsObject())
 		for (const auto &[id, o] : m_pending->AsObject())
 			if (!m_index.contains(std::string_view(id)) && !root->Has(id))

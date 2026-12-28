@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "rabbit_mob",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.rabbit_mob.name",
+ "description": "entity.vanilla.rabbit_mob.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:bunny",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/bunny/bunny"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.45,
+   "y": 0.55,
+   "z": 0.45
+  },
+  "collider": [
+   0.45,
+   0.55,
+   0.45
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 3,
+ "behaviors": [
+  "wander",
+  {
+   "id": "hop",
+   "interval": 0.8
+  },
+  {
+   "id": "flee",
+   "range": 4,
+   "speed": 3
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:rabbit",
+   1
+  ],
+  [
+   "vanilla:rabbit_hide",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:flower_forest",
+   "vanilla:meadow",
+   "vanilla:birch_forest"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

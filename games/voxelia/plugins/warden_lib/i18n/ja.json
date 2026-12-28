@@ -1,0 +1,9 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.warden_lib.category": "ライブラリ",
+		"plugin.warden_lib.description": "サーバー用のモデレーションライブラリ：プラグイン間で共有される記録と警告。",
+		"plugin.warden_lib.name": "番人（共通）"
+	}
+}

@@ -45,34 +45,6 @@ TEST(Terminal_WrapsAtSpacesAndKeepsIndent) {
 	CHECK_EQ(WrapTerminalLine("", 40).size(), size_t{1});
 }
 
-TEST(Terminal_KnowsUnfinishedScripts) {
-	CHECK(NeedsMoreInput("fn f(x) {"));
-	CHECK(NeedsMoreInput("print(\"abc"));
-	CHECK(!NeedsMoreInput("fn f(x) { return x }"));
-	CHECK(!NeedsMoreInput("let s = \"{\""));   // accolade dans un texte
-	CHECK(!NeedsMoreInput("let a = 1 # {")); // ou dans un commentaire
-	CHECK(!NeedsMoreInput("/tp (1"));		   // une commande part toujours
-}
-
-TEST(Terminal_IndentsCodeByItself) {
-	Terminal t;
-	t.Open();
-	t.InsertText("fn f(x) {");
-	Key(t, SDLK_RETURN);
-	CHECK_EQ(t.input, std::string("fn f(x) {\n    "));
-	t.InsertText("if (x) {");
-	Key(t, SDLK_RETURN);
-	t.InsertText("return 1");
-	Key(t, SDLK_RETURN);
-	t.InsertText("}");
-	Key(t, SDLK_RETURN);
-	t.InsertText("}");
-	CHECK_EQ(t.input, std::string("fn f(x) {\n    if (x) {\n        return 1\n    }\n}"));
-	Key(t, SDLK_RETURN); // complet : envoyé
-	CHECK(t.input.empty());
-	REQUIRE(t.History().size() == size_t{1});
-}
-
 TEST(Terminal_LinuxKeysAndHistory) {
 	const auto file = std::filesystem::temp_directory_path() / std::format("voxelia-history-{}", ::getpid());
 	std::filesystem::remove(file);

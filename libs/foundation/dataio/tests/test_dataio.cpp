@@ -85,6 +85,38 @@ TEST(Json_ReplaceArrayElementKeepsRest) {
 	CHECK_EQ(dataio::ParseJson(*empty).Value()->Size(), 1u);
 }
 
+TEST(Json_UpdateKeepsUntouchedText) {
+	const std::string text = "// tête\n{\n\t\"a\": 1, // un\n\t\"b\": {\"x\": [1, 2, 3], \"y\": \"z\"},\n\t/* c */\n\t\"c\": [\n\t\t{\"id\": 1}, // premier\n\t\t{\"id\": 2},\n\t\t{\"id\": 3}\n\t]\n}\n";
+	const auto edit = [&](std::string_view json, const std::string &expected) {
+		const auto value = dataio::ParseJson(StringView(json));
+		REQUIRE(value.IsOk());
+		const auto out = dataio::UpdateJson(text, value.Value());
+		REQUIRE(out.has_value());
+		CHECK_EQ(std::string(*out), expected);
+		const auto back = dataio::ParseJson(*out);
+		REQUIRE(back.IsOk());
+		CHECK(dataio::UpdateJson(*out, value.Value()).value() == *out); // rien de plus à changer
+	};
+	const auto with = [&](std::initializer_list<std::pair<std::string_view, std::string_view>> changes) {
+		std::string out = text;
+		for (const auto &[from, to] : changes) {
+			const size_t at = out.find(from);
+			CHECK(at != std::string::npos);
+			if (at != std::string::npos)
+				out.replace(at, from.size(), to);
+		}
+		return out;
+	};
+	edit(R"({"a":1,"b":{"x":[1,2,3],"y":"z"},"c":[{"id":1},{"id":2},{"id":3}]})", text);
+	edit(R"({"a":5,"b":{"x":[1,3],"y":"z"},"c":[{"id":1},{"id":2},{"id":3}]})", with({{"\"a\": 1", "\"a\": 5"}, {"[1, 2, 3]", "[1, 3]"}}));
+	edit(R"({"a":1,"b":{"x":[1,2,3],"y":"z","n":true},"c":[{"id":1},{"id":3}]})", with({{"\"z\"}", "\"z\", \"n\": true}"}, {"\t\t{\"id\": 2},\n", ""}}));
+	edit(R"({"a":1,"b":{"x":[1,2,3],"y":"z"},"c":[{"id":1},{"id":2},{"id":3},{"id":4}],"d":"e"})",
+		 with({{"{\"id\": 3}\n\t]", "{\"id\": 3},\n\t\t{\"id\": 4}\n\t],\n\t\"d\": \"e\""}}));
+	edit(R"({"a":1,"b":{"x":[0,1,2,3]},"c":[{"id":1},{"id":2},{"id":3}]})", with({{"[1, 2, 3], \"y\": \"z\"", "[0, 1, 2, 3]"}}));
+	edit(R"({"a":1,"b":{"x":[1,2,3],"y":"z"}})", text.substr(0, text.find("}") + 1) + "\n}\n");
+	edit(R"({"a":1,"b":{"q":1},"c":[{"id":1},{"id":2},{"id":3}]})", with({{"{\"x\": [1, 2, 3], \"y\": \"z\"}", "{\"q\": 1}"}}));
+}
+
 TEST(File_SplitAndReassemble) {
 	namespace fs = std::filesystem;
 	const fs::path dir = fs::temp_directory_path() / "dataio-file-test";

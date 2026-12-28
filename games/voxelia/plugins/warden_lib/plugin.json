@@ -1,0 +1,17 @@
+{
+	"id": "warden_lib",
+	"name": "plugin.warden_lib.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "server_library",
+	"category": "plugin.warden_lib.category",
+	"description": "plugin.warden_lib.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"tags": [
+		"server",
+		"moderation",
+		"log"
+	]
+}

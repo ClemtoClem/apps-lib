@@ -1,0 +1,23 @@
+{
+	"kind": "config",
+	"groups": {
+		"elevators": {
+			"values": {
+				"elevators": {
+					"destinations": {"*": {
+						"label": "message",
+						"display": "text",
+						"dimension": "ref dimension",
+						"mode": "choice elevator surface",
+						"motor": "text",
+						"floor": "int -512 512",
+						"direction": "choice up down",
+						"style": "choice modern industrial backrooms glass",
+						"from": ["ref dimension"],
+						"fromShaft": "text"
+					}}
+				}
+			}
+		}
+	}
+}

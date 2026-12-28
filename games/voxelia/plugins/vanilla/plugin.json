@@ -1,0 +1,23 @@
+{
+    "id": "vanilla",
+    "name": "plugin.vanilla.name",
+    "kind": "library",
+    "author": "voxelia",
+    "version": "1.0.0",
+    "description": "plugin.vanilla.description",
+    "addedBlocks": ["fire", "snow_layer_1", "snow_layer_2", "snow_layer_3", "snow_layer_4", "snow_layer_5", "snow_layer_6", "snow_layer_7", "snow_layer_8", "fallen_leaves", "thin_ice"],
+    "generators": [
+        {
+            "id": "islands",
+            "name": "generator.vanilla.islands.name",
+            "description": "generator.vanilla.islands.description",
+            "base": "empty"
+        },
+        {
+            "id": "biomes",
+            "name": "generator.vanilla.biomes.name",
+            "description": "generator.vanilla.biomes.description",
+            "base": "normal"
+        }
+    ]
+}

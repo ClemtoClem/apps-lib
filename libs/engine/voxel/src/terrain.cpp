@@ -1,6 +1,6 @@
 #include "voxel/terrain.hpp"
 
-#include "voxel/mods.hpp"
+#include "voxel/plugins.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 namespace voxel {
 
 namespace {
-/// Rôles du terrain : le générateur ne connaît que ces noms ; les blocs viennent des mods.
+/// Rôles du terrain : le générateur ne connaît que ces noms ; les blocs viennent des plugins.
 constexpr std::pair<std::string_view, BlockId TerrainPalette::*> kRoles[] = {
 	{"stone", &TerrainPalette::stone},
 	{"dirt", &TerrainPalette::dirt},
@@ -122,7 +122,7 @@ TerrainPalette TerrainPalette::Resolve(BlockRegistry &r, const dataio::NodePtr &
 				propose(names->AsString());
 			for (const dataio::NodePtr &n : names->AsArray())
 				propose(n->AsString());
-		} else { // rôle non décrit : bloc du même nom, quel que soit son mod
+		} else { // rôle non décrit : bloc du même nom, quel que soit son plugin
 			for (const BlockDef &d : r.All())
 				if (const size_t colon = d.name.find(':'); colon != std::string::npos && std::string_view(d.name).substr(colon + 1) == role) {
 					propose(d.name);
@@ -302,11 +302,11 @@ TerrainGenerator::Column TerrainGenerator::SampleColumn(int x, int z) const {
 	if (height < kSeaLevel - 3)
 		b = Biome::Ocean;
 	else if (height <= kSeaLevel + 1)
-		b = temp < -0.35f ? Biome::Snow : Biome::Beach;
+		b = Biome::Beach;
 	else if (mountainMask > 0.5f && height > 80)
 		b = Biome::Mountains;
-	else if (temp < -0.35f)
-		b = hum > 0.0f ? Biome::Taiga : Biome::Snow;
+	else if (temp < -0.35f) // la neige n'est plus un milieu : elle vient avec l'hiver
+		b = hum > -0.25f ? Biome::Taiga : Biome::Plains;
 	else if (temp > 0.35f && hum < -0.05f)
 		b = Biome::Desert;
 	else
@@ -656,7 +656,7 @@ void TerrainGenerator::Generate(const IVec3 &coord, std::span<BlockId> out, std:
 	DIAG_ZONE("Terrain::Generate");
 	const int ox = coord.x * kChunkSize, oy = coord.y * kChunkSize, oz = coord.z * kChunkSize;
 	std::fill(out.begin(), out.end(), kAir);
-	// Hors de la plage verticale supérieure : rien (ciel). Monde vide : un générateur de mod
+	// Hors de la plage verticale supérieure : rien (ciel). Monde vide : un générateur de plugin
 	// construit tout (World::SetGenerationHook).
 	if (oy > kWorldMaxY || m_settings.type == GeneratorType::Empty)
 		return;
@@ -717,7 +717,7 @@ void TerrainGenerator::Generate(const IVec3 &coord, std::span<BlockId> out, std:
 				if (wy > c.height) {
 					// Au-dessus de la surface ordinaire : océan (eau/glace) ou air.
 					if (wy <= kSeaLevel)
-						b = (wy == kSeaLevel && (c.biome == Biome::Snow || c.biome == Biome::Taiga)) ? m_p.ice : m_p.water;
+						b = m_p.water;
 				} else if (wy < msh) {
 					// Au-dessous de la surface miroir : ciel du monde miroir (air).
 					b = kAir;
@@ -727,9 +727,7 @@ void TerrainGenerator::Generate(const IVec3 &coord, std::span<BlockId> out, std:
 					case Biome::Desert:
 					case Biome::Beach: b = m_p.sand; break;
 					case Biome::Ocean: b = c.height < kSeaLevel - 12 ? m_p.gravel : m_p.sand; break;
-					case Biome::Snow:
-					case Biome::Taiga: b = m_p.snowyGrass; break;
-					case Biome::Mountains: b = c.height > 150 ? m_p.snow : m_p.stone; break;
+					case Biome::Mountains: b = m_p.stone; break;
 					default: b = m_p.grass; break;
 					}
 				} else if (wy == msh) {

@@ -1,4 +1,5 @@
 // Commandes sur le monde : blocs, formes, créatures, règles.
+#include <voxelia/plugins/value.hpp>
 #include "helpers.hpp"
 
 #include <cmath>
@@ -195,7 +196,7 @@ std::string Around(Ctx &c, int radius, auto &&pick) {
 std::string Summon(Ctx &c) {
 	if (c.args.empty())
 		return Usage(c);
-	const std::string kind = voxel::BlockRegistry::Qualify(c.Arg(0), "core");
+	const std::string kind = voxel::BlockRegistry::Qualify(c.Arg(0), "vanilla");
 	if (!c.game.GetContent().contentDefs.contains("entity:" + kind))
 		return i18n::Msg("command.summon.unknown", c.Arg(0));
 	math::FVector3 at;
@@ -240,7 +241,7 @@ std::string Difficulty(Ctx &c) {
 std::string RuleText(const Feature &f, const std::string &field, const std::string &text) {
 	std::string id = f.id;
 	std::ranges::replace(id, ':', '.');
-	return ModText("feature." + id + "." + field, text);
+	return PluginText("feature." + id + "." + field, text);
 }
 
 std::string GameRule(Ctx &c) {
@@ -258,19 +259,19 @@ std::string GameRule(Ctx &c) {
 	const std::string id = f->id;
 	for (size_t i = 1; i < c.args.size(); ++i) {
 		const std::string &a = c.args[i];
-		const script::Value sid(id);
+		const Value sid(id);
 		if (a == "on" || a == "off" || a == "true" || a == "false") {
 			const bool on = a == "on" || a == "true";
 			reg.SetEnabled(id, on);
-			c.game.Emit("feature_changed", script::Value(script::Map{{"id", sid}, {"enabled", script::Value(on)}, {"active", script::Value(reg.Enabled(id))}}));
+			c.game.Emit("feature_changed", Value(Map{{"id", sid}, {"enabled", Value(on)}, {"active", Value(reg.Enabled(id))}}));
 		} else if (a == "reset") {
 			reg.Reset(id);
-			c.game.Emit("feature_changed", script::Value(script::Map{{"id", sid}, {"reset", script::Value(true)}}));
+			c.game.Emit("feature_changed", Value(Map{{"id", sid}, {"reset", Value(true)}}));
 		} else if (const size_t eq = a.find('='); eq != std::string::npos) {
 			auto r = reg.SetParam(id, a.substr(0, eq), dataio::Node::MakeString(a.substr(eq + 1)));
 			if (!r)
 				return r.Error();
-			c.game.Emit("feature_changed", script::Value(script::Map{{"id", sid}, {"key", script::Value(a.substr(0, eq))}}));
+			c.game.Emit("feature_changed", Value(Map{{"id", sid}, {"key", Value(a.substr(0, eq))}}));
 		} else {
 			return Usage(c);
 		}
@@ -287,7 +288,7 @@ std::string GameRule(Ctx &c) {
 std::string LocateBiome(Ctx &c) {
 	if (c.args.empty())
 		return Usage(c);
-	const std::string want = voxel::BlockRegistry::Qualify(c.Arg(0), "core");
+	const std::string want = voxel::BlockRegistry::Qualify(c.Arg(0), "vanilla");
 	const math::FVector3 at = c.Position();
 	for (int r = 0; r <= 6400; r += 64)
 		for (int i = 0; i < std::max(1, r / 16); ++i) {
@@ -314,7 +315,7 @@ std::string BlockInfo(Ctx &c) {
 std::string PlaceStructure(Ctx &c) {
 	if (c.args.empty())
 		return Usage(c);
-	const voxel::Structure *st = c.game.GetContent().mods.FindStructure(voxel::BlockRegistry::Qualify(c.Arg(0), "core"));
+	const voxel::Structure *st = c.game.GetContent().plugins.FindStructure(voxel::BlockRegistry::Qualify(c.Arg(0), "vanilla"));
 	if (!st)
 		return i18n::Msg("command.structure.unknown", c.Arg(0));
 	math::IVec3 at = math::FloorToInt(c.Position());
@@ -341,7 +342,7 @@ void AddWorld(std::vector<CommandDef> &out) {
 		{"drain", "", B, kBuilders, true, false,
 		 [](Ctx &c) { return Around(c, 10, [](const voxel::BlockDef &d) { return d.IsLiquid(); }); }},
 		{"extinguish", "ext", B, kPlayers, false, false,
-		 [](Ctx &c) { return Around(c, 16, [](const voxel::BlockDef &d) { return d.name == "core:fire"; }); }},
+		 [](Ctx &c) { return Around(c, 16, [](const voxel::BlockDef &d) { return d.name == "vanilla:fire"; }); }},
 		{"clearplants", "debroussailler", B, kBuilders, true, false,
 		 [](Ctx &c) { return Around(c, 12, [](const voxel::BlockDef &d) { return d.cross; }); }},
 		{"count", "", B, kBuilders, false, false,
@@ -361,7 +362,7 @@ void AddWorld(std::vector<CommandDef> &out) {
 		{"structures", "", B, kBuilders, false, false,
 		 [](Ctx &c) {
 			 std::string s = i18n::Msg("command.structures.header");
-			 for (const auto &st : c.game.GetContent().mods.Structures())
+			 for (const auto &st : c.game.GetContent().plugins.Structures())
 				 s += " " + st.id;
 			 return s;
 		 }},
@@ -416,7 +417,7 @@ void AddWorld(std::vector<CommandDef> &out) {
 		 [](Ctx &c) {
 			 if (c.args.empty())
 				 return Usage(c);
-			 c.game.PlaySound(voxel::BlockRegistry::Qualify(c.Arg(0), "core"), c.Position(), std::clamp(float(c.Number(1, 1)), 0.f, 2.f));
+			 c.game.PlaySound(voxel::BlockRegistry::Qualify(c.Arg(0), "vanilla"), c.Position(), std::clamp(float(c.Number(1, 1)), 0.f, 2.f));
 			 return i18n::Msg("command.playsound.done");
 		 }},
 		{"particle", "", W, kBuilders, false, false,

@@ -1,0 +1,81 @@
+{
+	"type": "creature",
+	"id": "reindeer",
+	"displayName": "entity.menagerie.reindeer.name",
+	"description": "entity.menagerie.reindeer.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:reindeer",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/reindeer/brown"
+		],
+		"sounds": {
+			"idle": "menagerie:reindeer_idle",
+			"hurt": "menagerie:reindeer_hurt",
+			"death": "menagerie:reindeer_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.9,
+			"y": 1.4,
+			"z": 0.9
+		},
+		"collider": [
+			0.9,
+			1.4,
+			0.9
+		]
+	},
+	"physics": {
+		"mass": 340.2,
+		"maxSpeed": 1.9,
+		"jumpSpeed": 7
+	},
+	"health": 15,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:leather",
+			2
+		],
+		[
+			"vanilla:beef",
+			1
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat"
+		],
+		"breed": true
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:taiga",
+			"vanilla:redwood_forest",
+			"vanilla:mountains"
+		],
+		"chance": 0.006,
+		"max": 5,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

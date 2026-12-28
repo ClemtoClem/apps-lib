@@ -400,10 +400,48 @@ bool TextEdit::Paste(std::string &text) {
 	return !pasted.empty() && Insert(text, pasted);
 }
 
+void TextEdit::Record(std::string before, size_t at, std::string_view after, bool typed) {
+	constexpr size_t kSteps = 200;
+	if (!m_history)
+		m_history = std::make_shared<History>();
+	History &h = *m_history;
+	if (h.last != before) { // texte remplacé par l'application : ces étapes ne le concernent plus
+		h.undo.clear();
+		h.typing = false;
+	}
+	h.redo.clear();
+	if (!typed || !h.typing || h.undo.empty()) {
+		h.undo.push_back({std::move(before), at});
+		if (h.undo.size() > kSteps)
+			h.undo.erase(h.undo.begin());
+	}
+	h.typing = typed;
+	h.last = after;
+}
+
+bool TextEdit::Step(std::string &text, bool redo) {
+	if (!m_history || m_history->last != text)
+		return false;
+	History &h = *m_history;
+	std::vector<History::State> &from = redo ? h.redo : h.undo, &to = redo ? h.undo : h.redo;
+	if (from.empty())
+		return false;
+	to.push_back({text, cursor});
+	text = std::move(from.back().text);
+	SetCursor(std::min(from.back().cursor, text.size()), false);
+	from.pop_back();
+	h.typing = false;
+	h.last = text;
+	return true;
+}
+
 TextEditResult TextEdit::HandleKeys(std::string &text, const sdl3::EventsManager &events, float dt, const MeasureFn &measure, int pageLines) {
 	TextEditResult r;
 	Clamp(text);
 	const size_t beforeCursor = cursor, beforeAnchor = anchor;
+	const bool records = code && !readOnly && (!events.TextInput().empty() || !events.PressedKeycodes().empty());
+	std::string beforeText = records ? text : std::string();
+	bool stepped = false;
 	const bool ctrl = events.Ctrl(), shift = events.Shift();
 	const bool numLock = (events.Mods() & SDL_KMOD_NUM) != 0;
 
@@ -564,6 +602,11 @@ TextEditResult TextEdit::HandleKeys(std::string &text, const sdl3::EventsManager
 			if (ctrl && once(key))
 				r.changed |= Paste(text);
 			break;
+		case SDLK_Z:
+		case SDLK_Y:
+			if (ctrl && code && !readOnly && fire(key) && Step(text, k == SDLK_Y || shift))
+				r.changed = stepped = true;
+			break;
 		case SDLK_RETURN:
 		case SDLK_KP_ENTER:
 			if (multiline && !readOnly) {
@@ -589,6 +632,10 @@ TextEditResult TextEdit::HandleKeys(std::string &text, const sdl3::EventsManager
 			break;
 		default: break;
 		}
+	}
+	if (r.changed && records && !stepped) {
+		const std::string_view typed = events.TextInput();
+		Record(std::move(beforeText), beforeCursor, text, typed.size() == 1 && typed != " " && beforeCursor == beforeAnchor);
 	}
 	r.moved = cursor != beforeCursor || anchor != beforeAnchor;
 	return r;

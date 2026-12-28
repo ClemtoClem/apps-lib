@@ -1,0 +1,2751 @@
+// Essences de bois : bûches, planches, feuilles (teintées par le biome si grises), pousses.
+[
+	{
+		"id": "oak_log",
+		"displayName": "block.vanilla.oak_log.name",
+		"description": "block.vanilla.oak_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:oak_log_top",
+				"bottom": "vanilla:oak_log_top",
+				"side": "vanilla:oak_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_oak_log",
+		"displayName": "block.vanilla.stripped_oak_log.name",
+		"description": "block.vanilla.stripped_oak_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_oak_log_top",
+				"bottom": "vanilla:stripped_oak_log_top",
+				"side": "vanilla:stripped_oak_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_planks",
+		"displayName": "block.vanilla.oak_planks.name",
+		"description": "block.vanilla.oak_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_leaves",
+		"displayName": "block.vanilla.oak_leaves.name",
+		"description": "block.vanilla.oak_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_leaves",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:oak_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "oak_sapling",
+		"displayName": "block.vanilla.oak_sapling.name",
+		"description": "block.vanilla.oak_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:oak_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:oak_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "birch_log",
+		"displayName": "block.vanilla.birch_log.name",
+		"description": "block.vanilla.birch_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:birch_log_top",
+				"bottom": "vanilla:birch_log_top",
+				"side": "vanilla:birch_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_birch_log",
+		"displayName": "block.vanilla.stripped_birch_log.name",
+		"description": "block.vanilla.stripped_birch_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_birch_log_top",
+				"bottom": "vanilla:stripped_birch_log_top",
+				"side": "vanilla:stripped_birch_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_planks",
+		"displayName": "block.vanilla.birch_planks.name",
+		"description": "block.vanilla.birch_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_leaves",
+		"displayName": "block.vanilla.birch_leaves.name",
+		"description": "block.vanilla.birch_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:birch_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:birch_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "birch_sapling",
+		"displayName": "block.vanilla.birch_sapling.name",
+		"description": "block.vanilla.birch_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:birch_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:birch_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "spruce_log",
+		"displayName": "block.vanilla.spruce_log.name",
+		"description": "block.vanilla.spruce_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:spruce_log_top",
+				"bottom": "vanilla:spruce_log_top",
+				"side": "vanilla:spruce_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_spruce_log",
+		"displayName": "block.vanilla.stripped_spruce_log.name",
+		"description": "block.vanilla.stripped_spruce_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_spruce_log_top",
+				"bottom": "vanilla:stripped_spruce_log_top",
+				"side": "vanilla:stripped_spruce_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_planks",
+		"displayName": "block.vanilla.spruce_planks.name",
+		"description": "block.vanilla.spruce_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_leaves",
+		"displayName": "block.vanilla.spruce_leaves.name",
+		"description": "block.vanilla.spruce_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:spruce_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:spruce_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "spruce_sapling",
+		"displayName": "block.vanilla.spruce_sapling.name",
+		"description": "block.vanilla.spruce_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:spruce_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:spruce_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "jungle_log",
+		"displayName": "block.vanilla.jungle_log.name",
+		"description": "block.vanilla.jungle_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:jungle_log_top",
+				"bottom": "vanilla:jungle_log_top",
+				"side": "vanilla:jungle_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_jungle_log",
+		"displayName": "block.vanilla.stripped_jungle_log.name",
+		"description": "block.vanilla.stripped_jungle_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_jungle_log_top",
+				"bottom": "vanilla:stripped_jungle_log_top",
+				"side": "vanilla:stripped_jungle_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_planks",
+		"displayName": "block.vanilla.jungle_planks.name",
+		"description": "block.vanilla.jungle_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_leaves",
+		"displayName": "block.vanilla.jungle_leaves.name",
+		"description": "block.vanilla.jungle_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:jungle_leaves",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:jungle_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "jungle_sapling",
+		"displayName": "block.vanilla.jungle_sapling.name",
+		"description": "block.vanilla.jungle_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:jungle_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:jungle_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "acacia_log",
+		"displayName": "block.vanilla.acacia_log.name",
+		"description": "block.vanilla.acacia_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:acacia_log_top",
+				"bottom": "vanilla:acacia_log_top",
+				"side": "vanilla:acacia_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_acacia_log",
+		"displayName": "block.vanilla.stripped_acacia_log.name",
+		"description": "block.vanilla.stripped_acacia_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_acacia_log_top",
+				"bottom": "vanilla:stripped_acacia_log_top",
+				"side": "vanilla:stripped_acacia_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_planks",
+		"displayName": "block.vanilla.acacia_planks.name",
+		"description": "block.vanilla.acacia_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_leaves",
+		"displayName": "block.vanilla.acacia_leaves.name",
+		"description": "block.vanilla.acacia_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:acacia_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:acacia_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "acacia_sapling",
+		"displayName": "block.vanilla.acacia_sapling.name",
+		"description": "block.vanilla.acacia_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:acacia_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:acacia_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "dark_oak_log",
+		"displayName": "block.vanilla.dark_oak_log.name",
+		"description": "block.vanilla.dark_oak_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:dark_oak_log_top",
+				"bottom": "vanilla:dark_oak_log_top",
+				"side": "vanilla:dark_oak_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stripped_dark_oak_log",
+		"displayName": "block.vanilla.stripped_dark_oak_log.name",
+		"description": "block.vanilla.stripped_dark_oak_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:stripped_dark_oak_log_top",
+				"bottom": "vanilla:stripped_dark_oak_log_top",
+				"side": "vanilla:stripped_dark_oak_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_planks",
+		"displayName": "block.vanilla.dark_oak_planks.name",
+		"description": "block.vanilla.dark_oak_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_leaves",
+		"displayName": "block.vanilla.dark_oak_leaves.name",
+		"description": "block.vanilla.dark_oak_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_leaves",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:dark_oak_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "dark_oak_sapling",
+		"displayName": "block.vanilla.dark_oak_sapling.name",
+		"description": "block.vanilla.dark_oak_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dark_oak_sapling",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:dark_oak_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "cherry_log",
+		"displayName": "block.vanilla.cherry_log.name",
+		"description": "block.vanilla.cherry_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:cherry_log_top",
+				"bottom": "vanilla:cherry_log_top",
+				"side": "vanilla:cherry_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "cherry_planks",
+		"displayName": "block.vanilla.cherry_planks.name",
+		"description": "block.vanilla.cherry_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:cherry_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "cherry_leaves",
+		"displayName": "block.vanilla.cherry_leaves.name",
+		"description": "block.vanilla.cherry_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "blossom",
+			"texture": "vanilla:leaves_pink_cherry",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:cherry_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "cherry_sapling",
+		"displayName": "block.vanilla.cherry_sapling.name",
+		"description": "block.vanilla.cherry_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_pink_cherry",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:cherry_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "white_cherry_leaves",
+		"displayName": "block.vanilla.white_cherry_leaves.name",
+		"description": "block.vanilla.white_cherry_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "blossom",
+			"texture": "vanilla:leaves_white_cherry",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:white_cherry_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "white_cherry_sapling",
+		"displayName": "block.vanilla.white_cherry_sapling.name",
+		"description": "block.vanilla.white_cherry_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_white_cherry",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:white_cherry_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "ebony_log",
+		"displayName": "block.vanilla.ebony_log.name",
+		"description": "block.vanilla.ebony_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:ebony_log_top",
+				"bottom": "vanilla:ebony_log_top",
+				"side": "vanilla:ebony_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ebony_planks",
+		"displayName": "block.vanilla.ebony_planks.name",
+		"description": "block.vanilla.ebony_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:ebony_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ebony_leaves",
+		"displayName": "block.vanilla.ebony_leaves.name",
+		"description": "block.vanilla.ebony_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_ebony",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:ebony_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "ebony_sapling",
+		"displayName": "block.vanilla.ebony_sapling.name",
+		"description": "block.vanilla.ebony_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_ebony",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:ebony_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "ethereal_log",
+		"displayName": "block.vanilla.ethereal_log.name",
+		"description": "block.vanilla.ethereal_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:ethereal_log_top",
+				"bottom": "vanilla:ethereal_log_top",
+				"side": "vanilla:ethereal_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ethereal_planks",
+		"displayName": "block.vanilla.ethereal_planks.name",
+		"description": "block.vanilla.ethereal_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:ethereal_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ethereal_leaves",
+		"displayName": "block.vanilla.ethereal_leaves.name",
+		"description": "block.vanilla.ethereal_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "none",
+			"texture": "vanilla:leaves_ethereal",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:ethereal_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "ethereal_sapling",
+		"displayName": "block.vanilla.ethereal_sapling.name",
+		"description": "block.vanilla.ethereal_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_ethereal",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:ethereal_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "eucalyptus_log",
+		"displayName": "block.vanilla.eucalyptus_log.name",
+		"description": "block.vanilla.eucalyptus_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:eucalyptus_log_top",
+				"bottom": "vanilla:eucalyptus_log_top",
+				"side": "vanilla:eucalyptus_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "eucalyptus_planks",
+		"displayName": "block.vanilla.eucalyptus_planks.name",
+		"description": "block.vanilla.eucalyptus_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:eucalyptus_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "eucalyptus_leaves",
+		"displayName": "block.vanilla.eucalyptus_leaves.name",
+		"description": "block.vanilla.eucalyptus_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_eucalyptus",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:eucalyptus_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "eucalyptus_sapling",
+		"displayName": "block.vanilla.eucalyptus_sapling.name",
+		"description": "block.vanilla.eucalyptus_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_eucalyptus",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:eucalyptus_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "fir_log",
+		"displayName": "block.vanilla.fir_log.name",
+		"description": "block.vanilla.fir_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:fir_log_top",
+				"bottom": "vanilla:fir_log_top",
+				"side": "vanilla:fir_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "fir_planks",
+		"displayName": "block.vanilla.fir_planks.name",
+		"description": "block.vanilla.fir_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:fir_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "fir_leaves",
+		"displayName": "block.vanilla.fir_leaves.name",
+		"description": "block.vanilla.fir_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_fir",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:fir_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "fir_sapling",
+		"displayName": "block.vanilla.fir_sapling.name",
+		"description": "block.vanilla.fir_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_fir",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:fir_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "hellbark_log",
+		"displayName": "block.vanilla.hellbark_log.name",
+		"description": "block.vanilla.hellbark_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:hellbark_log_top",
+				"bottom": "vanilla:hellbark_log_top",
+				"side": "vanilla:hellbark_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "hellbark_planks",
+		"displayName": "block.vanilla.hellbark_planks.name",
+		"description": "block.vanilla.hellbark_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:hellbark_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "hellbark_leaves",
+		"displayName": "block.vanilla.hellbark_leaves.name",
+		"description": "block.vanilla.hellbark_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_hellbark",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:hellbark_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "hellbark_sapling",
+		"displayName": "block.vanilla.hellbark_sapling.name",
+		"description": "block.vanilla.hellbark_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_hellbark",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:hellbark_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "jacaranda_log",
+		"displayName": "block.vanilla.jacaranda_log.name",
+		"description": "block.vanilla.jacaranda_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:jacaranda_log_top",
+				"bottom": "vanilla:jacaranda_log_top",
+				"side": "vanilla:jacaranda_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jacaranda_planks",
+		"displayName": "block.vanilla.jacaranda_planks.name",
+		"description": "block.vanilla.jacaranda_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:jacaranda_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jacaranda_leaves",
+		"displayName": "block.vanilla.jacaranda_leaves.name",
+		"description": "block.vanilla.jacaranda_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "blossom",
+			"texture": "vanilla:leaves_jacaranda",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:jacaranda_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "jacaranda_sapling",
+		"displayName": "block.vanilla.jacaranda_sapling.name",
+		"description": "block.vanilla.jacaranda_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_jacaranda",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:jacaranda_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "magic_log",
+		"displayName": "block.vanilla.magic_log.name",
+		"description": "block.vanilla.magic_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:magic_log_top",
+				"bottom": "vanilla:magic_log_top",
+				"side": "vanilla:magic_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "magic_planks",
+		"displayName": "block.vanilla.magic_planks.name",
+		"description": "block.vanilla.magic_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:magic_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "magic_leaves",
+		"displayName": "block.vanilla.magic_leaves.name",
+		"description": "block.vanilla.magic_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "none",
+			"texture": "vanilla:leaves_magic",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:magic_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "magic_sapling",
+		"displayName": "block.vanilla.magic_sapling.name",
+		"description": "block.vanilla.magic_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_magic",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:magic_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "mahogany_log",
+		"displayName": "block.vanilla.mahogany_log.name",
+		"description": "block.vanilla.mahogany_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:mahogany_log_top",
+				"bottom": "vanilla:mahogany_log_top",
+				"side": "vanilla:mahogany_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "mahogany_planks",
+		"displayName": "block.vanilla.mahogany_planks.name",
+		"description": "block.vanilla.mahogany_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:mahogany_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "mahogany_leaves",
+		"displayName": "block.vanilla.mahogany_leaves.name",
+		"description": "block.vanilla.mahogany_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_mahogany",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:mahogany_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "mahogany_sapling",
+		"displayName": "block.vanilla.mahogany_sapling.name",
+		"description": "block.vanilla.mahogany_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_mahogany",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:mahogany_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "mangrove_log",
+		"displayName": "block.vanilla.mangrove_log.name",
+		"description": "block.vanilla.mangrove_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:mangrove_log_top",
+				"bottom": "vanilla:mangrove_log_top",
+				"side": "vanilla:mangrove_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "mangrove_planks",
+		"displayName": "block.vanilla.mangrove_planks.name",
+		"description": "block.vanilla.mangrove_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:mangrove_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "mangrove_leaves",
+		"displayName": "block.vanilla.mangrove_leaves.name",
+		"description": "block.vanilla.mangrove_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_mangrove",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:mangrove_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "mangrove_sapling",
+		"displayName": "block.vanilla.mangrove_sapling.name",
+		"description": "block.vanilla.mangrove_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_mangrove",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:mangrove_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "palm_log",
+		"displayName": "block.vanilla.palm_log.name",
+		"description": "block.vanilla.palm_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:palm_log_top",
+				"bottom": "vanilla:palm_log_top",
+				"side": "vanilla:palm_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "palm_planks",
+		"displayName": "block.vanilla.palm_planks.name",
+		"description": "block.vanilla.palm_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:palm_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "palm_leaves",
+		"displayName": "block.vanilla.palm_leaves.name",
+		"description": "block.vanilla.palm_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_palm",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:palm_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "palm_sapling",
+		"displayName": "block.vanilla.palm_sapling.name",
+		"description": "block.vanilla.palm_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_palm",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:palm_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "pine_log",
+		"displayName": "block.vanilla.pine_log.name",
+		"description": "block.vanilla.pine_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:pine_log_top",
+				"bottom": "vanilla:pine_log_top",
+				"side": "vanilla:pine_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "pine_planks",
+		"displayName": "block.vanilla.pine_planks.name",
+		"description": "block.vanilla.pine_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:pine_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "pine_leaves",
+		"displayName": "block.vanilla.pine_leaves.name",
+		"description": "block.vanilla.pine_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_pine",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:pine_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "pine_sapling",
+		"displayName": "block.vanilla.pine_sapling.name",
+		"description": "block.vanilla.pine_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_pine",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:pine_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "redwood_log",
+		"displayName": "block.vanilla.redwood_log.name",
+		"description": "block.vanilla.redwood_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:redwood_log_top",
+				"bottom": "vanilla:redwood_log_top",
+				"side": "vanilla:redwood_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "redwood_planks",
+		"displayName": "block.vanilla.redwood_planks.name",
+		"description": "block.vanilla.redwood_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:redwood_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "redwood_leaves",
+		"displayName": "block.vanilla.redwood_leaves.name",
+		"description": "block.vanilla.redwood_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:leaves_redwood",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:redwood_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "redwood_sapling",
+		"displayName": "block.vanilla.redwood_sapling.name",
+		"description": "block.vanilla.redwood_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_redwood",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:redwood_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "sacred_oak_log",
+		"displayName": "block.vanilla.sacred_oak_log.name",
+		"description": "block.vanilla.sacred_oak_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sacred_oak_log_top",
+				"bottom": "vanilla:sacred_oak_log_top",
+				"side": "vanilla:sacred_oak_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "sacred_oak_planks",
+		"displayName": "block.vanilla.sacred_oak_planks.name",
+		"description": "block.vanilla.sacred_oak_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:sacred_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "sacred_oak_leaves",
+		"displayName": "block.vanilla.sacred_oak_leaves.name",
+		"description": "block.vanilla.sacred_oak_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_sacred_oak",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:sacred_oak_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "sacred_oak_sapling",
+		"displayName": "block.vanilla.sacred_oak_sapling.name",
+		"description": "block.vanilla.sacred_oak_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_sacred_oak",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:sacred_oak_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "umbran_log",
+		"displayName": "block.vanilla.umbran_log.name",
+		"description": "block.vanilla.umbran_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:umbran_log_top",
+				"bottom": "vanilla:umbran_log_top",
+				"side": "vanilla:umbran_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "umbran_planks",
+		"displayName": "block.vanilla.umbran_planks.name",
+		"description": "block.vanilla.umbran_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:umbran_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "umbran_leaves",
+		"displayName": "block.vanilla.umbran_leaves.name",
+		"description": "block.vanilla.umbran_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "none",
+			"texture": "vanilla:leaves_umbran",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:umbran_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "umbran_sapling",
+		"displayName": "block.vanilla.umbran_sapling.name",
+		"description": "block.vanilla.umbran_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_umbran",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:umbran_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "willow_log",
+		"displayName": "block.vanilla.willow_log.name",
+		"description": "block.vanilla.willow_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:willow_log_top",
+				"bottom": "vanilla:willow_log_top",
+				"side": "vanilla:willow_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "willow_planks",
+		"displayName": "block.vanilla.willow_planks.name",
+		"description": "block.vanilla.willow_planks.description",
+		"tags": [
+			"wood",
+			"planks",
+			"fuel"
+		],
+		"graphics": {
+			"texture": "vanilla:willow_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "willow_leaves",
+		"displayName": "block.vanilla.willow_leaves.name",
+		"description": "block.vanilla.willow_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_willow",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:willow_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "willow_sapling",
+		"displayName": "block.vanilla.willow_sapling.name",
+		"description": "block.vanilla.willow_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_willow",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:willow_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "dead_log",
+		"displayName": "block.vanilla.dead_log.name",
+		"description": "block.vanilla.dead_log.description",
+		"tags": [
+			"wood",
+			"logs",
+			"fuel"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:dead_log_top",
+				"bottom": "vanilla:dead_log_top",
+				"side": "vanilla:dead_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dead_leaves",
+		"displayName": "block.vanilla.dead_leaves.name",
+		"description": "block.vanilla.dead_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "none",
+			"texture": "vanilla:leaves_dead",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:dead_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "dead_sapling",
+		"displayName": "block.vanilla.dead_sapling.name",
+		"description": "block.vanilla.dead_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_dead",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:dead_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "maple_leaves",
+		"displayName": "block.vanilla.maple_leaves.name",
+		"description": "block.vanilla.maple_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_maple",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:maple_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "maple_sapling",
+		"displayName": "block.vanilla.maple_sapling.name",
+		"description": "block.vanilla.maple_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_maple",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:maple_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "orange_autumn_leaves",
+		"displayName": "block.vanilla.orange_autumn_leaves.name",
+		"description": "block.vanilla.orange_autumn_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_orange_autumn",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:orange_autumn_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "orange_autumn_sapling",
+		"displayName": "block.vanilla.orange_autumn_sapling.name",
+		"description": "block.vanilla.orange_autumn_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_orange_autumn",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:orange_autumn_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "yellow_autumn_leaves",
+		"displayName": "block.vanilla.yellow_autumn_leaves.name",
+		"description": "block.vanilla.yellow_autumn_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "vanilla:leaves_yellow_autumn",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:yellow_autumn_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "yellow_autumn_sapling",
+		"displayName": "block.vanilla.yellow_autumn_sapling.name",
+		"description": "block.vanilla.yellow_autumn_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_yellow_autumn",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:yellow_autumn_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	},
+	{
+		"id": "flowering_leaves",
+		"displayName": "block.vanilla.flowering_leaves.name",
+		"description": "block.vanilla.flowering_leaves.description",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"season": "blossom",
+			"texture": "vanilla:leaves_flowering",
+			"material": "CUTOUT",
+			"biomeTint": "foliage",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "vanilla:flowering_sapling",
+				"count": 1,
+				"chance": 0.08
+			}
+		}
+	},
+	{
+		"id": "flowering_sapling",
+		"displayName": "block.vanilla.flowering_sapling.name",
+		"description": "block.vanilla.flowering_sapling.description",
+		"tags": [
+			"plant",
+			"sapling"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sapling_flowering",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.06,
+				"structure": "vanilla:flowering_tree"
+			}
+		},
+		"placement": {
+			"on": [
+				"vanilla:grass",
+				"vanilla:dirt",
+				"vanilla:podzol",
+				"vanilla:farmland",
+				"vanilla:snowy_grass"
+			]
+		}
+	}
+]

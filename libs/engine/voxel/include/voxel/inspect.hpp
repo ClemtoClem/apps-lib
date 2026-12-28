@@ -33,7 +33,7 @@ enum class EntityCategory : uint8_t { Player, Creature, Item, Projectile, Other,
 
 struct OutlinerEntry {
 	ecs::Entity entity{};
-	std::string kind; ///< `Kind::id` (« core:zombie »)
+	std::string kind; ///< `Kind::id` (« vanilla:zombie »)
 	EntityCategory category = EntityCategory::Other;
 	math::FVector3 position{};
 	float distance = 0.f; ///< à `from`

@@ -1,0 +1,15 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.toolkit.category": "ライブラリ",
+		"plugin.toolkit.command.records.description": "このワールドに保存された最高記録",
+		"plugin.toolkit.command.records.usage": "/records [表]",
+		"plugin.toolkit.description": "ほかのプラグイン用のライブラリ：ワールドに保存される記録、読みやすい時間表示、画面上のカウントダウン。",
+		"plugin.toolkit.msg.boards": "記録表：{}。詳細：/records <表>",
+		"plugin.toolkit.msg.go": "スタート！",
+		"plugin.toolkit.msg.none": "このワールドにはまだ記録がありません。",
+		"plugin.toolkit.msg.unknown": "記録表「{}」に記録はありません。",
+		"plugin.toolkit.name": "共通ツール"
+	}
+}

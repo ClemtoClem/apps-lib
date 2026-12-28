@@ -14,9 +14,11 @@
  *   `lodInterval` blocs).
  * - Boîtes instanciées (entités) et contour filaire (bloc visé) en un appel chacun.
  */
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -80,6 +82,7 @@ struct ModelDraw {
 	uint64_t model = 0; // poignée de `UploadModel` ; 0 : ignoré
 	math::FMatrix4 transform; // matrice monde
 	math::FVector4 tint{1.f, 1.f, 1.f, 1.f}; // lumière reçue
+	math::FVector4 shader{0.18f, 0.f, 1.f, 0.f}; // x = liseré, y = émissif, z = opacité, w = pulsation
 	uint32_t first = 0, count = 0; // sommets dans `SceneContent::vertices`
 };
 
@@ -96,6 +99,9 @@ struct SceneContent {
 inline constexpr int kTextureSize = 128;
 /// Nombre de niveaux de mipmaps : 128 → 64 → … → 1.
 inline constexpr int kTextureMipLevels = 8;
+/// Couches d'une page d'images de blocs (plafond courant des cartes graphiques) et nombre de pages.
+inline constexpr uint32_t kTexturePageLayers = 2048, kTexturePages = 4;
+inline constexpr uint32_t kMaxTextureLayers = kTexturePageLayers * kTexturePages;
 
 struct SceneParams {
 	math::FVector4 skyColor{0.55f, 0.74f, 0.95f, 1.f};
@@ -121,6 +127,13 @@ struct SceneParams {
 	float reflectionBounces = 2.f;
 	float minLight = 0.045f; // lumière au plus noir (lueur des grottes)
 	float time = 0.f; // secondes (textures animées)
+	/// Caméra sous l'eau : la lumière bleuit avec la profondeur, la vue se trouble, le fond reçoit des caustiques.
+	bool underwater = false;
+	float waterSurface = 0.f; // altitude de la surface au-dessus de la caméra
+	/// Saisons : x = date (0 printemps, 1 été, 2 automne, 3 hiver, jusqu'à 4), y = neige sur les plantes (0..1),
+	/// z = feuillage restant des arbres à feuilles caduques (0..1).
+	math::FVector3 season{1.5f, 0.f, 1.f};
+	int sunShadowSteps = 20; // précision des ombres du soleil (0 : aucune)
 	std::vector<PointLight> lights; // au plus kMaxPointLights (les plus proches de la caméra)
 };
 
@@ -151,7 +164,7 @@ public:
 	~Renderer();
 
 	/// Téléverse la texture-tableau des blocs : `layers` images RGBA8 `kTextureSize`²
-	/// consécutives (mipmaps générées automatiquement).
+	/// consécutives (mipmaps générées automatiquement), réparties en pages de `kTexturePageLayers`.
 	bool SetBlockTextures(std::span<const uint8_t> rgba, uint32_t layers);
 	/// Animation d'une couche : `frames` couches consécutives à `fps` images par seconde.
 	struct LayerAnimation {
@@ -166,6 +179,8 @@ public:
 		float grain = 0.f;		// variation de clarté par seizième de bloc
 		float relief = 1.f;		// force de la carte de normales
 		uint32_t normalLayer = UINT32_MAX; // couche de la carte de normales
+		uint32_t look = 0; // réaction aux saisons (BlockDef::SeasonLook) ; `kWaterLook` : eau
+		static constexpr uint32_t kWaterLook = 7;
 	};
 	/// Aspects par couche (indice = couche ; absente : défaut).
 	bool SetLayerSurfaces(std::span<const LayerSurface> surfaces);
@@ -235,6 +250,8 @@ private:
 	uint32_t m_instanceCapacity = 0;
 	sdl3::GpuBuffer m_sceneVertices; // modèles puis formes mobiles de l'image
 	uint32_t m_sceneCapacity = 0;
+	/// Une page d'images de blocs : `layers` couches consécutives, mipmaps comprises.
+	std::optional<sdl3::GpuTexture> UploadTexturePage(std::span<const uint8_t> rgba, uint32_t layers);
 	bool UploadStorage(sdl3::GpuBuffer &target, std::span<const std::byte> data);
 	sdl3::GpuBuffer m_layerSurfaces; // LayerSurface par couche de texture
 	sdl3::GpuBuffer m_layerAnim; // uvec2 par couche de texture
@@ -245,7 +262,7 @@ private:
 	core::RobinMap<std::string, uint64_t, core::Hasher<std::string>> m_modelKeys; // clé → poignée
 	core::RobinMap<uint64_t, ModelGpu> m_models;								  // poignée → modèle texturé
 	uint64_t m_nextModel = 1;
-	sdl3::GpuTexture m_blockTextures;
+	std::array<sdl3::GpuTexture, kTexturePages> m_blockTextures;
 	sdl3::GpuSampler m_sampler, m_skinSampler;
 	sdl3::GpuTexture m_shadowVolume; // grille d'opacité 3D (ombres portées)
 	sdl3::GpuSampler m_shadowSampler;

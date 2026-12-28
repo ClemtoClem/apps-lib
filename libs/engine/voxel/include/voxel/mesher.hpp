@@ -45,6 +45,37 @@ struct DetailVertex {
 };
 static_assert(sizeof(DetailVertex) == 24);
 
+/// Textures unifiées (`BlockDef::connectedFrame`). Un côté de l'image touche un bloc semblable : bit 0
+/// gauche, 1 droite, 2 haut, 3 bas ; bits 4 à 7 : les coins haut-gauche, haut-droite, bas-gauche,
+/// bas-droite, qui ne comptent qu'entre deux côtés unis. Il reste 47 images ; la première est celle du bloc seul.
+inline constexpr int kConnectedTiles = 47;
+[[nodiscard]] constexpr uint8_t ConnectedMask(uint8_t m) noexcept {
+	const auto corner = [&m](int a, int b, int bit) {
+		if (!((m >> a & 1) && (m >> b & 1)))
+			m = uint8_t(m & ~(1 << bit));
+	};
+	corner(0, 2, 4), corner(1, 2, 5), corner(0, 3, 6), corner(1, 3, 7);
+	return m;
+}
+struct ConnectedTable {
+	std::array<uint8_t, 256> tile{};			 ///< masque → rang de l'image
+	std::array<uint8_t, kConnectedTiles> mask{}; ///< rang → masque
+};
+inline constexpr ConnectedTable kConnected = [] {
+	ConnectedTable t;
+	int count = 0;
+	for (int m = 0; m < 256; ++m)
+		if (ConnectedMask(uint8_t(m)) == m) {
+			t.mask[size_t(count)] = uint8_t(m);
+			t.tile[size_t(m)] = uint8_t(count++);
+		}
+	for (int m = 0; m < 256; ++m)
+		t.tile[size_t(m)] = t.tile[ConnectedMask(uint8_t(m))];
+	return t;
+}();
+/// Image RGBA (size × size) sans son cadre du côté des blocs semblables : l'intérieur s'y prolonge en miroir.
+void ConnectTile(std::span<const uint8_t> source, std::span<uint8_t> out, int size, int frame, uint8_t mask);
+
 struct MeshData {
 	std::vector<ChunkVertex> opaque;
 	std::vector<ChunkVertex> translucent;
@@ -57,6 +88,9 @@ struct MeshContext {
 	std::vector<uint8_t> opaque, visible, cross, light, detail; // detail : forme nodebox / maillage
 	std::vector<Material> material;
 	std::vector<std::array<uint16_t, 6>> layers;
+	std::vector<uint8_t> connected;		   // 1 : texture unifiée avec les blocs semblables
+	std::vector<std::array<uint16_t, 6>> connectedTiles; // images sans cadre (BlockDef::connectedTiles)
+	std::vector<uint8_t> thickness;		   // épaisseur en 1/16 (16 : cube entier)
 	std::vector<uint8_t> liquidRange;	   // portée d'étalement (0 : pas un liquide)
 	std::vector<uint8_t> lightCost;	   // perte de lumière du ciel (0 air, 1 feuilles, 2 eau, 255 opaque)
 	std::vector<uint8_t> reflectivity; // réflectance 0..255 (métaux, verre, glace)
@@ -65,7 +99,8 @@ struct MeshContext {
 	std::vector<std::vector<BlockTriangle>> meshes;
 	std::vector<ConnectRule> connect;
 	std::vector<std::vector<uint8_t>> connectsTo; // [bloc][voisin] (vide : aucune règle)
-	[[nodiscard]] static std::shared_ptr<const MeshContext> Build(const BlockRegistry &registry);
+	/// `connectedTextures` faux : chaque bloc garde son cadre.
+	[[nodiscard]] static std::shared_ptr<const MeshContext> Build(const BlockRegistry &registry, bool connectedTextures = true);
 };
 
 /// Maille un volume rembourré (kPaddedVolume voxels, index `PaddedIndex`), orienté par

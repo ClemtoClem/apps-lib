@@ -1,0 +1,30 @@
+{
+	"type": "model",
+	"id": "fox",
+	"format": "b3d",
+	"path": "models/fox.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 39,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 41,
+			"to": 59,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 41,
+			"to": 59,
+			"fps": 45,
+			"loop": true
+		}
+	]
+}

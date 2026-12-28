@@ -1,0 +1,65 @@
+{
+ "type": "creature",
+ "id": "monkey",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.monkey.name",
+ "description": "entity.vanilla.monkey.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:monkey",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/monkey/monkey"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.9,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   0.9,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:berries",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:jungle"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

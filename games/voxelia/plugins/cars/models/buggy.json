@@ -1,0 +1,165 @@
+{
+	"type": "model",
+	"id": "buggy",
+	"format": "assembly",
+	"unitsPerBlock": 10,
+	"pieces": [
+		{
+			"name": "body",
+			"path": "models/automobiles_buggy_body.b3d",
+			"materials": [
+				1,
+				0,
+				1,
+				1,
+				2,
+				1,
+				2,
+				3,
+				2,
+				4,
+				2,
+				2,
+				2,
+				1,
+				2,
+				1
+			],
+			"bones": [
+				{
+					"bone": "drive_wheel",
+					"part": "steering"
+				}
+			],
+			"position": [
+				0,
+				4.422,
+				-11.5
+			]
+		},
+		{
+			"name": "wheel_front_left",
+			"path": "models/automobiles_buggy_f_wheel.b3d",
+			"materials": [
+				1,
+				2,
+				5
+			],
+			"position": [
+				8,
+				3.722,
+				11.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_front_right",
+			"path": "models/automobiles_buggy_f_wheel.b3d",
+			"materials": [
+				1,
+				2,
+				5
+			],
+			"position": [
+				-8,
+				3.722,
+				11.5
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_left",
+			"path": "models/automobiles_buggy_r_wheel.b3d",
+			"materials": [
+				1,
+				2,
+				5
+			],
+			"position": [
+				8,
+				4.422,
+				-11.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_right",
+			"path": "models/automobiles_buggy_r_wheel.b3d",
+			"materials": [
+				1,
+				2,
+				5
+			],
+			"position": [
+				-8,
+				4.422,
+				-11.5
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "body",
+			"path": "models/automobiles_buggy_f_suspension.b3d",
+			"materials": [
+				1
+			],
+			"position": [
+				0,
+				3.722,
+				11.5
+			]
+		},
+		{
+			"name": "body",
+			"path": "models/automobiles_buggy_r_suspension.b3d",
+			"materials": [
+				1
+			],
+			"position": [
+				0,
+				4.422,
+				-11.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_buggy_f_lights.b3d",
+			"materials": [
+				6
+			],
+			"position": [
+				0,
+				4.422,
+				-11.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_buggy_r_lights.b3d",
+			"materials": [
+				7
+			],
+			"position": [
+				0,
+				4.422,
+				-11.5
+			]
+		}
+	]
+}

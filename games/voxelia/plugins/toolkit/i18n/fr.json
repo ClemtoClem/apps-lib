@@ -1,0 +1,15 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.toolkit.category": "bibliothèque",
+		"plugin.toolkit.command.records.description": "Meilleurs scores enregistrés dans ce monde",
+		"plugin.toolkit.command.records.usage": "/records [tableau]",
+		"plugin.toolkit.description": "Bibliothèque pour les autres plugins : records enregistrés avec le monde, durées lisibles, décompte à l'écran.",
+		"plugin.toolkit.msg.boards": "Tableaux : {}. Détail : /records <tableau>",
+		"plugin.toolkit.msg.go": "Partez !",
+		"plugin.toolkit.msg.none": "Aucun record dans ce monde.",
+		"plugin.toolkit.msg.unknown": "Aucun record dans le tableau « {} ».",
+		"plugin.toolkit.name": "Outils communs"
+	}
+}

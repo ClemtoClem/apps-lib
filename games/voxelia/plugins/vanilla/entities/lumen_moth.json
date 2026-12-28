@@ -1,0 +1,88 @@
+{
+ "type": "creature",
+ "id": "lumen_moth",
+ "template": "vanilla:creature_base",
+ "displayName": "entity.vanilla.lumen_moth.name",
+ "description": "entity.vanilla.lumen_moth.description",
+ "tags": [
+  "living"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:parrot",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:bird_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/parrot/parrot"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.9,
+   "z": 0.5
+  },
+  "collider": [
+   0.5,
+   0.9,
+   0.5
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.2,
+  "jumpSpeed": 7,
+  "flies": true
+ },
+ "health": 6,
+ "behaviors": [
+  "wander",
+  {
+   "id": "flee",
+   "range": 5
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:spore_powder",
+   1
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:living"
+  ],
+  "chance": 0.02,
+  "max": 6,
+  "hostility": [
+   -1000,
+   25
+  ],
+  "flying": true
+ },
+ "xp": 2,
+ "light": {
+  "color": [
+   1.0,
+   0.82,
+   0.38
+  ],
+  "intensity": 1.4,
+  "range": 8.0,
+  "offset": [
+   0.0,
+   0.4,
+   0.0
+  ]
+ },
+ "shaders": {
+  "rim": 0.3,
+  "emissive": 0.35,
+  "opacity": 1.0
+ }
+}

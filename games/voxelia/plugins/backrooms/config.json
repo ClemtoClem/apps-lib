@@ -1,0 +1,85 @@
+// Destinations des ascenseurs (plugin elevators).
+{
+	"type": "config",
+	"values": {
+		"elevators": {
+			"destinations": {
+				"backrooms_backrooms": {
+					"label": "plugin.backrooms.destination.backrooms",
+					"display": "0",
+					"dimension": "backrooms:backrooms",
+					"mode": "elevator",
+					"motor": "auto",
+					"floor": 0,
+					"direction": "down",
+					"style": "backrooms",
+					"from": []
+				},
+				"backrooms_level_2": {
+					"label": "plugin.backrooms.destination.level_2",
+					"display": "2",
+					"dimension": "backrooms:level_2",
+					"mode": "elevator",
+					"motor": "auto",
+					"floor": 0,
+					"direction": "down",
+					"style": "industrial",
+					"from": [
+						"backrooms:backrooms"
+					]
+				},
+				"backrooms_level_4": {
+					"label": "plugin.backrooms.destination.level_4",
+					"display": "4",
+					"dimension": "backrooms:level_4",
+					"mode": "elevator",
+					"motor": "auto",
+					"floor": 0,
+					"direction": "down",
+					"style": "modern",
+					"from": [
+						"backrooms:level_2"
+					]
+				},
+				"backrooms_level_5": {
+					"label": "plugin.backrooms.destination.level_5",
+					"display": "5",
+					"dimension": "backrooms:level_5",
+					"mode": "elevator",
+					"motor": "auto",
+					"floor": 0,
+					"direction": "down",
+					"style": "backrooms",
+					"from": [
+						"backrooms:level_4"
+					]
+				},
+				"backrooms_level_37": {
+					"label": "plugin.backrooms.destination.level_37",
+					"display": "37",
+					"dimension": "backrooms:level_37",
+					"mode": "elevator",
+					"motor": "auto",
+					"floor": 0,
+					"direction": "down",
+					"style": "modern",
+					"from": [
+						"backrooms:level_5"
+					]
+				},
+				"backrooms_surface": {
+					"label": "plugin.backrooms.destination.surface",
+					"display": "--",
+					"dimension": "vanilla:overworld",
+					"mode": "surface",
+					"direction": "up",
+					"style": "backrooms",
+					"from": [
+						"backrooms:level_37"
+					],
+					"fromShaft": "surface"
+				}
+			}
+		}
+	}
+}

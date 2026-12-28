@@ -1,0 +1,111 @@
+{
+	"type": "interactive",
+	"id": "kart_green",
+	"displayName": "entity.karts.kart_green.name",
+	"description": "entity.karts.kart_green.description",
+	"tags": [
+		"vehicle"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "karts:kart",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"karts:entities/kart/green"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 1.7,
+			"y": 1.0,
+			"z": 1.7
+		},
+		"collider": [
+			1.7,
+			1.0,
+			1.7
+		]
+	},
+	"physics": {
+		"mass": 180,
+		"maxSpeed": 30
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "tyre_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "tyre_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "tyre_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "tyre_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 15,
+			"reverseSpeed": 5,
+			"acceleration": 9,
+			"braking": 22,
+			"coasting": 5
+		},
+		"steering": {
+			"angle": 30,
+			"response": 7,
+			"highSpeed": 0.6,
+			"part": "wheel"
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.45,
+			"travel": 0.15
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.35,
+				0.1
+			],
+			"size": [
+				1.7,
+				1,
+				2.5
+			],
+			"clearance": 0.12,
+			"maxTilt": 60,
+			"slopeEffect": 0.35,
+			"stepHeight": 0.6
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "wheel",
+			"label": "plugin.karts.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "karts:drive",
+			"boost": 1.6
+		}
+	]
+}

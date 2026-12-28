@@ -1,0 +1,119 @@
+{
+ "type": "interactive",
+ "id": "librarian",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.vanilla.librarian.name",
+ "description": "entity.vanilla.librarian.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:villager",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/villager/librarian"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:villager_idle"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.0,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:birch_forest"
+  ],
+  "chance": 0.001,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.vanilla.librarian.profession",
+ "trades": [
+  {
+   "give": [
+    "vanilla:paper",
+    24
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:book",
+    2
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    3
+   ],
+   "get": [
+    "vanilla:bookshelf",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    5
+   ],
+   "get": [
+    "vanilla:book_of_knowledge",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "vanilla:compass",
+    1
+   ]
+  }
+ ]
+}

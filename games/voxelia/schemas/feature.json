@@ -1,0 +1,24 @@
+{
+	"kind": "feature",
+	"order": 50,
+	"icon": "TUNE",
+	"folder": "features",
+	"types": ["feature"],
+	"newFile": "features/studio.json",
+	"sample": {"type": "feature", "name": "", "category": "", "description": "", "enabled": true, "params": {}},
+	"groups": {
+		"general": {
+			"type": "choice feature",
+			"id": "text",
+			"name": "message",
+			"category": "message",
+			"description": "longmessage",
+			"enabled": "bool =true",
+			"hidden": "bool =false",
+			"requires": ["ref feature"]
+		},
+		"params": {
+			"params": {"*": {"label": "message", "description": "longmessage", "value": "any", "min": "float", "max": "float", "step": "float 0 1000", "options": ["text"]}}
+		}
+	}
+}

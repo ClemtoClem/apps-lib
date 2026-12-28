@@ -1,0 +1,88 @@
+{
+ "type": "creature",
+ "id": "fox",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.fox.name",
+ "description": "entity.vanilla.fox.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:fox",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/fox/fox"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.7,
+   "z": 0.9
+  },
+  "collider": [
+   0.6,
+   0.7,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  {
+   "id": "hop",
+   "interval": 0.8
+  },
+  {
+   "id": "flee",
+   "range": 4,
+   "speed": 3
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:rabbit_hide",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:birch_forest"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:podzol",
+   "vanilla:snowy_grass"
+  ],
+  "night": false
+ },
+ "xp": 1,
+ "camera": {
+  "distance": 2.8,
+  "height": 0.45,
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "body"
+ }
+}

@@ -1,0 +1,23 @@
+{
+	"kind": "entity",
+	"groups": {
+		"dragon": {
+			"dragon": {
+				"element": "choice fire ice",
+				"food": ["ref item"],
+				"tame": "float 0 1",
+				"baby": "float 0.05 1 =0.15",
+				"breath": "ref block",
+				"effect": "text",
+				"range": "float 0 64 =16",
+				"damage": "float 0 100 =5",
+				"slam": "float 0 200 =12",
+				"fly": "float 0 60 =15",
+				"seat": "vec3",
+				"nest": ["text"],
+				"colours": ["text"],
+				"diurnal": "bool =false"
+			}
+		}
+	}
+}

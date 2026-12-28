@@ -1,0 +1,30 @@
+{
+	"type": "model",
+	"id": "cow",
+	"format": "b3d",
+	"path": "models/cow.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 71,
+			"to": 89,
+			"fps": 15,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 71,
+			"to": 89,
+			"fps": 30,
+			"loop": true
+		}
+	]
+}

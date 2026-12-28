@@ -1,0 +1,74 @@
+{
+ "type": "creature",
+ "id": "penguin",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.penguin.name",
+ "description": "entity.vanilla.penguin.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:penguin",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:bird_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/penguin/penguin"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.9,
+   "z": 0.5
+  },
+  "collider": [
+   0.5,
+   0.9,
+   0.5
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 6,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:feather",
+   1
+  ]
+ ],
+ "spawn": {
+  "seasons": [
+   "winter"
+  ],
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:mountains",
+   "vanilla:plains"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:stone",
+   "vanilla:snow",
+   "vanilla:snowy_grass",
+   "vanilla:ice"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

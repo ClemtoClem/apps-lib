@@ -2,9 +2,9 @@
 
 Moteur de monde voxel : chunks, streaming asynchrone sur `foundation.sql`, grille spatiale
 d'entités, maillage glouton avec occlusion ambiante, terrain procédural, physique des blocs,
-mods et modèles. Espace de noms `voxel`. Utilisé par le jeu **Voxelia** (voir
+plugins et modèles. Espace de noms `voxel`. Utilisé par le jeu **Voxelia** (voir
 [`games/voxelia/README.md`](../../games/voxelia/README.md) pour l'assemblage complet, le Studio
-et l'API des mods).
+et l'API des plugins).
 
 ## Chunks
 
@@ -57,8 +57,22 @@ Un bloc = 1 m³, gravité 9,81 m/s², simulation indépendante de la fréquence 
 
 `TerrainSettings` décrit tout le générateur (relief : continents, collines, crêtes, détail ;
 climat ; grottes, fosses, arbres) et se sérialise en JSON dans la base du monde. Les
-`StructureRule` placent les structures des mods de façon déterministe (une par cellule, biomes
+`StructureRule` placent les structures des plugins de façon déterministe (une par cellule, biomes
 autorisés). `TerrainGenerator::Sample(x, z)` et `StructuresIn` servent aux aperçus du Studio.
+
+## Plugins (`voxel/plugins.hpp`)
+
+`PluginManager::Discover` lit les `plugin.json` d'un dossier ; `ResolvePlugins` trie les plugins (dépendances d'abord) et dit
+lesquels sont actifs, d'après une `PluginSelection` donnée par l'application : plugins coupés, jeu choisi, plugins toujours
+demandés, serveur ou non. `PluginInfo::state` et `blockedBy` expliquent un plugin inactif. `SelectPlugin` allume ou éteint un
+plugin avec ses dépendances. Types : `Normal`, `Library` (chargée à la demande), `Game` (un seul actif), chacun
+réservable aux serveurs. Le moteur ne réserve aucun rôle à un plugin précis : l'application le demande par `required`.
+
+## Eau
+
+Blocs d'aspect 7 (`voxel.frag`) : vagues, reflet du ciel selon l'angle et éclat du soleil vus de dessus ; fenêtre de Snell vue
+de dessous. `SceneParams::underwater` et `waterSurface` ajoutent, caméra immergée, l'absorption selon la profondeur (le
+rouge d'abord), l'eau trouble au loin et les caustiques sur les surfaces horizontales éclairées par le ciel.
 
 ## Mécanique des entités (`voxel/mechanics.hpp`)
 
@@ -71,7 +85,7 @@ Composants `Uid` (identifiant stable sauvegardé), `Mass`, `LightEmitter`, `Soun
 ## Modèles et atelier (`voxel/model.hpp`)
 
 Représentation commune `voxel::Model` (parties avec pivot et rotation, cubes, maillages,
-collision, animations) lue et écrite depuis les formats des mods : **nodebox**, **croix**,
+collision, animations) lue et écrite depuis les formats des plugins : **nodebox**, **croix**,
 **json**, **rig** (parties, pivots, UV, animations), **obj**, **b3d**. L'atelier de
 modélisation du Studio (édition, peinture, animation, auto-UV) s'appuie dessus.
 

@@ -1,0 +1,38 @@
+{
+	"id": "skyblock",
+	"name": "plugin.skyblock.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "game",
+	"priority": 5,
+	"category": "plugin.skyblock.category",
+	"description": "plugin.skyblock.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"optionalDependencies": [
+		"wildlife"
+	],
+	"tags": [
+		"skyblock",
+		"survival",
+		"challenges"
+	],
+	"generators": [
+		{
+			"id": "archipelago",
+			"base": "empty",
+			"name": "generator.skyblock.archipelago.name",
+			"description": "generator.skyblock.archipelago.description"
+		}
+	],
+	"settings": [
+		{
+			"id": "rescue",
+			"type": "bool",
+			"default": true,
+			"label": "plugin.skyblock.setting.rescue.label",
+			"description": "plugin.skyblock.setting.rescue.description"
+		}
+	]
+}

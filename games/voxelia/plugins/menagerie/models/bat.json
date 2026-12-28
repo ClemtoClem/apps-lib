@@ -1,0 +1,37 @@
+{
+	"type": "model",
+	"id": "bat",
+	"format": "b3d",
+	"path": "models/bat.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 40,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 51,
+			"to": 69,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 81,
+			"to": 99,
+			"fps": 80,
+			"loop": true
+		},
+		{
+			"name": "hang",
+			"from": 110,
+			"to": 110,
+			"fps": 1,
+			"loop": true
+		}
+	]
+}

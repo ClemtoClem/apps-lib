@@ -1,0 +1,44 @@
+{
+	"type": "model",
+	"id": "cat",
+	"format": "b3d",
+	"path": "models/cat.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 60,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 70,
+			"to": 89,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 100,
+			"to": 119,
+			"fps": 40,
+			"loop": true
+		},
+		{
+			"name": "sit",
+			"from": 130,
+			"to": 139,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "sleep",
+			"from": 130,
+			"to": 139,
+			"fps": 10,
+			"loop": true
+		}
+	]
+}

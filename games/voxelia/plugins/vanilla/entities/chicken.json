@@ -1,0 +1,82 @@
+{
+ "type": "creature",
+ "id": "chicken",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.chicken.name",
+ "description": "entity.vanilla.chicken.description",
+ "tags": [
+  "animal",
+  "passive",
+  "farm"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:chicken",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:bird_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/chicken"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.7,
+   "z": 0.5
+  },
+  "collider": [
+   0.5,
+   0.7,
+   0.5
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "gravityScale": 0.6
+ },
+ "health": 4,
+ "behaviors": [
+  "wander",
+  {
+   "id": "follow",
+   "item": "vanilla:wheat_seeds",
+   "range": 8,
+   "speed": 2.0
+  },
+  {
+   "id": "flee",
+   "range": 3
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:feather",
+   1
+  ],
+  [
+   "vanilla:chicken",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:jungle",
+   "vanilla:savanna"
+  ],
+  "chance": 0.02,
+  "max": 6,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "xp": 1
+}

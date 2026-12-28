@@ -187,8 +187,11 @@ void EventsManager::Poll() {
 		const SDL_Event &e = ev->raw;
 		switch (e.type) {
 		case SDL_EVENT_QUIT:
-		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 			m_quit = true;
+			break;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED: // une fenêtre secondaire se ferme sans arrêter le programme
+			if (m_mainWindow == 0 || e.window.windowID == m_mainWindow)
+				m_quit = true;
 			break;
 		case SDL_EVENT_KEY_DOWN:
 			if (!e.key.repeat) {

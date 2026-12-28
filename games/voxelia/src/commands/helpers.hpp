@@ -39,9 +39,9 @@ inline std::string Usage(const Ctx &c) {
 
 inline std::string NoPlayer(std::string_view who) { return i18n::Msg("command.common.no_player", who.empty() ? i18n::Msg("command.common.nobody") : std::string(who)); }
 
-/// Texte d'un mod (nom, description) : traduit par le lecteur si le catalogue a la clé, sinon tel quel.
-inline std::string ModText(const std::string &key, const std::string &text) { return i18n::I18n().Contains(key) ? i18n::Msg(key) : text; }
-inline std::string ModName(const voxel::ModInfo &mod) { return ModText("mod." + mod.id + ".name", mod.name); }
+/// Texte d'un plugin (nom, description) : traduit par le lecteur si le catalogue a la clé, sinon tel quel.
+inline std::string PluginText(const std::string &key, const std::string &text) { return i18n::I18n().Contains(key) ? i18n::Msg(key) : text; }
+inline std::string PluginName(const voxel::PluginInfo &plugin) { return PluginText("plugin." + plugin.id + ".name", plugin.name); }
 
 /// Agit sur chaque joueur désigné ; rend un compte rendu.
 template <typename Fn> std::string ForTargets(Ctx &c, std::string_view token, std::string_view done, Fn &&fn) {
@@ -73,7 +73,7 @@ inline std::string Coords(const math::FVector3 &p) { return std::format("{:.1f} 
 
 inline voxel::BlockId BlockNamed(Game &g, std::string_view name, bool &ok) {
 	ok = true;
-	if (name == "air" || name == "core:air" || name == "0")
+	if (name == "air" || name == "vanilla:air" || name == "0")
 		return voxel::kAir;
 	const voxel::BlockId id = g.GetContent().blocks.Find(name);
 	ok = id != voxel::kAir;

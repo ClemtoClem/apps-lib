@@ -1,0 +1,916 @@
+// Roches et minerais de la géologie (croûte → manteau → noyau).
+// Textures issues du pack MinecraftMineralogy (x128), copiées et renommées
+// dans textures/blocks/. Les minerais métalliques proviennent de BaseMetals / ModernMetals.
+[
+	{
+		"id": "limestone",
+		"displayName": "block.vanilla.limestone.name",
+		"description": "block.vanilla.limestone.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:limestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chalk",
+		"displayName": "block.vanilla.chalk.name",
+		"description": "block.vanilla.chalk.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:chalk"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chert",
+		"displayName": "block.vanilla.chert.name",
+		"description": "block.vanilla.chert.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:chert"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "conglomerate",
+		"displayName": "block.vanilla.conglomerate.name",
+		"description": "block.vanilla.conglomerate.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:conglomerate"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "dolomite",
+		"displayName": "block.vanilla.dolomite.name",
+		"description": "block.vanilla.dolomite.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:dolomite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "shale",
+		"displayName": "block.vanilla.shale.name",
+		"description": "block.vanilla.shale.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:shale"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "siltstone",
+		"displayName": "block.vanilla.siltstone.name",
+		"description": "block.vanilla.siltstone.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:siltstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gypsum",
+		"displayName": "block.vanilla.gypsum.name",
+		"description": "block.vanilla.gypsum.description",
+		"tags": [
+			"stone",
+			"sedimentary"
+		],
+		"graphics": {
+			"texture": "vanilla:gypsum"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gneiss",
+		"displayName": "block.vanilla.gneiss.name",
+		"description": "block.vanilla.gneiss.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:gneiss"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble",
+		"displayName": "block.vanilla.marble.name",
+		"description": "block.vanilla.marble.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:marble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "slate",
+		"displayName": "block.vanilla.slate.name",
+		"description": "block.vanilla.slate.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:slate"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "schist",
+		"displayName": "block.vanilla.schist.name",
+		"description": "block.vanilla.schist.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:schist"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "phyllite",
+		"displayName": "block.vanilla.phyllite.name",
+		"description": "block.vanilla.phyllite.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:phyllite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "hornfels",
+		"displayName": "block.vanilla.hornfels.name",
+		"description": "block.vanilla.hornfels.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:hornfels"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartzite",
+		"displayName": "block.vanilla.quartzite.name",
+		"description": "block.vanilla.quartzite.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:quartzite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "novaculite",
+		"displayName": "block.vanilla.novaculite.name",
+		"description": "block.vanilla.novaculite.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:novaculite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "basalt",
+		"displayName": "block.vanilla.basalt.name",
+		"description": "block.vanilla.basalt.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:basalt"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gabbro",
+		"displayName": "block.vanilla.gabbro.name",
+		"description": "block.vanilla.gabbro.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:gabbro"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "peridotite",
+		"displayName": "block.vanilla.peridotite.name",
+		"description": "block.vanilla.peridotite.description",
+		"tags": [
+			"stone",
+			"ultramafic"
+		],
+		"graphics": {
+			"texture": "vanilla:peridotite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 7.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diabase",
+		"displayName": "block.vanilla.diabase.name",
+		"description": "block.vanilla.diabase.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:diabase"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "dolerite",
+		"displayName": "block.vanilla.dolerite.name",
+		"description": "block.vanilla.dolerite.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:dolerite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "amphibolite",
+		"displayName": "block.vanilla.amphibolite.name",
+		"description": "block.vanilla.amphibolite.description",
+		"tags": [
+			"stone",
+			"metamorphic"
+		],
+		"graphics": {
+			"texture": "vanilla:amphibolite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "rhyolite",
+		"displayName": "block.vanilla.rhyolite.name",
+		"description": "block.vanilla.rhyolite.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:rhyolite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "scoria",
+		"displayName": "block.vanilla.scoria.name",
+		"description": "block.vanilla.scoria.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:scoria"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tuff",
+		"displayName": "block.vanilla.tuff.name",
+		"description": "block.vanilla.tuff.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:tuff"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "basaltic_glass",
+		"displayName": "block.vanilla.basaltic_glass.name",
+		"description": "block.vanilla.basaltic_glass.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:basaltic_glass"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pegmatite",
+		"displayName": "block.vanilla.pegmatite.name",
+		"description": "block.vanilla.pegmatite.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:pegmatite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pumice",
+		"displayName": "block.vanilla.pumice.name",
+		"description": "block.vanilla.pumice.description",
+		"tags": [
+			"stone",
+			"igneous"
+		],
+		"graphics": {
+			"texture": "vanilla:pumice"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "salt",
+		"displayName": "block.vanilla.salt.name",
+		"description": "block.vanilla.salt.description",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "vanilla:salt"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "copper_ore",
+		"displayName": "block.vanilla.copper_ore.name",
+		"description": "block.vanilla.copper_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:copper_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tin_ore",
+		"displayName": "block.vanilla.tin_ore.name",
+		"description": "block.vanilla.tin_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:tin_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "lead_ore",
+		"displayName": "block.vanilla.lead_ore.name",
+		"description": "block.vanilla.lead_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:lead_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "silver_ore",
+		"displayName": "block.vanilla.silver_ore.name",
+		"description": "block.vanilla.silver_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:silver_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nickel_ore",
+		"displayName": "block.vanilla.nickel_ore.name",
+		"description": "block.vanilla.nickel_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:nickel_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "zinc_ore",
+		"displayName": "block.vanilla.zinc_ore.name",
+		"description": "block.vanilla.zinc_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:zinc_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "platinum_ore",
+		"displayName": "block.vanilla.platinum_ore.name",
+		"description": "block.vanilla.platinum_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:platinum_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mercury_ore",
+		"displayName": "block.vanilla.mercury_ore.name",
+		"description": "block.vanilla.mercury_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:mercury_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "aluminum_ore",
+		"displayName": "block.vanilla.aluminum_ore.name",
+		"description": "block.vanilla.aluminum_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:aluminum_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "titanium_ore",
+		"displayName": "block.vanilla.titanium_ore.name",
+		"description": "block.vanilla.titanium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:titanium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tungsten_ore",
+		"displayName": "block.vanilla.tungsten_ore.name",
+		"description": "block.vanilla.tungsten_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:tungsten_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chromium_ore",
+		"displayName": "block.vanilla.chromium_ore.name",
+		"description": "block.vanilla.chromium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:chromium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "uranium_ore",
+		"displayName": "block.vanilla.uranium_ore.name",
+		"description": "block.vanilla.uranium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:uranium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "manganese_ore",
+		"displayName": "block.vanilla.manganese_ore.name",
+		"description": "block.vanilla.manganese_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:manganese_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "magnesium_ore",
+		"displayName": "block.vanilla.magnesium_ore.name",
+		"description": "block.vanilla.magnesium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:magnesium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "zirconium_ore",
+		"displayName": "block.vanilla.zirconium_ore.name",
+		"description": "block.vanilla.zirconium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:zirconium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 5.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "tantalum_ore",
+		"displayName": "block.vanilla.tantalum_ore.name",
+		"description": "block.vanilla.tantalum_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:tantalum_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "osmium_ore",
+		"displayName": "block.vanilla.osmium_ore.name",
+		"description": "block.vanilla.osmium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:osmium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cadmium_ore",
+		"displayName": "block.vanilla.cadmium_ore.name",
+		"description": "block.vanilla.cadmium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:cadmium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "iridium_ore",
+		"displayName": "block.vanilla.iridium_ore.name",
+		"description": "block.vanilla.iridium_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:iridium_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 6.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "rutile_ore",
+		"displayName": "block.vanilla.rutile_ore.name",
+		"description": "block.vanilla.rutile_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:rutile_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sulfur_ore",
+		"displayName": "block.vanilla.sulfur_ore.name",
+		"description": "block.vanilla.sulfur_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:sulfur_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nitrate_ore",
+		"displayName": "block.vanilla.nitrate_ore.name",
+		"description": "block.vanilla.nitrate_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:nitrate_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "phosphorous_ore",
+		"displayName": "block.vanilla.phosphorous_ore.name",
+		"description": "block.vanilla.phosphorous_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:phosphorous_ore"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "amethyst",
+		"displayName": "block.vanilla.amethyst.name",
+		"description": "block.vanilla.amethyst.description",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "vanilla:amethyst_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz",
+		"displayName": "block.vanilla.quartz.name",
+		"description": "block.vanilla.quartz.description",
+		"tags": [
+			"stone",
+			"crystal"
+		],
+		"graphics": {
+			"texture": "vanilla:quartz"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4.0,
+			"tool": "pickaxe"
+		}
+	}
+]

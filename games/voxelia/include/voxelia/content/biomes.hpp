@@ -1,17 +1,17 @@
 #pragma once
 /**
  * @file biomes.hpp
- * @brief Biomes nommés par les mods. Le générateur ne connaît que 8 grands milieux (plaines,
- *        forêt, mer…) ; `world/biome_rules.json` les précise d'après le climat et l'altitude :
+ * @brief Biomes nommés par les plugins. Le générateur ne connaît que 8 grands milieux (plaines,
+ *        forêt, mer…) ; `world/biome_rules/` les précise d'après le climat et l'altitude :
  *
  * ```json
- * [{"on": "ocean", "biome": "core:frozen_ocean", "temperature": [null, -0.45]},
- *  {"on": "ocean", "biome": "core:ocean"}]
+ * [{"on": "ocean", "biome": "vanilla:frozen_ocean", "temperature": [null, -0.45]},
+ *  {"on": "ocean", "biome": "vanilla:ocean"}]
  * ```
- * La première règle qui convient gagne ; celles d'un mod plus tardif sont lues d'abord.
+ * La première règle qui convient gagne ; celles d'un plugin plus tardif sont lues d'abord.
  * `temperature`, `humidity` : intervalle [au-dessus de, au-dessous de] (`null` : sans limite).
  * `height` : [minimum, maximum] compris, en blocs au-dessus de la mer.
- * Les noms affichés viennent de `world/biomes.json`.
+ * Les noms affichés viennent de `world/biomes/`.
  */
 #include <limits>
 #include <map>
@@ -25,7 +25,7 @@ namespace voxelia {
 
 struct BiomeRule {
 	voxel::TerrainBiome on = voxel::TerrainBiome::Plains;
-	std::string biome; // « core:swamp »
+	std::string biome; // « vanilla:swamp »
 	float temperature[2] = {-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
 	float humidity[2] = {-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity()};
 	int height[2] = {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()};
@@ -33,7 +33,7 @@ struct BiomeRule {
 
 class BiomeTable {
 public:
-	void Load(const voxel::ModManager &mods);
+	void Load(const voxel::PluginManager &plugins);
 	/// Biome d'une colonne du terrain ; vide si aucune règle ne convient.
 	[[nodiscard]] const std::string &Find(const voxel::ColumnSample &column, int seaLevel) const noexcept;
 	/// Nom affiché d'un biome (son identifiant s'il n'est pas décrit).

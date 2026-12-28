@@ -1,0 +1,482 @@
+[
+	{
+		"schemaVersion": 1,
+		"id": "gold_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.gold_ore.name",
+		"description": "block.vanilla.gold_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:gold_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:gold_ingot"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "gold_block",
+		"sounds": "vanilla:metal",
+		"displayName": "block.vanilla.gold_block.name",
+		"description": "block.vanilla.gold_block.description",
+		"graphics": {
+			"texture": "vanilla:gold_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "diamond_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.diamond_ore.name",
+		"description": "block.vanilla.diamond_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:diamond_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:diamond"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "diamond_block",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.diamond_block.name",
+		"description": "block.vanilla.diamond_block.description",
+		"graphics": {
+			"texture": "vanilla:diamond_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "emerald_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.emerald_ore.name",
+		"description": "block.vanilla.emerald_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:emerald_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:emerald"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "emerald_block",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.emerald_block.name",
+		"description": "block.vanilla.emerald_block.description",
+		"graphics": {
+			"texture": "vanilla:emerald_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "lapis_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.lapis_ore.name",
+		"description": "block.vanilla.lapis_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:lapis_ore"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "vanilla:lapis"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "lapis_block",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.lapis_block.name",
+		"description": "block.vanilla.lapis_block.description",
+		"graphics": {
+			"texture": "vanilla:lapis_block"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "redstone_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.redstone_ore.name",
+		"description": "block.vanilla.redstone_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:redstone_ore",
+			"light": 7
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "vanilla:redstone"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "redstone_block",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.redstone_block.name",
+		"description": "block.vanilla.redstone_block.description",
+		"graphics": {
+			"texture": "vanilla:redstone_block"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amethyst_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.amethyst_ore.name",
+		"description": "block.vanilla.amethyst_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:amethyst_ore"
+		},
+		"gameplay": {
+			"hardness": 3.5,
+			"tool": "pickaxe",
+			"drops": "vanilla:amethyst"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amethyst_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.amethyst_block.name",
+		"description": "block.vanilla.amethyst_block.description",
+		"graphics": {
+			"texture": "vanilla:amethyst_block"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "ruby_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.ruby_ore.name",
+		"description": "block.vanilla.ruby_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:ruby_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:ruby"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "ruby_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.ruby_block.name",
+		"description": "block.vanilla.ruby_block.description",
+		"graphics": {
+			"texture": "vanilla:ruby_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sapphire_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.sapphire_ore.name",
+		"description": "block.vanilla.sapphire_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:sapphire_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:sapphire"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sapphire_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.sapphire_block.name",
+		"description": "block.vanilla.sapphire_block.description",
+		"graphics": {
+			"texture": "vanilla:sapphire_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "topaz_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.topaz_ore.name",
+		"description": "block.vanilla.topaz_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:topaz_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:topaz"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "topaz_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.topaz_block.name",
+		"description": "block.vanilla.topaz_block.description",
+		"graphics": {
+			"texture": "vanilla:topaz_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amber_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.amber_ore.name",
+		"description": "block.vanilla.amber_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:amber_ore"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "vanilla:amber"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "amber_block",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.amber_block.name",
+		"description": "block.vanilla.amber_block.description",
+		"graphics": {
+			"texture": "vanilla:amber_block"
+		},
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "peridot_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.peridot_ore.name",
+		"description": "block.vanilla.peridot_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:peridot_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:peridot"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "peridot_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.peridot_block.name",
+		"description": "block.vanilla.peridot_block.description",
+		"graphics": {
+			"texture": "vanilla:peridot_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "tanzanite_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.tanzanite_ore.name",
+		"description": "block.vanilla.tanzanite_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:tanzanite_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:tanzanite"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "tanzanite_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.tanzanite_block.name",
+		"description": "block.vanilla.tanzanite_block.description",
+		"graphics": {
+			"texture": "vanilla:tanzanite_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "malachite_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.malachite_ore.name",
+		"description": "block.vanilla.malachite_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:malachite_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe",
+			"drops": "vanilla:malachite"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "malachite_block",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.malachite_block.name",
+		"description": "block.vanilla.malachite_block.description",
+		"graphics": {
+			"texture": "vanilla:malachite_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "iron_block",
+		"sounds": "vanilla:metal",
+		"displayName": "block.vanilla.iron_block.name",
+		"description": "block.vanilla.iron_block.description",
+		"graphics": {
+			"texture": "vanilla:iron_block"
+		},
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "coal_block",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.coal_block.name",
+		"description": "block.vanilla.coal_block.description",
+		"graphics": {
+			"texture": "vanilla:coal_block"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "glowstone",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.glowstone.name",
+		"description": "block.vanilla.glowstone.description",
+		"graphics": {
+			"texture": "vanilla:glowstone",
+			"light": 15
+		},
+		"gameplay": {
+			"hardness": 0.5
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "sea_lantern",
+		"sounds": "vanilla:glass",
+		"displayName": "block.vanilla.sea_lantern.name",
+		"description": "block.vanilla.sea_lantern.description",
+		"graphics": {
+			"texture": "vanilla:sea_lantern",
+			"light": 15
+		},
+		"gameplay": {
+			"hardness": 0.4
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "magma",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.magma.name",
+		"description": "block.vanilla.magma.description"
+	}
+]

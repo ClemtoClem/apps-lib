@@ -1,6 +1,6 @@
 // Assemblages mobiles : un groupe de blocs (presse-papiers) devenu une entité. Il se déplace à sa
 // vitesse, arrête les corps comme de vrais blocs et emporte le joueur qui s'y tient. Ce qu'il fait
-// (ascenseur, pont, plateforme…) est une règle des mods.
+// (ascenseur, pont, plateforme…) est une règle des plugins.
 #include <cmath>
 #include <numbers>
 
@@ -76,15 +76,13 @@ void Game::UpdateAssemblies(float dt) {
 						continue;
 					const math::FVector3 c = t->position + math::FVector3{float(x) + 0.5f, float(y) + 0.5f, float(z) + 0.5f};
 					const uint8_t o = a.clip.orient.empty() ? uint8_t{0} : a.clip.orient[a.clip.Index(x, y, z)];
-					const std::vector<voxel::BlockBox> &col = m_content.blocks.Get(id).collision;
+					const std::vector<voxel::SolidBox> &col = m_content.blocks.Get(id).collision;
 					if (col.empty()) {
 						m_world->obstacles.push_back({c - math::FVector3(0.5f), c + math::FVector3(0.5f)});
 						continue;
 					}
-					for (const voxel::BlockBox &local : col) {
-						const voxel::BlockBox b = voxel::RotateBox(local, o);
-						m_world->obstacles.push_back({c + math::FVector3{b[0], b[1], b[2]}, c + math::FVector3{b[3], b[4], b[5]}});
-					}
+					for (const voxel::SolidBox &local : col)
+						m_world->obstacles.push_back(local.Rotated(o).Moved(c));
 				}
 	}
 }

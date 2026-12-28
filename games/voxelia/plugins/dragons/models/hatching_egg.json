@@ -1,0 +1,23 @@
+{
+	"type": "model",
+	"id": "hatching_egg",
+	"format": "b3d",
+	"path": "models/hatching_egg.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 0,
+			"to": 0,
+			"fps": 1,
+			"loop": true
+		},
+		{
+			"name": "hatch",
+			"from": 70,
+			"to": 130,
+			"fps": 15,
+			"loop": true
+		}
+	]
+}

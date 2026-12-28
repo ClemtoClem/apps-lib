@@ -1,0 +1,8 @@
+// Un biome par niveau : il choisit l'ambiance sonore.
+[
+	{"type": "biome", "id": "level_lobby", "displayName": "biome.backrooms.level_lobby.name", "dimension": "backrooms", "blocks": {"surface": "lobby_carpet", "subsurface": "outer", "filler": "outer"}, "decorations": [{"block": "baseboard", "chance": 0.002}], "sky": [8, 8, 6]},
+	{"type": "biome", "id": "level_hotel", "displayName": "biome.backrooms.level_hotel.name", "dimension": "level_5", "blocks": {"surface": "hotel_carpet", "subsurface": "outer", "filler": "outer"}, "decorations": [{"block": "mahogany", "chance": 0.004}], "sky": [8, 8, 6]},
+	{"type": "biome", "id": "level_hospital", "displayName": "biome.backrooms.level_hospital.name", "dimension": "level_4", "blocks": {"surface": "hospital_floor", "subsurface": "outer", "filler": "outer"}, "sky": [8, 8, 6]},
+	{"type": "biome", "id": "level_parking", "displayName": "biome.backrooms.level_parking.name", "dimension": "level_2", "blocks": {"surface": "parking_floor", "subsurface": "outer", "filler": "outer"}, "decorations": [{"block": "concrete_dark", "chance": 0.003}], "sky": [8, 8, 6]},
+	{"type": "biome", "id": "level_pool", "displayName": "biome.backrooms.level_pool.name", "dimension": "level_37", "blocks": {"surface": "pool_floor", "subsurface": "outer", "filler": "outer"}, "decorations": [], "sky": [8, 8, 6]}
+]

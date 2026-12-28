@@ -104,13 +104,15 @@ AvatarPose SwimPose(const AvatarInput &in) {
 	}
 	case SwimStyle::Backstroke: {
 		const float ph = t * 2.f * kPi * 0.6f;
-		p.rootRotation = {kPi * 0.5f - 0.1f, kPi, 0.f};
-		Rot(p, AvatarPart::ArmRight) = {ph, 0.f, 0.15f};
-		Rot(p, AvatarPart::ArmLeft) = {ph + kPi, 0.f, -0.15f};
-		Rot(p, AvatarPart::Body) = {0.f, 0.25f * std::sin(ph), 0.f};
-		Rot(p, AvatarPart::LegRight) = {0.3f * std::sin(ph * 3.f), 0.f, 0.04f};
-		Rot(p, AvatarPart::LegLeft) = {-0.3f * std::sin(ph * 3.f), 0.f, -0.04f};
-		Rot(p, AvatarPart::Head) = {-0.25f, 0.f, 0.f};
+		// Sur le dos, tête dans le sens de la nage (locale −Z) et visage vers le ciel.
+		p.rootRotation = {kPi * 0.5f - 0.08f, kPi, 0.f};
+		const float stroke = std::sin(ph);
+		Rot(p, AvatarPart::ArmRight) = {ph, 0.f, 0.22f};
+		Rot(p, AvatarPart::ArmLeft) = {ph + kPi, 0.f, -0.22f};
+		Rot(p, AvatarPart::Body) = {0.f, 0.22f * stroke, 0.f};
+		Rot(p, AvatarPart::LegRight) = {0.28f * std::sin(ph * 3.f), 0.f, 0.05f};
+		Rot(p, AvatarPart::LegLeft) = {-0.28f * std::sin(ph * 3.f), 0.f, -0.05f};
+		Rot(p, AvatarPart::Head) = {0.08f, 0.f, 0.04f * stroke}; // menton relevé, regard au ciel
 		break;
 	}
 	default: { // brasse
@@ -176,6 +178,8 @@ const char *AvatarStateId(AvatarState s) noexcept {
 	case AvatarState::Swim: return "swim";
 	case AvatarState::FreeFall: return "freefall";
 	case AvatarState::Fly: return "fly";
+	case AvatarState::Climb: return "climb";
+	case AvatarState::Ride: return "ride";
 	default: return "?";
 	}
 }
@@ -190,6 +194,8 @@ const char *AvatarStateLabel(AvatarState s) noexcept {
 	case AvatarState::Swim: return "Nage";
 	case AvatarState::FreeFall: return "Chute libre";
 	case AvatarState::Fly: return "Vol";
+	case AvatarState::Climb: return "Escalade";
+	case AvatarState::Ride: return "Conduite";
 	default: return "?";
 	}
 }
@@ -315,6 +321,12 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		Arms(p, 0.62f + 0.02f * idle, 0.06f);
 		Rot(p, AvatarPart::Head) = {pitch - 0.06f, 0.f, 0.f};
 		break;
+	case AvatarState::Ride: // assis, bras tendus vers un volant, un guidon ou des rênes
+		Rot(p, AvatarPart::Body) = {0.03f, 0.f, 0.f};
+		Legs(p, kPi * 0.5f, 0.07f);
+		Arms(p, 1.22f + 0.01f * idle, 0.f, 0.12f);
+		Rot(p, AvatarPart::Head) = {pitch - 0.03f, 0.f, 0.f};
+		break;
 	case AvatarState::Sleep:
 		p.rootRotation = {kPi * 0.5f, 0.f, 0.f};
 		Arms(p, 0.f, 0.07f + 0.015f * std::sin(t * 1.1f));
@@ -339,6 +351,17 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		Rot(p, AvatarPart::Head) = {pitch + 0.3f * lean, 0.f, 0.f};
 		break;
 	}
+	case AvatarState::Climb: { // escalade d'un mur : bras et jambes alternés, corps collé à la paroi
+		const float cycle = std::sin(t * 7.5f), cycle2 = std::sin(t * 7.5f + kPi);
+		Rot(p, AvatarPart::Body) = {-0.18f, 0.f, 0.04f * cycle};
+		Rot(p, AvatarPart::ArmRight) = {2.55f + 0.35f * cycle, 0.f, 0.28f};
+		Rot(p, AvatarPart::ArmLeft) = {2.55f + 0.35f * cycle2, 0.f, -0.28f};
+		Rot(p, AvatarPart::LegRight) = {0.55f - 0.35f * cycle, 0.f, 0.12f};
+		Rot(p, AvatarPart::LegLeft) = {0.55f - 0.35f * cycle2, 0.f, -0.12f};
+		Rot(p, AvatarPart::Head) = {std::clamp(pitch, -0.4f, 0.6f) + 0.22f, 0.f, 0.f};
+		p.rootOffset = {0.f, 0.02f * cycle, 0.f};
+		break;
+	}
 	default: break;
 	}
 
@@ -350,7 +373,7 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 
 	// Vue à la première personne : les bras suivent le regard et restent dans le champ.
 	const bool upright = in.state == AvatarState::Stand || in.state == AvatarState::Walk || in.state == AvatarState::Crouch ||
-						 in.state == AvatarState::Sit || in.state == AvatarState::Fly;
+						 in.state == AvatarState::Sit || in.state == AvatarState::Fly || in.state == AvatarState::Climb;
 	if (in.firstPerson && upright) {
 		const float lean = Rot(p, AvatarPart::Body).x + p.rootRotation.x;
 		const float bob = 0.05f * std::sin(in.walkPhase) * std::clamp(in.speed / 4.3f, 0.f, 1.f);

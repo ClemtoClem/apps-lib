@@ -1,4 +1,5 @@
 // Joueur connecté à un serveur (voir client.hpp).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -142,18 +143,20 @@ void Client::Attach(Game &game) {
 	for (size_t i = 0; i < m_items.size(); ++i)
 		if (m_items[i])
 			m_toServer.emplace(m_items[i], uint32_t(kItemBase + i));
-	// Mods du serveur absents ici : on joue quand même, mais leurs blocs manquent.
-	for (const auto &[id, name] : m_mods) {
-		const auto &mods = content.mods.Mods();
-		const auto it = std::ranges::find(mods, id, &voxel::ModInfo::id);
-		if (it == mods.end() || !it->enabled)
+	// Plugins du serveur absents ici : on joue quand même, mais leurs blocs et objets manquent.
+	// Un plugin sans contenu (bibliothèque, règles) ne change rien pour le joueur : rien à signaler.
+	for (const auto &[id, name] : m_plugins) {
+		const auto &plugins = content.plugins.Plugins();
+		const auto it = std::ranges::find(plugins, id, &voxel::PluginInfo::id);
+		const auto its = [prefix = id + ":"](const std::string &n) { return n.starts_with(prefix); };
+		if ((it == plugins.end() || !it->enabled) && (std::ranges::any_of(m_blockNames, its) || std::ranges::any_of(m_itemNames, its)))
 			m_missing.push_back(name.empty() ? id : name);
 	}
 	if (!m_missing.empty()) {
 		std::string list;
 		for (const std::string &m : m_missing)
 			list += (list.empty() ? "" : ", ") + m;
-		game.ReceiveSay(i18n::Msg("net.missing_mods", list), sdl3::Color::FromName("orange").value_or(sdl3::Color{}));
+		game.ReceiveSay(i18n::Msg("net.missing_plugins", list), sdl3::Color::FromName("orange").value_or(sdl3::Color{}));
 	}
 	game.World().onRequestChunk = [this](const math::IVec3 &c) { m_requests.push_back(c); };
 	game.Teleport(m_position);
@@ -271,11 +274,19 @@ void Client::Handle(const Frame &f) {
 		auto parsed = dataio::ParseJson(json);
 		if (!r.Ok() || !parsed)
 			break;
-		const script::Value spec = ScriptValueFromJson(parsed.Value());
+		const Value spec = ValueFromJson(parsed.Value());
 		if (kind == "form")
 			m_game->OpenForm(spec);
 		else if (kind == "slots")
 			m_game->OpenSlots(spec);
+		else if (kind == "board")
+			m_game->SetBoard(spec.Get("id").AsString(), spec.Get("spec"));
+		else if (kind == "look")
+			m_game->SetLook(float(spec.Get("yaw").AsNumber()), float(spec.Get("pitch").AsNumber()));
+		else if (kind == "gauge")
+			m_game->SetGauge(spec.Get("id").AsString(), spec.Get("spec"));
+		else if (kind == "title")
+			m_game->ShowTitle(spec);
 		else if (kind == "inventory" && !m_game->InventoryOpen())
 			m_game->ToggleInventory();
 		break;
@@ -337,6 +348,11 @@ void Client::Handle(const Frame &f) {
 		if (!r.Ok())
 			break;
 		m_game->SetWeather(kind < uint8_t(WeatherKind::Count) ? WeatherKind(kind) : WeatherKind::Clear, seconds);
+		if (!r.AtEnd()) { // absent des anciens serveurs
+			const float date = r.F32(), pack = r.F32();
+			if (r.Ok())
+				m_game->SyncSeason(date, pack);
+		}
 		break;
 	}
 	case ToClient::Players: {
@@ -436,10 +452,10 @@ void Client::HandleAccepted(Reader &r) {
 	};
 	names(m_blockNames, 65536);
 	names(m_itemNames, 65536);
-	const uint32_t mods = r.U32();
-	for (uint32_t i = 0; i < mods && i < 1000 && r.Ok(); ++i) {
+	const uint32_t plugins = r.U32();
+	for (uint32_t i = 0; i < plugins && i < 1000 && r.Ok(); ++i) {
 		std::string id = r.Text(200);
-		m_mods.emplace_back(std::move(id), r.Text(200));
+		m_plugins.emplace_back(std::move(id), r.Text(200));
 	}
 	m_features = r.Text();
 	if (!r.Ok() || role >= kRoleCount)
@@ -470,12 +486,18 @@ void Client::HandleEntities(Reader &r) {
 	for (uint32_t i = 0; i < n && r.Ok(); ++i) {
 		const uint64_t id = r.U64();
 		const bool fresh = r.Bool(), player = r.Bool();
-		std::string kind, skin, props, name;
+		std::string kind, skin, props, name, clip;
 		uint8_t role = 0;
+		bool appears = false, loop = false;
+		float scale = 1.f;
 		if (fresh) {
+			appears = r.Bool();
 			kind = r.Text(200);
 			skin = r.Text(200);
 			props = r.Text(1 << 16);
+			clip = r.Text(100);
+			loop = r.Bool();
+			scale = r.F32();
 			if (player) {
 				name = r.Text(60);
 				role = r.U8();
@@ -486,7 +508,10 @@ void Client::HandleEntities(Reader &r) {
 			return;
 		auto &puppets = m_game->Puppets();
 		if (fresh)
-			(void)m_game->EnsurePuppet(id, kind, skin, props, player);
+		{
+			const ecs::Entity e = m_game->EnsurePuppet(id, kind, skin, props, player, scale);
+			m_game->PlayClip(e, clip, loop);
+		}
 		const auto it = puppets.find(id);
 		if (it == puppets.end())
 			continue;
@@ -501,7 +526,7 @@ void Client::HandleEntities(Reader &r) {
 		auto *t = m_game->Ecs().Get<voxel::Transform>(p.entity);
 		if (!t || !b.Ok())
 			continue;
-		if (fresh || (at - t->position).LengthSq() > 64.f) { // apparition ou téléportation : sans glisser
+		if (appears || (at - t->position).LengthSq() > 64.f) { // apparition ou téléportation : sans glisser
 			t->position = p.from = at;
 			t->yaw = p.yawFrom = yaw;
 		} else {
@@ -543,6 +568,13 @@ void Client::HandleEntities(Reader &r) {
 			m_game->RemovePuppet(id);
 		}
 	}
+	FollowRide();
+}
+
+/// Le véhicule peut arriver après l'état du joueur : retenté à chaque envoi.
+void Client::FollowRide() {
+	const auto it = m_vehicle ? m_game->Puppets().find(*m_vehicle) : m_game->Puppets().end();
+	m_game->SetRiding(it == m_game->Puppets().end() ? std::nullopt : std::optional(Game::Riding{it->second.entity, m_vehicleSeat}));
 }
 
 void Client::HandleAssembly(Reader &r) {
@@ -613,6 +645,12 @@ void Client::HandleState(Reader &r) {
 		e.remaining = r.F32();
 		e.level = r.U8();
 	}
+	if (!r.AtEnd()) { // absent des anciens serveurs
+		m_vehicle = r.U64();
+		if (!r.Bool())
+			m_vehicle.reset();
+		m_vehicleSeat = r.Vec();
+	}
 	if (!r.Ok())
 		return;
 	m_game->SetPlayerMode(mode);
@@ -630,6 +668,7 @@ void Client::HandleState(Reader &r) {
 	m_game->SetSpeedScale(speed);
 	m_game->SetMining(cell, progress);
 	m_game->SetSeat(seat);
+	FollowRide();
 	m_game->SetEffects(std::move(fx));
 }
 
@@ -683,11 +722,11 @@ void Client::SendInventory(const std::vector<ItemStack> *window) {
 
 void Client::InventoryChanged() { SendInventory(nullptr); }
 
-void Client::SlotsChanged(const script::Value &items) {
+void Client::SlotsChanged(const Value &items) {
 	std::vector<ItemStack> window;
-	if (const script::List *list = items.AsList())
-		for (const script::Value &it : *list)
-			if (const script::List *l = it.AsList(); l && l->size() >= 3) {
+	if (const List *list = items.AsList())
+		for (const Value &it : *list)
+			if (const List *l = it.AsList(); l && l->size() >= 3) {
 				const size_t at = size_t(std::clamp((*l)[0].AsNumber(0), 0.0, 107.0));
 				if (window.size() <= at)
 					window.resize(at + 1);
@@ -709,11 +748,11 @@ void Client::Craft(std::string_view recipe) {
 	m_link->Send(ToServer::Craft, w);
 }
 
-void Client::FormSubmit(std::string_view form, const script::Value &values) {
+void Client::FormSubmit(std::string_view form, const Value &values) {
 	if (m_stage != Stage::Playing)
 		return;
 	Writer w;
-	w.Text(form).Text(dataio::WriteJson(ScriptValueToJson(values), -1).CStr());
+	w.Text(form).Text(dataio::WriteJson(ValueToJson(values), -1).CStr());
 	m_link->Send(ToServer::FormSubmit, w);
 }
 

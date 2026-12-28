@@ -201,10 +201,10 @@ bool DecodeInfo(std::string_view json, std::vector<CommandRow> &commands, std::v
 }
 
 // ── Gestionnaire ────────────────────────────────────────────────────────────
-Manager::Manager(fs::path root, fs::path mods) : m_root(std::move(root)), m_mods(std::move(mods)) {
+Manager::Manager(fs::path root, fs::path plugins) : m_root(std::move(root)), m_plugins(std::move(plugins)) {
 	std::error_code ec;
 	fs::create_directories(m_root, ec);
-	m_mods = fs::absolute(m_mods, ec);
+	m_plugins = fs::absolute(m_plugins, ec);
 	if (auto n = sdl3::NetContext::Create())
 		m_net = std::move(n.Value());
 }
@@ -516,7 +516,7 @@ void Manager::Start(Server &s) {
 	if (const auto old = net::RuntimeInfo::Load(s.dir); old && !IsOurServer(old->pid, s.dir))
 		fs::remove(s.dir / "runtime.json", ec);
 	sdl3::ProcessOptions o;
-	o.args = {String(SelfPath()), "--server", String(s.dir.string()), "--mods", String(m_mods.string()), String(std::format("--lang={}", i18n::CurrentLanguage()))};
+	o.args = {String(SelfPath()), "--server", String(s.dir.string()), "--plugins", String(m_plugins.string()), String(std::format("--lang={}", i18n::CurrentLanguage()))};
 	o.stdinMode = sdl3::ProcessIO::Null;
 	o.stdoutMode = sdl3::ProcessIO::Null;
 	o.background = true; // continue si le jeu se ferme
@@ -655,13 +655,18 @@ void Manager::ResetCommand(Server &s, std::string_view id) {
 	Changed(s);
 }
 
-void Manager::SetMod(Server &s, std::string_view mod, bool on) {
-	std::erase(s.config.disabledMods, mod);
-	if (!on)
-		s.config.disabledMods.emplace_back(mod);
+voxel::PluginSelection Manager::PluginChoice(const Server &s) {
+	return Content::Selection({s.config.disabledPlugins.begin(), s.config.disabledPlugins.end()}, s.config.game, true);
+}
+
+void Manager::SetPlugin(Server &s, const std::vector<voxel::PluginInfo> &plugins, std::string_view plugin, bool on) {
+	voxel::PluginSelection choice = PluginChoice(s);
+	voxel::SelectPlugin(plugins, choice, plugin, on);
+	s.config.disabledPlugins.assign(choice.disabled.begin(), choice.disabled.end());
+	s.config.game = std::move(choice.game);
 	// Le serveur en marche ne relit pas ce champ : il garde le sien jusqu'au redémarrage.
 	(void)s.config.Save(s.dir);
-	net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg(on ? "server.activity.mod_enabled" : "server.activity.mod_disabled"), mod);
+	net::AppendActivity(s.dir, i18n::Msg("server.by.window"), i18n::Msg(on ? "server.activity.mod_enabled" : "server.activity.mod_disabled"), plugin);
 	Changed(s);
 }
 

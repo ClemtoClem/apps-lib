@@ -76,7 +76,7 @@ def _capitalize(word: str) -> str:
 
 def to_pascal_case(name: str) -> str:
     core = name.strip("_")
-    if not core:
+    if not vanilla:
         return name
     if _PASCAL.fullmatch(core):
         return core  # déjà conforme : acronymes conservés
@@ -88,7 +88,7 @@ def to_pascal_case(name: str) -> str:
 
 def to_camel_case(name: str) -> str:
     core = name.strip("_")
-    if not core:
+    if not vanilla:
         return name
     if _CAMEL.fullmatch(core):
         return core

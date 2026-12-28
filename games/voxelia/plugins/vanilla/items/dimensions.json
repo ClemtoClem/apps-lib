@@ -1,0 +1,469 @@
+// Objets des dimensions : ressources exclusives, équipements, sceaux des
+// gardiens (cf. scripts/dimensions.script).
+[
+	{
+  "type": "item",
+  "id": "gravity_crystal",
+  "displayName": "item.vanilla.gravity_crystal.name",
+  "description": "item.vanilla.gravity_crystal.description",
+  "icon": "icon_gravity_crystal",
+  "tags": [
+   "gems",
+   "inverted"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "inversion_crystal",
+  "displayName": "item.vanilla.inversion_crystal.name",
+  "icon": "icon_inversion_crystal",
+  "tags": [
+   "gems",
+   "inverted"
+  ],
+  "description": "item.vanilla.inversion_crystal.description"
+ },
+	{
+  "type": "item",
+  "id": "inversion_boots",
+  "displayName": "item.vanilla.inversion_boots.name",
+  "icon": "icon_inversion_boots",
+  "tags": [
+   "armor",
+   "feet",
+   "inverted"
+  ],
+  "maxStack": 1,
+  "armor": {
+   "slot": "feet",
+   "points": 3,
+   "durability": 400
+  },
+  "description": "item.vanilla.inversion_boots.description"
+ },
+	{
+  "type": "tool",
+  "id": "gravity_staff",
+  "displayName": "item.vanilla.gravity_staff.name",
+  "icon": "icon_gravity_staff",
+  "tags": [
+   "tools",
+   "inverted"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "staff",
+   "speed": 1,
+   "durability": 120,
+   "damage": 2,
+   "level": 0
+  },
+  "onUse": "use_gravity_staff",
+  "description": "item.vanilla.gravity_staff.description"
+ },
+	{
+  "type": "item",
+  "id": "zenith_sigil",
+  "displayName": "item.vanilla.zenith_sigil.name",
+  "icon": "icon_zenith_sigil",
+  "tags": [
+   "sigil"
+  ],
+  "description": "item.vanilla.zenith_sigil.description"
+ },
+	{
+  "type": "item",
+  "id": "zenith_heart",
+  "displayName": "item.vanilla.zenith_heart.name",
+  "description": "item.vanilla.zenith_heart.description",
+  "icon": "icon_zenith_heart",
+  "tags": [
+   "trophy"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "primordial_sap",
+  "displayName": "item.vanilla.primordial_sap.name",
+  "icon": "icon_primordial_sap",
+  "tags": [
+   "living"
+  ],
+  "description": "item.vanilla.primordial_sap.description"
+ },
+	{
+  "type": "tool",
+  "id": "growth_staff",
+  "displayName": "item.vanilla.growth_staff.name",
+  "icon": "icon_growth_staff",
+  "tags": [
+   "tools",
+   "living"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "staff",
+   "speed": 1,
+   "durability": 60,
+   "damage": 1,
+   "level": 0
+  },
+  "onUse": "use_growth_staff",
+  "description": "item.vanilla.growth_staff.description"
+ },
+	{
+  "type": "item",
+  "id": "glow_fruit_item",
+  "displayName": "item.vanilla.glow_fruit_item.name",
+  "description": "item.vanilla.glow_fruit_item.description",
+  "icon": "icon_glow_fruit",
+  "tags": [
+   "food"
+  ],
+  "food": 5,
+  "saturation": 6,
+  "effects": [
+   {
+    "id": "night_vision",
+    "seconds": 60,
+    "chance": 1
+   }
+  ]
+ },
+	{
+  "type": "item",
+  "id": "spore_powder",
+  "displayName": "item.vanilla.spore_powder.name",
+  "description": "item.vanilla.spore_powder.description",
+  "icon": "icon_spore_powder",
+  "tags": [
+   "living"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "root_seed",
+  "displayName": "item.vanilla.root_seed.name",
+  "description": "item.vanilla.root_seed.description",
+  "icon": "icon_root_seed",
+  "tags": [
+   "trophy"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "time_fragment",
+  "displayName": "item.vanilla.time_fragment.name",
+  "icon": "icon_time_fragment",
+  "tags": [
+   "chrono"
+  ],
+  "description": "item.vanilla.time_fragment.description"
+ },
+	{
+  "type": "tool",
+  "id": "chrono_staff",
+  "displayName": "item.vanilla.chrono_staff.name",
+  "icon": "icon_chrono_staff",
+  "tags": [
+   "tools",
+   "chrono"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "staff",
+   "speed": 1,
+   "durability": 200,
+   "damage": 2,
+   "level": 0
+  },
+  "description": "item.vanilla.chrono_staff.description"
+ },
+	{
+  "type": "item",
+  "id": "temporal_key",
+  "displayName": "item.vanilla.temporal_key.name",
+  "description": "item.vanilla.temporal_key.description",
+  "icon": "icon_temporal_key",
+  "tags": [
+   "chrono"
+  ],
+  "maxStack": 1
+ },
+	{
+  "type": "item",
+  "id": "chrono_sigil",
+  "displayName": "item.vanilla.chrono_sigil.name",
+  "description": "item.vanilla.chrono_sigil.description",
+  "icon": "icon_chrono_sigil",
+  "tags": [
+   "sigil"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "chrono_core",
+  "displayName": "item.vanilla.chrono_core.name",
+  "description": "item.vanilla.chrono_core.description",
+  "icon": "icon_chrono_core",
+  "tags": [
+   "trophy"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "raw_solar",
+  "displayName": "item.vanilla.raw_solar.name",
+  "description": "item.vanilla.raw_solar.description",
+  "icon": "icon_raw_solar",
+  "tags": [
+   "core"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "solar_steel_ingot",
+  "displayName": "item.vanilla.solar_steel_ingot.name",
+  "icon": "icon_solar_steel",
+  "tags": [
+   "core",
+   "ingots"
+  ],
+  "description": "item.vanilla.solar_steel_ingot.description"
+ },
+	{
+  "type": "item",
+  "id": "ember_shard",
+  "burnTime": 160,
+  "displayName": "item.vanilla.ember_shard.name",
+  "description": "item.vanilla.ember_shard.description",
+  "icon": "icon_ember_shard",
+  "tags": [
+   "core",
+   "fuel"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "unstable_shard",
+  "displayName": "item.vanilla.unstable_shard.name",
+  "description": "item.vanilla.unstable_shard.description",
+  "icon": "icon_unstable_shard",
+  "tags": [
+   "core"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "core_energy_cell",
+  "displayName": "item.vanilla.core_energy_cell.name",
+  "description": "item.vanilla.core_energy_cell.description",
+  "icon": "icon_energy_cell",
+  "tags": [
+   "core"
+  ]
+ },
+	{
+  "type": "tool",
+  "id": "energy_extractor",
+  "displayName": "item.vanilla.energy_extractor.name",
+  "icon": "icon_energy_extractor",
+  "tags": [
+   "tools",
+   "core"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "tool",
+   "speed": 1,
+   "durability": 20,
+   "damage": 1,
+   "level": 0
+  },
+  "description": "item.vanilla.energy_extractor.description"
+ },
+	{
+  "type": "item",
+  "id": "repair_kit",
+  "displayName": "item.vanilla.repair_kit.name",
+  "icon": "icon_repair_kit",
+  "tags": [
+   "core"
+  ],
+  "description": "item.vanilla.repair_kit.description"
+ },
+	{
+  "type": "tool",
+  "id": "solar_steel_pickaxe",
+  "displayName": "item.vanilla.solar_steel_pickaxe.name",
+  "description": "item.vanilla.solar_steel_pickaxe.description",
+  "icon": "icon_solar_pickaxe",
+  "tags": [
+   "tools",
+   "heat_resistant",
+   "pickaxes"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 9,
+   "durability": 2400,
+   "damage": 6,
+   "level": 4
+  }
+ },
+	{
+  "type": "item",
+  "id": "solar_steel_helmet",
+  "displayName": "item.vanilla.solar_steel_helmet.name",
+  "description": "item.vanilla.solar_steel_helmet.description",
+  "icon": "icon_solar_helmet",
+  "tags": [
+   "armor",
+   "head",
+   "heat_resistant"
+  ],
+  "maxStack": 1,
+  "armor": {
+   "slot": "head",
+   "points": 3,
+   "durability": 600
+  }
+ },
+	{
+  "type": "item",
+  "id": "solar_steel_chestplate",
+  "displayName": "item.vanilla.solar_steel_chestplate.name",
+  "description": "item.vanilla.solar_steel_chestplate.description",
+  "icon": "icon_solar_chestplate",
+  "tags": [
+   "armor",
+   "chest",
+   "heat_resistant"
+  ],
+  "maxStack": 1,
+  "armor": {
+   "slot": "chest",
+   "points": 8,
+   "durability": 800
+  }
+ },
+	{
+  "type": "item",
+  "id": "solar_steel_leggings",
+  "displayName": "item.vanilla.solar_steel_leggings.name",
+  "description": "item.vanilla.solar_steel_leggings.description",
+  "icon": "icon_solar_leggings",
+  "tags": [
+   "armor",
+   "legs",
+   "heat_resistant"
+  ],
+  "maxStack": 1,
+  "armor": {
+   "slot": "legs",
+   "points": 6,
+   "durability": 700
+  }
+ },
+	{
+  "type": "item",
+  "id": "solar_steel_boots",
+  "displayName": "item.vanilla.solar_steel_boots.name",
+  "description": "item.vanilla.solar_steel_boots.description",
+  "icon": "icon_solar_boots",
+  "tags": [
+   "armor",
+   "feet",
+   "heat_resistant"
+  ],
+  "maxStack": 1,
+  "armor": {
+   "slot": "feet",
+   "points": 3,
+   "durability": 600
+  }
+ },
+	{
+  "type": "item",
+  "id": "solar_lantern",
+  "displayName": "item.vanilla.solar_lantern.name",
+  "icon": "icon_solar_lantern",
+  "tags": [
+   "light"
+  ],
+  "light": 15,
+  "maxStack": 1,
+  "description": "item.vanilla.solar_lantern.description"
+ },
+	{
+  "type": "item",
+  "id": "titan_sigil",
+  "displayName": "item.vanilla.titan_sigil.name",
+  "description": "item.vanilla.titan_sigil.description",
+  "icon": "icon_titan_sigil",
+  "tags": [
+   "sigil"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "titan_core",
+  "displayName": "item.vanilla.titan_core.name",
+  "description": "item.vanilla.titan_core.description",
+  "icon": "icon_titan_core",
+  "tags": [
+   "trophy"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "void_fragment",
+  "displayName": "item.vanilla.void_fragment.name",
+  "icon": "icon_void_fragment",
+  "tags": [
+   "void"
+  ],
+  "description": "item.vanilla.void_fragment.description"
+ },
+	{
+  "type": "tool",
+  "id": "void_eraser",
+  "displayName": "item.vanilla.void_eraser.name",
+  "icon": "icon_void_eraser",
+  "tags": [
+   "tools",
+   "void"
+  ],
+  "maxStack": 1,
+  "tool": {
+   "kind": "eraser",
+   "speed": 1,
+   "durability": 64,
+   "damage": 1,
+   "level": 0
+  },
+  "onUse": "use_void_eraser",
+  "description": "item.vanilla.void_eraser.description"
+ },
+	{
+  "type": "item",
+  "id": "void_sigil",
+  "displayName": "item.vanilla.void_sigil.name",
+  "description": "item.vanilla.void_sigil.description",
+  "icon": "icon_void_sigil",
+  "tags": [
+   "sigil"
+  ]
+ },
+	{
+  "type": "item",
+  "id": "eraser_core",
+  "displayName": "item.vanilla.eraser_core.name",
+  "description": "item.vanilla.eraser_core.description",
+  "icon": "icon_eraser_core",
+  "tags": [
+   "trophy"
+  ]
+ }
+]

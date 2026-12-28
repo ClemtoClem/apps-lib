@@ -1,0 +1,30 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"item.lost.needle.description": "Held in hand in Nowhere, it points to the nearest arch.",
+		"item.lost.needle.name": "Wanderer's needle",
+		"plugin.lost.board.close": "very close",
+		"plugin.lost.board.cold": "nothing in sight",
+		"plugin.lost.board.exit": "Way out",
+		"plugin.lost.board.feeling": "Feeling",
+		"plugin.lost.board.time": "For",
+		"plugin.lost.board.title": "Lost",
+		"plugin.lost.board.warm": "getting closer",
+		"plugin.lost.category": "survival",
+		"plugin.lost.command.description": "Gets lost in Nowhere",
+		"plugin.lost.description": "Sleeping is no longer safe: you sometimes wake up Nowhere. A needle shows the way out, and the fog weighs on those who linger.",
+		"plugin.lost.msg.already": "You are already lost.",
+		"plugin.lost.msg.arrived": "Where are you? Look for a column of light in the fog.",
+		"plugin.lost.msg.arrived.needle": "Where are you? Hold the wanderer's needle.",
+		"plugin.lost.msg.found": "Way out found in {} s.",
+		"plugin.lost.msg.heavy": "The fog is numbing you. Time to leave.",
+		"plugin.lost.msg.points": "The needle points {}: {} m.",
+		"plugin.lost.msg.still": "The needle does not move: you are not lost.",
+		"plugin.lost.name": "Lost",
+		"plugin.lost.setting.chance.label": "Chance of getting lost each night you sleep",
+		"plugin.lost.setting.chance.unit": "%",
+		"plugin.lost.setting.patience.label": "Time before the fog weighs on you (0: never)",
+		"plugin.lost.setting.patience.unit": "s"
+	}
+}

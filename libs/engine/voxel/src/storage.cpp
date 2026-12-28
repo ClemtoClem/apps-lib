@@ -41,9 +41,9 @@ bool WorldStorage::Open() {
 		CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 		CREATE TABLE IF NOT EXISTS chunks (key INT PRIMARY KEY, zkey INT INDEX, cx INT, cy INT, cz INT, entities INT, tick INT);
 		CREATE TABLE IF NOT EXISTS entities (id INT PRIMARY KEY, chunk INT INDEX, kind TEXT, x REAL, y REAL, z REAL);
-		CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT, mod TEXT);
-		CREATE TABLE IF NOT EXISTS events (id INT PRIMARY KEY, tick INT INDEX, chunk INT INDEX, type TEXT, mod TEXT, data TEXT);
-		CREATE TABLE IF NOT EXISTS mods (id TEXT PRIMARY KEY, name TEXT, version TEXT, enabled INT, priority INT);
+		CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT, plugin TEXT);
+		CREATE TABLE IF NOT EXISTS events (id INT PRIMARY KEY, tick INT INDEX, chunk INT INDEX, type TEXT, plugin TEXT, data TEXT);
+		CREATE TABLE IF NOT EXISTS plugins (id TEXT PRIMARY KEY, name TEXT, version TEXT, enabled INT, priority INT);
 	)");
 	if (!created) {
 		core::log::Error("monde : {}", created.Error());
@@ -214,8 +214,8 @@ std::string WorldStorage::GetMeta(std::string_view key, std::string_view fallbac
 	return std::string(r.Value().At(0, 0).AsText());
 }
 
-void WorldStorage::SetConfig(std::string_view key, std::string_view value, std::string_view mod) {
-	const sql::Value p[] = {key, value, mod};
+void WorldStorage::SetConfig(std::string_view key, std::string_view value, std::string_view plugin) {
+	const sql::Value p[] = {key, value, plugin};
 	(void)m_db.Execute(m_setConfig, p);
 }
 
@@ -227,8 +227,8 @@ std::optional<std::string> WorldStorage::GetConfig(std::string_view key) {
 	return std::string(r.Value().At(0, 0).AsText());
 }
 
-void WorldStorage::LogEvent(int64_t tick, ChunkKey chunk, std::string_view type, std::string_view mod, std::string_view data) {
-	const sql::Value p[] = {m_nextEventId++, tick, static_cast<int64_t>(chunk), type, mod, data};
+void WorldStorage::LogEvent(int64_t tick, ChunkKey chunk, std::string_view type, std::string_view plugin, std::string_view data) {
+	const sql::Value p[] = {m_nextEventId++, tick, static_cast<int64_t>(chunk), type, plugin, data};
 	(void)m_db.Execute(m_insertEvent, p);
 }
 

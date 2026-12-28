@@ -1,0 +1,77 @@
+{
+ "type": "creature",
+ "id": "sentry_drone",
+ "template": "vanilla:animal_hostile",
+ "displayName": "entity.vanilla.sentry_drone.name",
+ "description": "entity.vanilla.sentry_drone.description",
+ "tags": [
+  "hostile",
+  "future"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:ghast",
+  "scale": 0.3,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:tentacle"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/ghast/ghast^grayscale()^colorize(90,220,230,0.4)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.8,
+   "y": 0.8,
+   "z": 0.8
+  },
+  "collider": [
+   0.8,
+   0.8,
+   0.8
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.0,
+  "jumpSpeed": 7,
+  "flies": true
+ },
+ "health": 14,
+ "behaviors": [
+  {
+   "id": "vanilla:keep_distance",
+   "range": 22,
+   "speed": 2.0,
+   "distance": 9
+  },
+  {
+   "id": "vanilla:shoot",
+   "range": 20,
+   "damage": 3,
+   "speed": 14,
+   "interval": 2.5
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:iron_ingot",
+   1
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:fragmented"
+  ],
+  "biomes": [
+   "vanilla:frag_future"
+  ],
+  "chance": 0.012,
+  "max": 4,
+  "flying": true
+ },
+ "xp": 6
+}

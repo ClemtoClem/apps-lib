@@ -16,6 +16,9 @@ constexpr std::array<CollisionTemplateInfo, size_t(CollisionTemplate::Count)> kT
 	{CollisionTemplate::SlopeNegZ, "studio.collision.template.slope.negz", "studio.collision.template.slope.negz.desc"},
 	{CollisionTemplate::SlopePosX, "studio.collision.template.slope.posx", "studio.collision.template.slope.posx.desc"},
 	{CollisionTemplate::SlopeNegX, "studio.collision.template.slope.negx", "studio.collision.template.slope.negx.desc"},
+	{CollisionTemplate::SlopeHalf, "studio.collision.template.slope.half", "studio.collision.template.slope.half.desc"},
+	{CollisionTemplate::SlopeQuarter, "studio.collision.template.slope.quarter", "studio.collision.template.slope.quarter.desc"},
+	{CollisionTemplate::SlopeCorner, "studio.collision.template.slope.corner", "studio.collision.template.slope.corner.desc"},
 	{CollisionTemplate::Pillar, "studio.collision.template.pillar", "studio.collision.template.pillar.desc"},
 }};
 
@@ -32,6 +35,13 @@ voxel::ModelBox UnitBox(float x0, float y0, float z0, float x1, float y1, float 
 	b.size = {(x1 - x0) * scale, (y1 - y0) * scale, (z1 - z0) * scale};
 	return b;
 }
+
+/// Boîte triangulaire de `height` de haut, posée au fond du bloc.
+voxel::ModelBox Wedge(std::string_view cut, float height) {
+	voxel::ModelBox b = UnitBox(-0.5f, -0.5f, -0.5f, 0.5f, -0.5f + height, 0.5f, 1.f);
+	b.cuts[0] = *voxel::CutFromName(cut);
+	return b;
+}
 } // namespace
 
 std::span<const CollisionTemplateInfo> CollisionTemplates() noexcept { return kTemplates; }
@@ -43,29 +53,15 @@ std::vector<voxel::ModelBox> MakeCollisionTemplate(CollisionTemplate t, const vo
 	switch (t) {
 	case CollisionTemplate::FullCube: out.push_back(UnitBox(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, k)); break;
 	case CollisionTemplate::Slab: out.push_back(UnitBox(-0.5f, -0.5f, -0.5f, 0.5f, 0.f, 0.5f, k)); break;
-	case CollisionTemplate::SlopePosZ:
-		for (int i = 0; i < 4; ++i) {
-			const float z0 = -0.5f + float(i) * 0.25f;
-			out.push_back(UnitBox(-0.5f, -0.5f, z0, 0.5f, -0.5f + float(i + 1) * 0.25f, z0 + 0.25f, k));
-		}
-		break;
-	case CollisionTemplate::SlopeNegZ:
-		for (int i = 0; i < 4; ++i) {
-			const float z1 = 0.5f - float(i) * 0.25f;
-			out.push_back(UnitBox(-0.5f, -0.5f, z1 - 0.25f, 0.5f, -0.5f + float(i + 1) * 0.25f, z1, k));
-		}
-		break;
-	case CollisionTemplate::SlopePosX:
-		for (int i = 0; i < 4; ++i) {
-			const float x0 = -0.5f + float(i) * 0.25f;
-			out.push_back(UnitBox(x0, -0.5f, -0.5f, x0 + 0.25f, -0.5f + float(i + 1) * 0.25f, 0.5f, k));
-		}
-		break;
-	case CollisionTemplate::SlopeNegX:
-		for (int i = 0; i < 4; ++i) {
-			const float x1 = 0.5f - float(i) * 0.25f;
-			out.push_back(UnitBox(x1 - 0.25f, -0.5f, -0.5f, x1, -0.5f + float(i + 1) * 0.25f, 0.5f, k));
-		}
+	case CollisionTemplate::SlopePosZ: out.push_back(Wedge("up north", 1.f)); break;
+	case CollisionTemplate::SlopeNegZ: out.push_back(Wedge("up south", 1.f)); break;
+	case CollisionTemplate::SlopePosX: out.push_back(Wedge("up west", 1.f)); break;
+	case CollisionTemplate::SlopeNegX: out.push_back(Wedge("up east", 1.f)); break;
+	case CollisionTemplate::SlopeHalf: out.push_back(Wedge("up north", 0.5f)); break;
+	case CollisionTemplate::SlopeQuarter: out.push_back(Wedge("up north", 0.25f)); break;
+	case CollisionTemplate::SlopeCorner:
+		out.push_back(Wedge("up north", 1.f));
+		out.back().cuts[1] = *voxel::CutFromName("up west");
 		break;
 	case CollisionTemplate::Pillar: out.push_back(UnitBox(-0.25f, -0.5f, -0.25f, 0.25f, 0.5f, 0.25f, k)); break;
 	case CollisionTemplate::Count: break;
@@ -193,6 +189,7 @@ bool MirrorBox(voxel::Model &model, int part, int box, int axis, bool duplicate,
 		return false; // déjà centrée sur le plan : une copie se superposerait exactement
 	voxel::ModelBox result = src;
 	Axis(result.from, axis) = mirrorFrom;
+	MirrorCuts(result.cuts, axis);
 	// Faces placées à la main : celles de l'axe s'échangent, les autres se retournent.
 	std::swap(result.faces[size_t(axis) * 2], result.faces[size_t(axis) * 2 + 1]);
 	for (size_t f = 0; f < 6; ++f)
@@ -647,6 +644,25 @@ int PatternBox(voxel::Model &model, int part, int box, const std::array<int, 3> 
 				++added;
 			}
 	return added;
+}
+
+std::span<const voxel::BoxCut> CutChoices() noexcept {
+	// Dessus, dessous, puis arêtes verticales ; la première est « aucune ».
+	static constexpr std::array<voxel::BoxCut, 13> kChoices{{{}, {0, 1, -1}, {0, 1, 1}, {1, 1, 0}, {-1, 1, 0}, {0, -1, -1}, {0, -1, 1}, {1, -1, 0}, {-1, -1, 0}, {1, 0, -1}, {-1, 0, -1}, {1, 0, 1}, {-1, 0, 1}}};
+	return kChoices;
+}
+
+float CutAngle(const voxel::ModelBox &box, const voxel::BoxCut &cut) noexcept {
+	float rise = 0.f, run = 0.f;
+	for (const int a : {1, 0, 2})
+		if (cut[size_t(a)])
+			(rise == 0.f ? rise : run) = AxisOf(box.size, a);
+	return std::atan2(rise, std::max(run, 1e-6f)) * math::RAD2DEG;
+}
+
+void MirrorCuts(voxel::BoxCuts &cuts, int axis) noexcept {
+	for (voxel::BoxCut &c : cuts)
+		c[size_t(axis)] = int8_t(-c[size_t(axis)]);
 }
 
 } // namespace voxelia::studio

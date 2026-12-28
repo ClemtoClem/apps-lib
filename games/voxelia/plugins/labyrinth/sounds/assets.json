@@ -1,0 +1,47 @@
+[
+	{
+		"type": "sound",
+		"id": "cave",
+		"path": "sounds/cave.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "classic",
+		"path": "sounds/classic.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "club",
+		"path": "sounds/club.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "glass",
+		"path": "sounds/glass.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "grassy",
+		"path": "sounds/grassy.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "lamp_breaks",
+		"path": "sounds/lamp_breaks.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "main",
+		"path": "sounds/main.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "room",
+		"path": "sounds/room.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "win",
+		"path": "sounds/win.ogg"
+	}
+]

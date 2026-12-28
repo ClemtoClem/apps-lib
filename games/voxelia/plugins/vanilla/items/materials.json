@@ -1,0 +1,944 @@
+// Matériaux, minerais, teintures et objets divers.
+[
+ {
+  "type": "item",
+  "id": "stick",
+  "burnTime": 5,
+  "displayName": "item.vanilla.stick.name",
+  "description": "item.vanilla.stick.description",
+  "icon": "vanilla:items/stick",
+  "tags": [
+   "sticks",
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "coal",
+  "burnTime": 80,
+  "displayName": "item.vanilla.coal.name",
+  "description": "item.vanilla.coal.description",
+  "icon": "vanilla:items/coal",
+  "tags": [
+   "fuel",
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "charcoal",
+  "burnTime": 80,
+  "displayName": "item.vanilla.charcoal.name",
+  "description": "item.vanilla.charcoal.description",
+  "icon": "vanilla:items/charcoal",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "iron_ingot",
+  "displayName": "item.vanilla.iron_ingot.name",
+  "description": "item.vanilla.iron_ingot.description",
+  "icon": "vanilla:items/iron_ingot",
+  "tags": [
+   "minerals",
+   "ingots"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gold_ingot",
+  "displayName": "item.vanilla.gold_ingot.name",
+  "description": "item.vanilla.gold_ingot.description",
+  "icon": "vanilla:items/gold_ingot",
+  "tags": [
+   "minerals",
+   "ingots"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "iron_nugget",
+  "displayName": "item.vanilla.iron_nugget.name",
+  "description": "item.vanilla.iron_nugget.description",
+  "icon": "vanilla:items/iron_nugget",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gold_nugget",
+  "displayName": "item.vanilla.gold_nugget.name",
+  "description": "item.vanilla.gold_nugget.description",
+  "icon": "vanilla:items/gold_nugget",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "diamond",
+  "displayName": "item.vanilla.diamond.name",
+  "description": "item.vanilla.diamond.description",
+  "icon": "vanilla:items/diamond",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "emerald",
+  "displayName": "item.vanilla.emerald.name",
+  "description": "item.vanilla.emerald.description",
+  "icon": "vanilla:items/emerald",
+  "tags": [
+   "minerals",
+   "gems",
+   "currency"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "lapis",
+  "displayName": "item.vanilla.lapis.name",
+  "description": "item.vanilla.lapis.description",
+  "icon": "vanilla:items/lapis_lazuli",
+  "tags": [
+   "minerals",
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "redstone",
+  "displayName": "item.vanilla.redstone.name",
+  "description": "item.vanilla.redstone.description",
+  "icon": "vanilla:items/redstone",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "quartz",
+  "displayName": "item.vanilla.quartz.name",
+  "description": "item.vanilla.quartz.description",
+  "icon": "vanilla:items/quartz",
+  "tags": [
+   "minerals"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "flint",
+  "displayName": "item.vanilla.flint.name",
+  "description": "item.vanilla.flint.description",
+  "icon": "vanilla:items/flint"
+ },
+ {
+  "type": "item",
+  "id": "clay_ball",
+  "displayName": "item.vanilla.clay_ball.name",
+  "description": "item.vanilla.clay_ball.description",
+  "icon": "vanilla:items/clay_ball"
+ },
+ {
+  "type": "item",
+  "id": "brick",
+  "displayName": "item.vanilla.brick.name",
+  "description": "item.vanilla.brick.description",
+  "icon": "vanilla:items/brick"
+ },
+ {
+  "type": "item",
+  "id": "nether_brick_item",
+  "displayName": "item.vanilla.nether_brick_item.name",
+  "description": "item.vanilla.nether_brick_item.description",
+  "icon": "vanilla:items/nether_brick"
+ },
+ {
+  "type": "item",
+  "id": "glowstone_dust",
+  "displayName": "item.vanilla.glowstone_dust.name",
+  "description": "item.vanilla.glowstone_dust.description",
+  "icon": "vanilla:items/glowstone_dust"
+ },
+ {
+  "type": "item",
+  "id": "paper",
+  "displayName": "item.vanilla.paper.name",
+  "description": "item.vanilla.paper.description",
+  "icon": "vanilla:items/paper"
+ },
+ {
+  "type": "item",
+  "id": "book",
+  "displayName": "item.vanilla.book.name",
+  "description": "item.vanilla.book.description",
+  "icon": "vanilla:items/book"
+ },
+ {
+  "type": "item",
+  "id": "sugar",
+  "displayName": "item.vanilla.sugar.name",
+  "description": "item.vanilla.sugar.description",
+  "icon": "vanilla:items/sugar"
+ },
+ {
+  "type": "item",
+  "id": "sugar_cane_item",
+  "displayName": "item.vanilla.sugar_cane_item.name",
+  "description": "item.vanilla.sugar_cane_item.description",
+  "icon": "vanilla:items/sugar_cane",
+  "places": "vanilla:sugar_cane"
+ },
+ {
+  "type": "item",
+  "id": "wheat",
+  "displayName": "item.vanilla.wheat.name",
+  "description": "item.vanilla.wheat.description",
+  "icon": "vanilla:items/wheat",
+  "tags": [
+   "crops"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "wheat_seeds",
+  "displayName": "item.vanilla.wheat_seeds.name",
+  "description": "item.vanilla.wheat_seeds.description",
+  "icon": "vanilla:items/wheat_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "vanilla:wheat_0"
+ },
+ {
+  "type": "item",
+  "id": "beetroot_seeds",
+  "displayName": "item.vanilla.beetroot_seeds.name",
+  "description": "item.vanilla.beetroot_seeds.description",
+  "icon": "vanilla:items/beetroot_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "vanilla:beetroots_0"
+ },
+ {
+  "type": "item",
+  "id": "turnip_seeds",
+  "displayName": "item.vanilla.turnip_seeds.name",
+  "description": "item.vanilla.turnip_seeds.description",
+  "icon": "vanilla:items/turnip_seeds",
+  "tags": [
+   "seeds"
+  ],
+  "places": "vanilla:turnips_0"
+ },
+ {
+  "type": "item",
+  "id": "melon_seeds",
+  "displayName": "item.vanilla.melon_seeds.name",
+  "description": "item.vanilla.melon_seeds.description",
+  "icon": "vanilla:items/melon_seeds",
+  "tags": [
+   "seeds"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "pumpkin_seeds",
+  "displayName": "item.vanilla.pumpkin_seeds.name",
+  "description": "item.vanilla.pumpkin_seeds.description",
+  "icon": "vanilla:items/pumpkin_seeds",
+  "tags": [
+   "seeds"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "string",
+  "displayName": "item.vanilla.string.name",
+  "description": "item.vanilla.string.description",
+  "icon": "vanilla:items/string"
+ },
+ {
+  "type": "item",
+  "id": "feather",
+  "displayName": "item.vanilla.feather.name",
+  "description": "item.vanilla.feather.description",
+  "icon": "vanilla:items/feather"
+ },
+ {
+  "type": "item",
+  "id": "leather",
+  "displayName": "item.vanilla.leather.name",
+  "description": "item.vanilla.leather.description",
+  "icon": "vanilla:items/leather"
+ },
+ {
+  "type": "item",
+  "id": "rabbit_hide",
+  "displayName": "item.vanilla.rabbit_hide.name",
+  "description": "item.vanilla.rabbit_hide.description",
+  "icon": "vanilla:items/rabbit_hide"
+ },
+ {
+  "type": "item",
+  "id": "rabbit_foot",
+  "displayName": "item.vanilla.rabbit_foot.name",
+  "description": "item.vanilla.rabbit_foot.description",
+  "icon": "vanilla:items/rabbit_foot"
+ },
+ {
+  "type": "item",
+  "id": "bone",
+  "displayName": "item.vanilla.bone.name",
+  "description": "item.vanilla.bone.description",
+  "icon": "vanilla:items/bone"
+ },
+ {
+  "type": "item",
+  "id": "bone_meal",
+  "displayName": "item.vanilla.bone_meal.name",
+  "description": "item.vanilla.bone_meal.description",
+  "icon": "vanilla:items/bone_meal",
+  "tags": [
+   "fertilizer"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gunpowder",
+  "displayName": "item.vanilla.gunpowder.name",
+  "description": "item.vanilla.gunpowder.description",
+  "icon": "vanilla:items/gunpowder"
+ },
+ {
+  "type": "item",
+  "id": "slime_ball",
+  "displayName": "item.vanilla.slime_ball.name",
+  "description": "item.vanilla.slime_ball.description",
+  "icon": "vanilla:items/slime_ball"
+ },
+ {
+  "type": "item",
+  "id": "ender_pearl",
+  "displayName": "item.vanilla.ender_pearl.name",
+  "description": "item.vanilla.ender_pearl.description",
+  "icon": "vanilla:items/ender_pearl"
+ },
+ {
+  "type": "item",
+  "id": "ender_eye",
+  "displayName": "item.vanilla.ender_eye.name",
+  "description": "item.vanilla.ender_eye.description",
+  "icon": "vanilla:items/ender_eye"
+ },
+ {
+  "type": "item",
+  "id": "blaze_rod",
+  "burnTime": 120,
+  "displayName": "item.vanilla.blaze_rod.name",
+  "description": "item.vanilla.blaze_rod.description",
+  "icon": "vanilla:items/blaze_rod",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "ghast_tear",
+  "displayName": "item.vanilla.ghast_tear.name",
+  "description": "item.vanilla.ghast_tear.description",
+  "icon": "vanilla:items/ghast_tear"
+ },
+ {
+  "type": "item",
+  "id": "ghost_essence",
+  "displayName": "item.vanilla.ghost_essence.name",
+  "description": "item.vanilla.ghost_essence.description",
+  "icon": "vanilla:items/soul"
+ },
+ {
+  "type": "item",
+  "id": "egg",
+  "displayName": "item.vanilla.egg.name",
+  "description": "item.vanilla.egg.description",
+  "icon": "vanilla:items/egg"
+ },
+ {
+  "type": "item",
+  "id": "snowball",
+  "displayName": "item.vanilla.snowball.name",
+  "description": "item.vanilla.snowball.description",
+  "icon": "vanilla:items/snowball"
+ },
+ {
+  "type": "item",
+  "id": "ink_sac",
+  "displayName": "item.vanilla.ink_sac.name",
+  "description": "item.vanilla.ink_sac.description",
+  "icon": "vanilla:items/ink_sac"
+ },
+ {
+  "type": "item",
+  "id": "scute",
+  "displayName": "item.vanilla.scute.name",
+  "description": "item.vanilla.scute.description",
+  "icon": "vanilla:items/scute"
+ },
+ {
+  "type": "item",
+  "id": "honeycomb",
+  "displayName": "item.vanilla.honeycomb.name",
+  "description": "item.vanilla.honeycomb.description",
+  "icon": "vanilla:items/honeycomb"
+ },
+ {
+  "type": "item",
+  "id": "nautilus_shell",
+  "displayName": "item.vanilla.nautilus_shell.name",
+  "description": "item.vanilla.nautilus_shell.description",
+  "icon": "vanilla:items/nautilus_shell"
+ },
+ {
+  "type": "item",
+  "id": "heart_of_the_sea",
+  "displayName": "item.vanilla.heart_of_the_sea.name",
+  "description": "item.vanilla.heart_of_the_sea.description",
+  "icon": "vanilla:items/heart_of_the_sea"
+ },
+ {
+  "type": "item",
+  "id": "nether_star",
+  "displayName": "item.vanilla.nether_star.name",
+  "description": "item.vanilla.nether_star.description",
+  "icon": "vanilla:items/nether_star"
+ },
+ {
+  "type": "item",
+  "id": "prismarine_shard",
+  "displayName": "item.vanilla.prismarine_shard.name",
+  "description": "item.vanilla.prismarine_shard.description",
+  "icon": "vanilla:items/prismarine_shard"
+ },
+ {
+  "type": "item",
+  "id": "prismarine_crystals",
+  "displayName": "item.vanilla.prismarine_crystals.name",
+  "description": "item.vanilla.prismarine_crystals.description",
+  "icon": "vanilla:items/prismarine_crystals"
+ },
+ {
+  "type": "item",
+  "id": "phantom_membrane",
+  "displayName": "item.vanilla.phantom_membrane.name",
+  "description": "item.vanilla.phantom_membrane.description",
+  "icon": "vanilla:items/phantom_membrane"
+ },
+ {
+  "type": "item",
+  "id": "shulker_shell",
+  "displayName": "item.vanilla.shulker_shell.name",
+  "description": "item.vanilla.shulker_shell.description",
+  "icon": "vanilla:items/shulker_shell"
+ },
+ {
+  "type": "item",
+  "id": "pixie_dust",
+  "displayName": "item.vanilla.pixie_dust.name",
+  "description": "item.vanilla.pixie_dust.description",
+  "icon": "vanilla:items/pixie_dust"
+ },
+ {
+  "type": "item",
+  "id": "crystal_shard",
+  "displayName": "item.vanilla.crystal_shard.name",
+  "description": "item.vanilla.crystal_shard.description",
+  "icon": "vanilla:items/crystal_shard"
+ },
+ {
+  "type": "item",
+  "id": "biome_essence",
+  "displayName": "item.vanilla.biome_essence.name",
+  "description": "item.vanilla.biome_essence.description",
+  "icon": "vanilla:items/biome_essence"
+ },
+ {
+  "type": "item",
+  "id": "pinecone",
+  "burnTime": 5,
+  "displayName": "item.vanilla.pinecone.name",
+  "description": "item.vanilla.pinecone.description",
+  "icon": "vanilla:items/pinecone",
+  "tags": [
+   "fuel"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "arrow",
+  "displayName": "item.vanilla.arrow.name",
+  "description": "item.vanilla.arrow.description",
+  "icon": "vanilla:items/arrow",
+  "tags": [
+   "ammo"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "spectral_arrow",
+  "displayName": "item.vanilla.spectral_arrow.name",
+  "description": "item.vanilla.spectral_arrow.description",
+  "icon": "vanilla:items/spectral_arrow",
+  "tags": [
+   "ammo"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "music_disc",
+  "displayName": "item.vanilla.music_disc.name",
+  "description": "item.vanilla.music_disc.description",
+  "icon": "vanilla:items/music_disc_cat"
+ },
+ {
+  "type": "item",
+  "id": "name_tag",
+  "displayName": "item.vanilla.name_tag.name",
+  "description": "item.vanilla.name_tag.description",
+  "icon": "vanilla:items/name_tag"
+ },
+ {
+  "type": "item",
+  "id": "saddle",
+  "displayName": "item.vanilla.saddle.name",
+  "description": "item.vanilla.saddle.description",
+  "icon": "vanilla:items/saddle"
+ },
+ {
+  "type": "item",
+  "id": "lead",
+  "displayName": "item.vanilla.lead.name",
+  "description": "item.vanilla.lead.description",
+  "icon": "vanilla:items/lead"
+ },
+ {
+  "type": "item",
+  "id": "totem",
+  "displayName": "item.vanilla.totem.name",
+  "description": "item.vanilla.totem.description",
+  "icon": "vanilla:items/totem_of_undying"
+ },
+ {
+  "type": "item",
+  "id": "map",
+  "displayName": "item.vanilla.map.name",
+  "description": "item.vanilla.map.description",
+  "icon": "vanilla:items/map"
+ },
+ {
+  "type": "item",
+  "id": "compass",
+  "displayName": "item.vanilla.compass.name",
+  "description": "item.vanilla.compass.description",
+  "icon": "vanilla:items/compass_00",
+  "tags": [
+   "tools"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "clock",
+  "displayName": "item.vanilla.clock.name",
+  "description": "item.vanilla.clock.description",
+  "icon": "vanilla:items/clock_00",
+  "tags": [
+   "tools"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "bucket",
+  "displayName": "item.vanilla.bucket.name",
+  "icon": "vanilla:items/bucket",
+  "liquids": {
+   "vanilla:water": "vanilla:water_bucket",
+   "vanilla:lava": "vanilla:lava_bucket"
+  },
+  "description": "item.vanilla.bucket.description"
+ },
+ {
+  "type": "item",
+  "id": "water_bucket",
+  "displayName": "item.vanilla.water_bucket.name",
+  "description": "item.vanilla.water_bucket.description",
+  "icon": "vanilla:items/water_bucket",
+  "places": "vanilla:water",
+  "emptiesTo": "vanilla:bucket",
+  "maxStack": 1
+ },
+ {
+  "type": "item",
+  "id": "lava_bucket",
+  "burnTime": 1000,
+  "displayName": "item.vanilla.lava_bucket.name",
+  "description": "item.vanilla.lava_bucket.description",
+  "icon": "vanilla:items/lava_bucket",
+  "tags": [
+   "fuel"
+  ],
+  "places": "vanilla:lava",
+  "emptiesTo": "vanilla:bucket",
+  "maxStack": 1
+ },
+ {
+  "type": "item",
+  "id": "milk_bucket",
+  "displayName": "item.vanilla.milk_bucket.name",
+  "description": "item.vanilla.milk_bucket.description",
+  "icon": "vanilla:items/milk_bucket",
+  "food": 1,
+  "alwaysEdible": true
+ },
+ {
+  "type": "item",
+  "id": "bowl",
+  "displayName": "item.vanilla.bowl.name",
+  "description": "item.vanilla.bowl.description",
+  "icon": "vanilla:items/bowl"
+ },
+ {
+  "type": "item",
+  "id": "glass_bottle",
+  "displayName": "item.vanilla.glass_bottle.name",
+  "description": "item.vanilla.glass_bottle.description",
+  "icon": "vanilla:items/glass_bottle"
+ },
+ {
+  "type": "item",
+  "id": "potion_regeneration",
+  "displayName": "item.vanilla.potion_regeneration.name",
+  "description": "item.vanilla.potion_regeneration.description",
+  "icon": "vanilla:items/potion",
+  "food": 0.5,
+  "alwaysEdible": true,
+  "effects": [
+   {
+    "id": "regeneration",
+    "seconds": 45,
+    "level": 1
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "potion_speed",
+  "displayName": "item.vanilla.potion_speed.name",
+  "description": "item.vanilla.potion_speed.description",
+  "icon": "vanilla:items/splash_potion",
+  "food": 0.5,
+  "alwaysEdible": true,
+  "effects": [
+   {
+    "id": "speed",
+    "seconds": 120,
+    "level": 1
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "experience_bottle",
+  "displayName": "item.vanilla.experience_bottle.name",
+  "description": "item.vanilla.experience_bottle.description",
+  "icon": "vanilla:items/experience_bottle",
+  "onUse": "use_xp_bottle"
+ },
+ {
+  "type": "item",
+  "id": "magic_wand",
+  "displayName": "item.vanilla.magic_wand.name",
+  "description": "item.vanilla.magic_wand.description",
+  "icon": "vanilla:items/blaze_rod",
+  "tags": [
+   "tools"
+  ],
+  "onUse": "use_magic_wand"
+ },
+ {
+  "type": "item",
+  "id": "magic_seed",
+  "displayName": "item.vanilla.magic_seed.name",
+  "description": "item.vanilla.magic_seed.description",
+  "icon": "vanilla:items/biome_essence",
+  "onUse": "use_magic_seed"
+ },
+ {
+  "type": "item",
+  "id": "book_of_knowledge",
+  "displayName": "item.vanilla.book_of_knowledge.name",
+  "description": "item.vanilla.book_of_knowledge.description",
+  "icon": "vanilla:items/knowledge_book",
+  "onUse": "use_knowledge_book"
+ },
+ {
+  "type": "item",
+  "id": "jar",
+  "displayName": "item.vanilla.jar.name",
+  "description": "item.vanilla.jar.description",
+  "icon": "vanilla:items/jar_empty"
+ },
+ {
+  "type": "item",
+  "id": "amber",
+  "displayName": "item.vanilla.amber.name",
+  "description": "item.vanilla.amber.description",
+  "icon": "vanilla:items/amber",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "amethyst",
+  "displayName": "item.vanilla.amethyst.name",
+  "description": "item.vanilla.amethyst.description",
+  "icon": "vanilla:items/amethyst",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "malachite",
+  "displayName": "item.vanilla.malachite.name",
+  "description": "item.vanilla.malachite.description",
+  "icon": "vanilla:items/malachite",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "peridot",
+  "displayName": "item.vanilla.peridot.name",
+  "description": "item.vanilla.peridot.description",
+  "icon": "vanilla:items/peridot",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "ruby",
+  "displayName": "item.vanilla.ruby.name",
+  "description": "item.vanilla.ruby.description",
+  "icon": "vanilla:items/ruby",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "sapphire",
+  "displayName": "item.vanilla.sapphire.name",
+  "description": "item.vanilla.sapphire.description",
+  "icon": "vanilla:items/sapphire",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "tanzanite",
+  "displayName": "item.vanilla.tanzanite.name",
+  "description": "item.vanilla.tanzanite.description",
+  "icon": "vanilla:items/tanzanite",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "topaz",
+  "displayName": "item.vanilla.topaz.name",
+  "description": "item.vanilla.topaz.description",
+  "icon": "vanilla:items/topaz",
+  "tags": [
+   "minerals",
+   "gems"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "white_dye",
+  "displayName": "item.vanilla.white_dye.name",
+  "description": "item.vanilla.white_dye.description",
+  "icon": "vanilla:items/white_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "orange_dye",
+  "displayName": "item.vanilla.orange_dye.name",
+  "description": "item.vanilla.orange_dye.description",
+  "icon": "vanilla:items/orange_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "magenta_dye",
+  "displayName": "item.vanilla.magenta_dye.name",
+  "description": "item.vanilla.magenta_dye.description",
+  "icon": "vanilla:items/magenta_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "light_blue_dye",
+  "displayName": "item.vanilla.light_blue_dye.name",
+  "description": "item.vanilla.light_blue_dye.description",
+  "icon": "vanilla:items/light_blue_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "yellow_dye",
+  "displayName": "item.vanilla.yellow_dye.name",
+  "description": "item.vanilla.yellow_dye.description",
+  "icon": "vanilla:items/dandelion_yellow",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "lime_dye",
+  "displayName": "item.vanilla.lime_dye.name",
+  "description": "item.vanilla.lime_dye.description",
+  "icon": "vanilla:items/lime_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "pink_dye",
+  "displayName": "item.vanilla.pink_dye.name",
+  "description": "item.vanilla.pink_dye.description",
+  "icon": "vanilla:items/pink_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "gray_dye",
+  "displayName": "item.vanilla.gray_dye.name",
+  "description": "item.vanilla.gray_dye.description",
+  "icon": "vanilla:items/gray_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "light_gray_dye",
+  "displayName": "item.vanilla.light_gray_dye.name",
+  "description": "item.vanilla.light_gray_dye.description",
+  "icon": "vanilla:items/light_gray_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "cyan_dye",
+  "displayName": "item.vanilla.cyan_dye.name",
+  "description": "item.vanilla.cyan_dye.description",
+  "icon": "vanilla:items/cyan_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "purple_dye",
+  "displayName": "item.vanilla.purple_dye.name",
+  "description": "item.vanilla.purple_dye.description",
+  "icon": "vanilla:items/purple_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "blue_dye",
+  "displayName": "item.vanilla.blue_dye.name",
+  "description": "item.vanilla.blue_dye.description",
+  "icon": "vanilla:items/blue_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "brown_dye",
+  "displayName": "item.vanilla.brown_dye.name",
+  "description": "item.vanilla.brown_dye.description",
+  "icon": "vanilla:items/brown_dye",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "green_dye",
+  "displayName": "item.vanilla.green_dye.name",
+  "description": "item.vanilla.green_dye.description",
+  "icon": "vanilla:items/cactus_green",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "red_dye",
+  "displayName": "item.vanilla.red_dye.name",
+  "description": "item.vanilla.red_dye.description",
+  "icon": "vanilla:items/rose_red",
+  "tags": [
+   "dyes"
+  ]
+ },
+ {
+  "type": "item",
+  "id": "black_dye",
+  "displayName": "item.vanilla.black_dye.name",
+  "description": "item.vanilla.black_dye.description",
+  "icon": "vanilla:items/black_dye",
+  "tags": [
+   "dyes"
+  ]
+ }
+]

@@ -1,0 +1,44 @@
+{
+	"kind": "item",
+	"order": 20,
+	"icon": "CATEGORY",
+	"folder": "items",
+	"types": ["item", "tool"],
+	"newFile": "items/studio_items.json",
+	"sample": {"type": "item", "displayName": "", "icon": "vanilla:items/apple", "maxStack": 64},
+	"groups": {
+		"general": {
+			"type": "choice item tool",
+			"id": "text",
+			"displayName": "message",
+			"description": "longmessage",
+			"tags": ["text"],
+			"icon": "texture",
+			"maxStack": "int 1 999 =64",
+			"light": "int 0 15 =0"
+		},
+		"tool": {
+			"tool": {
+				"kind": "text",
+				"speed": "float 0.1 100 =1",
+				"damage": "int 0 100 =1",
+				"level": "int 0 10 =0",
+				"durability": "int 1 100000"
+			},
+			"armor": {"slot": "choice head chest legs feet", "points": "int 0 20", "durability": "int 1 100000"}
+		},
+		"food": {
+			"food": "float 0 40 =0",
+			"saturation": "float 0 40 =0",
+			"alwaysEdible": "bool =false",
+			"effects": [{"id": "text", "seconds": "float 0 3600", "level": "int 1 10 =1", "chance": "float 0 1 =1"}]
+		},
+		"use": {
+			"onUse": "function",
+			"places": "ref block",
+			"burnTime": "float 0 100000 =0",
+			"liquids": {"*": "ref item"},
+			"emptiesTo": "ref item"
+		}
+	}
+}

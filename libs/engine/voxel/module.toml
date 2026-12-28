@@ -1,7 +1,7 @@
 [module]
 name = "voxel"
 version = "1.0.0"
-description = "Voxel world: Morton-keyed chunk hash map, async SQL-backed streaming, per-chunk entity grid, greedy AO mesher, terrain, raycast, collisions, mod content"
+description = "Voxel world: Morton-keyed chunk hash map, async SQL-backed streaming, per-chunk entity grid, greedy AO mesher, terrain, raycast, collisions, plugin content"
 type = "static"              # static | shared | header-only
 
 [sources]

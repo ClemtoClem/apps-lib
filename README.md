@@ -36,9 +36,9 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | [`diagnostics`](libs/foundation/diagnostics/README.md) | assertions, traceur par fil (`.vcap`), session d'auto-diagnostic | |
 | [`dataio`](libs/foundation/dataio/README.md) | arbre `Node` + codecs (JSON, XML, YAML, TOML, INI, CSV, CSS, HTML, glTF), flux binaires, CRC-32, RLE | |
 | [`ecs`](libs/foundation/ecs/README.md) | ECS à archétypes : colonnes SoA, requêtes, `ParEach`, `SpawnBatch`, `CommandBuffer` | |
-| [`events`](libs/foundation/events/README.md) | `Signal` à priorités, `EventBus` double tampon, événements nommés des mods | |
+| [`events`](libs/foundation/events/README.md) | `Signal` à priorités, `EventBus` double tampon, événements nommés des plugins | |
 | [`sql`](libs/foundation/sql/README.md) | base embarquée : tables, index hachage + B+arbre, SQL, instantané CRC, `RegionStore` par régions de Morton | |
-| [`script`](libs/foundation/script/README.md) | langage des mods : interpréteur, classes, modules, liaisons hôte (`ClassBinder`) | |
+| [`script`](libs/foundation/script/README.md) | langage de script générique : interpréteur, classes, modules, liaisons hôte (`ClassBinder`) | |
 | [`archive`](libs/foundation/archive/README.md) | lecture/écriture d'archives (ZIP, 7z, RAR, TAR, gzip, bzip2, xz, zstd, ISO), arborescence virtuelle | |
 | [`pdf`](libs/foundation/pdf/README.md) | lecture/écriture PDF en C++ pur, polices TrueType, métriques | |
 | [`rea`](libs/foundation/rea/README.md) | rétro-ingénierie ELF64 x86-64 : désassemblage, lifting C, graphe d'appels, signatures | |
@@ -47,7 +47,7 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 
 | Module | Rôle | Détails |
 |---|---|---|
-| [`voxel`](libs/engine/voxel/README.md) | monde voxel : chunks, streaming sur `sql`, grille spatiale, maillage glouton + AO, terrain, physique des blocs, mods, modèles | |
+| [`voxel`](libs/engine/voxel/README.md) | monde voxel : chunks, streaming sur `sql`, grille spatiale, maillage glouton + AO, terrain, physique des blocs, plugins, modèles | |
 | [`physics`](libs/engine/physics/README.md) | corps (boîtes, sphères) contre décor de triangles et maillages cinématiques, rayons, pont ECS | |
 | [`emu`](libs/engine/emu/README.md) | cadre d'émulation matérielle (arbre de périphériques, ordonnanceur, états) | |
 | [`consoles`](libs/engine/consoles/README.md) | systèmes : Game Boy / Color, Game Boy Advance, Nintendo DS, NES | |
@@ -75,7 +75,7 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | Application | Description | Détails |
 |---|---|---|
 | [`sandbox`](apps/sandbox/README.md) | modeleur 3D à la SketchUp + éditeur de jeu (scènes, scripts, physique, mode Jeu) | interface, raccourcis, scripts |
-| [`voxelia`](games/voxelia/README.md) | jeu voxel **et** Voxelia Studio (éditeur intégré) | streaming, base, mods, atelier |
+| [`voxelia`](games/voxelia/README.md) | jeu voxel **et** Voxelia Studio (éditeur intégré) | streaming, base, plugins, atelier |
 | [`scribe`](apps/scribe/README.md) | éditeur de documents à la Word / Writer | ruban, panneaux, raccourcis |
 | [`profiler`](apps/profiler/README.md) | capture et visualisation des programmes instrumentés (`.vcap`) | |
 | [`retro`](apps/retro/README.md) | émulation (GB/C, GBA, DS, NES) avec bibliothèque et débogueur | |
@@ -86,7 +86,7 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | Jeu | Description | Détails |
 |---|---|---|
 | [`abyssale`](games/abyssale/README.md) | jardin abyssal sous-marin procédural | contrôles, architecture |
-| [`voxelia`](games/voxelia/README.md) | monde voxel infini, mods, Studio | voir aussi Applications |
+| [`voxelia`](games/voxelia/README.md) | monde voxel infini, plugins, Studio | voir aussi Applications |
 | [`asterix-xxl`](games/asterix-xxl/README.md) | remake 3D du plateformer GBA *Astérix & Obélix XXL* : 12 niveaux, histoire extraite par REA, physique, modèles `.obj` | contrôles, histoire, assets |
 
 ## Exemples

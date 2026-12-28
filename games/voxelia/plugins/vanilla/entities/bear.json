@@ -1,0 +1,75 @@
+{
+ "type": "creature",
+ "id": "bear",
+ "template": "vanilla:animal_neutral",
+ "displayName": "entity.vanilla.bear.name",
+ "description": "entity.vanilla.bear.description",
+ "tags": [
+  "animal",
+  "neutral"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:bear",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/bear/bear"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.2,
+   "y": 1.3,
+   "z": 1.6
+  },
+  "collider": [
+   1.2,
+   1.3,
+   1.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 24,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 6,
+   "speed": 2.6,
+   "damage": 4,
+   "onlyProvoked": true
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:leather",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:forest",
+   "vanilla:dark_forest"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:podzol"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

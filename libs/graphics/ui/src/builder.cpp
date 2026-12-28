@@ -467,6 +467,10 @@ WidgetBuilder &WidgetBuilder::ContextMenu(std::vector<MenuItem> items) {
 	m_node->contextMenu = true;
 	return *this;
 }
+WidgetBuilder &WidgetBuilder::DropMenu(std::vector<MenuItem> items) {
+	m_node->menuOnClick = true;
+	return ContextMenu(std::move(items));
+}
 
 WidgetBuilder &WidgetBuilder::At(float x, float y) {
 	m_node->floating.x = x;

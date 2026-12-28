@@ -1,0 +1,49 @@
+{
+	"id": "race",
+	"name": "plugin.race.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "game",
+	"priority": 5,
+	"category": "plugin.race.category",
+	"description": "plugin.race.description",
+	"dependencies": [
+		"vanilla",
+		"toolkit"
+	],
+	"tags": [
+		"game",
+		"race",
+		"time_trial"
+	],
+	"generators": [
+		{
+			"id": "circuit",
+			"base": "empty",
+			"name": "generator.race.circuit.name",
+			"description": "generator.race.circuit.description"
+		}
+	],
+	"settings": [
+		{
+			"id": "laps",
+			"type": "int",
+			"default": 3,
+			"min": 1,
+			"max": 20,
+			"label": "plugin.race.setting.laps.label"
+		},
+		{
+			"id": "wait",
+			"type": "int",
+			"default": 15,
+			"min": 0,
+			"max": 120,
+			"label": "plugin.race.setting.wait.label",
+			"unit": "plugin.race.setting.wait.unit"
+		}
+	],
+	"addedBlocks": [
+		"boost"
+	]
+}

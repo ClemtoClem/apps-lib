@@ -356,6 +356,7 @@ struct Node {
 	int openMenu = -1;                    ///< menu déroulant ouvert (MenuBar, -1 = aucun)
 	int openSubMenu = -1;                 ///< item du menu ouvert dont le sous-menu est ouvert (-1 = aucun)
 	bool contextMenu = false;             ///< `menus[0]` s'ouvre au clic droit sur le widget
+	bool menuOnClick = false;             ///< le menu s'ouvre aussi au clic gauche, sous le widget
 	float menuX = 0.f, menuY = 0.f;       ///< point d'ouverture du menu contextuel
 
 	// ── Fenêtrage (SubWindow / Popup) ────────────────────────────────────────
@@ -836,6 +837,8 @@ public:
 	/// Menu contextuel : s'ouvre au clic droit sur le widget (ou sur un descendant
 	/// qui n'a pas le sien), au point du clic ; mêmes items qu'une MenuBar.
 	WidgetBuilder &ContextMenu(std::vector<MenuItem> items);
+	/// Menu ouvert au clic gauche, sous le widget (bouton à menu, « … »).
+	WidgetBuilder &DropMenu(std::vector<MenuItem> items);
 
 	// ── Fenêtrage ─────────────────────────────────────────────────────────────
 	/// Position (top-left) d'une fenêtre flottante (SubWindow / Popup).

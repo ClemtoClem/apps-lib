@@ -1,0 +1,28 @@
+{
+	"kind": "config",
+	"order": 2,
+	"icon": "SETTINGS",
+	"single": "config.json",
+	"sample": {"type": "config", "values": {}},
+	"groups": {
+		"values": {
+			"type": "choice config",
+			"values": {
+				"player": {"model": "ref rig_template", "skin": "texture", "speed": "float 0 50", "jumpSpeed": "float 0 50", "hotbar": ["ref item,block"], "starterKit": ["any"]},
+				"world": {"generator": "ref generator", "dimension": "ref dimension", "startTime": "float 0 1"},
+				"sounds": {"*": "sound"},
+				"skins": {"folder": "text", "featured": ["texture"]},
+				"colormaps": {"grass": "texture", "foliage": "texture", "water": "texture"},
+				"crafting": {"tableStation": "ref block", "cookingStation": "ref block", "categories": [{"id": "text", "name": "message"}]},
+				"effects": {"*": {"name": "message", "color": "color", "good": "bool"}},
+				"sky": {"clouds": "texture", "rain": "texture", "snow": "texture", "cloudHeight": "int 0 512", "cloudSize": "int 16 4096"},
+				"ambience": {"interval": "vec2", "musicInterval": "vec2"},
+				"physics": {"fallDamageSpeed": "float 0 100"},
+				"items": {"lifetime": "float 0 86400"},
+				"spawning": {"maxCreatures": "int 0 1000", "maxHostile": "int 0 1000", "radius": "float 0 256"},
+				"terrain": {"blocks": {"*": "ref block"}, "creatures": {"*": "ref entity"}},
+				"mining": {"crackTexture": "text"}
+			}
+		}
+	}
+}

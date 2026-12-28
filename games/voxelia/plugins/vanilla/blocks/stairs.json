@@ -1,0 +1,4644 @@
+// Escaliers, dalles, coins et pentes des matériaux de construction (d'après le plugin
+// Minetest « Stairs Redo », MIT — modèles de pente dans models/stairs/). Orientés
+// face au joueur qui les pose : on monte en avançant.
+[
+	{
+		"id": "stone_stair",
+		"displayName": "block.vanilla.stone_stair.name",
+		"description": "block.vanilla.stone_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slab",
+		"displayName": "block.vanilla.stone_slab.name",
+		"description": "block.vanilla.stone_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slab_top",
+		"displayName": "block.vanilla.stone_slab_top.name",
+		"description": "block.vanilla.stone_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_stair_inner",
+		"displayName": "block.vanilla.stone_stair_inner.name",
+		"description": "block.vanilla.stone_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_stair_outer",
+		"displayName": "block.vanilla.stone_stair_outer.name",
+		"description": "block.vanilla.stone_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope",
+		"displayName": "block.vanilla.stone_slope.name",
+		"description": "block.vanilla.stone_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "cobble_stair",
+		"displayName": "block.vanilla.cobble_stair.name",
+		"description": "block.vanilla.cobble_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slab",
+		"displayName": "block.vanilla.cobble_slab.name",
+		"description": "block.vanilla.cobble_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slab_top",
+		"displayName": "block.vanilla.cobble_slab_top.name",
+		"description": "block.vanilla.cobble_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_stair_inner",
+		"displayName": "block.vanilla.cobble_stair_inner.name",
+		"description": "block.vanilla.cobble_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_stair_outer",
+		"displayName": "block.vanilla.cobble_stair_outer.name",
+		"description": "block.vanilla.cobble_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope",
+		"displayName": "block.vanilla.cobble_slope.name",
+		"description": "block.vanilla.cobble_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "mossy_cobblestone_stair",
+		"displayName": "block.vanilla.mossy_cobblestone_stair.name",
+		"description": "block.vanilla.mossy_cobblestone_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_cobblestone_slab",
+		"displayName": "block.vanilla.mossy_cobblestone_slab.name",
+		"description": "block.vanilla.mossy_cobblestone_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_cobblestone_slab_top",
+		"displayName": "block.vanilla.mossy_cobblestone_slab_top.name",
+		"description": "block.vanilla.mossy_cobblestone_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_cobblestone_stair_inner",
+		"displayName": "block.vanilla.mossy_cobblestone_stair_inner.name",
+		"description": "block.vanilla.mossy_cobblestone_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_cobblestone_stair_outer",
+		"displayName": "block.vanilla.mossy_cobblestone_stair_outer.name",
+		"description": "block.vanilla.mossy_cobblestone_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mossy_cobblestone_slope",
+		"displayName": "block.vanilla.mossy_cobblestone_slope.name",
+		"description": "block.vanilla.mossy_cobblestone_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "oak_stair",
+		"displayName": "block.vanilla.oak_stair.name",
+		"description": "block.vanilla.oak_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slab",
+		"displayName": "block.vanilla.oak_slab.name",
+		"description": "block.vanilla.oak_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slab_top",
+		"displayName": "block.vanilla.oak_slab_top.name",
+		"description": "block.vanilla.oak_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_stair_inner",
+		"displayName": "block.vanilla.oak_stair_inner.name",
+		"description": "block.vanilla.oak_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_stair_outer",
+		"displayName": "block.vanilla.oak_stair_outer.name",
+		"description": "block.vanilla.oak_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope",
+		"displayName": "block.vanilla.oak_slope.name",
+		"description": "block.vanilla.oak_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "spruce_stair",
+		"displayName": "block.vanilla.spruce_stair.name",
+		"description": "block.vanilla.spruce_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_slab",
+		"displayName": "block.vanilla.spruce_slab.name",
+		"description": "block.vanilla.spruce_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_slab_top",
+		"displayName": "block.vanilla.spruce_slab_top.name",
+		"description": "block.vanilla.spruce_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_stair_inner",
+		"displayName": "block.vanilla.spruce_stair_inner.name",
+		"description": "block.vanilla.spruce_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_stair_outer",
+		"displayName": "block.vanilla.spruce_stair_outer.name",
+		"description": "block.vanilla.spruce_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "spruce_slope",
+		"displayName": "block.vanilla.spruce_slope.name",
+		"description": "block.vanilla.spruce_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "birch_stair",
+		"displayName": "block.vanilla.birch_stair.name",
+		"description": "block.vanilla.birch_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_slab",
+		"displayName": "block.vanilla.birch_slab.name",
+		"description": "block.vanilla.birch_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_slab_top",
+		"displayName": "block.vanilla.birch_slab_top.name",
+		"description": "block.vanilla.birch_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_stair_inner",
+		"displayName": "block.vanilla.birch_stair_inner.name",
+		"description": "block.vanilla.birch_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_stair_outer",
+		"displayName": "block.vanilla.birch_stair_outer.name",
+		"description": "block.vanilla.birch_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "birch_slope",
+		"displayName": "block.vanilla.birch_slope.name",
+		"description": "block.vanilla.birch_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:birch_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "dark_oak_stair",
+		"displayName": "block.vanilla.dark_oak_stair.name",
+		"description": "block.vanilla.dark_oak_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_slab",
+		"displayName": "block.vanilla.dark_oak_slab.name",
+		"description": "block.vanilla.dark_oak_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_slab_top",
+		"displayName": "block.vanilla.dark_oak_slab_top.name",
+		"description": "block.vanilla.dark_oak_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_stair_inner",
+		"displayName": "block.vanilla.dark_oak_stair_inner.name",
+		"description": "block.vanilla.dark_oak_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_stair_outer",
+		"displayName": "block.vanilla.dark_oak_stair_outer.name",
+		"description": "block.vanilla.dark_oak_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dark_oak_slope",
+		"displayName": "block.vanilla.dark_oak_slope.name",
+		"description": "block.vanilla.dark_oak_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "jungle_stair",
+		"displayName": "block.vanilla.jungle_stair.name",
+		"description": "block.vanilla.jungle_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_slab",
+		"displayName": "block.vanilla.jungle_slab.name",
+		"description": "block.vanilla.jungle_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_slab_top",
+		"displayName": "block.vanilla.jungle_slab_top.name",
+		"description": "block.vanilla.jungle_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_stair_inner",
+		"displayName": "block.vanilla.jungle_stair_inner.name",
+		"description": "block.vanilla.jungle_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_stair_outer",
+		"displayName": "block.vanilla.jungle_stair_outer.name",
+		"description": "block.vanilla.jungle_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "jungle_slope",
+		"displayName": "block.vanilla.jungle_slope.name",
+		"description": "block.vanilla.jungle_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "acacia_stair",
+		"displayName": "block.vanilla.acacia_stair.name",
+		"description": "block.vanilla.acacia_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_slab",
+		"displayName": "block.vanilla.acacia_slab.name",
+		"description": "block.vanilla.acacia_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_slab_top",
+		"displayName": "block.vanilla.acacia_slab_top.name",
+		"description": "block.vanilla.acacia_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_stair_inner",
+		"displayName": "block.vanilla.acacia_stair_inner.name",
+		"description": "block.vanilla.acacia_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_stair_outer",
+		"displayName": "block.vanilla.acacia_stair_outer.name",
+		"description": "block.vanilla.acacia_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "acacia_slope",
+		"displayName": "block.vanilla.acacia_slope.name",
+		"description": "block.vanilla.acacia_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "bricks_stair",
+		"displayName": "block.vanilla.bricks_stair.name",
+		"description": "block.vanilla.bricks_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bricks_slab",
+		"displayName": "block.vanilla.bricks_slab.name",
+		"description": "block.vanilla.bricks_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bricks_slab_top",
+		"displayName": "block.vanilla.bricks_slab_top.name",
+		"description": "block.vanilla.bricks_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bricks_stair_inner",
+		"displayName": "block.vanilla.bricks_stair_inner.name",
+		"description": "block.vanilla.bricks_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bricks_stair_outer",
+		"displayName": "block.vanilla.bricks_stair_outer.name",
+		"description": "block.vanilla.bricks_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bricks_slope",
+		"displayName": "block.vanilla.bricks_slope.name",
+		"description": "block.vanilla.bricks_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:ceramic",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "stone_bricks_stair",
+		"displayName": "block.vanilla.stone_bricks_stair.name",
+		"description": "block.vanilla.stone_bricks_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks_slab",
+		"displayName": "block.vanilla.stone_bricks_slab.name",
+		"description": "block.vanilla.stone_bricks_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks_slab_top",
+		"displayName": "block.vanilla.stone_bricks_slab_top.name",
+		"description": "block.vanilla.stone_bricks_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks_stair_inner",
+		"displayName": "block.vanilla.stone_bricks_stair_inner.name",
+		"description": "block.vanilla.stone_bricks_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks_stair_outer",
+		"displayName": "block.vanilla.stone_bricks_stair_outer.name",
+		"description": "block.vanilla.stone_bricks_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_bricks_slope",
+		"displayName": "block.vanilla.stone_bricks_slope.name",
+		"description": "block.vanilla.stone_bricks_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "sandstone_stair",
+		"displayName": "block.vanilla.sandstone_stair.name",
+		"description": "block.vanilla.sandstone_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slab",
+		"displayName": "block.vanilla.sandstone_slab.name",
+		"description": "block.vanilla.sandstone_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slab_top",
+		"displayName": "block.vanilla.sandstone_slab_top.name",
+		"description": "block.vanilla.sandstone_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_stair_inner",
+		"displayName": "block.vanilla.sandstone_stair_inner.name",
+		"description": "block.vanilla.sandstone_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_stair_outer",
+		"displayName": "block.vanilla.sandstone_stair_outer.name",
+		"description": "block.vanilla.sandstone_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope",
+		"displayName": "block.vanilla.sandstone_slope.name",
+		"description": "block.vanilla.sandstone_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "red_sandstone_stair",
+		"displayName": "block.vanilla.red_sandstone_stair.name",
+		"description": "block.vanilla.red_sandstone_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone_slab",
+		"displayName": "block.vanilla.red_sandstone_slab.name",
+		"description": "block.vanilla.red_sandstone_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone_slab_top",
+		"displayName": "block.vanilla.red_sandstone_slab_top.name",
+		"description": "block.vanilla.red_sandstone_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone_stair_inner",
+		"displayName": "block.vanilla.red_sandstone_stair_inner.name",
+		"description": "block.vanilla.red_sandstone_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone_stair_outer",
+		"displayName": "block.vanilla.red_sandstone_stair_outer.name",
+		"description": "block.vanilla.red_sandstone_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone_slope",
+		"displayName": "block.vanilla.red_sandstone_slope.name",
+		"description": "block.vanilla.red_sandstone_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "granite_stair",
+		"displayName": "block.vanilla.granite_stair.name",
+		"description": "block.vanilla.granite_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "granite_slab",
+		"displayName": "block.vanilla.granite_slab.name",
+		"description": "block.vanilla.granite_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "granite_slab_top",
+		"displayName": "block.vanilla.granite_slab_top.name",
+		"description": "block.vanilla.granite_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "granite_stair_inner",
+		"displayName": "block.vanilla.granite_stair_inner.name",
+		"description": "block.vanilla.granite_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "granite_stair_outer",
+		"displayName": "block.vanilla.granite_stair_outer.name",
+		"description": "block.vanilla.granite_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "granite_slope",
+		"displayName": "block.vanilla.granite_slope.name",
+		"description": "block.vanilla.granite_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "polished_granite_stair",
+		"displayName": "block.vanilla.polished_granite_stair.name",
+		"description": "block.vanilla.polished_granite_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite_slab",
+		"displayName": "block.vanilla.polished_granite_slab.name",
+		"description": "block.vanilla.polished_granite_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite_slab_top",
+		"displayName": "block.vanilla.polished_granite_slab_top.name",
+		"description": "block.vanilla.polished_granite_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite_stair_inner",
+		"displayName": "block.vanilla.polished_granite_stair_inner.name",
+		"description": "block.vanilla.polished_granite_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite_stair_outer",
+		"displayName": "block.vanilla.polished_granite_stair_outer.name",
+		"description": "block.vanilla.polished_granite_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite_slope",
+		"displayName": "block.vanilla.polished_granite_slope.name",
+		"description": "block.vanilla.polished_granite_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "diorite_stair",
+		"displayName": "block.vanilla.diorite_stair.name",
+		"description": "block.vanilla.diorite_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite_slab",
+		"displayName": "block.vanilla.diorite_slab.name",
+		"description": "block.vanilla.diorite_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite_slab_top",
+		"displayName": "block.vanilla.diorite_slab_top.name",
+		"description": "block.vanilla.diorite_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite_stair_inner",
+		"displayName": "block.vanilla.diorite_stair_inner.name",
+		"description": "block.vanilla.diorite_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite_stair_outer",
+		"displayName": "block.vanilla.diorite_stair_outer.name",
+		"description": "block.vanilla.diorite_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite_slope",
+		"displayName": "block.vanilla.diorite_slope.name",
+		"description": "block.vanilla.diorite_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "andesite_stair",
+		"displayName": "block.vanilla.andesite_stair.name",
+		"description": "block.vanilla.andesite_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite_slab",
+		"displayName": "block.vanilla.andesite_slab.name",
+		"description": "block.vanilla.andesite_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite_slab_top",
+		"displayName": "block.vanilla.andesite_slab_top.name",
+		"description": "block.vanilla.andesite_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite_stair_inner",
+		"displayName": "block.vanilla.andesite_stair_inner.name",
+		"description": "block.vanilla.andesite_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite_stair_outer",
+		"displayName": "block.vanilla.andesite_stair_outer.name",
+		"description": "block.vanilla.andesite_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite_slope",
+		"displayName": "block.vanilla.andesite_slope.name",
+		"description": "block.vanilla.andesite_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "obsidian_stair",
+		"displayName": "block.vanilla.obsidian_stair.name",
+		"description": "block.vanilla.obsidian_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "obsidian_slab",
+		"displayName": "block.vanilla.obsidian_slab.name",
+		"description": "block.vanilla.obsidian_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "obsidian_slab_top",
+		"displayName": "block.vanilla.obsidian_slab_top.name",
+		"description": "block.vanilla.obsidian_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "obsidian_stair_inner",
+		"displayName": "block.vanilla.obsidian_stair_inner.name",
+		"description": "block.vanilla.obsidian_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "obsidian_stair_outer",
+		"displayName": "block.vanilla.obsidian_stair_outer.name",
+		"description": "block.vanilla.obsidian_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "obsidian_slope",
+		"displayName": "block.vanilla.obsidian_slope.name",
+		"description": "block.vanilla.obsidian_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "quartz_stair",
+		"displayName": "block.vanilla.quartz_stair.name",
+		"description": "block.vanilla.quartz_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_slab",
+		"displayName": "block.vanilla.quartz_slab.name",
+		"description": "block.vanilla.quartz_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_slab_top",
+		"displayName": "block.vanilla.quartz_slab_top.name",
+		"description": "block.vanilla.quartz_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_stair_inner",
+		"displayName": "block.vanilla.quartz_stair_inner.name",
+		"description": "block.vanilla.quartz_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_stair_outer",
+		"displayName": "block.vanilla.quartz_stair_outer.name",
+		"description": "block.vanilla.quartz_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_slope",
+		"displayName": "block.vanilla.quartz_slope.name",
+		"description": "block.vanilla.quartz_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:quartz_block_top",
+				"bottom": "vanilla:quartz_block_bottom",
+				"side": "vanilla:quartz_block_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "nether_bricks_stair",
+		"displayName": "block.vanilla.nether_bricks_stair.name",
+		"description": "block.vanilla.nether_bricks_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks_slab",
+		"displayName": "block.vanilla.nether_bricks_slab.name",
+		"description": "block.vanilla.nether_bricks_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks_slab_top",
+		"displayName": "block.vanilla.nether_bricks_slab_top.name",
+		"description": "block.vanilla.nether_bricks_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks_stair_inner",
+		"displayName": "block.vanilla.nether_bricks_stair_inner.name",
+		"description": "block.vanilla.nether_bricks_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks_stair_outer",
+		"displayName": "block.vanilla.nether_bricks_stair_outer.name",
+		"description": "block.vanilla.nether_bricks_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "nether_bricks_slope",
+		"displayName": "block.vanilla.nether_bricks_slope.name",
+		"description": "block.vanilla.nether_bricks_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:nether_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "mud_bricks_stair",
+		"displayName": "block.vanilla.mud_bricks_stair.name",
+		"description": "block.vanilla.mud_bricks_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks_slab",
+		"displayName": "block.vanilla.mud_bricks_slab.name",
+		"description": "block.vanilla.mud_bricks_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks_slab_top",
+		"displayName": "block.vanilla.mud_bricks_slab_top.name",
+		"description": "block.vanilla.mud_bricks_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks_stair_inner",
+		"displayName": "block.vanilla.mud_bricks_stair_inner.name",
+		"description": "block.vanilla.mud_bricks_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks_stair_outer",
+		"displayName": "block.vanilla.mud_bricks_stair_outer.name",
+		"description": "block.vanilla.mud_bricks_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mud_bricks_slope",
+		"displayName": "block.vanilla.mud_bricks_slope.name",
+		"description": "block.vanilla.mud_bricks_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:mud_brick_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "end_stone_bricks_stair",
+		"displayName": "block.vanilla.end_stone_bricks_stair.name",
+		"description": "block.vanilla.end_stone_bricks_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks_slab",
+		"displayName": "block.vanilla.end_stone_bricks_slab.name",
+		"description": "block.vanilla.end_stone_bricks_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks_slab_top",
+		"displayName": "block.vanilla.end_stone_bricks_slab_top.name",
+		"description": "block.vanilla.end_stone_bricks_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks_stair_inner",
+		"displayName": "block.vanilla.end_stone_bricks_stair_inner.name",
+		"description": "block.vanilla.end_stone_bricks_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks_stair_outer",
+		"displayName": "block.vanilla.end_stone_bricks_stair_outer.name",
+		"description": "block.vanilla.end_stone_bricks_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "end_stone_bricks_slope",
+		"displayName": "block.vanilla.end_stone_bricks_slope.name",
+		"description": "block.vanilla.end_stone_bricks_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	},
+	{
+		"id": "white_concrete_stair",
+		"displayName": "block.vanilla.white_concrete_stair.name",
+		"description": "block.vanilla.white_concrete_stair.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slab",
+		"displayName": "block.vanilla.white_concrete_slab.name",
+		"description": "block.vanilla.white_concrete_slab.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slab_top",
+		"displayName": "block.vanilla.white_concrete_slab_top.name",
+		"description": "block.vanilla.white_concrete_slab_top.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				0,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_stair_inner",
+		"displayName": "block.vanilla.white_concrete_stair_inner.name",
+		"description": "block.vanilla.white_concrete_stair_inner.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				-0.5,
+				0,
+				0.5,
+				0
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_stair_outer",
+		"displayName": "block.vanilla.white_concrete_stair_outer.name",
+		"description": "block.vanilla.white_concrete_stair_outer.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope",
+		"displayName": "block.vanilla.white_concrete_slope.name",
+		"description": "block.vanilla.white_concrete_slope.description",
+		"type": "obj",
+		"path": "models/stairs/stairs_slope.obj",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [{"box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "cut": "up north"}]
+			}
+		}
+	}
+]

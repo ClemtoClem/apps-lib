@@ -1,0 +1,121 @@
+{
+ "type": "interactive",
+ "id": "villager",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.vanilla.villager.name",
+ "description": "entity.vanilla.villager.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:villager",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/villager/villager",
+   "vanilla:entities/villager/farmer"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:villager_idle"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.2,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:meadow",
+   "vanilla:savanna"
+  ],
+  "chance": 0.002,
+  "max": 2,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.vanilla.villager.profession",
+ "trades": [
+  {
+   "give": [
+    "vanilla:wheat",
+    20
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:carrot",
+    15
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:bread",
+    6
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:pumpkin_pie",
+    4
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "vanilla:golden_carrot",
+    3
+   ]
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+{
+	"type": "model",
+	"id": "trans_am",
+	"format": "assembly",
+	"unitsPerBlock": 10,
+	"pieces": [
+		{
+			"name": "body",
+			"path": "models/automobiles_trans_am_body.b3d",
+			"materials": [
+				1,
+				2,
+				1,
+				3,
+				0,
+				1,
+				4,
+				1,
+				1,
+				4,
+				5,
+				0,
+				0,
+				1,
+				6,
+				0,
+				2,
+				1,
+				7,
+				0
+			],
+			"bones": [
+				{
+					"bone": "drive_wheel",
+					"part": "steering"
+				}
+			],
+			"position": [
+				0,
+				2.1,
+				-13.5
+			]
+		},
+		{
+			"name": "wheel_front_left",
+			"path": "models/automobiles_trans_am_wheel.b3d",
+			"materials": [
+				1,
+				6,
+				8
+			],
+			"position": [
+				9.5,
+				3.6,
+				13.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_front_right",
+			"path": "models/automobiles_trans_am_wheel.b3d",
+			"materials": [
+				1,
+				6,
+				8
+			],
+			"position": [
+				-9.5,
+				3.6,
+				13.5
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_left",
+			"path": "models/automobiles_trans_am_wheel.b3d",
+			"materials": [
+				1,
+				6,
+				8
+			],
+			"position": [
+				9.5,
+				3.6,
+				-13.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_right",
+			"path": "models/automobiles_trans_am_wheel.b3d",
+			"materials": [
+				1,
+				6,
+				8
+			],
+			"position": [
+				-9.5,
+				3.6,
+				-13.5
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_trans_am_f_lights.b3d",
+			"materials": [
+				9
+			],
+			"position": [
+				0,
+				2.1,
+				-13.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_trans_am_r_lights.b3d",
+			"materials": [
+				10
+			],
+			"position": [
+				0,
+				2.1,
+				-13.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_trans_am_rear_lights.b3d",
+			"materials": [
+				11
+			],
+			"position": [
+				0,
+				2.1,
+				-13.5
+			]
+		}
+	]
+}

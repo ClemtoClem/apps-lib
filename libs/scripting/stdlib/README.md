@@ -62,7 +62,7 @@ images) et `screenshot` (capture PNG de la dernière image), utiles en intégrat
 | Profil                    | Modules                                                                 | Usage                         |
 |---------------------------|-------------------------------------------------------------------------|-------------------------------|
 | `Profile::Full` (défaut)  | tous                                                                    | `scriptx`, outils             |
-| `Profile::Sandboxed`      | `time` (sans `sleep`), `random`, `json`, `csv`, `text`, `re`, `array`, `noise`, `dsp`, + `storage` si un dossier est donné | mods de Voxelia, scripts des projets Sandbox |
+| `Profile::Sandboxed`      | `time` (sans `sleep`), `random`, `json`, `csv`, `text`, `re`, `array`, `noise`, `dsp`, + `storage` si un dossier est donné | plugins de Voxelia, scripts des projets Sandbox |
 
 En profil confiné, aucun module ne touche aux fichiers, aux processus, aux fenêtres ni à
 l'environnement, et `print` reste celui de l'hôte. `Options::modules` restreint encore la liste.

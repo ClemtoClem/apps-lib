@@ -8,9 +8,12 @@
 /.vscode/
 /.claude/
 node_modules*/
-out*/
+out/
 
 /assets/roms/
 
 # Python
 __pycache__/
+
+# Plugins compilés de Voxelia (cpp-maker build <plugin>)
+/games/voxelia/plugins_bin/

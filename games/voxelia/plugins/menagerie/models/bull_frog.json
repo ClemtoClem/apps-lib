@@ -1,0 +1,44 @@
+{
+	"type": "model",
+	"id": "bull_frog",
+	"format": "b3d",
+	"path": "models/bull_frog.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 40,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 50,
+			"to": 79,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 50,
+			"to": 79,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "swim",
+			"from": 220,
+			"to": 239,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "attack",
+			"from": 140,
+			"to": 160,
+			"fps": 30,
+			"loop": false
+		}
+	]
+}

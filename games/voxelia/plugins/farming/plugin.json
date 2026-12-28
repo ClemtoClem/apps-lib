@@ -1,0 +1,15 @@
+{
+	"id": "farming",
+	"name": "plugin.farming.name",
+	"author": "voxelia, TenPlus1",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "plugin.farming.description",
+	"dependencies": ["vanilla"],
+	"category": "plugin.farming.category",
+	"tags": ["farming", "food"],
+	"settings": [
+		{"id": "seed_chance", "type": "float", "default": 0.12, "min": 0, "max": 1, "label": "plugin.farming.setting.seed_chance.label"},
+		{"id": "scythe_radius", "type": "int", "default": 2, "min": 0, "max": 6, "label": "plugin.farming.setting.scythe_radius.label"}
+	]
+}

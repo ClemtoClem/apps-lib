@@ -1,0 +1,113 @@
+{
+	"type": "creature",
+	"id": "ice_dragon",
+	"displayName": "entity.dragons.ice_dragon.name",
+	"description": "entity.dragons.ice_dragon.description",
+	"tags": [
+		"dragon",
+		"monster",
+		"boss"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "dragons:ice_dragon",
+		"scale": 2.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"dragons:entities/ice_dragon/light_blue",
+			"dragons:entities/ice_dragon/sapphire",
+			"dragons:entities/ice_dragon/slate",
+			"dragons:entities/ice_dragon/white",
+			"dragons:entities/ice_dragon/silver"
+		],
+		"sounds": {
+			"idle": "dragons:ice_dragon_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 3.0,
+			"y": 4.6,
+			"z": 3.0
+		},
+		"collider": [
+			3.0,
+			4.6,
+			3.0
+		]
+	},
+	"physics": {
+		"mass": 12420.0,
+		"maxSpeed": 3.2,
+		"jumpSpeed": 9
+	},
+	"health": 260,
+	"behaviors": [
+		"dragons:ride",
+		"dragons:bond",
+		"dragons:reign",
+		"float"
+	],
+	"xp": 120,
+	"drops": [
+		[
+			"dragons:dragon_bone",
+			6
+		],
+		[
+			"dragons:ice_scales",
+			5
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:mountains",
+			"vanilla:taiga"
+		],
+		"chance": 0.0004,
+		"max": 1,
+		"onBlocks": [
+			"vanilla:grass",
+			"vanilla:stone",
+			"vanilla:red_sand",
+			"vanilla:podzol",
+			"vanilla:snowy_grass",
+			"vanilla:basalt"
+		]
+	},
+	"dragon": {
+		"element": "ice",
+		"food": [
+			"vanilla:beef",
+			"vanilla:mutton",
+			"vanilla:porkchop",
+			"vanilla:chicken"
+		],
+		"baby": 0.12,
+		"breath": "vanilla:packed_ice",
+		"range": 22,
+		"damage": 5,
+		"slam": 14,
+		"fly": 15,
+		"seat": [
+			0,
+			3.2,
+			0.9
+		],
+		"nest": [
+			"dragons:ice_soil",
+			"dragons:ice_stone",
+			"dragons:ice_bones",
+			"dragons:egg_ice_"
+		],
+		"colours": [
+			"light_blue",
+			"sapphire",
+			"slate",
+			"white",
+			"silver"
+		]
+	}
+}

@@ -1,0 +1,97 @@
+{
+	"type": "creature",
+	"id": "chicken",
+	"displayName": "entity.menagerie.chicken.name",
+	"description": "entity.menagerie.chicken.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:chicken",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/chicken/hen_1",
+			"menagerie:entities/chicken/hen_2",
+			"menagerie:entities/chicken/hen_3",
+			"menagerie:entities/chicken/rooster_1",
+			"menagerie:entities/chicken/rooster_2",
+			"menagerie:entities/chicken/rooster_3"
+		],
+		"sounds": {
+			"idle": "menagerie:chicken_idle",
+			"hurt": "menagerie:chicken_hurt",
+			"death": "menagerie:chicken_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.5,
+			"y": 0.65,
+			"z": 0.5
+		},
+		"collider": [
+			0.5,
+			0.65,
+			0.5
+		]
+	},
+	"physics": {
+		"mass": 48.8,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 5,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:chicken",
+			1
+		],
+		[
+			"vanilla:feather",
+			2
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat_seeds",
+			"vanilla:beetroot_seeds",
+			"vanilla:melon_seeds",
+			"vanilla:pumpkin_seeds"
+		],
+		"breed": true,
+		"lays": {
+			"item": "vanilla:egg",
+			"every": 300,
+			"only": "hen"
+		}
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:plains",
+			"vanilla:meadow",
+			"vanilla:flower_forest",
+			"vanilla:jungle",
+			"vanilla:bamboo_jungle"
+		],
+		"chance": 0.006,
+		"max": 5,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:chicken"
+	}
+}

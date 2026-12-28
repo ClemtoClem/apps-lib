@@ -1,0 +1,39 @@
+{
+	"kind": "plugin",
+	"order": 1,
+	"icon": "EXTENSION",
+	"single": "plugin.json",
+	"groups": {
+		"general": {
+			"id": "text",
+			"name": "message",
+			"kind": "choice normal library game server server_library server_game =normal",
+			"author": "text",
+			"version": "text",
+			"description": "longmessage",
+			"category": "message",
+			"tags": ["text"],
+			"priority": "int -1000 1000 =0",
+			"dependencies": ["ref plugin"],
+			"optionalDependencies": ["ref plugin"]
+		},
+		"settings": {
+			"settings": [{
+				"id": "text",
+				"type": "choice int float bool string",
+				"label": "message",
+				"description": "longmessage",
+				"group": "message",
+				"unit": "message",
+				"default": "any",
+				"min": "float",
+				"max": "float",
+				"advanced": "bool =false"
+			}]
+		},
+		"generators": {
+			"generators": [{"id": "text", "name": "message", "description": "longmessage", "base": "choice empty normal flat amplified archipelago =empty", "hidden": "bool =false"}]
+		},
+		"compatibility": {"addedBlocks": ["text"]}
+	}
+}

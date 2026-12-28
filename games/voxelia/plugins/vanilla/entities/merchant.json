@@ -1,0 +1,116 @@
+{
+ "type": "interactive",
+ "id": "merchant",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.vanilla.merchant.name",
+ "description": "entity.vanilla.merchant.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:biped",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:skins/skin_rogue_male"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.3,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "chance": 0.0006,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:sand"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.vanilla.merchant.profession",
+ "trades": [
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:oak_sapling",
+    2
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:cherry_sapling",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "vanilla:magic_seed",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    3
+   ],
+   "get": [
+    "vanilla:ruby",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:ghost_essence",
+    1
+   ],
+   "get": [
+    "vanilla:magic_wand",
+    1
+   ]
+  }
+ ]
+}

@@ -1,12 +1,12 @@
-# Voxelia — monde, streaming, base de données et mods
+# Voxelia — monde, streaming, base de données et plugins
 
 > Voir aussi [guide.md](guide.md) : le guide complet organisé en cinq parties (modules, code
-> du jeu, code du Studio, programmation des mods, utilisation du Studio), et
+> du jeu, code du Studio, programmation des plugins, utilisation du Studio), et
 > [l'audit Voxelia](../../docs/games/voxelia-audit.md) (constats, corrections, optimisations).
 > Ce document-ci détaille les aspects techniques internes (streaming, base, maillage, atelier).
 
 `games/voxelia` assemble `engine.voxel`, `foundation.ecs`, `foundation.sql`,
-`foundation.script`, `platform.sdl3` et `graphics.ui`.
+`platform.sdl3` et `graphics.ui`.
 
 Le code est rangé par module : un en-tête `include/voxelia/<module>/<nom>.hpp` déclare ce
 que définit `src/<module>/<nom>.cpp` (inclusion : `#include "voxelia/game/game.hpp"`).
@@ -14,19 +14,19 @@ que définit `src/<module>/<nom>.cpp` (inclusion : `#include "voxelia/game/game.
 | Module | En-têtes (`include/voxelia/…`) | Sources (`src/…`) | Rôle |
 |---|---|---|---|
 | — | `common.hpp` | `main.cpp` | Constantes partagées (version, choix des formulaires, langues) ; point d'entrée (`voxelia::Run`) |
-| `app` | `app/app.hpp` | `app/app.cpp`, `app/menus.cpp`, `app/settings_screen.cpp` | Application : boucle SDL, écrans, console, captures ; menus par **factory builder** ; écrans retenus (paramètres, mondes, mods, pause, **Règles du monde**) |
-| `core` | `core/settings.hpp`, `core/features.hpp` | `core/settings.cpp`, `core/features.cpp` | Réglages globaux, d'un monde et des mods ; **registre des fonctionnalités** (règles déclarées par les mods, réglées par monde) — testé (`tests/test_features.cpp`) |
-| `content` | `content/content.hpp`, `content/hotreload.hpp` | `content/content.cpp`, `content/hotreload.cpp` | Mods → blocs, objets, recettes, skins, rigs, texture-tableau ; rechargement à chaud |
+| `app` | `app/app.hpp` | `app/app.cpp`, `app/menus.cpp`, `app/settings_screen.cpp` | Application : boucle SDL, écrans, console, captures ; menus par **factory builder** ; écrans retenus (paramètres, mondes, plugins, pause, **Règles du monde**) |
+| `core` | `core/settings.hpp`, `core/features.hpp` | `core/settings.cpp`, `core/features.cpp` | Réglages globaux, d'un monde et des plugins ; **registre des fonctionnalités** (règles déclarées par les plugins, réglées par monde) — testé (`tests/test_features.cpp`) |
+| `content` | `content/content.hpp`, `content/hotreload.hpp` | `content/content.cpp`, `content/hotreload.cpp` | Plugins → blocs, objets, recettes, skins, rigs, texture-tableau ; rechargement à chaud |
 | `audio` | `audio/audio.hpp` | `audio/audio.cpp` | Musique (fondu enchaîné), sons d'interface, émetteurs spatialisés |
-| `scripting` | `scripting/script_host.hpp`, `scripting/formula.hpp` | `scripting/script_host.cpp`, `scripting/structure_api.cpp`, `scripting/formula.cpp` | Interpréteur et **API des mods** (`voxel`, `world`, `entity`, `player`, `game`, `features`, `content`, `sql`, `structure`, `formula`) ; expressions mathématiques |
+| `plugins` | `plugins/sdk.hpp`, `plugins/gen.hpp`, `plugins/host.hpp`, `plugins/value.hpp`, `plugins/plugin_host.hpp`, `plugins/plugin_toolchain.hpp`, `plugins/formula.hpp` | `plugins/plugin_host.cpp`, `plugins/generator_api.cpp`, `plugins/structure_api.cpp`, `plugins/formula.cpp`, `plugins/plugin_toolchain.cpp`, `plugins/plugin_test.cpp` | **SDK des plugins C++** (`sdk.hpp`, `gen.hpp`), chargement des `.so`, API du jeu ; compilation par cpp-maker et essai — testé (`tests/test_plugins.cpp`) |
 | `world` | `world/structures.hpp` | `world/structures.cpp` | Structures de blocs : presse-papiers, transformations, tracés de formules, fichiers `.vxs.json` / `.json` / `.we` — testé (`tests/test_structures.cpp`) |
-| `game` | `game/game.hpp` | `game/game.cpp`, `game/hud.cpp`, `game/survival.cpp`, `game/creatures.cpp`, `game/forms.cpp` | Partie : joueur, ECS, streaming, maillages → GPU ; HUD et inventaire ; mécanismes de survie ; créatures (comportements, butin, objets au sol, ticks de blocs) ; formulaires des mods |
+| `game` | `game/game.hpp` | `game/game.cpp`, `game/hud.cpp`, `game/survival.cpp`, `game/creatures.cpp`, `game/forms.cpp`, `game/seasons.cpp` | Partie : joueur, ECS, streaming, maillages → GPU ; HUD et inventaire ; mécanismes de survie ; créatures (comportements, butin, objets au sol, ticks de blocs) ; saisons (neige au sol, glace, feuillage) ; formulaires des plugins |
 | `editor` | `editor/world_editor.hpp` | `editor/world_editor.cpp` | Éditeur du monde en direct (F4) : caméra libre, gizmo, superpositions de débogage |
-| `studio` | `studio/studio.hpp`, `studio/code_editor.hpp`, `studio/model_workshop.hpp`, `studio/model_tools.hpp`, `studio/panels.hpp`, `studio/worldgen_workshop.hpp` | `studio/studio.cpp`, `studio/code_editor.cpp`, `studio/model_workshop.cpp`, `studio/model_tools.cpp`, `studio/panels.cpp`, `studio/worldgen_workshop.cpp` | Voxelia Studio : coquille retenue (factory builder), dock, éditeur de code ; atelier de modélisation et boîtes de collision ; espaces de travail, Outliner, propriétés, mods ; générateur et banc d'essai |
-| `ui` | `ui/style.hpp` | `ui/style.cpp` | Thème et feuille de style communs du jeu et du Studio |
+| `studio` | `studio/shell.hpp` (fenêtre, menus, dock, palette), `studio/workbench.hpp` (services partagés, classe `Panel`), `studio/panels.hpp` (espaces de travail), `studio/schema.hpp`, `studio/definitions.hpp`, `studio/data_store.hpp`, `studio/data_form.hpp` (éditeur de données), `studio/code_editor.hpp`, `studio/model_workshop.hpp`, `studio/worldgen_workshop.hpp` | `studio/*.cpp`, un fichier par famille de panneaux dans `studio/panels/` | Voxelia Studio — testé (`tests/test_schema.cpp`, `tests/test_content_model.cpp`) |
+| `ui` | `ui/style.hpp`, `ui/plugins.hpp` | `ui/style.cpp`, `ui/plugins.cpp` | Thème et feuille de style communs du jeu et du Studio ; type, état et interrupteur des plugins |
 
 Dépendances entre en-têtes (du plus bas au plus haut) : `common` → `core` → `content`,
-`audio`, `world` → `scripting` → `game` → `editor`, `studio` → `app`. Un fichier source
+`audio`, `world` → `plugins` → `game` → `editor`, `studio` → `app`. Un fichier source
 n'inclut que l'en-tête de son module quand il suffit (`game/*.cpp` : `game/game.hpp`) ;
 seuls l'application, les menus et le Studio incluent `app/app.hpp`.
 
@@ -52,8 +52,10 @@ seuls l'application, les menus et le Studio incluent `app/app.hpp`.
 | Échap | pause |
 | V / B / N | gestes (coucou, grands signes, petit coucou) · K : style de nage · X : échanger les mains |
 
-**Studio** (global) : Ctrl+S enregistrer, F5 exécuter le script dans la partie, F7 vérifier,
-F8 pause / reprise de la simulation, F9 un pas de simulation. Vue 3D (souris dessus) : G gizmo,
+**Studio** (global) : Ctrl+Maj+P palette de commandes, Ctrl+P ouvrir un fichier ou une définition, Ctrl+1 à Ctrl+7 espaces de travail,
+Ctrl+B / Ctrl+J / Ctrl+Maj+B panneaux de gauche / du bas / de droite, Ctrl+S enregistrer, Ctrl+Maj+S tout enregistrer,
+F5 compiler le plugin du fichier ouvert (Maj+F5 : puis le tester), F7 vérifier, F8 pause / reprise de la simulation,
+F9 un pas de simulation, F10 retour au jeu, F11 agrandir le panneau. Vue 3D (souris dessus) : G gizmo,
 F cadrer ; la vue se pilote au clavier (ZQSD/WASD, Q/E, Maj).
 
 **Terminal** (`T`, Entrée, `/`), comme sous Linux (`app/terminal.cpp`) : les lignes trop longues passent à la
@@ -63,15 +65,15 @@ ligne et gardent leur indentation ; la souris sélectionne (double clic : un mot
 |--------|-------|
 | Ctrl+Maj+C, Ctrl+Maj+V | copier, coller (aussi Ctrl+C / Ctrl+V, clic droit, clic du milieu) |
 | ↑ ↓, Ctrl+P / Ctrl+N | historique, gardé d'une partie à l'autre |
-| Tab (deux fois : la liste) | compléter une commande, un nom, du code |
+| Tab (deux fois : la liste) | compléter une commande, un nom |
 | Ctrl+A / E, Ctrl+U / K / W | début / fin de ligne ; effacer avant, après, un mot |
 | Ctrl+C (sans sélection), Ctrl+L, Ctrl+D | annuler la ligne, vider l'écran, fermer |
-| Entrée dans un bloc ouvert, Maj+Entrée | nouvelle ligne, indentée toute seule |
+| Maj+Entrée | nouvelle ligne |
 
-**Commandes** : `/help`, `/tp x y z`, `/time t`, `/weather [clear|rain|snow] [s]`, `/look lacet tangage`, `/save`, `/stats`,
+**Commandes** : `/help`, `/tp x y z`, `/time t`, `/weather [clear|rain|snow] [s]`, `/season [printemps|été|automne|hiver]`, `/look lacet tangage`, `/save`, `/stats`,
 `/spawn type n`, `/near rayon type`, `/chunks rayon` (recherche par index de Morton dans la base,
-sans charger), `/events n`, `/sql REQUÊTE` (base du monde), les commandes des mods, ou du code
-Script.
+sans charger), `/events n`, `/sql REQUÊTE` (base du monde), `/emit évènement {json}`
+(émettre un évènement, pour essayer un plugin) et les commandes des plugins.
 
 ## Captures
 
@@ -132,18 +134,39 @@ par image).
 - La simulation (errance, gravité, collisions AABB) ne touche que les entités des chunks
   à moins de `simulationDistance`.
 
+## Saisons, météo et faune animée
+
+- **Saisons** (`vanilla:seasons`, monde principal) : date de 0 à 4 (printemps, été, automne,
+  hiver) et manteau neigeux 0..8. Le shader recolore herbe et feuillages, dégarnit les arbres
+  caducs et blanchit les plantes ; `CoverGround` pose par colonne des couches de neige
+  plates (`vanilla:snow_layer_1..8`, `graphics.thickness`), des feuilles mortes et gèle l'eau
+  en `vanilla:thin_ice` selon le climat, l'altitude et les congères. La neige ralentit la
+  marche. `/season`, API `world.season/season_date/set_season/snow_depth`, réglages dans la
+  fonctionnalité `vanilla:seasons`, synchronisation serveur → client par `ToClient::Weather`.
+- **Météo** : pluie/neige décidées par la saison et le climat, ambiances sonores associées,
+  neige et pluie dessinées par quads texturés ; réglages `vanilla:weather`.
+- **Faune** : 18 animaux (chat, chien, renard, ours, panda, éléphant, lapin, souris, taupe,
+  singe, porcelet, licorne, perroquet, manchot, grenouille, tortue, axolotl, crocodile) ont
+  des **rigs articulés animés** (`models/mobs.json`) et leurs skins générées
+  (`textures/entities/<nom>/<nom>.png`, script `tools/gen_mobs.py`) : marche, repos, tête qui
+  suit le joueur proche, clignements/balancements procéduraux (`walk`, `idle`, `walk_pos`,
+  `idle_pos`). Les règles d'apparition tiennent compte de la saison (`spawn.seasons`).
+- **Studio** : le panneau **Monde** règle l'heure, la saison (curseur + quatre boutons) et la
+  météo (clair/pluie/neige) sur la partie en cours ; l'**éditeur de contenu** expose
+  `graphics.thickness` et `graphics.season` pour les blocs.
+
 ## Base de données d'un monde (`~/.local/share/apps-lib/voxelia/worlds/<nom>/`)
 
 | Élément | Contenu |
 |---|---|
 | `regions/r.<clé>.vreg` | Blobs de chunks : une région = 16³ chunks (`clé >> 12`), journal en ajout seul, CRC par enregistrement, compaction auto (> 50 % d'espace mort), verrou par région |
 | `world.vqdb` | Instantané CRC de la base relationnelle (écriture atomique) |
-| table `meta` | graine, position du joueur, heure, données des mods (`data:<clé>`) |
+| table `meta` | graine, position du joueur, heure, données des plugins (`data:<clé>`) |
 | table `chunks` | chunks sauvegardés ; `zkey` (Morton) indexée en B+arbre pour les recherches par boîte |
 | table `entities` | index spatial des entités des chunks **déchargés** (`/chunks`, `FindStoredEntities`) |
-| table `config` | configuration fusionnée des mods, aplatie (`player.speed`) |
-| table `events` | journal des événements du jeu et des mods (`tick` et `chunk` indexés) |
-| table `mods` | mods, versions, activation, priorité |
+| table `config` | configuration fusionnée des plugins, aplatie (`player.speed`) |
+| table `events` | journal des événements du jeu et des plugins (`tick` et `chunk` indexés) |
+| table `plugins` | plugins, versions, activation, priorité |
 
 Exemples dans la console :
 
@@ -157,9 +180,9 @@ Exemples dans la console :
 ## Multijoueur et serveurs
 
 Voxelia se joue **en ligne**. Le **serveur** est un Voxelia sans fenêtre (le même
-programme, lancé avec `--server`) : il possède le monde, exécute tous les scripts des
-mods et fait autorité. Le **client** (`--join`) affiche le monde reçu, ne tourne aucun
-script, et envoie ses gestes. Chaque serveur est un programme à part : il continue si le
+programme, lancé avec `--server`) : il possède le monde, exécute le code des
+plugins et fait autorité. Le **client** (`--join`) affiche le monde reçu, n'exécute aucun
+plugin, et envoie ses gestes. Chaque serveur est un programme à part : il continue si le
 jeu se ferme, et le jeu le retrouve en se rouvrant.
 
 - **Rôles** (du moins au plus puissant) : **visiteur** (regarde sans toucher), **survie**,
@@ -176,7 +199,7 @@ jeu se ferme, et le jeu le retrouve en se rouvrant.
   serveurs locaux (`~/.local/share/apps-lib/voxelia/servers/<id>/`). Par serveur : console
   et statistiques en direct (TPS, mémoire, chunks, joueurs), **joueurs** (rôles, expulser,
   bannir), **commandes et autorisations**, **réglages** (propriétés, rôles, mots de passe),
-  **mods** activés/désactivés, **sauvegardes** et **activité**. Le bouton *Jouer* se connecte
+  **plugins** activés/désactivés, **sauvegardes** et **activité**. Le bouton *Jouer* se connecte
   en propriétaire (jeton de `runtime.json`, tous les rôles ouverts).
 - **Écrans du jeu** : *Multijoueur* (serveurs enregistrés, découverte sur le réseau local,
   adresse + pseudo + rôle + mots de passe) et *Connexion* (progression, raison d'un refus).
@@ -184,90 +207,99 @@ jeu se ferme, et le jeu le retrouve en se rouvrant.
 
 Limites : un serveur ne gère qu'**une dimension** (voyager y est refusé) ; le trafic n'est
 **pas chiffré** (un mot de passe ne voyage jamais en clair, seule son empreinte est envoyée
-à l'inscription) ; les clients doivent avoir **les mêmes mods** que le serveur.
+à l'inscription) ; les clients doivent avoir **les mêmes plugins** que le serveur.
 
-## Mods
+## Plugins
 
-Un mod est un dossier de `games/voxelia/mods/` :
+Un plugin est un dossier de `games/voxelia/plugins/` :
 
 | Fichier | Rôle |
 |---|---|
-| `mod.json` | `id`, `name`, `version`, `description`, `priority` (ordre de chargement ; `core` d'abord) |
-| `blocks.json`, `blocks/*.json` | blocs : `id`, `displayName`, `tags`, `graphics.texture(s)`, `material` (`OPAQUE`, `CUTOUT`, `TRANSLUCENT`, `TRANSPARENT`), `light` |
-| `config.json` | `values` fusionnées (une clé de premier niveau d'un mod plus tardif remplace la précédente) |
+| `plugin.json` | `id`, `name`, `version`, `description`, `kind` (type), `dependencies`, `optionalDependencies`, `priority` |
+| `blocks/*.json` | blocs : `id`, `displayName` (clé i18n, comme tout texte visible), `tags`, `graphics.texture(s)`, `material` (`OPAQUE`, `CUTOUT`, `TRANSLUCENT`, `TRANSPARENT`), `light` |
+| `items/*.json`, `recipes/*.json`, `entities/*.json` | objets, recettes et cuissons, créatures |
+| `templates/{rigs,animations,entities}/*.json` | squelettes, animations et bases communes de créatures |
+| `world/{biomes,biome_rules,dimensions,generators,structures}/*.json` | monde |
+| `features/*.json` | fonctionnalités activables et leurs réglages |
+| `config.json` | `values` fusionnées (une clé de premier niveau d'un plugin plus tardif remplace la précédente) |
+| `schemas/*.json` | formulaires du Studio pour les données propres au plugin (voir [schemas/README.md](schemas/README.md)) |
 | `textures/assets.json` | alias de textures (`path`, `compose` avec `^`, `tint`, `opacity`, `lighting`, `procedural`, `biomeTint`) |
-| `init.script`, `scripts/*.script` | scripts, exécutés dans l'ordre des noms |
+| `plugin.toml`, `src/*.cpp` | code C++23, compilé par `cpp-maker build <id>` dans `plugins_bin/<id>.so` |
 
-Le menu **Mods** active/désactive un mod (réglage persistant, appliqué au monde suivant).
+Le menu **Plugins** active ou désactive un plugin (réglage persistant, appliqué au monde suivant). Chaque serveur a sa
+propre liste, dans l'onglet **Contenus** de la fenêtre des serveurs.
 
-### API Script
+Types (`kind`) : plugin, bibliothèque, jeu, et les trois mêmes réservés aux serveurs. Une bibliothèque est chargée quand
+un plugin actif en dépend ; un seul jeu est actif à la fois. `voxel::ResolvePlugins` ([plugins.hpp](../../libs/engine/voxel/include/voxel/plugins.hpp))
+calcule l'ordre de chargement et l'état de chaque plugin. Détails : [guide.md](guide.md#41-pluginjson).
 
-- `voxel.on(événement, fn(données))`, `voxel.system(nom, fn(dt))` (20 Hz),
-  `voxel.command(id, usage, description, fn(joueur, args))`, `voxel.setting(nom, défaut)`,
-  `voxel.emit(nom, données)` (événement de mod, journalisé en base).
-- Événements émis par le jeu : `world_load`, `player_join`, `block_placed`, `block_broken`,
-  `block_use`, `entity_damaged`, `entity_died`, `item_dropped`.
-- `world.get/set/fill/replace/count/surface/ground/raycast`, `world.entities(x, y, z, rayon, [type])`
-  (grille spatiale), `world.spawn(type, x, y, z)`, `world.data/set_data` (persistant).
-- `entity.pos/set_pos/players/nearest_player/kind/velocity/set_velocity/impulse/move/damage/remove/prop/set_prop/count/target/forward/look/gravity/set_gravity`.
-- `game.say/notify/log/time/set_time/mode/rule/tick`, `content.config/get/list`.
-- `sql.query(requête, paramètres…)` : lignes sous forme de tables (`{colonne: valeur}`).
-- Globales historiques : `pos`, `get`, `set`, `fill`, `sphere`, `surface_height`, `notify`,
-  `log`, `tp`, `block_id`, `block_name`, plus la bibliothèque standard (`format`, `join`,
-  `split`, `range`, `keys`, `math.*`…).
+### Code C++
 
-Les fonctions de l'API Voxelia d'origine qui n'ont pas d'équivalent dans ce moteur
-(structures, formules, sons, interfaces de formulaire, inventaire…) existent mais
-retournent `nil` ; leur premier appel est signalé dans la console. Les 22 scripts des
-mods fournis s'analysent sans erreur (test `Script_ParseAllVoxeliaMods`).
+Un plugin est une bibliothèque `.so` écrite avec [`sdk.hpp`](include/voxelia/plugins/sdk.hpp) ; un exemple complet et les règles à
+connaître sont dans [plugins/README.md](plugins/README.md), la liste des évènements dans [guide.md](guide.md#47-code-c).
+
+- **Chargement** : au lancement, `PluginHost` fait compiler les plugins dont les sources ont changé (`BuildPluginLibrary`), ouvre une
+  copie privée de chaque bibliothèque (le jeu et un serveur local ne partagent pas leur état), vérifie la version du
+  SDK (`kPluginAbi`), puis appelle `Init`.
+- **Échanges** : les appels fréquents (lire ou poser un bloc, position, vitesse, morceau à générer) passent par la table de fonctions
+  `HostApi`, sans conversion ; les autres par `Invoke<"world.fill">(…)`, avec des `Value`. Le SDK cache les deux.
+- **Erreurs** : une exception est rattrapée à la frontière du plugin et écrite dans la console ; un système, un comportement ou un générateur fautif est coupé. Un plantage arrête le jeu :
+  essayer d'abord avec `--test-plugins`, qui tourne dans un autre processus.
 
 ## Voxelia Studio
 
-Le Studio (F10 en jeu, `--studio`) s'ouvre dans une seconde fenêtre SDL sur le **même**
-device GPU et la **même** partie : rien n'est copié. Son interface principale est un arbre
-**retenu construit par le factory builder** (`ui::Ui` / `ui::WidgetBuilder`) : barre
-d'outils, dock (onglets déplaçables par glisser-déposer, séparateurs), barre d'état,
-explorateur d'arborescence (`TreeView`), console, panneaux de droite (Monde, Entités,
-Blocs, SQL, Analyse), liste des textures, onglets de l'éditeur et dialogues sont des widgets
-retenus mis à jour de façon **ciblée** (`Rebuild` par signature, `Patch` d'un sous-arbre,
-liaisons `Bind`/`BindVisible`/`BindEnabled` et poignées `Find`). Les vues au dessin
-personnalisé (éditeur de code, cité 3D, atelier de modélisation, peinture, UV, carte,
-graphe de mécanismes) sont des feuilles `ui::Custom` de cet arbre ; seuls les widgets
-visibles sont dessinés (culling des sous-arbres hors zone de défilement).
+Le Studio (F10 en jeu, `--studio`) s'ouvre dans une seconde fenêtre SDL sur le **même** device GPU et la **même**
+partie : rien n'est copié. **Le fermer n'arrête pas le jeu** ; des documents non enregistrés demandent d'abord
+confirmation.
 
-Le socle `libs/graphics/ui` a été étendu pour cela : liaisons de visibilité,
-d'activation et d'info-bulle, `Ui::Patch` (remplacement ciblé d'un sous-arbre en
-conservant son état), `Ui::Focus`, culling du rendu avec statistiques (`RenderStats`),
-état déplié/sélectionné conservé pour les `TreeView`, double-clic sur fichier et
-largeurs naturelles des `Selectable` corrigées.
+Toute l'interface est un arbre retenu construit par le factory builder (`ui::Ui` / `ui::WidgetBuilder`). La coquille
+(`studio::Shell`) et chaque panneau ont leur propre arbre, reconstruit seulement quand sa signature change ; les
+valeurs qui bougent (tick, compteurs, titres) sont liées et ne reconstruisent rien. Seules les surfaces dessinées à la
+main (vue 3D, code, peinture, UV, carte, graphe) sont des feuilles `ui::Custom`.
 
+- **Barre de titre** : icône, menus, titre, recherche, palette de commandes, régions du dock, retour au jeu, puis
+  réduire / agrandir / fermer. On déplace la fenêtre par la barre ; un double-clic l'agrandit.
+- **Barre d'outils** : enregistrer, annuler, **Compiler**, **Essayer**, pause et pas à pas, recharger les plugins.
+- **Barre d'activités** (à gauche) : les espaces de travail.
+- **Barre d'état** : problèmes, message, emplacement du document, partie en cours.
 
-device GPU et la **même** partie : rien n'est copié. L'Outliner et les propriétés lisent
-et écrivent les composants de l'ECS vivant ; la vue 3D rend la scène de la partie dans une
-texture (`ui::Viewport3D`). Tout se fait sur le thread principal, entre deux mises à jour.
+Ajouter un panneau : dériver de `studio::Panel` (ou `FormPanel`), donner son identifiant, son titre et son icône, et
+l'ajouter dans une fonction `Add…Panels` ; il apparaît de lui-même dans les menus, la palette et le bouton « + » du dock.
 
 ### Espaces de travail
 
-Un espace de travail est une disposition du dock (`ui::DockState` : onglets, onglet actif,
-visibilité et taille des régions gauche / centre / droite / bas). Chaque onglet s'affiche
-dans n'importe quelle région : on le déplace par glisser-déposer sur une autre barre
-d'onglets. Chaque espace garde ses modifications ; le bouton ↶ de la barre d'outils
-rétablit sa disposition d'origine. Les dispositions sont enregistrées à la fermeture dans
-`<data>/studio_layout.json`.
+Un espace de travail est une disposition du dock (`ui::DockState`). Un onglet se déplace par glisser-déposer ou par son menu
+contextuel, se ferme au clic du milieu, et se rajoute par « + ». Chaque espace garde ses modifications ; le bouton ↶ rétablit
+la disposition d'origine. Tout est enregistré dans `<data>/studio_layout.json`.
 
-| Espace | Gauche | Centre | Droite | Bas |
-|---|---|---|---|---|
-| Monde en jeu | Outliner, Mods | Vue 3D, Script | Propriétés, Monde | Console, Logique |
-| Modélisation | Modèles, Arborescence, Explorateur | Modèle 3D, Vue 3D, Script | Élément, UV, Arborescence | Animation, Console |
-| Peinture 2D | Textures, Modèles | Peinture, Modèle 3D | UV, Élément | Console (repliée) |
-| Scripting | Explorateur, Mods | Script | Monde | Console, Logique |
-| Propriétés d'entités | Outliner | Vue 3D | Propriétés | Logique, Console |
+| Espace (`--studio-tab`) | Usage |
+|---|---|
+| Monde (`world`) | partie en direct : vue 3D, Outliner, propriétés, console, mécanismes, performances, SQL |
+| Données (`data`) | toutes les définitions des plugins, en formulaire ou en JSON |
+| Modèles (`modeling`) | formes 3D, pivots, collisions, animations |
+| Textures (`painting`) | peinture au pixel, palette, UV |
+| Code (`scripting`) | explorateur, éditeur C++, terminal, problèmes |
+| Terrain (`worldgen`) | générateur, carte, banc d'essai |
+| Textes (`texts`) | plugins et traductions |
 
-![Studio — Peinture 2D](../../screenshots/voxelia-studio-paint-2d.png)
+![Studio — Données](../../screenshots/voxelia-studio-data.png)
 
-![Studio — Scripting](../../screenshots/voxelia-studio-scripting.png)
+![Studio — Textures](../../screenshots/voxelia-studio-paint-2d.png)
 
-![Studio — Générateur de monde](../../screenshots/voxelia-studio-world-generator.png)
+![Studio — Code](../../screenshots/voxelia-studio-scripting.png)
+
+![Studio — Terrain](../../screenshots/voxelia-studio-world-generator.png)
+
+### Éditeur de données
+
+Les formulaires viennent des **schémas** (`schemas/*.json`, complétés par `<plugin>/schemas/`), pas du code : une clé ajoutée à
+un schéma devient modifiable. Un champ connaît son type : curseur, couleur, liste, texture, son, référence vers une autre
+définition (choix dans la liste, bouton pour l'ouvrir), fonction C++ (bouton pour aller à son code). Une clé absente du schéma
+reste visible sous « Autres propriétés ». Les structures ont une grille par couche.
+
+`studio::DataStore` lit les définitions en arrière-plan, garde l'annulation par document et signale dans **Problèmes** les valeurs
+hors schéma, les références et les fonctions introuvables. L'enregistrement ne réécrit que la définition modifiée
+(`dataio::UpdateJson`) : commentaires et mise en forme du reste sont gardés, et le jeu recharge le contenu à chaud.
 
 ### Panneaux
 
@@ -275,12 +307,9 @@ rétablit sa disposition d'origine. Les dispositions sont enregistrées à la fe
   (joueurs, créatures, objets, projectiles, autres), filtres par identifiant, catégorie et
   distance ; liste virtualisée rafraîchie à 5 Hz. Clic : sélection ; double-clic : cadrage.
 - **Entités** : rayon des créatures, compteurs par genre, plus proches, et apparition directe
-  d'une créature devant le joueur (type saisi, qualification `core:` automatique).
-- **Analyse** : inventaire du contenu chargé (mods, blocs, objets, recettes, textures,
-  biomes, structures, skins, fonctionnalités), résultat de `Content::Check()` et contrôle
-  des dépendances de mods (manquantes ou désactivées), avec relance de l'analyse.
+  d'une créature devant le joueur (type saisi, qualification `vanilla:` automatique).
 - **Propriétés** : une section par composant — position, orientation, vitesse, boîte de
-  collision, gravité, collisions, santé, errance, skin, données des mods — modifiables à la
+  collision, gravité, collisions, santé, errance, skin, données des plugins — modifiables à la
   volée (`ui::Context::DragNumber` : glisser pour changer, Maj pour la précision, clic pour
   saisir). Actions : cadrer, suivre, supprimer.
 - **Vue 3D** : barre d'outils pause / pas à pas de la simulation (`Game::SetPaused`,
@@ -292,29 +321,30 @@ rétablit sa disposition d'origine. Les dispositions sont enregistrées à la fe
   en direct — **placer / casser / remplacer** au clic (un glisser orbite), rayon 0..4,
   **pipette** (Maj+clic), **annuler / rétablir**, **enregistrer le monde**. Le bloc se
   choisit dans le panneau **Blocs**. En solo l'écriture est directe ; en multijoueur le
-  Studio envoie des `/setblock` au serveur. Un serveur local rechargeant les mods à chaud,
-  l'édition d'un script ou d'un bloc s'applique sans redémarrage.
-- **Mods** : le jeu de base est le mod `core` ; version, dépendances, contenu fourni,
-  activation (hors partie), rechargement à chaud des scripts, ouverture de `mod.json`,
-  `config.json` et des scripts. Le bouton **Nouveau mod** (aussi dans la barre de
-  l'explorateur) crée un mod de départ complet (`mod.json`, `config.json`, bloc avec texture
-  procédurale, recette, `init.script` et README), prêt à être modifié à chaud et à être
+  Studio envoie des `/setblock` au serveur. Un serveur local rechargeant les plugins à chaud,
+  l'édition du code ou d'un bloc s'applique sans redémarrage.
+- **Plugins** : type, état (et pourquoi un plugin est inactif), version, dépendances, contenu fourni,
+  activation (hors partie), rechargement à chaud, compilation et essai (**Compiler**, **Tester**), ouverture de
+  `plugin.json`, `config.json` et des sources. Le bouton **Nouveau plugin** (aussi dans la barre de
+  l'explorateur) crée un plugin de départ complet (`plugin.json`, `config.json`, bloc avec texture
+  procédurale, recette, `plugin.toml`, `src/main.cpp` et README), prêt à être modifié à chaud et à être
   déployé sur un serveur.
 - **Peinture** : texture sélectionnée au pixel (molette : zoom vers le curseur, clic droit
   ou milieu : déplacer, coordonnées et couleur du pixel survolé).
-- **Script**, **Explorateur**, **Console**, **Monde** (statistiques, entités, blocs, SQL
+- **Terminal** : sortie de cpp-maker et des essais et saisie de commandes, lancées à la racine
+  du projet (`cpp-maker build core`).
+- **Définition** : la vue JSON (`{}`) et les valeurs libres longues du formulaire s'ouvrent dans l'éditeur de code du
+  module ui (`Form::CodeBox`) : coloration, numéros de ligne, barres de défilement, ligne fautive signalée, Ctrl+Z / Ctrl+Y.
+- **Code**, **Explorateur**, **Console**, **Monde** (statistiques, entités, blocs, SQL
   chargés en arrière-plan), **Textures**, **UV**, **Logique** (éditeur nodal).
 
-Raccourcis globaux : Ctrl+S, F5 (exécuter le script dans la partie), F7 (vérifier),
-F8 (pause / reprise de la simulation), F9 (un pas de simulation en pause).
-`voxelia --studio-tab ID` active un onglet ou un espace de travail au démarrage
-(`world`, `modeling`, `painting`, `scripting`, `entities`, `3d` pour la vue plein écran,
-`analysis`, `sql`, `blocks` pour un onglet interne du panneau de droite,
-`model:core:lamp` pour ouvrir un modèle dans l'atelier).
+`voxelia --studio-tab ID` active au démarrage un espace de travail (tableau ci-dessus), un panneau (`terminal`, `sql`, `blocks`…),
+la vue 3D seule (`3d`), un modèle (`model:vanilla:lamp`), une définition (`"block vanilla:stone"`) ou une commande de la palette
+(`run:view.palette`).
 
 ### Atelier de modélisation (phase 2)
 
-Formes 3D des mods, lues et écrites par `voxel/model.hpp` (une représentation commune,
+Formes 3D des plugins, lues et écrites par `voxel/model.hpp` (une représentation commune,
 `voxel::Model` : parties avec pivot et rotation, cubes, maillages, collision, animations) :
 
 | Format | Où | Édition |
@@ -326,7 +356,7 @@ Formes 3D des mods, lues et écrites par `voxel/model.hpp` (une représentation 
 | obj | modèle `format: obj` ou bloc `type: obj` (`o`/`g` → parties) | parties déplacées, réécrit en .obj |
 | b3d | bloc `type: b3d` (Blitz3D : `NODE`/`MESH`/`VRTS`/`TRIS`) | lecture, export .obj |
 
-- **Modèles** : catalogue des formes de tous les mods (lu en arrière-plan), recherche et
+- **Modèles** : catalogue des formes de tous les plugins (lu en arrière-plan), recherche et
   filtre par format. Un bloc dont la forme est un modèle ouvre ce modèle. La rangée de
   **gabarits** (Cube, Porte, Dalle, Torche) crée un **modèle générique** (rig) enregistré
   dans `<core>/models/studio_rigs.json` puis ouvert ; la porte illustre la **mécanique**
@@ -345,7 +375,7 @@ Formes 3D des mods, lues et écrites par `voxel/model.hpp` (une représentation 
 - **Arborescence** : parties et cubes (visibilité), collision ; le bouton **Ajouter** ouvre
   un menu (Box, Boîte de collision, Répertoire) et un bouton crée une boîte de collision de
   la même taille que la box sélectionnée. Le bouton **Modèles de collision** applique un
-  gabarit : cube plein, dalle, **pentes +X/-X/+Z/-Z (4 boîtes en escalier)** et pilier.
+  gabarit : cube plein, dalle, **pentes +X/-X/+Z/-Z (vraies faces inclinées : 45°, 27°, 14°)**, coin de toit et pilier.
 - **Outils 3D** (seconde rangée de la barre du modèle 3D et onglet **Élément**) : modes de
   sélection **box / sommet / arête / surface** (1/2/3/4), multi-sélection Maj+clic, extrusion
   des surfaces sélectionnées (X), panneau en relief avec marge (I), poussée (push), division
@@ -354,10 +384,10 @@ Formes 3D des mods, lues et écrites par `voxel/model.hpp` (une représentation 
   réglables dans l'onglet **Élément** (`studio::ExtrudeFace`, `InsetExtrudeFace`,
   `PushPullFace`, `SplitBox`, `MirrorBox`, `PatternBox`, `MakeCollisionTemplate`).
 - **Élément** : modèle (enregistrer, ouvrir le JSON, exporter .obj, convertir en rig dans
-  `<mod>/models/studio_rigs.json`, **Auto-UV**, **Importer une texture…**), **mécanique
+  `<plugin>/models/studio_rigs.json`, **Auto-UV**, **Importer une texture…**), **mécanique
   générique** (type « porte / tiroir / interrupteur », animation d'activation, bascule),
   **variante de bloc** (« Créer un bloc… » : aplatit le modèle en nodebox + texture +
-  `interact.toggle`, enregistré dans `<mod>/blocks/studio_blocks.json`), partie (nom, pivot,
+  `interact.toggle`, enregistré dans `<plugin>/blocks/studio_blocks.json`), partie (nom, pivot,
   rotation), cube (origine, taille, UV, gonflement, miroir), collision AABB.
 - **UV** : dépliage « box UV » de la partie sélectionnée sur la texture ; glisser déplace
   le dépliage du cube. **Auto-UV** range toutes les boîtes dans une **grille sans chevauchement**
@@ -392,25 +422,25 @@ plusieurs objets** : le gabarit **Porte** (panneau pivoté sur sa charnière + a
   pivot), `toggle` l'aller-retour. Parse/write par `voxel::ParseRig` / `RigToJson`.
 - La **variante de bloc** (« Créer un bloc… ») aplatit le modèle en nodebox, y associe une
   texture et, si la mécanique est une bascule, pose `interact.toggle` vers la variante
-  `_on` ; le bloc est écrit dans `<mod>/blocks/studio_blocks.json`. Plusieurs blocs peuvent
+  `_on` ; le bloc est écrit dans `<plugin>/blocks/studio_blocks.json`. Plusieurs blocs peuvent
   ainsi partager la même forme avec des textures différentes (une porte en chêne, en fer…).
 
 La prise en charge au **rendu** d'un bloc qui référence un rig animé (forme `shape: {type:
 model}` avec animation) reste une évolution ultérieure du moteur ; la variante aplatit
-aujourd'hui la pose de repos en nodebox, comme le font les blocs `core:lamp`.
+aujourd'hui la pose de repos en nodebox, comme le font les blocs `vanilla:lamp`.
 
 ## Phase 3 : formes, collisions, mécanique, lumière et son
 
 ### Formes des blocs dans le jeu
 
 `BlockDef` porte maintenant la forme du bloc (`boxes` : nodebox, `mesh` : triangles d'un
-`.obj` / `.b3d` du mod), ses boîtes de collision (`collision`) et sa connectivité
+`.obj` / `.b3d` du plugin), ses boîtes de collision (`collision`) et sa connectivité
 (`connect`). Le mesher produit, à côté des cubes gloutons, un **maillage détaillé** par
 chunk (`DetailVertex`, positions flottantes, UV alignées sur le monde) rendu par un
 pipeline dédié (`detail.vert` + `voxel.frag`). Une face posée contre un cube opaque est
 omise. Les blocs à forme ne cachent plus leurs voisins (`IsOpaque()` faux).
 
-Connectivité (exemple : `core:fence`) :
+Connectivité (exemple : `vanilla:fence`) :
 
 ```json
 "connects": { "to": ["#fence", "#solid"],
@@ -441,8 +471,8 @@ Un bloc = **1 m³**, la gravité vaut 9,81 m/s². `World::Update(focus, dt)` re�
   par bloc) : `World::Explode` échantillonne des rayons depuis le centre, atténue leur
   intensité à travers les blocs (résistance), détruit ce qui cède et applique dégâts et recul
   aux entités (retombée linéaire avec la distance). Les blocs explosifs atteints sont
-  renvoyés pour enchaînement. `game.explode(x, y, z, rayon, dégâts [, grief])` est exposé aux
-  scripts ; `grief = faux` désactive la destruction (règle « mobGriefing »).
+  renvoyés pour enchaînement. `game::Explode(position, rayon, dégâts [, grief])` est exposé aux
+  plugins ; `grief = false` désactive la destruction (règle « mobGriefing »).
 
 ### Mécanique des entités (`voxel/mechanics.hpp`)
 
@@ -466,8 +496,8 @@ mécanique) ; les chunks en version 1 restent lisibles.
 - Jusqu'à 16 lumières ponctuelles (les plus proches de la caméra) éclairent les chunks
   (atténuation quadratique dans `voxel.frag`), dans le jeu et dans la vue 3D du Studio.
 - Les sons des entités sont joués en boucle, spatialisés (`MixTrack::Set3DPosition`) et
-  atténués par la distance. Identifiants : `sounds/assets.json` des mods, ou fichiers posés
-  dans `<mod>/sounds/` (`elevators:sounds/elevator_motor_loop.wav`).
+  atténués par la distance. Identifiants : `sounds/assets.json` des plugins, ou fichiers posés
+  dans `<plugin>/sounds/` (`elevators:sounds/elevator_motor_loop.wav`).
 
 ### Studio
 
@@ -480,24 +510,24 @@ mécanique) ; les chunks en version 1 restent lisibles.
   coulissante, lumière, son du moteur) et « Porte de démonstration » (charnière motorisée).
 - **Vue 3D** : lumières dynamiques, sources de lumière, poulies et câbles, ancres des joints.
 
-## Phase 4 : scripting et rechargement à chaud
+## Phase 4 : code des plugins et rechargement à chaud
 
 ### Rechargement à chaud
 
 `HotReload` analyse une fois par seconde, sur un thread du pool, les dates de modification
-des fichiers des mods (`.script`, `.json`, `.png`, `.obj`, `.b3d` ; dossiers `sounds/` et
+des fichiers des plugins (`.cpp`, `.hpp`, `plugin.toml`, `.json`, `.png`, `.obj`, `.b3d` ; dossiers `sounds/` et
 `tools/` exclus). Le thread principal applique les changements (`App::ApplyHotReload`),
 que le fichier ait été enregistré par le Studio ou par un autre éditeur :
 
 | Fichier modifié | Effet | Monde |
 |---|---|---|
-| `.script` | `Game::ReloadScripts` : hooks, systèmes et commandes réenregistrés | entités, blocs et données conservés |
+| `.cpp`, `.hpp`, `plugin.toml` | plugin recompilé en arrière-plan, puis `Game::ReloadPlugins` : évènements, systèmes et commandes réenregistrés ; si la compilation échoue, l'ancienne version reste | entités, blocs et données conservés |
 | JSON de contenu, `.obj` / `.b3d` | `Content::ReloadDefinitions` : blocs redéfinis dans le même registre (identifiants stables), textures et tables de maillage refaites, chunks remaillés | conservé |
 | `.png` | `Content::ReloadTextureFiles` : seules les couches concernées sont recalculées | conservé |
 | `models/*.json` | catalogue de l'atelier relu | — |
 
 Chaque rechargement est journalisé (console, notification, panneau Performances) ; il se
-désactive dans le panneau Mods. Un document ouvert et non modifié dans le Studio est relu.
+désactive dans le panneau Plugins. Un document ouvert et non modifié dans le Studio est relu.
 
 ### Éditeur de code
 
@@ -505,16 +535,15 @@ Sélection (souris, double-clic, Maj + flèches, Ctrl+A), presse-papiers (Ctrl+C
 entière sans sélection), annuler / rétablir (Ctrl+Z / Ctrl+Y, frappe regroupée),
 rechercher (Ctrl+F, F3) et remplacer (Ctrl+H), aller à la ligne (Ctrl+G), commenter
 (Ctrl+/), dupliquer la ligne (Ctrl+D), indentation de la sélection (Tab / Maj+Tab).
-Diagnostic en direct 0,4 s après la dernière frappe (analyseur Script ou JSON) : marqueur
+Diagnostic en direct 0,4 s après la dernière frappe (C++ : accolades et textes non fermés ; JSON, GLSL… ; erreurs du compilateur après F5) : marqueur
 dans la gouttière, soulignement ondulé, message cliquable. Complétion (après « . », dès deux
-lettres, ou Ctrl+Espace) : modules et fonctions de l'interpréteur de la partie
-(`Interpreter::GlobalNames`, membres des modules), mots-clés.
+lettres, ou Ctrl+Espace) : fonctions du SDK et des plugins ouvertes par l'analyse de leurs en-têtes et sources, mots-clés.
 
 ### Console et métriques
 
 - Console : couleurs par nature (erreur, avertissement, commande, rechargement), filtres
-  avec compteurs, liens `fichier.script:ligne:colonne` qui ouvrent le fichier à l'endroit
-  de l'erreur, historique (↑ / ↓), complétion (Tab) des commandes `/…` et du code.
+  avec compteurs, liens `fichier.cpp:ligne:colonne` qui ouvrent le fichier à l'endroit
+  de l'erreur, historique (↑ / ↓), complétion (Tab) des commandes `/…`.
 - Performances : image, mise à jour, chaque système ECS, entités, chunks, rendu (courbes
   échantillonnées à 10 Hz, figeables), mécanique, derniers rechargements.
 
@@ -554,7 +583,7 @@ générateur. Les valeurs par défaut reproduisent exactement l'ancien relief.
 - `TerrainShape` : continents (échelle, amplitude), collines, crêtes montagneuses et étendue
   des massifs, détail du sol, octaves ; climat (échelle, biais de température et
   d'humidité) ; grottes, fosses abyssales, densité des arbres.
-- `StructureRule` : structure d'un mod (`world/structures.json`) placée automatiquement —
+- `StructureRule` : structure d'un plugin (`world/structures/*.json`) placée automatiquement —
   chance par cellule, espacement (au plus une par cellule, position tirée dans la cellule),
   biomes autorisés. Le placement est déterministe et indépendant de l'ordre de génération
   des chunks : chaque chunk pose la partie des structures qui le recoupe.
@@ -566,7 +595,7 @@ générateur. Les valeurs par défaut reproduisent exactement l'ancien relief.
 - **Recouvrement des océans** : l'eau est posée de `c.height+1` à `kSeaLevel` (fosses
   abyssales comprises) ; le sol sous-marin garde une couche de surface solide, donc l'océan
   ne se vide pas.
-- **Lacs de lave souterrains** : `LavaLakeAt` place des poches sphériques de `core:lava`
+- **Lacs de lave souterrains** : `LavaLakeAt` place des poches sphériques de `vanilla:lava`
   liquide (plus fréquentes avec la profondeur, vers la mer de lave du noyau), chacune scellée
   par une croûte d'**obsidienne** — les failles (`IsFault`) ne les percent pas.
 - **Mer de lave du noyau externe** : continue (aucune faille ne la creuse), contrairement au
@@ -574,7 +603,7 @@ générateur. Les valeurs par défaut reproduisent exactement l'ancien relief.
 - **Sources infinies** : `liquid.renewable` (eau, source chaude) active la règle 2×2 dans
   `FlowLiquid` ; la lave (`renewable` absent) s'épuise.
 
-### Studio : espace « Génération »
+### Studio : espace « Terrain »
 
 - **Générateur** : préréglages (Normal, Plat, Amplifié, Archipel, Collines, réglages de la
   partie ouverte), graine, type, relief, curseurs des bruits et du climat, grottes, arbres,
@@ -587,8 +616,8 @@ générateur. Les valeurs par défaut reproduisent exactement l'ancien relief.
 - **Banc d'essai** : « Lancer la simulation » recrée le monde `banc_d_essai` (plat et
   neutre, ou réglages du générateur ; sans créatures, jour fixe) puis, une fois chargé, pose
   devant le joueur une structure, un bloc, la démonstration d'ascenseur ou de porte, ou
-  exécute une commande (`/elevator build` du mod `elevators`) ; le Studio passe à « Monde en
-  jeu » sur le résultat. Bilan : blocs posés, entités créées, joints actifs, entités
+  exécute une commande (`/elevator build` du plugin `elevators`) ; le Studio passe à « Monde »
+  sur le résultat. Bilan : blocs posés, entités créées, joints actifs, entités
   coincées dans un bloc, erreurs de la console.
 
 ## HUD, inventaires, interactions et avatar du joueur
@@ -609,22 +638,22 @@ Flutter (factory builder), puis affichés automatiquement par le module `ui` :
 
 - `BuildInterface(app)` crée un `ui::WidgetTree` autour du `ui::Context` existant et enregistre
   une fonction de construction `runApp(fn)` **ré-évaluée à chaque image** (comme le `build` de
-  Flutter) — les listes dynamiques (mondes, mods, skins) restent donc à jour.
+  Flutter) — les listes dynamiques (mondes, plugins, skins) restent donc à jour.
 - La boucle principale appelle `interface->Begin(input, dt)` / `interface->Render()` /
   `interface->End()` ; `Render` reconstruit l'arbre courant puis le dessine et déclenche les
   fonctions de rappel (`onPressed`, `onChanged`, `onSubmit`).
 - Les écrans « formulaires » (nouveau monde, paramètres du monde, paramètres globaux, configuration
-  des mods) sont décomposés en widgets : `ui::Dialog`, `ui::PageHeader`, `ui::ScrollView`,
+  des plugins) sont décomposés en widgets : `ui::Dialog`, `ui::PageHeader`, `ui::ScrollView`,
   `ui::Section`, `ui::SettingText/Choice/Int/Float/Toggle` (valeur par copie + `onChanged(nouvelle
   valeur)`), `ui::ButtonAt`/`ui::PrimaryButton`/`ui::Footer`.
 - Les écrans au dessin personnalisé (menu principal avec personnage 3D et lecteur de musique,
-  grilles de mondes/mods/skins) sont des **`ui::Custom`** qui gardent leur code de dessin immédiat
+  grilles de mondes/plugins/skins) sont des **`ui::Custom`** qui gardent leur code de dessin immédiat
   ; le terminal du jeu est lui aussi un `ui::Custom` montré pendant l'écran « Jeu ».
 
 ### HUD (`games/voxelia/src/hud.cpp`)
 
 - Barre d'outils ancrée en bas (icônes isométriques des blocs tirées d'un atlas généré à partir
-  des textures, objets des mods), quantités en survie, case de la main gauche à côté.
+  des textures, objets des plugins), quantités en survie, case de la main gauche à côté.
 - Au-dessus, empilés : cœurs et faim (survie), armure et air (si utiles), nom de l'objet en main
   (s'efface après 2,5 s).
 - Sous le viseur : nom de l'objet ou de l'entité visée (avec ses PV) et l'action du clic droit
@@ -634,13 +663,13 @@ Flutter (factory builder), puis affichés automatiquement par le module `ui` :
 
 ### Inventaires
 
-- Objets des mods (`items/*.json`, `type: item`) chargés avec leur icône : `ItemId` unifie blocs
+- Objets des plugins (`items/*.json`, `type: item`) chargés avec leur icône : `ItemId` unifie blocs
   et objets ; pile maximale, armure (`armor.slot`, `armor.points`).
 - **Survie** : personnage (aperçu de la skin avec l'armure portée), 4 emplacements d'armure,
   main gauche, sac 3 × 9 et barre d'outils, fabrication (recettes réalisables d'abord, quantités
   possédées / requises, étiquettes `#planks`, bouton **Trier** du sac, Maj+clic sur une recette
   pour fabriquer le maximum). Four gratuit de l'inventaire : fonctionnalité
-  `core:inventory_smelting`, coupée par défaut. Clic : prendre / poser / échanger ; clic
+  `vanilla:inventory_smelting`, coupée par défaut. Clic : prendre / poser / échanger ; clic
   droit : moitié / un seul ; Maj+clic : transfert barre ↔ sac. L'inventaire est sauvegardé.
   Les info-bulles détaillent armure, dégâts, minage, palier d'outil et pile maximale.
 - **Prélever / jeter** : clic du milieu sur un bloc (ou un objet au sol) pour le sélectionner
@@ -650,28 +679,23 @@ Flutter (factory builder), puis affichés automatiquement par le module `ui` :
   recherche par nom ou identifiant, réserve infinie (clic : une pile, clic droit : un, Maj+clic :
   dans la case active), corbeille.
 
-### Clics sur les objets du jeu et fonctions des mods
+### Clics sur les objets du jeu et fonctions des plugins
 
 Clic gauche (casser / frapper) et clic droit (utiliser / poser) sur un bloc ou une entité :
 
 1. évènement `block_click` / `entity_click` (`button`, `x`, `y`, `z`, `root_x…`, `nx…`, `block`,
    `entity`, `kind`, `player`, `sneaking`, `held`) ;
-2. gestionnaires `voxel.interact(cible, fn)` — cible : bloc, `#étiquette`, genre d'entité,
+2. gestionnaires `voxel::Interact(cible, fn)` — cible : bloc, `#étiquette`, genre d'entité,
    `block`, `entity` ou `*` ;
-3. fonction déclarée par le bloc : `"interact": {"call": "press_button"}` ;
+3. fonction nommée par le bloc : `"interact": {"call": "press_button"}`, déclarée par `voxel::Function("press_button", fn)` ;
 4. sinon l'action par défaut : `"interact": {"toggle": …, "sound": …}` (portes, lampes — les
    parties d'un bloc multiple basculent ensemble), `"action": "sit"` (chaise) ou `"sleep"` (lit),
    `block_use`, puis la pose du bloc tenu ; clic gauche : casser (bloc multiple entier) ou frapper.
 
-Un gestionnaire qui renvoie `false` annule l'action par défaut. Les paramètres des fonctions de
-script sont liés **par nom** aux champs de l'évènement (`fn(x, y, z, block, actor)` ;
-`fn(ev)` reçoit la table). Accroupi, le clic droit pose au lieu d'interagir (E interagit toujours).
-Exemples dans `mods/core/scripts/interactions.script` : bouton (`core:button`) qui bascule les
-lampes voisines, lampe (`core:lamp` ↔ `core:lamp_off`), caresser les animaux.
-
-API de script ajoutée : `entity.give/take/count/held/sneaking/armor/equip`, `game.sound`,
-`player.emote/swim_style/state/sit/sleep/stand/crouch/click/look/camera/inventory/gamemode`,
-fonctions globales `starts_with`, `ends_with`, `contains`.
+Un gestionnaire qui renvoie `false` annule l'action par défaut. Le gestionnaire lit les champs par
+leur nom (`ev.At()`, `ev.Str("block")`, `ev.Ent("actor")`). Accroupi, le clic droit pose au lieu d'interagir (E interagit toujours).
+Exemples dans `plugins/vanilla/src/interactions.cpp` : bouton (`vanilla:button`) qui bascule les
+lampes voisines, lampe (`vanilla:lamp` ↔ `vanilla:lamp_off`), caresser les animaux.
 
 ### Avatar du joueur (`voxel/avatar.hpp`)
 
@@ -700,9 +724,9 @@ modifient dans l'atelier de modélisation (onglet « Modèles » → « Avatar d
 - Caméra (F6) : première personne, vue de dos, de face, de côté. X : échanger les mains.
 
 Captures automatisées : `--no-input` ignore la souris et le clavier (seules les commandes
-`--exec` pilotent le joueur), par exemple
-`--exec 'player.camera("side")' --exec 'player.swim_style("brasse")'`.
-`--check` liste les erreurs des mods (images, objets, sons inconnus), puis quitte.
+`--exec` pilotent le joueur), par exemple `--exec '/tp 0 80 0' --exec '/time 0.5'`.
+`--check` liste les erreurs des plugins (images, objets, sons inconnus), puis quitte. `--test-plugins a,b` les essaie dans
+un monde jetable, sans fenêtre ; `--exec '/commande'` et `--exec 'wait 10'` y ajoutent des étapes.
 `--click x,y`, `--drag x0,y0,x1,y1`, `--type texte` et `--key ctrl+c` simulent des gestes, dans l'ordre donné.
-`--hold primary,forward` garde des touches enfoncées (casser, avancer…). Dans le Studio,
+`--hold primary,forward` garde des touches enfoncées (casser, avancer…), une fois les `--exec` appliqués ; `use:2` presse deux fois au lieu de maintenir. Dans le Studio,
 `--studio-drag x0,y0,x1,y1` simule un geste de souris ; on peut en donner plusieurs à la suite.

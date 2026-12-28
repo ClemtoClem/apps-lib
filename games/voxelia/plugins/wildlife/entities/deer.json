@@ -1,0 +1,90 @@
+{
+ "type": "creature",
+ "id": "deer",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.wildlife.deer.name",
+ "description": "entity.wildlife.deer.description",
+ "tags": [
+  "animal",
+  "passive",
+  "herbivore"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "wildlife:deer",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "wildlife:entities/deer/deer"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.55,
+   "z": 1.3
+  },
+  "collider": [
+   0.9,
+   1.55,
+   1.3
+  ]
+ },
+ "physics": {
+  "mass": 55,
+  "maxSpeed": 2.1,
+  "jumpSpeed": 7.5
+ },
+ "health": 12,
+ "behaviors": [
+  "wander",
+  {
+   "id": "wildlife:skittish",
+   "range": 7,
+   "sneakRange": 2.2,
+   "speed": 4.2
+  },
+  {
+   "id": "wildlife:lure",
+   "item": "vanilla:apple",
+   "range": 9,
+   "speed": 2.0
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "wildlife:venison",
+   2
+  ],
+  [
+   "wildlife:deer_pelt",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:forest",
+   "vanilla:birch_forest",
+   "vanilla:flower_forest",
+   "vanilla:meadow",
+   "vanilla:plains",
+   "vanilla:taiga",
+   "vanilla:autumn_forest",
+   "vanilla:redwood_forest"
+  ],
+  "chance": 0.012,
+  "max": 4,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:podzol",
+   "vanilla:snowy_grass"
+  ]
+ },
+ "xp": 4
+}

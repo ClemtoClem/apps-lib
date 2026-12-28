@@ -34,7 +34,8 @@ struct ServerConfig {
 	int backupHours = 0; // 0 : jamais
 	int keepBackups = 10;
 	int idleStopMinutes = 0; // arrêt si personne (0 : jamais)
-	std::vector<std::string> disabledMods;
+	std::vector<std::string> disabledPlugins;
+	std::string game; // plugin « jeu » choisi (vide : aucun)
 	std::array<RoleAccess, kRoleCount> roles{};
 
 	ServerConfig();

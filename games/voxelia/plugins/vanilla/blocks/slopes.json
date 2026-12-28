@@ -1,0 +1,1099 @@
+// Produit par tools/gen_slopes.py.
+[
+	{
+		"id": "stone_slope_half_1",
+		"displayName": "block.vanilla.stone_slope_half_1.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope_half_2",
+		"displayName": "block.vanilla.stone_slope_half_2.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope_quarter_1",
+		"displayName": "block.vanilla.stone_slope_quarter_1.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope_quarter_2",
+		"displayName": "block.vanilla.stone_slope_quarter_2.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope_quarter_3",
+		"displayName": "block.vanilla.stone_slope_quarter_3.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_slope_quarter_4",
+		"displayName": "block.vanilla.stone_slope_quarter_4.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_half_1",
+		"displayName": "block.vanilla.cobble_slope_half_1.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_half_2",
+		"displayName": "block.vanilla.cobble_slope_half_2.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_quarter_1",
+		"displayName": "block.vanilla.cobble_slope_quarter_1.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_quarter_2",
+		"displayName": "block.vanilla.cobble_slope_quarter_2.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_quarter_3",
+		"displayName": "block.vanilla.cobble_slope_quarter_3.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cobble_slope_quarter_4",
+		"displayName": "block.vanilla.cobble_slope_quarter_4.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_half_1",
+		"displayName": "block.vanilla.sandstone_slope_half_1.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_half_2",
+		"displayName": "block.vanilla.sandstone_slope_half_2.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_quarter_1",
+		"displayName": "block.vanilla.sandstone_slope_quarter_1.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_quarter_2",
+		"displayName": "block.vanilla.sandstone_slope_quarter_2.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_quarter_3",
+		"displayName": "block.vanilla.sandstone_slope_quarter_3.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone_slope_quarter_4",
+		"displayName": "block.vanilla.sandstone_slope_quarter_4.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"stone",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "oak_slope_half_1",
+		"displayName": "block.vanilla.oak_slope_half_1.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope_half_2",
+		"displayName": "block.vanilla.oak_slope_half_2.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope_quarter_1",
+		"displayName": "block.vanilla.oak_slope_quarter_1.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope_quarter_2",
+		"displayName": "block.vanilla.oak_slope_quarter_2.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope_quarter_3",
+		"displayName": "block.vanilla.oak_slope_quarter_3.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "oak_slope_quarter_4",
+		"displayName": "block.vanilla.oak_slope_quarter_4.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"wood",
+			"planks",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_half_1",
+		"displayName": "block.vanilla.white_concrete_slope_half_1.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_half_2",
+		"displayName": "block.vanilla.white_concrete_slope_half_2.name",
+		"description": "block.vanilla.slope_half.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_quarter_1",
+		"displayName": "block.vanilla.white_concrete_slope_quarter_1.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_quarter_2",
+		"displayName": "block.vanilla.white_concrete_slope_quarter_2.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_quarter_3",
+		"displayName": "block.vanilla.white_concrete_slope_quarter_3.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_concrete_slope_quarter_4",
+		"displayName": "block.vanilla.white_concrete_slope_quarter_4.name",
+		"description": "block.vanilla.slope_quarter.description",
+		"type": "nodebox",
+		"tags": [
+			"concrete",
+			"stairs"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"graphics": {
+			"texture": "vanilla:white_concrete"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	}
+]

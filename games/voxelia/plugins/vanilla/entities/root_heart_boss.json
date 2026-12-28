@@ -1,0 +1,63 @@
+{
+ "type": "creature",
+ "id": "root_heart_boss",
+ "template": "vanilla:boss_base",
+ "displayName": "entity.vanilla.root_heart_boss.name",
+ "description": "entity.vanilla.root_heart_boss.description",
+ "tags": [
+  "boss",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:iron_golem",
+  "scale": 1.4,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/iron_golem^colorize(70,140,60,0.6)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.6,
+   "y": 3.0,
+   "z": 1.6
+  },
+  "collider": [
+   1.6,
+   3.0,
+   1.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.4,
+  "jumpSpeed": 7
+ },
+ "health": 360,
+ "behaviors": [
+  "vanilla:root_heart_powers",
+  {
+   "id": "vanilla:chase",
+   "range": 40,
+   "speed": 1.4,
+   "damage": 9
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:root_seed",
+   1
+  ],
+  [
+   "vanilla:primordial_sap",
+   10
+  ]
+ ],
+ "xp": 120
+}

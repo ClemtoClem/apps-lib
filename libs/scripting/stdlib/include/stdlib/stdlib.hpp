@@ -37,7 +37,7 @@
  * ## Profils
  *
  * `Profile::Full` (défaut) : tous les modules, pour les programmes de confiance (`scriptx`).
- * `Profile::Sandboxed` : code tiers (mods d'un jeu, scripts d'un projet ouvert) — seulement les
+ * `Profile::Sandboxed` : code tiers (plugins d'un jeu, scripts d'un projet ouvert) — seulement les
  * modules sans accès au système (`SandboxedModules()` : calcul, texte, données, bruit, signal),
  * plus `storage` si un dossier est donné ; `time.sleep` est refusé (il figerait l'hôte) et
  * `print` n'est pas redirigé (l'hôte garde le sien).

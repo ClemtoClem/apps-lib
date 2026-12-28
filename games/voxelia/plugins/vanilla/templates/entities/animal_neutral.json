@@ -1,0 +1,13 @@
+{
+ "type": "entity_template",
+ "id": "animal_neutral",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "animal",
+  "neutral"
+ ],
+ "behaviors": [
+  "wander",
+  "float"
+ ]
+}

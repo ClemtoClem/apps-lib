@@ -176,28 +176,26 @@ std::string AudioSystem::CurrentTrack() const {
 	return v.target > 0 ? v.path.stem().string() : std::string();
 }
 
-void AudioSystem::IndexSounds(const voxel::ModManager &mods) {
+void AudioSystem::IndexSounds(const voxel::PluginManager &plugins) {
 	m_sounds.clear();
 	m_soundIds.clear();
-	for (const voxel::ModInfo &m : mods.Mods()) {
-		auto json = dataio::LoadJsonFile((m.directory / "sounds" / "assets.json").string());
-		if (!json)
-			continue;
-		for (const dataio::NodePtr &e : json.Value()->AsArray()) {
-			if ((*e)["type"]->AsString() != "sound")
-				continue;
-			std::string_view path = (*e)["path"]->AsString();
-			if (path.empty() && (*e)["paths"]->IsArray() && (*e)["paths"]->Size() > 0)
-				path = (*(*e)["paths"])[0]->AsString();
-			if (path.empty())
-				continue;
-			const std::string id = std::format("{}:{}", m.id, (*e)["id"]->AsString());
-			m_sounds[id] = m.directory / path;
-			m_soundIds.push_back(id);
-		}
+	for (const voxel::PluginInfo &m : plugins.Plugins()) {
+		for (const fs::path &file : voxel::DefinitionFiles(m.directory, "sounds", false))
+			for (const dataio::NodePtr &e : voxel::LoadDefinitions(file)) {
+				if ((*e)["type"]->AsString() != "sound")
+					continue;
+				std::string_view path = (*e)["path"]->AsString();
+				if (path.empty() && (*e)["paths"]->IsArray() && (*e)["paths"]->Size() > 0)
+					path = (*(*e)["paths"])[0]->AsString();
+				if (path.empty())
+					continue;
+				const std::string id = std::format("{}:{}", m.id, (*e)["id"]->AsString());
+				m_sounds[id] = m.directory / path;
+				m_soundIds.push_back(id);
+			}
 	}
-	// Fichiers posés directement dans `<mod>/sounds/` (sans déclaration) : « mod:sounds/x.wav ».
-	for (const voxel::ModInfo &m : mods.Mods()) {
+	// Fichiers posés directement dans `<plugin>/sounds/` (sans déclaration) : « plugin:sounds/x.wav ».
+	for (const voxel::PluginInfo &m : plugins.Plugins()) {
 		std::error_code ec;
 		for (const auto &f : fs::directory_iterator(m.directory / "sounds", ec)) {
 			const auto ext = f.path().extension();

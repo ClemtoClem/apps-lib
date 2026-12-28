@@ -1,0 +1,70 @@
+{
+ "type": "creature",
+ "id": "cave_spider",
+ "template": "vanilla:monster_base",
+ "displayName": "entity.vanilla.cave_spider.name",
+ "description": "entity.vanilla.cave_spider.description",
+ "tags": [
+  "monster",
+  "hostile",
+  "arthropod"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:spider",
+  "scale": 0.7,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:spider"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/spider/cave_spider"
+  ],
+  "sounds": {
+   "idle": "vanilla:spider_idle",
+   "hurt": "vanilla:spider_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.7,
+   "y": 0.5,
+   "z": 0.7
+  },
+  "collider": [
+   0.7,
+   0.5,
+   0.7
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 12,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 12,
+   "speed": 3.2,
+   "damage": 2,
+   "effect": "poison"
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:string",
+   1
+  ]
+ ],
+ "spawn": {
+  "chance": 0.006,
+  "max": 4,
+  "underground": true
+ },
+ "xp": 5
+}

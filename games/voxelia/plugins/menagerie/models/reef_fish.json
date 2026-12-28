@@ -1,0 +1,30 @@
+{
+	"type": "model",
+	"id": "reef_fish",
+	"format": "b3d",
+	"path": "models/reef_fish.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "swim",
+			"from": 1,
+			"to": 20,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 20,
+			"fps": 12,
+			"loop": true
+		},
+		{
+			"name": "flop",
+			"from": 30,
+			"to": 40,
+			"fps": 20,
+			"loop": true
+		}
+	]
+}

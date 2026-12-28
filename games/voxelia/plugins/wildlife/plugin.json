@@ -1,0 +1,44 @@
+{
+	"id": "wildlife",
+	"name": "plugin.wildlife.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "plugin.wildlife.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"category": "plugin.wildlife.category",
+	"tags": [
+		"animals",
+		"models",
+		"biomes",
+		"cooking"
+	],
+	"settings": [
+		{
+			"id": "flee_distance",
+			"type": "float",
+			"default": 7.0,
+			"min": 2,
+			"max": 20,
+			"label": "plugin.wildlife.setting.flee_distance.label"
+		},
+		{
+			"id": "flee_speed",
+			"type": "float",
+			"default": 4.0,
+			"min": 1,
+			"max": 9,
+			"label": "plugin.wildlife.setting.flee_speed.label"
+		},
+		{
+			"id": "lure_range",
+			"type": "float",
+			"default": 9.0,
+			"min": 2,
+			"max": 24,
+			"label": "plugin.wildlife.setting.lure_range.label"
+		}
+	]
+}

@@ -1,0 +1,50 @@
+{
+ "type": "entity",
+ "id": "arrow_projectile",
+ "template": "vanilla:projectile_base",
+ "displayName": "entity.vanilla.arrow_projectile.name",
+ "description": "entity.vanilla.arrow_projectile.description",
+ "tags": [
+  "projectile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:arrow",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:projectile"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/arrow"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.3,
+   "y": 0.3,
+   "z": 0.3
+  },
+  "collider": [
+   0.3,
+   0.3,
+   0.3
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "gravityScale": 0.6,
+  "collidesWithEntities": false,
+  "pushable": false,
+  "friction": 0.9
+ },
+ "health": 1,
+ "behaviors": [
+  "vanilla:projectile"
+ ],
+ "persistent": false
+}

@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "slime",
+ "template": "vanilla:monster_base",
+ "displayName": "entity.vanilla.slime.name",
+ "description": "entity.vanilla.slime.description",
+ "tags": [
+  "monster",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:slime",
+  "scale": 2.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:slime"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/slime/slime"
+  ],
+  "sounds": {
+   "idle": "vanilla:slime_idle",
+   "hurt": "vanilla:slime_idle"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 1.0,
+   "z": 1.0
+  },
+  "collider": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 8,
+ "behaviors": [
+  {
+   "id": "hop",
+   "interval": 1.2
+  },
+  {
+   "id": "vanilla:chase",
+   "range": 12,
+   "speed": 2.0,
+   "damage": 2
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:slime_ball",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:swamp",
+   "vanilla:mangrove_swamp"
+  ],
+  "chance": 0.01,
+  "max": 4,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:mud"
+  ]
+ },
+ "xp": 3,
+ "shaders": {
+  "opacity": 0.82
+ }
+}

@@ -1,4 +1,4 @@
-// Voxelia — structures de blocs des mods : transformations, tracés de formules, fichiers.
+// Voxelia — structures de blocs des plugins : transformations, tracés de formules, fichiers.
 #include "voxelia/world/structures.hpp"
 
 #include <algorithm>
@@ -11,7 +11,7 @@
 #include <dataio/json.hpp>
 #include <i18n/i18n.hpp>
 
-#include "voxelia/scripting/formula.hpp"
+#include "voxelia/plugins/formula.hpp"
 
 namespace voxelia {
 
@@ -453,7 +453,7 @@ Result<Clip, std::string> ReadNative(const dataio::NodePtr &root, const BlockRes
 
 constexpr std::string_view kPaletteChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$%&*+-=@!?:;<>~^_/|";
 
-Result<std::string, std::string> WriteModStructure(const Clip &c, const BlockNamer &name) {
+Result<std::string, std::string> WritePluginStructure(const Clip &c, const BlockNamer &name) {
 	std::map<voxel::BlockId, char> chars;
 	dataio::NodePtr palette = dataio::Node::MakeObject();
 	for (voxel::BlockId id : c.cells) {
@@ -487,8 +487,8 @@ Result<std::string, std::string> WriteModStructure(const Clip &c, const BlockNam
 	return Ok(std::string(dataio::WriteJson(root, 1)));
 }
 
-Result<Clip, std::string> ReadModStructure(dataio::NodePtr root, const BlockResolver &resolve, std::vector<std::string> &unknown) {
-	if (root->IsArray()) // fichier de mod : la première structure
+Result<Clip, std::string> ReadPluginStructure(dataio::NodePtr root, const BlockResolver &resolve, std::vector<std::string> &unknown) {
+	if (root->IsArray()) // fichier de plugin : la première structure
 		root = root->GetSize() ? (*root)[size_t(0)] : nullptr;
 	if (!root || !root->IsObject() || !(*root)["layers"]->IsArray())
 		return Err(i18n::Msg("world.structure.error.no_layers"));
@@ -634,8 +634,8 @@ Result<Clip, std::string> ReadWorldEdit(std::string_view text, const BlockResolv
 	c.Resize(size);
 	for (const Node &n : nodes) {
 		std::optional<voxel::BlockId> id = resolve(n.name);
-		if (!id && n.name.find(':') != std::string::npos) // « default:stone » → « core:stone »
-			id = resolve("core:" + n.name.substr(n.name.find(':') + 1));
+		if (!id && n.name.find(':') != std::string::npos) // « default:stone » → « vanilla:stone »
+			id = resolve("vanilla:" + n.name.substr(n.name.find(':') + 1));
 		if (!id) {
 			if (std::ranges::find(unknown, n.name) == unknown.end())
 				unknown.push_back(n.name);
@@ -655,7 +655,7 @@ Result<std::string, std::string> WriteStructure(const Clip &clip, std::string_vi
 	if (format == "vxs")
 		return WriteNative(clip, name);
 	if (format == "json")
-		return WriteModStructure(clip, name);
+		return WritePluginStructure(clip, name);
 	if (format == "we")
 		return WriteWorldEdit(clip, name);
 	if (format == "mts")
@@ -674,7 +674,7 @@ Result<Clip, std::string> ReadStructure(std::string_view text, std::string_view 
 	const dataio::NodePtr root = parsed.Value();
 	if (root->IsObject() && std::string_view((*root)["format"]->AsString()) == "voxelia.structure")
 		return ReadNative(root, resolve, unknown);
-	return ReadModStructure(root, resolve, unknown);
+	return ReadPluginStructure(root, resolve, unknown);
 }
 
 } // namespace voxelia

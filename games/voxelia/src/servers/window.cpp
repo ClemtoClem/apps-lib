@@ -18,6 +18,7 @@
 
 #include "voxelia/app/app.hpp"
 #include "voxelia/servers/manager.hpp"
+#include "voxelia/ui/plugins.hpp"
 #include "voxelia/ui/style.hpp"
 
 namespace voxelia {
@@ -78,7 +79,7 @@ namespace {
 } // namespace
 
 struct ServersWindow::Impl {
-	explicit Impl(fs::path root, fs::path mods) : manager(std::move(root), std::move(mods)) {}
+	explicit Impl(fs::path root, fs::path plugins) : manager(std::move(root), std::move(plugins)) {}
 
 	sdl3::Window window;
 	sdl3::Renderer renderer;
@@ -131,7 +132,7 @@ bool ServersWindow::Open() {
 		Raise();
 		return true;
 	}
-	auto impl = std::make_unique<Impl>(m_app.opt.data / "servers", m_app.opt.mods);
+	auto impl = std::make_unique<Impl>(m_app.opt.data / "servers", m_app.opt.plugins);
 	auto window = sdl3::Window::Create(String(ui::Tr("server.window.title")), 1180, 760,
 									   sdl3::windowFlags::RESIZABLE | sdl3::windowFlags::HIGH_PIXEL_DENSITY | sdl3::windowFlags::BORDERLESS);
 	if (!window) {
@@ -595,17 +596,21 @@ void ServersWindow::Frame(float dt) {
 				return body;
 			};
 
-			// Onglet 4 : mods.
-			auto mods = [&]() {
+			// Onglet 4 : plugins.
+			auto plugins = [&]() {
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
-				body.Child(ui::Section(ui::Tr("net.server.mods"), Icon(MI::EXTENSION)));
-				for (const voxel::ModInfo &m : app.content.mods.Mods()) {
-					const bool on = std::ranges::find(sv.config.disabledMods, m.id) == sv.config.disabledMods.end();
-					body.Child(ui::SettingRow(m.name, std::format("{} · {}", m.id, m.version)).Child(
-						ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "ui.base.content.always.enabled" : "server.mods.next_start"))).OnClick([&, id = m.id, on] {
-							s.manager.SetMod(sv, id, !on);
-							++s.dirty;
-						})));
+				body.Child(ui::Section(ui::Tr("net.server.plugins"), Icon(MI::EXTENSION)));
+				// États qu'auront les plugins au prochain démarrage de ce serveur.
+				std::vector<voxel::PluginInfo> plan = app.content.plugins.Plugins();
+				voxel::ResolvePlugins(plan, servers::Manager::PluginChoice(sv));
+				for (const style::PluginGroup &group : style::GroupPlugins(plan)) {
+					body.Child(ui::Label(ui::Tr(group.title)).Class("muted").FontSize(12.f));
+					for (const voxel::PluginInfo *m : group.plugins)
+						body.Child(ui::SettingRow(m->name, std::format("{} · {} · {}", m->version, style::PluginKindLabel(*m), style::PluginStateText(plan, *m))).Child(
+							style::PluginSwitch(plan, *m, false, std::string(ui::Tr("server.plugins.next_start")), [&, id = m->id](bool on) {
+								s.manager.SetPlugin(sv, app.content.plugins.Plugins(), id, on);
+								++s.dirty;
+							})));
 				}
 				return body;
 			};
@@ -666,7 +671,7 @@ void ServersWindow::Frame(float dt) {
 			case 1: content = ui::Scroll().Grow().Child(players()); break;
 			case 2: content = ui::Scroll().Grow().Child(commands()); break;
 			case 3: content = ui::Scroll().Grow().Child(settings()); break;
-			case 4: content = ui::Scroll().Grow().Child(mods()); break;
+			case 4: content = ui::Scroll().Grow().Child(plugins()); break;
 			case 5: content = ui::Scroll().Grow().Child(backups()); break;
 			default: content = ui::Scroll().Grow().Child(activity()); break;
 			}

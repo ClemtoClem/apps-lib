@@ -1,0 +1,86 @@
+{
+	"type": "model",
+	"id": "jungle_wyvern",
+	"format": "b3d",
+	"path": "models/jungle_wyvern.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "sit",
+			"from": 1,
+			"to": 59,
+			"fps": 12,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 91,
+			"to": 119,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 91,
+			"to": 119,
+			"fps": 45,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 181,
+			"to": 209,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "hover",
+			"from": 151,
+			"to": 179,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "dive",
+			"from": 211,
+			"to": 239,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "slam",
+			"from": 61,
+			"to": 89,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "strike",
+			"from": 241,
+			"to": 279,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "takeoff",
+			"from": 121,
+			"to": 149,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "land",
+			"from": 281,
+			"to": 299,
+			"fps": 30,
+			"loop": false
+		}
+	]
+}

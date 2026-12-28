@@ -1,0 +1,91 @@
+{
+	"type": "creature",
+	"id": "jungle_wyvern",
+	"displayName": "entity.dragons.jungle_wyvern.name",
+	"description": "entity.dragons.jungle_wyvern.description",
+	"tags": [
+		"dragon",
+		"monster"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "dragons:jungle_wyvern",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"dragons:entities/jungle_wyvern/amber",
+			"dragons:entities/jungle_wyvern/aquamarine",
+			"dragons:entities/jungle_wyvern/jade",
+			"dragons:entities/jungle_wyvern/ruby"
+		],
+		"sounds": {
+			"idle": "dragons:jungle_wyvern_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 1.8,
+			"y": 2.2,
+			"z": 1.8
+		},
+		"collider": [
+			1.8,
+			2.2,
+			1.8
+		]
+	},
+	"physics": {
+		"mass": 2138.4,
+		"maxSpeed": 3.4,
+		"jumpSpeed": 9
+	},
+	"health": 90,
+	"behaviors": [
+		"dragons:ride",
+		"dragons:bond",
+		"dragons:reign",
+		"float"
+	],
+	"xp": 40,
+	"drops": [
+		[
+			"dragons:dragon_bone",
+			2
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:jungle",
+			"vanilla:bamboo_jungle"
+		],
+		"chance": 0.001,
+		"max": 1,
+		"onBlocks": [
+			"vanilla:grass",
+			"vanilla:podzol"
+		]
+	},
+	"dragon": {
+		"food": [
+			"vanilla:beef",
+			"vanilla:mutton",
+			"vanilla:porkchop",
+			"vanilla:chicken"
+		],
+		"tame": 0.2,
+		"baby": 0.3,
+		"damage": 5,
+		"slam": 6,
+		"effect": "poison",
+		"fly": 18,
+		"range": 16,
+		"seat": [
+			0,
+			1.5,
+			0.35
+		],
+		"diurnal": true
+	}
+}

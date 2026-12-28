@@ -1,11 +1,11 @@
 #pragma once
 /**
  * @file model.hpp
- * @brief Modèles 3D des mods : représentation commune éditable, lecture et écriture de
- *        tous les formats rencontrés dans les fichiers JSON des mods, animation à images
+ * @brief Modèles 3D des plugins : représentation commune éditable, lecture et écriture de
+ *        tous les formats rencontrés dans les fichiers JSON des plugins, animation à images
  *        clés et géométrie (quadrilatères texturés) pour l'affichage.
  *
- * Formats lus (cf. mods `core`, `backrooms`, `elevators`) :
+ * Formats lus (cf. plugins `vanilla`, `backrooms`, `elevators`) :
  *
  * | Format    | Source                                                                  | Unités             |
  * |-----------|-------------------------------------------------------------------------|--------------------|
@@ -15,7 +15,7 @@
  * | `Boxes`   | modèle `format: json`, `data.boxes` (même liste que nodebox)            | bloc, centré       |
  * | `Rig`     | modèle `format: rig` : parties (pivot, rotation), boîtes `from/size/uv`  | pixel (1/16), pieds |
  * | `Obj`     | Wavefront `.obj` (`v`, `vt`, `f`, groupes `o`/`g` → parties)             | fichier            |
- * | `B3d`     | Blitz3D binaire (`BB3D` : `NODE`, `MESH`, `VRTS`, `TRIS`)               | fichier            |
+ * | `B3d`     | Blitz3D binaire (`BB3D` : maillages, matières, os, poids et clés)        | fichier            |
  *
  * Les boîtes d'un rig utilisent le dépliage « box UV » (texture `textureSize`) ; celles
  * d'un nodebox prennent la région de la tuile 16×16 correspondant à leur position dans
@@ -27,6 +27,7 @@
  */
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -68,6 +69,7 @@ struct ModelBox {
 	bool visible = true;	// affichage dans l'éditeur (non enregistré)
 	std::array<std::optional<FaceUv>, 6> faces; // ordre `BoxFace` ; vide : dépliage de la boîte
 	std::string extra;		// autres clés (JSON compact) : only64, uv64…
+	BoxCuts cuts{};			// arêtes enlevées (boîte triangulaire) : blocs seulement
 	[[nodiscard]] math::FVector3 To() const noexcept { return from + size; }
 };
 
@@ -79,7 +81,47 @@ struct MeshVertex {
 /// Mouvement procédural d'une partie (`walk`, `idle` : [axe, phase°, amplitude°]).
 struct PartMotion {
 	int axis = -1; // 0 x, 1 y, 2 z ; −1 : aucun
-	float phase = 0.f, amplitude = 0.f;
+	float phase = 0.f;		 // avance ou retard (degrés)
+	float amplitude = 0.f;	 // degrés (rotation) ou unités du modèle (déplacement)
+	float rate = 2.5f;		 // vitesse du mouvement de repos (radians par seconde)
+	bool offset = false;	 // déplacement (`walk_pos`, `idle_pos`) au lieu d'une rotation
+};
+
+/// Os qui portent un sommet (au plus quatre ; poids nul : place libre).
+struct VertexSkin {
+	std::array<uint16_t, 4> bones{};
+	std::array<float, 4> weights{};
+};
+
+/// Os d'un maillage animé. Les clés donnent la transformation locale, qui remplace celle du repos.
+struct Bone {
+	struct Pose {
+		math::FVector3 position{};
+		math::FVector3 scale{1, 1, 1};
+		math::FVector4 rotation{0, 0, 0, 1}; // quaternion x, y, z, w
+		[[nodiscard]] math::FMatrix4 Matrix() const noexcept;
+	};
+	struct Key {
+		float frame = 0.f;
+		math::FVector4 value{};
+	};
+	std::string name;
+	int parent = -1; // toujours avant l'os dans la liste
+	Pose rest;
+	std::vector<Key> positions, scales, rotations; // triées par image
+	math::FMatrix4 fromRest{}; // repère du modèle au repos → repère de l'os
+
+	[[nodiscard]] Pose At(float frame) const noexcept;
+};
+
+/// Squelette d'un maillage (`.b3d`), partagé entre les copies du modèle.
+struct Skeleton {
+	std::vector<Bone> bones;
+	float frames = 0.f; // dernière image animée
+	float fps = 30.f;	// cadence écrite dans le fichier
+	/// Matrices qui mènent un sommet du repos à sa place à l'image `frame`.
+	void Pose(float frame, std::vector<math::FMatrix4> &out) const;
+	[[nodiscard]] int Find(std::string_view name) const noexcept;
 };
 
 /// Partie (groupe) : pivot et rotation de repos, boîtes et/ou maillage.
@@ -90,9 +132,11 @@ struct ModelPart {
 	std::vector<ModelBox> boxes;
 	std::vector<MeshVertex> vertices;
 	std::vector<uint32_t> indices; // triangles
+	std::vector<VertexSkin> skin;  // un par sommet (vide : maillage rigide)
+	int material = 0;			   // rang de l'image de cette partie
 	bool visible = true;
 	std::string extra; // walk, idle, look… (JSON compact)
-	PartMotion walk, idle; // lus de `extra` (non enregistrés)
+	PartMotion walk, idle, walkPos, idlePos; // lus de `extra` (non enregistrés)
 	bool look = false;	   // suit le regard (tête)
 };
 
@@ -112,6 +156,8 @@ struct Animation {
 	float length = 1.f;
 	bool loop = true;
 	std::vector<AnimationTrack> tracks;
+	float from = -1.f, to = -1.f; // plage d'images du squelette (from < 0 : animation par pistes)
+	AnimationTrack root; // piste racine facultative (rotation/position de tout le modèle, en degrés et unités)
 	[[nodiscard]] AnimationTrack *Track(std::string_view part, bool create);
 	[[nodiscard]] const AnimationTrack *Track(std::string_view part) const;
 };
@@ -147,7 +193,11 @@ struct Model {
 	std::vector<BlockSwing> swing;
 	float swingTime = 0.25f;
 	int swingTurn = 0;
+	std::shared_ptr<const Skeleton> skeleton; // maillage animé
+	bool unitHeight = false; // ramené à une hauteur de 1 bloc (`MeshCreature`)
 
+	/// Nombre d'images (matières) que le modèle emploie.
+	[[nodiscard]] int Materials() const noexcept;
 	[[nodiscard]] int FindPart(std::string_view name) const noexcept;
 	/// Boîte englobante au repos (unités du modèle), parties visibles ou non.
 	[[nodiscard]] ModelBounds Bounds() const noexcept;
@@ -173,6 +223,22 @@ struct Model {
 [[nodiscard]] Result<Model, std::string> ParseB3d(std::span<const uint8_t> bytes);
 /// Collision d'un bloc (`physics.collision` : `FIXED` + `fixed`, ou `FROM_NODEBOX`).
 [[nodiscard]] std::vector<ModelBox> ParseCollision(const dataio::NodePtr &blockDef, const Model &shape);
+/// Morceau d'un assemblage : où poser un maillage et comment en nommer les parties.
+struct ModelPiece {
+	std::string name;			 // nom donné à ses parties (vide : ceux du fichier)
+	math::FVector3 position{};	 // unités du modèle
+	math::FVector3 rotation{};	 // degrés
+	float scale = 1.f;
+	std::vector<int> materials;	 // image de chaque matière du fichier (négatif : non affichée ; vide : à la suite)
+	std::vector<std::pair<std::string, std::string>> bones; // os → partie détachée (vide : non affichée)
+};
+/// Ajoute un maillage au repos à `into`. Ce que porte un os cité devient une partie à part, qui tourne autour de lui.
+void AddPiece(Model &into, const Model &mesh, const ModelPiece &piece);
+/// Lit un morceau `{name, path, position, rotation, scale, materials, bones: {os: partie}}` (sans le fichier).
+[[nodiscard]] ModelPiece ParsePiece(const dataio::NodePtr &json);
+/// Boîte de toutes les parties de ce nom au repos (unités du modèle), boîtes et maillages.
+[[nodiscard]] std::optional<ModelBounds> PartBounds(const Model &model, std::string_view part) noexcept;
+
 /// Animations `[{name, length, loop, tracks: [{part, rotation: [[t,x,y,z]…], position}]}]`.
 [[nodiscard]] std::vector<Animation> ParseAnimations(const dataio::NodePtr &list);
 
@@ -204,11 +270,17 @@ bool RemoveKey(std::vector<Keyframe> &keys, float time) noexcept;
 struct PartOffset {
 	math::FVector3 rotation{}; // degrés
 	math::FVector3 position{}; // unités du modèle
+	float frame = -1.f;		   // image du squelette (< 0 : repos)
 };
 
 /// Pose à `time` : animation (facultative) + mouvements procéduraux des rigs
 /// (`walk: [axe, phase°, amplitude°]`, `idle`) si `motionTime >= 0`.
 [[nodiscard]] std::vector<PartOffset> SamplePose(const Model &model, const Animation *animation, float time, float motionTime = -1.f);
+
+/// État d'animation procédurale d'une créature : chaque état produit une pose cohérente
+/// pour les animaux, monstres et PNJ (membres, ailes, queue, tête, corps).
+enum class MotionState : uint8_t { Idle, Walk, Sprint, Jump, Fall, Swim, Sleep, Eat, Fly, Death, Count };
+[[nodiscard]] const char *MotionStateId(MotionState s) noexcept; // "idle", "walk", "sprint"…
 
 /// Mouvements d'une créature dans le jeu.
 struct MotionInput {
@@ -218,6 +290,17 @@ struct MotionInput {
 	float lookPitch = 0.f;	// degrés, vers le haut
 	float lookYaw = 0.f;	// degrés, vers la gauche, relatif au corps
 };
+
+/// Animation d'un état. Un maillage à squelette, qui n'a pas de mouvements procéduraux, se rabat sur la
+/// plus proche (courir → marcher → repos) ; sinon vide quand l'état n'a pas la sienne.
+[[nodiscard]] const Animation *ClipFor(const Model &model, MotionState state) noexcept;
+/// Clips d'un maillage animé : `[{name, from, to, fps, loop}]`, en images du fichier.
+[[nodiscard]] std::vector<Animation> ParseClips(const dataio::NodePtr &list, const Skeleton &skeleton);
+
+/// Rotation de la tête « look » seule (quand la pose vient déjà d'une animation JSON).
+void ApplyLook(const Model &model, float lookPitch, float lookYaw, std::vector<PartOffset> &pose);
+/// Pose racine d'une animation (rotation en degrés, position en unités du modèle), boucle gérée.
+[[nodiscard]] PartOffset SampleRoot(const Animation &animation, float time) noexcept;
 /// Ajoute à `pose` la marche, le repos et le regard des parties.
 void ApplyMotion(const Model &model, const MotionInput &in, std::vector<PartOffset> &pose);
 
@@ -264,6 +347,7 @@ struct ModelVertex {
 };
 /// Triangles du modèle posé (repos si `pose` vide), en unités blocs, face avant en
 /// sens antihoraire (compatible avec l'élimination des faces arrière du pipeline).
-void BuildModelMesh(const Model &model, std::span<const PartOffset> pose, std::vector<ModelVertex> &out);
+/// `material` ≥ 0 : seulement les parties qui portent cette image.
+void BuildModelMesh(const Model &model, std::span<const PartOffset> pose, std::vector<ModelVertex> &out, int material = -1);
 
 } // namespace voxel

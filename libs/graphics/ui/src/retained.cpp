@@ -269,7 +269,7 @@ struct SettingRowGeometry {
 /// enfants mesurés à sa largeur intérieure. Ailleurs : `ContentSize` (indépendant de la largeur).
 [[nodiscard]] float NaturalHeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b) {
 	const ComputedStyle &c = n.computed;
-	if (!c.height.IsAuto() && !c.height.IsFr() && !c.height.IsContent())
+	if (!c.height.IsAuto() && !c.height.IsFr() && !c.height.IsRelative() && !c.height.IsContent())
 		return c.height.Resolve(b);
 	const math::Sides pad = c.Padding(), bord = c.BorderBox();
 	const float inner = std::max(1.f, width - pad.H() - bord.H());
@@ -278,8 +278,11 @@ struct SettingRowGeometry {
 		return canvas.LineHeight(c.fontSize, FontOf(c)) * float(std::max<size_t>(1, WrapText(canvas, n.text, inner, c.fontSize, FontOf(c)).size())) + frame;
 	if (n.type == wt::settingrow)
 		return MeasureSettingRow(canvas, n, inner, b).height + frame;
-	if (n.type == wt::box && !c.IsRow() && c.display == Display::Flex && !n.customPaint) {
-		float h = 0.f;
+	const bool section = n.type == wt::expander; // en-tête, puis une colonne
+	if (section && !n.open)
+		return c.fontSize + 12.f + frame;
+	if ((n.type == wt::box || section) && !c.IsRow() && c.display == Display::Flex && !n.customPaint) {
+		float h = section ? c.fontSize + 12.f : 0.f;
 		int count = 0;
 		for (const NodePtr &ch : n.children) {
 			if (!ch->IsVisible() || ch->floating.active || ch->computed.position != Position::Relative)
@@ -291,7 +294,7 @@ struct SettingRowGeometry {
 			h += HeightForWidth(canvas, *ch, w, b) + cc.marginTop + cc.marginBottom;
 			++count;
 		}
-		if (count == 0 && frame <= 0.f)
+		if (count == 0 && frame <= 0.f && !section)
 			return 0.f;
 		return h + c.gap * float(std::max(0, count - 1)) + frame;
 	}
@@ -752,7 +755,7 @@ constexpr float kScrollbarW = 12.f; // épaisseur d'une barre de défilement
 
 /// Un nœud défile-t-il son contenu (barres de défilement visibles) ?
 [[nodiscard]] bool Scrollable(const Node &n) {
-	return n.type == wt::scroll || n.type == wt::listview || n.type == wt::treeview || n.type == wt::tableview;
+	return n.type == wt::scroll || n.type == wt::listview || n.type == wt::treeview || n.type == wt::tableview || n.type == wt::codeeditor;
 }
 
 /// Espace réservé à une barre (épaisseur + marges) : le contenu n'y est jamais mis en page.
@@ -811,6 +814,12 @@ struct ScrollBars {
 	}
 	return {n.content.x + pad, n.content.Bottom() - kScrollbarW - pad, std::max(0.f, n.content.w - 2.f * pad - (b.vertical || b.reserveV ? kScrollbarSpace : 0.f)),
 			kScrollbarW};
+}
+
+/// Le point est-il sur une barre visible ?
+[[nodiscard]] bool OnScrollbar(const Node &n, float x, float y) {
+	const ScrollBars bars = BarsOf(n);
+	return (bars.vertical && ScrollTrack(n, true).Contains(x, y)) || (bars.horizontal && ScrollTrack(n, false).Contains(x, y));
 }
 
 /// Barre d'onglets (TabBar, bandeau d'un TabWidget) : onglets de largeur égale s'ils tiennent,
@@ -1440,6 +1449,36 @@ namespace {
 		   a.textAlign == b.textAlign && a.accentColor == b.accentColor && a.widgetColor == b.widgetColor && a.widgetHoverColor == b.widgetHoverColor &&
 		   a.widgetActiveColor == b.widgetActiveColor && a.titleColor == b.titleColor;
 }
+// Fond aux coins arrondis. Un côté dont les deux coins sont droits (un onglet posé
+// sur son panneau) est obtenu en prolongeant la forme hors de la boîte, qui rogne.
+void FillCorners(sdl3::Canvas &canvas, const sdl3::FRect &box, const ComputedStyle &c, float radius) {
+	if (radius <= 0.f) {
+		canvas.FillRect(box, c.backgroundColor);
+		return;
+	}
+	const bool tl = c.borderTopLeftRadius > 0.f, tr = c.borderTopRightRadius > 0.f;
+	const bool br = c.borderBottomRightRadius > 0.f, bl = c.borderBottomLeftRadius > 0.f;
+	sdl3::FRect shape = box;
+	if (!bl && !br)
+		shape.h += radius;
+	if (!tl && !tr) {
+		shape.y -= radius;
+		shape.h += radius;
+	}
+	if (!tr && !br)
+		shape.w += radius;
+	if (!tl && !bl) {
+		shape.x -= radius;
+		shape.w += radius;
+	}
+	const bool extended = shape.w != box.w || shape.h != box.h;
+	if (extended)
+		canvas.PushClip(box);
+	canvas.FillRoundRect(shape, radius, c.backgroundColor);
+	if (extended)
+		canvas.PopClip();
+}
+
 } // namespace
 
 void Ui::UpdateStyles(Node &node, const Node *parent, bool force) {
@@ -1576,10 +1615,12 @@ const std::vector<std::string> &Ui::DisplayLines(Node &node, float width, float 
 // Mise en page (flex / grid)
 // ============================================================================
 
-void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContext &ctx) {
+void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContext &given) {
 	if (!node.IsVisible())
 		return;
 	const ComputedStyle &c = node.computed;
+	LayoutContext ctx = given; // les enfants repartent de zéro
+	ctx.sizedW = ctx.sizedH = false;
 	const math::Sides margin = c.Margin();
 	const math::Sides border = c.BorderBox();
 	const math::Sides padding = c.Padding();
@@ -1589,6 +1630,8 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 					 std::max(0.f, available.w - margin.H()), std::max(0.f, available.h - margin.V())};
 
 	const LengthBasis b{available.w, c.fontSize, ctx.rootFontSize, ctx.viewportW, ctx.viewportH, 1.f};
+	LengthBasis bh = b; // les pourcentages de hauteur se rapportent à la hauteur du parent
+	bh.parent = available.h;
 
 	// Modal : le fond (scrim) recouvre TOUTE la zone disponible ; un panneau
 	// centré (largeur/hauteur explicites, sinon par défaut) porte le titre, le
@@ -1620,11 +1663,11 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		}
 		if (bodyH > 0.f)
 			bodyH -= c.gap;
-		float panelH = hasH ? c.height.Resolve(b) : (titleH + bodyH + 2.f * pad);
+		float panelH = hasH ? c.height.Resolve(bh) : (titleH + bodyH + 2.f * pad);
 		if (!c.minHeight.IsAuto())
-			panelH = std::max(panelH, c.minHeight.Resolve(b));
+			panelH = std::max(panelH, c.minHeight.Resolve(bh));
 		if (!c.maxHeight.IsAuto())
-			panelH = std::min(panelH, c.maxHeight.Resolve(b));
+			panelH = std::min(panelH, c.maxHeight.Resolve(bh));
 		panelW = std::max(0.f, std::min(panelW, box.w - 2.f * pad));
 		panelH = std::max(0.f, std::min(panelH, box.h - 2.f * pad));
 		sdl3::FRect panel{box.x + (box.w - panelW) * 0.5f, box.y + (box.h - panelH) * 0.5f, panelW, panelH};
@@ -1669,12 +1712,12 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 	}
 
 	const bool fitW = c.width.IsContent(), fitH = c.height.IsContent();
-	const bool hasW = !c.width.IsAuto() && !c.width.IsFr() && !fitW;
-	const bool hasH = !c.height.IsAuto() && !c.height.IsFr() && !fitH;
+	const bool hasW = !given.sizedW && !c.width.IsAuto() && !c.width.IsFr() && !fitW;
+	const bool hasH = !given.sizedH && !c.height.IsAuto() && !c.height.IsFr() && !fitH;
 	if (hasW)
 		box.w = c.width.Resolve(b);
 	if (hasH)
-		box.h = c.height.Resolve(b);
+		box.h = c.height.Resolve(bh);
 	if (fitW)
 		box.w = ContentSize(*m_canvas, node, b, true); // largeur de la plus grande chaîne
 	if (fitH)
@@ -1685,9 +1728,9 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 	if (!c.maxWidth.IsAuto())
 		box.w = std::min(box.w, c.maxWidth.Resolve(b));
 	if (!c.minHeight.IsAuto())
-		box.h = std::max(box.h, c.minHeight.Resolve(b));
+		box.h = std::max(box.h, c.minHeight.Resolve(bh));
 	if (!c.maxHeight.IsAuto())
-		box.h = std::min(box.h, c.maxHeight.Resolve(b));
+		box.h = std::min(box.h, c.maxHeight.Resolve(bh));
 
 	// Animation de glissé : décalage vertical pendant l'animation.
 	if (node.animTime >= 0.f && node.animTime < node.animDuration) {
@@ -1904,40 +1947,56 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		float marginMain = 0.f, marginCross = 0.f;
 		float grow = 0.f, shrink = 1.f;
 		float floor = 0.f; // taille minimale au rétrécissement
+		bool ellipsis = false; // texte qui se termine par « … » : rétrécit avant les autres
 	};
+	LengthBasis kidW = b, kidH = b; // pourcentages des enfants : la boîte de contenu
+	kidW.parent = content.w;
+	kidH.parent = content.h;
+	const LengthBasis &mainBasis = row ? kidW : kidH, &crossBasis = row ? kidH : kidW;
 	std::vector<Kid> items;
 	items.reserve(kids.size());
 	for (Node *child : kids) {
 		const ComputedStyle &cc = child->computed;
 		const math::Sides m = cc.Margin();
 		// Taille intrinsèque (point unique : ContentSize).
-		const float iw = ContentSize(*m_canvas, *child, b, true);
-		float ih = ContentSize(*m_canvas, *child, b, false);
+		float iw = ContentSize(*m_canvas, *child, kidW, true);
+		// Texte tronquable : toute sa largeur s'il y a la place, quelques lettres au minimum.
+		const bool ellipsis = child->ellipsis && !child->wordWrap && cc.width.IsAuto() && (child->type == wt::label || child->type == wt::text);
+		const float least = iw;
+		if (ellipsis) {
+			iw = std::max(iw, std::ceil(m_canvas->MeasureText(child->text, cc.fontSize, FontOf(cc))) + 1.f + cc.paddingLeft + cc.paddingRight);
+			if (!row && crossSpace > 0.f)
+				iw = std::min(iw, std::max(least, crossSpace - m.left - m.right));
+		}
+		float ih = ContentSize(*m_canvas, *child, kidW, false);
 		// Dans une colonne, la hauteur des textes enroulés, des lignes de réglage et des colonnes
 		// qui en contiennent dépend de la largeur que la colonne leur donnera (toute sa largeur).
 		if (!row && cc.height.IsAuto() && crossSpace > 0.f && !child->customPaint &&
-			(child->wordWrap || child->type == wt::settingrow || child->type == wt::box))
-			ih = HeightForWidth(*m_canvas, *child, std::max(1.f, crossSpace - m.left - m.right), b);
+			(child->wordWrap || child->type == wt::settingrow || child->type == wt::box || child->type == wt::expander))
+			ih = HeightForWidth(*m_canvas, *child, std::max(1.f, crossSpace - m.left - m.right), kidW);
 		Kid k;
 		k.node = child;
+		k.ellipsis = ellipsis && row;
 		k.grow = cc.flexGrow;
 		k.shrink = cc.flexShrink;
 		{
 			const Length &minLen = row ? cc.minWidth : cc.minHeight;
 			const Length &mainLen = row ? cc.width : cc.height;
 			if (!mainLen.IsAuto() && !mainLen.IsFr() && !mainLen.IsContent())
-				k.floor = mainLen.Resolve(b); // taille explicite : jamais rétrécie
+				k.floor = mainLen.Resolve(mainBasis); // taille explicite : jamais rétrécie
 			else if (!minLen.IsAuto())
-				k.floor = minLen.Resolve(b);
+				k.floor = minLen.Resolve(mainBasis);
+			else if (k.ellipsis)
+				k.floor = least;
 			else if (!child->text.empty() && child->children.empty())
 				k.floor = row ? m_canvas->MeasureText(child->text, cc.fontSize, FontOf(cc)) + 8.f : m_canvas->LineHeight(cc.fontSize, FontOf(cc));
 		}
 		const Length &mlen = row ? cc.width : cc.height;
 		const Length &clen = row ? cc.height : cc.width;
-		k.main = (mlen.IsAuto() || mlen.IsFr() || mlen.IsContent()) ? (row ? iw : ih) : mlen.Resolve(b);
+		k.main = (mlen.IsAuto() || mlen.IsFr() || mlen.IsContent()) ? (row ? iw : ih) : mlen.Resolve(mainBasis);
 		if (const Length &minMain = row ? cc.minWidth : cc.minHeight; !minMain.IsAuto())
-			k.main = std::max(k.main, minMain.Resolve(b)); // base flex bornée par min-width / min-height
-		k.cross = (clen.IsAuto() || clen.IsContent()) ? (row ? ih : iw) : clen.Resolve(b);
+			k.main = std::max(k.main, minMain.Resolve(mainBasis)); // base flex bornée par min-width / min-height
+		k.cross = (clen.IsAuto() || clen.IsContent()) ? (row ? ih : iw) : clen.Resolve(crossBasis);
 		if (row) {
 			k.marginMain = m.left + m.right;
 			k.marginCross = m.top + m.bottom;
@@ -1967,17 +2026,22 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 						items[i].main += free * (items[i].grow / growSum);
 		} else if (free < 0.f) {
 			float deficit = -free;
-			for (int pass = 0; pass < 4 && deficit > 0.01f; ++pass) {
+			const bool yielding = std::ranges::any_of(idx, [&](size_t i) { return items[i].ellipsis; });
+			for (int pass = yielding ? -1 : 0; pass < 4 && deficit > 0.01f; ++pass) {
+				const auto fixed = [&](const Kid &k) { return k.shrink <= 0.f || k.main <= k.floor || (pass < 0 && !k.ellipsis); };
 				float weighted = 0.f;
 				for (size_t i : idx)
-					if (items[i].shrink > 0.f && items[i].main > items[i].floor)
+					if (!fixed(items[i]))
 						weighted += items[i].shrink * items[i].main;
-				if (weighted <= 0.f)
+				if (weighted <= 0.f) {
+					if (pass < 0)
+						continue;
 					break;
+				}
 				float taken = 0.f;
 				for (size_t i : idx) {
 					Kid &k = items[i];
-					if (k.shrink <= 0.f || k.main <= k.floor)
+					if (fixed(k))
 						continue;
 					const float cut = std::min(k.main - k.floor, deficit * (k.shrink * k.main / weighted));
 					k.main -= cut;
@@ -1990,15 +2054,16 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		return free;
 	};
 
-	// Justification d'une ligne : rend (écart entre enfants, retrait du premier).
+	// Justification d'une ligne : rend (écart entre enfants, retrait du premier). `free` est compté
+	// l'écart minimal (`c.gap`) déjà retiré : la répartition s'y ajoute.
 	const auto justifyLine = [&](size_t n, float free) -> std::pair<float, float> {
 		float gap = c.gap, lead = 0.f;
 		switch (c.justifyContent) {
 		case Justify::Center: lead = std::max(0.f, free) * 0.5f; break;
 		case Justify::End: lead = std::max(0.f, free); break;
-		case Justify::SpaceBetween: if (n > 1) gap = std::max(0.f, free) / float(n - 1); break;
-		case Justify::SpaceAround: if (n) { gap = std::max(0.f, free) / float(n); lead = gap * 0.5f; } break;
-		case Justify::SpaceEvenly: if (n) { gap = std::max(0.f, free) / float(n + 1); lead = gap; } break;
+		case Justify::SpaceBetween: if (n > 1) gap += std::max(0.f, free) / float(n - 1); break;
+		case Justify::SpaceAround: if (n) { const float share = std::max(0.f, free) / float(n); gap += share; lead = share * 0.5f; } break;
+		case Justify::SpaceEvenly: if (n) { const float share = std::max(0.f, free) / float(n + 1); gap += share; lead = share; } break;
 		default: break;
 		}
 		return {gap, lead};
@@ -2042,8 +2107,8 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 			for (size_t i : line.idx) {
 				Kid &k = items[i];
 				const ComputedStyle &kc = k.node->computed;
-				if (kc.height.IsAuto() && !k.node->customPaint && (k.node->wordWrap || k.node->type == wt::settingrow || k.node->type == wt::box))
-					k.cross = std::max(k.cross, HeightForWidth(*m_canvas, *k.node, std::max(1.f, k.main), b));
+				if (kc.height.IsAuto() && !k.node->customPaint && (k.node->wordWrap || k.node->type == wt::settingrow || k.node->type == wt::box || k.node->type == wt::expander))
+					k.cross = std::max(k.cross, HeightForWidth(*m_canvas, *k.node, std::max(1.f, k.main), kidW));
 			}
 		float crossMax = 0.f;
 		for (size_t i : line.idx)
@@ -2068,13 +2133,11 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 			// que LayoutNode retranche lui-même (une seule fois).
 			const float mainBox = k.main + k.marginMain;
 			// Taille transversale : étirée à la ligne (pas à tout le conteneur).
-			const bool stretch = k.cross <= 0.f || c.alignItems == Align::Stretch;
+			const Align self = k.node->computed.alignSelf.value_or(c.alignItems);
+			const bool stretch = k.cross <= 0.f || self == Align::Stretch;
 			// Ligne unique : un enfant étiré prend la taille du conteneur, sans la dépasser parce
 			// qu'un frère est plus large (un long texte ne pousse pas les contrôles hors du panneau).
 			const float crossBox = !stretch ? k.cross + k.marginCross : (!wrap && crossSpace > 0.f ? crossSpace : line.cross);
-			Align self = c.alignItems;
-			if (k.node->computed.alignSelf)
-				self = *k.node->computed.alignSelf;
 			float crossPos = linePos;
 			switch (self) {
 			case Align::Start: break;
@@ -2090,7 +2153,10 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 				const float y = reverse ? pos - mainBox : pos;
 				childBox = {crossPos, y, crossBox, mainBox};
 			}
-			LayoutNode(*k.node, childBox, ctx);
+			LayoutContext sized = ctx;
+			sized.sizedW = row || !stretch;
+			sized.sizedH = !row || !stretch;
+			LayoutNode(*k.node, childBox, sized);
 			if (reverse)
 				pos -= mainBox + gap;
 			else
@@ -2168,9 +2234,12 @@ void Ui::LayoutPositioned(Node &node, const sdl3::FRect &container, const Layout
 	// Taille : explicite (pourcentages de la boîte du parent), sinon celle du contenu ;
 	// étirée entre left et right (top et bottom) quand les deux sont donnés.
 	float w = c.width.IsAuto() ? ContentSize(*m_canvas, node, bw, true) : c.width.Resolve(bw);
-	float h = c.height.IsAuto() ? ContentSize(*m_canvas, node, bh, false) : c.height.Resolve(bh);
 	if (c.width.IsAuto() && !c.left.IsAuto() && !c.right.IsAuto())
 		w = container.w - c.left.Resolve(bw) - c.right.Resolve(bw) - margin.H();
+	// Les textes enroulés dépendent de la largeur retenue.
+	float h = !c.height.IsAuto()							 ? c.height.Resolve(bh)
+			  : node.type == wt::box && !node.customPaint ? HeightForWidth(*m_canvas, node, w, bh)
+														  : ContentSize(*m_canvas, node, bh, false);
 	if (c.height.IsAuto() && !c.top.IsAuto() && !c.bottom.IsAuto())
 		h = container.h - c.top.Resolve(bh) - c.bottom.Resolve(bh) - margin.V();
 	if (!c.minWidth.IsAuto())
@@ -2211,7 +2280,7 @@ void Ui::LayoutPositioned(Node &node, const sdl3::FRect &container, const Layout
 size_t Ui::CodeHitOf(const Node &node, float x, float y) const {
 	CodeEditorOptions options;
 	options.syntax = node.syntax.get();
-	return CodeHit(*m_canvas, LayoutCode(*m_canvas, node.content, node.text, node.textEdit, options, node.computed.fontSize), node.text, x, y);
+	return CodeHit(*m_canvas, LayoutCode(*m_canvas, ViewportOf(node), node.text, node.textEdit, options, node.computed.fontSize), node.text, x, y);
 }
 
 size_t Ui::TextHit(const Node &node, std::string_view shown, float x, float y) const {
@@ -2237,9 +2306,12 @@ void Ui::DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::
 	ed.multiline = multiline;
 	ed.Clamp(node.text);
 	const float lh = m_canvas->LineHeight(size, font);
-	const float pad = c.paddingLeft + 4.f;
+	constexpr float pad = 4.f; // le retrait de la feuille de style est déjà dans `content`
 	const float top = multiline ? node.content.y : node.content.y + (node.content.h - lh) * 0.5f;
 	const bool focused = &node == m_focus;
+	const float lead = !multiline && node.icon ? size + 9.f : 0.f; // icône de tête (loupe d'une recherche)
+	if (lead > 0.f)
+		(void)m_canvas->Icon({node.content.x, node.content.y, size + 6.f, node.content.h}, node.icon, m_theme.textDim, size + 3.f);
 	// Mot de passe : affichage masqué, positions converties en caractères.
 	const std::string shown = node.password ? MaskedText(node.text) : node.text;
 	TextEdit view = ed;
@@ -2250,17 +2322,17 @@ void Ui::DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::
 	const auto measure = [&](std::string_view s) { return m_canvas->MeasureText(s, size, font); };
 	if (focused) { // le curseur reste visible
 		const auto [cx, cy] = view.CaretPosition(shown, lh, measure);
-		const float viewW = node.content.w - 2.f * pad, viewH = node.content.h;
+		const float viewW = node.content.w - lead - 2.f * pad, viewH = node.content.h;
 		ed.scrollX = std::clamp(ed.scrollX, std::max(0.f, cx - viewW + 2.f), cx);
 		if (multiline)
 			ed.scrollY = std::clamp(ed.scrollY, std::max(0.f, cy + lh - viewH), cy);
 	} else if (!multiline) {
 		ed.scrollX = 0.f;
 	}
-	const float x = node.content.x + pad - ed.scrollX, y = top - ed.scrollY;
+	const float x = node.content.x + lead + pad - ed.scrollX, y = top - ed.scrollY;
 	node.textView = {x, y, size, lh, font, {}};
 	if (node.text.empty() && !node.placeholder.empty() && !focused) {
-		m_canvas->Text(node.content.x + pad, top, node.placeholder, sdl3::WithAlpha(m_theme.textDim, 180), size, font);
+		m_canvas->Text(node.content.x + lead + pad, top, node.placeholder, sdl3::WithAlpha(m_theme.textDim, 180), size, font);
 		return;
 	}
 	view.Draw(*m_canvas, shown, x, y, size, font, c.color, sdl3::WithAlpha(c.accentColor.a > 0 ? c.accentColor : m_theme.accent, focused ? 110 : 60));
@@ -2335,17 +2407,23 @@ void Ui::RenderNode(Node &node) {
 	const paint::State widgetState{HasState(node.state, State::Hover), HasState(node.state, State::Active), node.disabled};
 
 	// Fond + bordure.
-	if (c.backgroundColor.a > 0) {
-		const float r = c.borderTopLeftRadius;
-		if (r > 0.f)
-			m_canvas->FillRoundRect(box, r, c.backgroundColor);
-		else
-			m_canvas->FillRect(box, c.backgroundColor);
-	}
+	const float corner = std::max({c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius});
+	if (c.backgroundColor.a > 0)
+		FillCorners(*m_canvas, box, c, corner);
 	if (c.HasBorder()) {
-		const float r = c.borderTopLeftRadius;
-		if (r > 0.f)
-			m_canvas->StrokeRoundRect(box, r, c.borderColor, c.borderTopWidth);
+		const bool even = c.borderTopWidth == c.borderRightWidth && c.borderTopWidth == c.borderBottomWidth && c.borderTopWidth == c.borderLeftWidth;
+		if (!even) {
+			// Côtés réglés séparément : des filets droits, dans la boîte.
+			if (c.borderTopWidth > 0.f)
+				m_canvas->FillRect({box.x, box.y, box.w, c.borderTopWidth}, c.borderColor);
+			if (c.borderBottomWidth > 0.f)
+				m_canvas->FillRect({box.x, box.y + box.h - c.borderBottomWidth, box.w, c.borderBottomWidth}, c.borderColor);
+			if (c.borderLeftWidth > 0.f)
+				m_canvas->FillRect({box.x, box.y, c.borderLeftWidth, box.h}, c.borderColor);
+			if (c.borderRightWidth > 0.f)
+				m_canvas->FillRect({box.x + box.w - c.borderRightWidth, box.y, c.borderRightWidth, box.h}, c.borderColor);
+		} else if (corner > 0.f)
+			m_canvas->StrokeRoundRect(box, corner, c.borderColor, c.borderTopWidth);
 		else
 			m_canvas->StrokeRect(box, c.borderColor, c.borderTopWidth);
 	}
@@ -2395,6 +2473,10 @@ void Ui::RenderNode(Node &node) {
 			}
 			break;
 		}
+		if (node.ellipsis && &node != m_selNode && !node.text.contains('\n') && m_canvas->MeasureText(node.text, size, font) > node.content.w) {
+			m_canvas->Text(node.content.x, y, DisplayLines(node, node.content.w, size, font).front(), c.color, size, font);
+			break;
+		}
 		// Libellé multi-lignes (retours `\n`) : couleurs, gras, italique, souligné, sélection.
 		size_t start = 0;
 		const bool selected = &node == m_selNode;
@@ -2435,11 +2517,12 @@ void Ui::RenderNode(Node &node) {
 		// généreux sur un bouton de hauteur fixe ne doit pas la réduire à quelques pixels.
 		const float s = std::clamp(std::max(node.content.h - 4.f, node.bounds.h - 12.f), 10.f, 22.f);
 		if (node.iconImage || node.icon) {
-			const sdl3::FRect iconRect{node.content.x + 6.f, node.content.y + (node.content.h - s) * 0.5f, s, s};
-			DrawWidgetIcon(node, iconRect, c.color, s);
-			const sdl3::FRect textRect{node.content.x + s + 6.f, node.content.y,
-									  std::max(0.f, node.content.w - s - 6.f), node.content.h};
-			m_canvas->TextCentered(textRect, node.text, c.color, size, font);
+			// Icône et texte forment un seul groupe, centré.
+			const float gap = node.text.empty() ? 0.f : 7.f, textW = node.text.empty() ? 0.f : m_canvas->MeasureText(node.text, size, font);
+			const float x = node.content.x + std::max(0.f, (node.content.w - s - gap - textW) * 0.5f);
+			DrawWidgetIcon(node, {x, node.content.y + (node.content.h - s) * 0.5f, s, s}, c.color, s);
+			if (!node.text.empty())
+				m_canvas->Text(x + s + gap, node.content.y + (node.content.h - m_canvas->LineHeight(size, font)) * 0.5f, node.text, c.color, size, font);
 		} else {
 			m_canvas->TextCentered(node.content, node.text, c.color, size, font);
 		}
@@ -2581,7 +2664,7 @@ void Ui::RenderNode(Node &node) {
 	}
 	case WidgetKind::Image:
 		if (node.icon || node.iconImage)
-			DrawWidgetIcon(node, node.content, c.color, std::min(node.content.h, 24.f));
+			DrawWidgetIcon(node, node.content, c.color, c.height.IsAuto() ? std::min(node.content.h, 24.f) : std::min(node.content.w, node.content.h));
 		if (!node.text.empty())
 			m_canvas->TextCentered(node.content, node.text, c.color, size, font);
 		break;
@@ -2651,13 +2734,24 @@ void Ui::RenderNode(Node &node) {
 		options.errorLine = node.errorLine;
 		options.placeholder = node.placeholder;
 		const bool focused = &node == m_focus;
-		if (focused)
-			ScrollCodeToCaret(*m_canvas, LayoutCode(*m_canvas, node.content, node.text, ed, options, size), node.text, ed);
-		const CodeLayout layout = LayoutCode(*m_canvas, node.content, node.text, ed, options, size);
+		// Étendue du texte : les barres en dépendent, et la zone visible des barres.
+		const sdl3::FRect extent = CodeExtent(*m_canvas, node.text, options, size);
+		node.scroll.contentW = extent.w;
+		node.scroll.contentH = extent.h;
+		ed.scrollX = std::min(node.scroll.x, MaxScroll(node, false));
+		ed.scrollY = std::min(node.scroll.y, MaxScroll(node, true));
+		const sdl3::FRect view = ViewportOf(node);
+		if (focused && ed.shown != ed.cursor) // le curseur a bougé : la vue le suit ; sinon elle reste où on l'a mise
+			ScrollCodeToCaret(*m_canvas, LayoutCode(*m_canvas, view, node.text, ed, options, size), node.text, ed);
+		ed.shown = ed.cursor;
+		node.scroll.x = ed.scrollX;
+		node.scroll.y = ed.scrollY;
+		const CodeLayout layout = LayoutCode(*m_canvas, view, node.text, ed, options, size);
 		node.textView = {layout.originX, layout.originY, size, layout.lineHeight, sdl3::CanvasFont::Mono, {}}; // mesure du clavier (↑ ↓, pages)
 		CodePalette codeColors;
 		codeColors.selection = sdl3::WithAlpha(accentCol, 90);
 		codeColors.error = m_theme.danger;
+		m_canvas->FillRect(node.content, codeColors.background); // sous les barres
 		DrawCode(*m_canvas, layout, node.text, ed, options, codeColors, focused, focused && std::fmod(m_time, 1.0) < 0.6);
 		break;
 	}
@@ -2719,15 +2813,16 @@ void Ui::RenderNode(Node &node) {
 		break;
 	}
 	case WidgetKind::ComboBox: {
-		const float pad = c.paddingLeft + 4.f;
+		constexpr float pad = 4.f;
+		const float room = std::max(0.f, node.content.w - node.content.h - pad); // avant la flèche
 		const std::string current = node.selectedIndex >= 0 && size_t(node.selectedIndex) < node.options.size()
 									   ? node.options[size_t(node.selectedIndex)]
 									   : std::string{};
 		const float y = node.content.y + (node.content.h - m_canvas->LineHeight(size, font)) * 0.5f;
 		if (current.empty() && !node.placeholder.empty())
-			m_canvas->Text(node.content.x + pad, y, node.placeholder, sdl3::WithAlpha(m_theme.textDim, 180), size, font);
+			m_canvas->Text(node.content.x + pad, y, EllipsizeText(*m_canvas, node.placeholder, room, size, font), sdl3::WithAlpha(m_theme.textDim, 180), size, font);
 		else
-			m_canvas->Text(node.content.x + pad, y, current, c.color, size, font);
+			m_canvas->Text(node.content.x + pad, y, EllipsizeText(*m_canvas, current, room, size, font), c.color, size, font);
 		m_canvas->Icon({node.content.Right() - node.content.h, node.content.y, node.content.h, node.content.h}, 0xE098, c.color, size + 2.f);
 		break;
 	}
@@ -2736,19 +2831,25 @@ void Ui::RenderNode(Node &node) {
 		// La mise en page place le corps sous l'en-tête : l'en-tête est juste au-dessus de `content`.
 		const sdl3::FRect head{node.content.x, node.content.y - titleH, node.content.w, titleH};
 		m_canvas->Icon({head.x, head.y, titleH, titleH}, node.open ? 0xE246 : 0xE15F, c.color, size);
-		m_canvas->Text(head.x + titleH, head.y + (titleH - m_canvas->LineHeight(size, sdl3::CanvasFont::Bold)) * 0.5f, node.text, c.color, size, sdl3::CanvasFont::Bold);
+		float textX = head.x + titleH;
+		if (node.icon) {
+			(void)m_canvas->Icon({textX, head.y, titleH, titleH}, node.icon, m_theme.accent, size + 1.f);
+			textX += titleH;
+		}
+		m_canvas->Text(textX, head.y + (titleH - m_canvas->LineHeight(size, sdl3::CanvasFont::Bold)) * 0.5f, node.text, c.color, size, sdl3::CanvasFont::Bold);
 		break;
 	}
 	case WidgetKind::Splitter: {
 		const float grip = 6.f;
 		const float ratio = std::clamp(node.value, 0.f, 1.f);
-		if (c.IsRow()) {
-			const float cx = node.content.x + node.content.w * ratio;
-			m_canvas->FillRect({cx - grip * 0.5f, node.content.y, grip, node.content.h}, c.borderColor.a > 0 ? c.borderColor : m_theme.panelBorder);
-		} else {
-			const float cy = node.content.y + node.content.h * ratio;
-			m_canvas->FillRect({node.content.x, cy - grip * 0.5f, node.content.w, grip}, c.borderColor.a > 0 ? c.borderColor : m_theme.panelBorder);
-		}
+		// Filet d'un pixel ; épaissi et teinté quand la poignée est survolée ou tenue.
+		const bool row = c.IsRow();
+		const sdl3::FRect zone = row ? sdl3::FRect{node.content.x + node.content.w * ratio - grip * 0.5f, node.content.y, grip, node.content.h}
+									 : sdl3::FRect{node.content.x, node.content.y + node.content.h * ratio - grip * 0.5f, node.content.w, grip};
+		const bool lit = &node == m_pressed || (&node == m_hovered && zone.Contains(m_mouseX, m_mouseY));
+		const float t = lit ? 3.f : 1.f;
+		m_canvas->FillRect(row ? sdl3::FRect{zone.x + (grip - t) * 0.5f, zone.y, t, zone.h} : sdl3::FRect{zone.x, zone.y + (grip - t) * 0.5f, zone.w, t},
+						   lit ? m_theme.accent : c.borderColor.a > 0 ? c.borderColor : m_theme.panelBorder);
 		break;
 	}
 	case WidgetKind::ListView: {
@@ -3141,12 +3242,9 @@ void Ui::HitTest(Node &node, float x, float y, Node *&hit) {
 	if (inside && !node.passThrough) // calque transparent au pointeur : ses enfants seulement
 		hit = &node;
 	// Barres de défilement : elles appartiennent au conteneur, pas au contenu qu'elles bordent.
-	if (Scrollable(node) && node.bounds.Contains(x, y)) {
-		const ScrollBars bars = BarsOf(node);
-		if ((bars.vertical && ScrollTrack(node, true).Contains(x, y)) || (bars.horizontal && ScrollTrack(node, false).Contains(x, y))) {
-			hit = &node;
-			return;
-		}
+	if (Scrollable(node) && node.bounds.Contains(x, y) && OnScrollbar(node, x, y)) {
+		hit = &node;
+		return;
 	}
 	// Un TabWidget n'expose que son onglet actif : les widgets des onglets masqués ne
 	// reçoivent pas le pointeur (leurs bornes peuvent chevaucher celles de l'onglet actif).
@@ -3431,6 +3529,14 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 					p->scroll.y = std::clamp(p->scroll.y - wheelY * 48.f, 0.f, maxScroll);
 				else if (maxScrollX > 0.f) // seulement trop large (ruban…) : défilement en largeur
 					p->scroll.x = std::clamp(p->scroll.x - along * 48.f, 0.f, maxScrollX);
+			} else if (KindOf(*p) == WidgetKind::CodeEditor) {
+				const bool sideways = wheelX != 0.f || m_events->Shift();
+				float &at = sideways ? p->scroll.x : p->scroll.y;
+				const float to = std::clamp(at - (sideways ? along : wheelY) * 48.f, 0.f, MaxScroll(*p, !sideways));
+				if (to != at) {
+					at = to;
+					break; // au bout du texte, la molette revient à la page
+				}
 			} else if (wheelY != 0.f && (KindOf(*p) == WidgetKind::ListView || KindOf(*p) == WidgetKind::TreeView || KindOf(*p) == WidgetKind::TableView)) {
 				const float rowH = RowHeight(*p);
 				p->scroll.y = std::clamp(p->scroll.y - wheelY * rowH, 0.f, MaxScroll(*p, true));
@@ -3443,6 +3549,7 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 			if (n.disabled)
 				return; // défense en profondeur (HitTest l'exclut déjà)
 			switch (KindOf(n)) {
+			case WidgetKind::Box: // conteneur cliquable (carte, pastille)
 			case WidgetKind::Button:
 			case WidgetKind::ToolButton:
 				if (n.onClick)
@@ -3829,13 +3936,13 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	// consommer les clics (choisir un item ou fermer en cliquant ailleurs).
 	const bool comboOpen = m_openCombo != nullptr;
 	if (comboOpen && !m_blocked) {
-		const sdl3::FRect &b = m_openCombo->bounds;
-		const float itemH = 26.f;
-		const float h = std::min(float(m_openCombo->options.size()) * itemH, 280.f);
-		m_comboPopup = {b.x, b.Bottom() + 2.f, b.w, h};
+		constexpr float itemH = 26.f;
+		m_comboPopup = ComboPopupRect(*m_openCombo);
+		const float hidden = std::max(0.f, float(m_openCombo->options.size()) * itemH - m_comboPopup.h);
+		m_openCombo->scroll.y = std::clamp(m_openCombo->scroll.y - m_events->WheelY() * itemH * 2.f, 0.f, hidden);
 		if (pressed) {
 			if (m_comboPopup.Contains(m_mouseX, m_mouseY)) {
-				const int idx = int((m_mouseY - m_comboPopup.y) / itemH);
+				const int idx = int((m_mouseY - m_comboPopup.y + m_openCombo->scroll.y) / itemH);
 				if (idx >= 0 && idx < int(m_openCombo->options.size())) {
 					m_openCombo->selectedIndex = idx;
 					if (m_openCombo->onIndexChanged)
@@ -4012,6 +4119,12 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 					m_openMenuBar = n;
 					break;
 				}
+		if (hit && pressed && hit->menuOnClick && !hit->disabled && !hit->menus.empty()) { // bouton à menu
+			hit->openMenu = 0;
+			hit->menuX = hit->bounds.x;
+			hit->menuY = hit->bounds.Bottom() + 2.f;
+			m_openMenuBar = hit;
+		}
 		if (hit) {
 			hit->state = hit->state | State::Hover;
 			m_hovered = hit;
@@ -4031,7 +4144,9 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			const bool field = hit && (KindOf(*hit) == WidgetKind::LineEdit || KindOf(*hit) == WidgetKind::TextArea || KindOf(*hit) == WidgetKind::CodeEditor ||
 									   (hit == m_numberEdit));
 			const bool label = hit && KindOf(*hit) == WidgetKind::Label && !hit->text.empty();
-			if (field || label) {
+			if (hit && Scrollable(*hit) && OnScrollbar(*hit, m_mouseX, m_mouseY)) {
+				m_selNode = nullptr; // la barre, pas le texte
+			} else if (field || label) {
 				const bool doubleClick = m_textClickNode == hit && m_time - m_textClickTime < 0.35;
 				m_textClickNode = hit;
 				m_textClickTime = doubleClick ? -1.0 : m_time;
@@ -4484,29 +4599,34 @@ void Ui::RenderToasts() {
 	}
 }
 
+sdl3::FRect Ui::ComboPopupRect(const Node &combo) const {
+	const ComputedStyle &c = combo.computed;
+	const sdl3::CanvasFont font = FontOf(c);
+	const sdl3::FRect &b = combo.bounds;
+	// Élargie à la plus longue option, sans sortir de la fenêtre.
+	float w = b.w;
+	for (const std::string &o : combo.options)
+		w = std::max(w, m_canvas->MeasureText(o, c.fontSize, font) + 24.f);
+	w = std::min(w, m_canvas->Width());
+	const float below = m_canvas->Height() - b.Bottom() - 4.f, above = b.y - 4.f;
+	const float wanted = std::min(float(combo.options.size()) * 26.f, 286.f);
+	const bool up = wanted > below && above > below;
+	const float h = std::min(wanted, std::max(26.f, up ? above : below));
+	return {std::clamp(b.x, 0.f, m_canvas->Width() - w), up ? b.y - 2.f - h : b.Bottom() + 2.f, w, h};
+}
+
 void Ui::RenderComboPopup(Node &combo, float mouseX, float mouseY) {
 	const float itemH = 26.f;
 	const ComputedStyle &c = combo.computed;
 	const sdl3::CanvasFont font = FontOf(c);
-	// Recalcule la boîte du menu (pour le premier affichage, bornes à jour). La largeur
-	// s'élargit à la plus longue option pour ne jamais tronquer le choix courant.
-	const sdl3::FRect &b = combo.bounds;
-	float popupW = b.w;
-	for (const std::string &o : combo.options)
-		popupW = std::max(popupW, m_canvas->MeasureText(o, c.fontSize, font) + 24.f);
-	const float maxW = m_viewport.w > 0.f ? m_viewport.w : m_canvas->Width();
-	popupW = std::min(popupW, maxW);
-	const float left = m_viewport.w > 0.f ? m_viewport.x : 0.f;
-	const float right = left + maxW;
-	const float popupX = std::min(b.x, std::max(left, right - popupW));
-	m_comboPopup = {popupX, b.Bottom() + 2.f, popupW, std::min(float(combo.options.size()) * itemH, 280.f)};
+	m_comboPopup = ComboPopupRect(combo);
 	const sdl3::FRect &popup = m_comboPopup;
 	m_canvas->FillRoundRect(popup, 6.f, sdl3::WithAlpha(m_theme.panel, 250));
 	m_canvas->StrokeRoundRect(popup, 6.f, m_theme.panelBorder);
 	m_canvas->PushClip(popup); // le texte des options ne sort jamais du menu
 	const float x0 = popup.x + 10.f;
 	const float textW = std::max(0.f, popup.w - 20.f);
-	float y = popup.y;
+	float y = popup.y - combo.scroll.y;
 	for (size_t i = 0; i < combo.options.size(); ++i) {
 		const sdl3::FRect row{popup.x, y, popup.w, itemH};
 		const bool selected = int(i) == combo.selectedIndex;
@@ -4517,6 +4637,8 @@ void Ui::RenderComboPopup(Node &combo, float mouseX, float mouseY) {
 					   c.color, c.fontSize, font);
 		y += itemH;
 	}
+	if (const float total = float(combo.options.size()) * itemH; total > popup.h + 1.f) // repère de défilement
+		m_canvas->FillRoundRect({popup.Right() - 5.f, popup.y + popup.h * combo.scroll.y / total + 2.f, 3.f, popup.h * popup.h / total - 4.f}, 1.5f, sdl3::WithAlpha(m_theme.text, 90));
 	m_canvas->PopClip();
 }
 

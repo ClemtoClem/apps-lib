@@ -1,0 +1,13 @@
+{
+ "type": "entity_template",
+ "id": "monster_base",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "monster",
+  "hostile"
+ ],
+ "behaviors": [
+  "wander",
+  "float"
+ ]
+}

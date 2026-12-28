@@ -1,0 +1,76 @@
+{
+ "type": "creature",
+ "id": "thorn_stalker",
+ "template": "vanilla:animal_hostile",
+ "displayName": "entity.vanilla.thorn_stalker.name",
+ "description": "entity.vanilla.thorn_stalker.description",
+ "tags": [
+  "living",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:zombie",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:mobs/zombie/zombie3^colorize(60,140,50,0.6)"
+  ],
+  "sounds": {
+   "idle": "vanilla:zombie_idle",
+   "hurt": "vanilla:zombie_hurt",
+   "death": "vanilla:zombie_death"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.8,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.8,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.0,
+  "jumpSpeed": 7
+ },
+ "health": 26,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 24,
+   "speed": 2.8,
+   "damage": 4,
+   "effect": "poison"
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:primordial_sap",
+   1
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:living"
+  ],
+  "chance": 0.012,
+  "max": 5,
+  "hostility": [
+   40,
+   1000
+  ]
+ },
+ "xp": 8
+}

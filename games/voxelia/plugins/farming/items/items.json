@@ -1,0 +1,886 @@
+[
+	{
+		"type": "item",
+		"id": "artichoke",
+		"displayName": "item.farming.artichoke.name",
+		"icon": "farming:items/artichoke",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 4,
+		"saturation": 2.4,
+		"places": "farming:artichoke_0"
+	},
+	{
+		"type": "item",
+		"id": "asparagus",
+		"displayName": "item.farming.asparagus.name",
+		"icon": "farming:items/asparagus",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:asparagus_0"
+	},
+	{
+		"type": "item",
+		"id": "barley",
+		"displayName": "item.farming.barley.name",
+		"icon": "farming:items/barley",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "barley_seeds",
+		"displayName": "item.farming.barley_seeds.name",
+		"icon": "farming:items/barley_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:barley_0"
+	},
+	{
+		"type": "item",
+		"id": "beans",
+		"displayName": "item.farming.beans.name",
+		"icon": "farming:items/beans",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:beans_0"
+	},
+	{
+		"type": "item",
+		"id": "blackberry",
+		"displayName": "item.farming.blackberry.name",
+		"icon": "farming:items/blackberry",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:blackberry_0"
+	},
+	{
+		"type": "item",
+		"id": "blueberry",
+		"displayName": "item.farming.blueberry.name",
+		"icon": "farming:items/blueberry",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:blueberry_0"
+	},
+	{
+		"type": "item",
+		"id": "cabbage",
+		"displayName": "item.farming.cabbage.name",
+		"icon": "farming:items/cabbage",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:cabbage_0"
+	},
+	{
+		"type": "item",
+		"id": "chili",
+		"displayName": "item.farming.chili.name",
+		"icon": "farming:items/chili",
+		"tags": [
+			"material",
+			"crops"
+		],
+		"places": "farming:chili_0"
+	},
+	{
+		"type": "item",
+		"id": "coffee",
+		"displayName": "item.farming.coffee.name",
+		"icon": "farming:items/coffee",
+		"tags": [
+			"material",
+			"crops"
+		],
+		"places": "farming:coffee_0"
+	},
+	{
+		"type": "item",
+		"id": "corn",
+		"displayName": "item.farming.corn.name",
+		"icon": "farming:items/corn",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 3,
+		"saturation": 1.8,
+		"places": "farming:corn_0"
+	},
+	{
+		"type": "item",
+		"id": "cotton",
+		"displayName": "item.farming.cotton.name",
+		"icon": "farming:items/cotton",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "cotton_seeds",
+		"displayName": "item.farming.cotton_seeds.name",
+		"icon": "farming:items/cotton_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:cotton_0"
+	},
+	{
+		"type": "item",
+		"id": "cucumber",
+		"displayName": "item.farming.cucumber.name",
+		"icon": "farming:items/cucumber",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 4,
+		"saturation": 2.4,
+		"places": "farming:cucumber_0"
+	},
+	{
+		"type": "item",
+		"id": "eggplant",
+		"displayName": "item.farming.eggplant.name",
+		"icon": "farming:items/eggplant",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 3,
+		"saturation": 1.8,
+		"places": "farming:eggplant_0"
+	},
+	{
+		"type": "item",
+		"id": "garlic",
+		"displayName": "item.farming.garlic.name",
+		"icon": "farming:items/garlic",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:garlic_0"
+	},
+	{
+		"type": "item",
+		"id": "ginger",
+		"displayName": "item.farming.ginger.name",
+		"icon": "farming:items/ginger",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:ginger_0"
+	},
+	{
+		"type": "item",
+		"id": "grapes",
+		"displayName": "item.farming.grapes.name",
+		"icon": "farming:items/grapes",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 2,
+		"saturation": 1.2,
+		"places": "farming:grapes_0"
+	},
+	{
+		"type": "item",
+		"id": "hemp",
+		"displayName": "item.farming.hemp.name",
+		"icon": "farming:items/hemp",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "hemp_seeds",
+		"displayName": "item.farming.hemp_seeds.name",
+		"icon": "farming:items/hemp_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:hemp_0"
+	},
+	{
+		"type": "item",
+		"id": "lettuce",
+		"displayName": "item.farming.lettuce.name",
+		"icon": "farming:items/lettuce",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 2,
+		"saturation": 1.2,
+		"places": "farming:lettuce_0"
+	},
+	{
+		"type": "item",
+		"id": "mint",
+		"displayName": "item.farming.mint.name",
+		"icon": "farming:items/mint",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6
+	},
+	{
+		"type": "item",
+		"id": "mint_seeds",
+		"displayName": "item.farming.mint_seeds.name",
+		"icon": "farming:items/mint_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:mint_0"
+	},
+	{
+		"type": "item",
+		"id": "oat",
+		"displayName": "item.farming.oat.name",
+		"icon": "farming:items/oat",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "oat_seeds",
+		"displayName": "item.farming.oat_seeds.name",
+		"icon": "farming:items/oat_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:oat_0"
+	},
+	{
+		"type": "item",
+		"id": "onion",
+		"displayName": "item.farming.onion.name",
+		"icon": "farming:items/onion",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:onion_0"
+	},
+	{
+		"type": "item",
+		"id": "parsley",
+		"displayName": "item.farming.parsley.name",
+		"icon": "farming:items/parsley",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:parsley_0"
+	},
+	{
+		"type": "item",
+		"id": "peas",
+		"displayName": "item.farming.peas.name",
+		"icon": "farming:items/peas",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:peas_0"
+	},
+	{
+		"type": "item",
+		"id": "pepper",
+		"displayName": "item.farming.pepper.name",
+		"icon": "farming:items/pepper",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 2,
+		"saturation": 1.2,
+		"places": "farming:pepper_0"
+	},
+	{
+		"type": "item",
+		"id": "pineapple",
+		"displayName": "item.farming.pineapple.name",
+		"icon": "farming:items/pineapple",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 4,
+		"saturation": 2.4,
+		"places": "farming:pineapple_0"
+	},
+	{
+		"type": "item",
+		"id": "raspberry",
+		"displayName": "item.farming.raspberry.name",
+		"icon": "farming:items/raspberry",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:raspberry_0"
+	},
+	{
+		"type": "item",
+		"id": "rhubarb",
+		"displayName": "item.farming.rhubarb.name",
+		"icon": "farming:items/rhubarb",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:rhubarb_0"
+	},
+	{
+		"type": "item",
+		"id": "rice",
+		"displayName": "item.farming.rice.name",
+		"icon": "farming:items/rice",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "rice_seeds",
+		"displayName": "item.farming.rice_seeds.name",
+		"icon": "farming:items/rice_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:rice_0"
+	},
+	{
+		"type": "item",
+		"id": "rye",
+		"displayName": "item.farming.rye.name",
+		"icon": "farming:items/rye",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "rye_seeds",
+		"displayName": "item.farming.rye_seeds.name",
+		"icon": "farming:items/rye_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:rye_0"
+	},
+	{
+		"type": "item",
+		"id": "soy",
+		"displayName": "item.farming.soy.name",
+		"icon": "farming:items/soy",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:soy_0"
+	},
+	{
+		"type": "item",
+		"id": "spinach",
+		"displayName": "item.farming.spinach.name",
+		"icon": "farming:items/spinach",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 2,
+		"saturation": 1.2,
+		"places": "farming:spinach_0"
+	},
+	{
+		"type": "item",
+		"id": "strawberry",
+		"displayName": "item.farming.strawberry.name",
+		"icon": "farming:items/strawberry",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:strawberry_0"
+	},
+	{
+		"type": "item",
+		"id": "sunflower",
+		"displayName": "item.farming.sunflower.name",
+		"icon": "farming:items/sunflower",
+		"tags": [
+			"material",
+			"crops"
+		]
+	},
+	{
+		"type": "item",
+		"id": "sunflower_seeds",
+		"displayName": "item.farming.sunflower_seeds.name",
+		"icon": "farming:items/sunflower_seeds",
+		"tags": [
+			"seeds"
+		],
+		"places": "farming:sunflower_0"
+	},
+	{
+		"type": "item",
+		"id": "tomato",
+		"displayName": "item.farming.tomato.name",
+		"icon": "farming:items/tomato",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 4,
+		"saturation": 2.4,
+		"places": "farming:tomato_0"
+	},
+	{
+		"type": "item",
+		"id": "vanilla_pod",
+		"displayName": "item.farming.vanilla_pod.name",
+		"icon": "farming:items/vanilla_pod",
+		"tags": [
+			"food",
+			"crops"
+		],
+		"food": 1,
+		"saturation": 0.6,
+		"places": "farming:vanilla_pod_0"
+	},
+	{
+		"type": "item",
+		"id": "flour",
+		"displayName": "item.farming.flour.name",
+		"icon": "farming:items/flour",
+		"tags": [
+			"material"
+		]
+	},
+	{
+		"type": "item",
+		"id": "bowl_of_salad",
+		"displayName": "item.farming.bowl_of_salad.name",
+		"icon": "farming:items/bowl_of_salad",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4
+	},
+	{
+		"type": "item",
+		"id": "tomato_soup",
+		"displayName": "item.farming.tomato_soup.name",
+		"icon": "farming:items/tomato_soup",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4
+	},
+	{
+		"type": "item",
+		"id": "onion_soup",
+		"displayName": "item.farming.onion_soup.name",
+		"icon": "farming:items/onion_soup",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "pea_soup",
+		"displayName": "item.farming.pea_soup.name",
+		"icon": "farming:items/pea_soup",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "chili_bowl",
+		"displayName": "item.farming.chili_bowl.name",
+		"icon": "farming:items/chili_bowl",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4,
+		"alwaysEdible": true,
+		"effects": [
+			{
+				"id": "speed",
+				"seconds": 20
+			}
+		]
+	},
+	{
+		"type": "item",
+		"id": "popcorn",
+		"displayName": "item.farming.popcorn.name",
+		"icon": "farming:items/popcorn",
+		"tags": [
+			"food"
+		],
+		"food": 4,
+		"saturation": 3.2
+	},
+	{
+		"type": "item",
+		"id": "garlic_bread",
+		"displayName": "item.farming.garlic_bread.name",
+		"icon": "farming:items/garlic_bread",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "multigrain_bread",
+		"displayName": "item.farming.multigrain_bread.name",
+		"icon": "farming:items/multigrain_bread",
+		"tags": [
+			"food"
+		],
+		"food": 7,
+		"saturation": 5.6
+	},
+	{
+		"type": "item",
+		"id": "sunflower_bread",
+		"displayName": "item.farming.sunflower_bread.name",
+		"icon": "farming:items/sunflower_bread",
+		"tags": [
+			"food"
+		],
+		"food": 7,
+		"saturation": 5.6
+	},
+	{
+		"type": "item",
+		"id": "blueberry_pie",
+		"displayName": "item.farming.blueberry_pie.name",
+		"icon": "farming:items/blueberry_pie",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "rhubarb_pie",
+		"displayName": "item.farming.rhubarb_pie.name",
+		"icon": "farming:items/rhubarb_pie",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "apple_pie",
+		"displayName": "item.farming.apple_pie.name",
+		"icon": "farming:items/apple_pie",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "blueberry_muffin",
+		"displayName": "item.farming.blueberry_muffin.name",
+		"icon": "farming:items/blueberry_muffin",
+		"tags": [
+			"food"
+		],
+		"food": 3,
+		"saturation": 2.4
+	},
+	{
+		"type": "item",
+		"id": "donut",
+		"displayName": "item.farming.donut.name",
+		"icon": "farming:items/donut",
+		"tags": [
+			"food"
+		],
+		"food": 4,
+		"saturation": 3.2
+	},
+	{
+		"type": "item",
+		"id": "croissant",
+		"displayName": "item.farming.croissant.name",
+		"icon": "farming:items/croissant",
+		"tags": [
+			"food"
+		],
+		"food": 4,
+		"saturation": 3.2
+	},
+	{
+		"type": "item",
+		"id": "gingerbread_man",
+		"displayName": "item.farming.gingerbread_man.name",
+		"icon": "farming:items/gingerbread_man",
+		"tags": [
+			"food"
+		],
+		"food": 2,
+		"saturation": 1.6
+	},
+	{
+		"type": "item",
+		"id": "spaghetti",
+		"displayName": "item.farming.spaghetti.name",
+		"icon": "farming:items/spaghetti",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4
+	},
+	{
+		"type": "item",
+		"id": "paella",
+		"displayName": "item.farming.paella.name",
+		"icon": "farming:items/paella",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4
+	},
+	{
+		"type": "item",
+		"id": "bibimbap",
+		"displayName": "item.farming.bibimbap.name",
+		"icon": "farming:items/bibimbap",
+		"tags": [
+			"food"
+		],
+		"food": 8,
+		"saturation": 6.4
+	},
+	{
+		"type": "item",
+		"id": "onigiri",
+		"displayName": "item.farming.onigiri.name",
+		"icon": "farming:items/onigiri",
+		"tags": [
+			"food"
+		],
+		"food": 3,
+		"saturation": 2.4
+	},
+	{
+		"type": "item",
+		"id": "burger",
+		"displayName": "item.farming.burger.name",
+		"icon": "farming:items/burger",
+		"tags": [
+			"food"
+		],
+		"food": 14,
+		"saturation": 11.2
+	},
+	{
+		"type": "item",
+		"id": "porridge",
+		"displayName": "item.farming.porridge.name",
+		"icon": "farming:items/porridge",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "potato_omelet",
+		"displayName": "item.farming.potato_omelet.name",
+		"icon": "farming:items/potato_omelet",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "tofu",
+		"displayName": "item.farming.tofu.name",
+		"icon": "farming:items/tofu",
+		"tags": [
+			"food"
+		],
+		"food": 3,
+		"saturation": 2.4
+	},
+	{
+		"type": "item",
+		"id": "coffee_cup",
+		"displayName": "item.farming.coffee_cup.name",
+		"icon": "farming:items/coffee_cup",
+		"tags": [
+			"food"
+		],
+		"food": 2,
+		"saturation": 1.6,
+		"alwaysEdible": true,
+		"effects": [
+			{
+				"id": "speed",
+				"seconds": 60
+			}
+		],
+		"maxStack": 16
+	},
+	{
+		"type": "item",
+		"id": "mint_tea",
+		"displayName": "item.farming.mint_tea.name",
+		"icon": "farming:items/mint_tea",
+		"tags": [
+			"food"
+		],
+		"food": 2,
+		"saturation": 1.6,
+		"alwaysEdible": true,
+		"effects": [
+			{
+				"id": "jump_boost",
+				"seconds": 30
+			}
+		],
+		"maxStack": 16
+	},
+	{
+		"type": "item",
+		"id": "berry_smoothie",
+		"displayName": "item.farming.berry_smoothie.name",
+		"icon": "farming:items/berry_smoothie",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8,
+		"maxStack": 16
+	},
+	{
+		"type": "item",
+		"id": "pineapple_juice",
+		"displayName": "item.farming.pineapple_juice.name",
+		"icon": "farming:items/pineapple_juice",
+		"tags": [
+			"food"
+		],
+		"food": 4,
+		"saturation": 3.2,
+		"maxStack": 16
+	},
+	{
+		"type": "item",
+		"id": "vanilla_flan",
+		"displayName": "item.farming.vanilla_flan.name",
+		"icon": "farming:items/vanilla_flan",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 4.8
+	},
+	{
+		"type": "item",
+		"id": "corn_cob",
+		"displayName": "item.farming.corn_cob.name",
+		"icon": "farming:items/corn_cob",
+		"tags": [
+			"food"
+		],
+		"food": 6,
+		"saturation": 6
+	},
+	{
+		"type": "item",
+		"id": "scythe",
+		"displayName": "item.farming.scythe.name",
+		"icon": "farming:items/scythe",
+		"tags": [
+			"tools"
+		],
+		"maxStack": 1,
+		"description": "item.farming.scythe.description"
+	}
+]

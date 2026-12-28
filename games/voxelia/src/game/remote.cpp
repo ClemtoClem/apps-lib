@@ -9,7 +9,7 @@
 
 namespace voxelia {
 
-ecs::Entity Game::EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player) {
+ecs::Entity Game::EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player, float scale) {
 	Puppet &p = m_puppets[id];
 	if (!m_ecs.IsAlive(p.entity)) {
 		p.player = player;
@@ -18,10 +18,14 @@ ecs::Entity Game::EnsurePuppet(uint64_t id, std::string_view kind, std::string_v
 		if (auto *b = m_ecs.Get<voxel::Body>(p.entity)) {
 			b->collide = false;
 			b->gravity = 0.f;
+			if (const auto half = player ? std::nullopt : HalfExtentsOf(kind)) // dessinée les pieds au sol
+				b->halfExtents = *half;
 		}
 	}
 	if (const auto *s = m_ecs.Get<voxel::Skin>(p.entity); s && s->id != skin)
 		m_ecs.Add(p.entity, voxel::Skin{std::string(skin)});
+	if (!player && scale != 1.f)
+		SetGrowth(p.entity, scale);
 	if (!props.empty())
 		m_ecs.Add(p.entity, voxel::Props{std::string(props)});
 	return p.entity;
@@ -58,6 +62,10 @@ void Game::UpdatePuppets(float dt) {
 		t->yaw = p.yawFrom + turn * k;
 		if (auto *v = m_ecs.Get<voxel::Velocity>(p.entity))
 			v->value = dt > 0.f ? (t->position - before) / dt : math::FVector3{};
+		if (auto *b = m_ecs.Get<voxel::Body>(p.entity)) { // l'appui n'est pas envoyé : il se voit d'ici
+			const math::FVector3 feet = t->position - math::FVector3{0.f, b->halfExtents.y, 0.f};
+			b->onGround = m_world->BoxIntersectsSolid({feet - math::FVector3{b->halfExtents.x, 0.06f, b->halfExtents.z}, feet + math::FVector3{b->halfExtents.x, 0.02f, b->halfExtents.z}});
+		}
 		if (!p.player)
 			continue;
 		const math::FVector3 d = t->position - before;

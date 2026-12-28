@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "frog",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.frog.name",
+ "description": "entity.vanilla.frog.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:frog",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:critter"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/frog/frog"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.45,
+   "z": 0.5
+  },
+  "collider": [
+   0.5,
+   0.45,
+   0.5
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 6,
+ "behaviors": [
+  "wander",
+  {
+   "id": "hop",
+   "interval": 0.8
+  },
+  {
+   "id": "flee",
+   "range": 4,
+   "speed": 3
+  },
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:swamp",
+   "vanilla:mangrove_swamp"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:mud"
+  ],
+  "night": false
+ },
+ "xp": 1,
+ "camera": {
+  "distance": 2.8,
+  "height": 0.45,
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "body"
+ }
+}

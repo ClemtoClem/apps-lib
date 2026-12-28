@@ -1,0 +1,73 @@
+{
+	"kind": "generator",
+	"order": 73,
+	"icon": "TERRAIN",
+	"folder": "world",
+	"types": ["generator"],
+	"newFile": "world/generators/generators.json",
+	"sample": {"type": "generator", "kind": "noise", "biomes": ["vanilla:plains"], "seaLevel": 62, "fluid": "water"},
+	"groups": {
+		"general": {
+			"type": "choice generator",
+			"id": "text",
+			"kind": "choice noise flat islands caverns maze",
+			"biomes": ["ref biome"],
+			"seaLevel": "int -1000 512 =62",
+			"fluid": "ref block",
+			"bedrock": "ref block",
+			"bedrockLevel": "int -1000 512"
+		},
+		"terrain": {
+			"frequency": "float 0 1",
+			"octaves": "int 1 12",
+			"caves": "float 0 1",
+			"layers": ["any"],
+			"ores": [{"block": "ref block", "in": "ref block", "chance": "float 0 1", "maxY": "int -512 512"}],
+			"islands": {"base": "int -512 512", "spread": "int 0 256", "threshold": "float 0 1", "height": "int 0 128", "thickness": "int 0 128", "frequency": "float 0 1"},
+			"mirror": {"base": "int -512 512", "spread": "int 0 256", "threshold": "float 0 1", "height": "int 0 128", "thickness": "int 0 128", "frequency": "float 0 1", "biomes": ["ref biome"]},
+			"fragments": {"density": "float 0 1", "minY": "int -512 512", "maxY": "int -512 512", "block": "ref block", "frequency": "float 0 1"},
+			"caverns": {"floor": "int -512 512", "roof": "int -512 512", "frequency": "float 0 1", "threshold": "float 0 1", "verticalScale": "float 0 8", "lavaLevel": "int -512 512", "lava": "ref block", "roofBlock": "ref block"}
+		},
+		"maze": {
+			"maze": {
+				"floor": "int -512 512",
+				"height": "int 2 64",
+				"cell": "int 2 64",
+				"region": "int 8 1024",
+				"doorWidth": "int 1 16",
+				"outer": "ref block",
+				"exit": {"sign": "ref block", "chance": "float 0 1", "signLeft": "ref block", "signRight": "ref block", "signRange": "int 0 32", "signHeight": "int 0 32"},
+				"floors": {"count": "any", "levels": ["text"]},
+				"stairs": {"block": "ref block", "fill": "ref block", "chance": "float 0 1"},
+				"elevator": {"cell": "ivec2", "side": "choice n s e w", "pit": "int 0 64", "overrun": "int 0 64", "blocks": {"*": "ref block"}},
+				"elevators": [{"id": "text", "cell": "ivec2", "side": "choice n s e w", "pit": "int 0 64", "overrun": "int 0 64", "floors": "text", "blocks": {"*": "ref block"}}]
+			},
+			"levels": [{
+				"id": "text",
+				"biome": "ref biome",
+				"weight": "float 0 100 =1",
+				"floor": "ref block",
+				"wall": "ref block",
+				"ceiling": "ref block",
+				"trim": "ref block",
+				"pillar": "ref block",
+				"open": "bool =false",
+				"wallChance": "float 0 1",
+				"vent": "ref block",
+				"ventChance": "float 0 1",
+				"light": "ref block",
+				"lightEvery": "int 1 64",
+				"lightHanging": "bool =false",
+				"lightOff": "ref block",
+				"darkChance": "float 0 1",
+				"lightHalf": "ref block",
+				"halfChance": "float 0 1",
+				"lightAuto": "ref block",
+				"autoChance": "float 0 1",
+				"water": "ref block",
+				"waterChance": "float 0 1",
+				"wear": [{"block": "ref block", "in": "ref block", "chance": "float 0 1"}]
+			}]
+		}
+	}
+}

@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "dog",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.dog.name",
+ "description": "entity.vanilla.dog.description",
+ "tags": [
+  "animal",
+  "passive",
+  "pet"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:dog",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/dog/dog"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.8,
+   "z": 0.9
+  },
+  "collider": [
+   0.6,
+   0.8,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 12,
+ "behaviors": [
+  "wander",
+  {
+   "id": "follow",
+   "item": "vanilla:bone",
+   "range": 10,
+   "speed": 2.8
+  },
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:meadow"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass"
+  ],
+  "night": false
+ },
+ "xp": 1,
+ "camera": {
+  "distance": 2.8,
+  "height": 0.45,
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "body"
+ },
+ "properties": {
+  "tameable": true
+ }
+}

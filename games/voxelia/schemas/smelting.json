@@ -1,0 +1,12 @@
+{
+	"kind": "smelting",
+	"order": 31,
+	"icon": "LOCAL_FIRE_DEPARTMENT",
+	"folder": "recipes",
+	"types": ["smelting"],
+	"newFile": "recipes/studio_smelting.json",
+	"sample": {"type": "smelting", "input": "vanilla:sand", "result": "vanilla:glass"},
+	"groups": {
+		"general": {"type": "choice smelting", "id": "text", "input": "ref item,block", "result": "ref item,block"}
+	}
+}

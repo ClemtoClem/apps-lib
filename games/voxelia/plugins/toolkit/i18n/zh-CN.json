@@ -1,0 +1,15 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.toolkit.category": "库",
+		"plugin.toolkit.command.records.description": "此世界中保存的最佳成绩",
+		"plugin.toolkit.command.records.usage": "/records [榜单]",
+		"plugin.toolkit.description": "供其他插件使用的库：随世界保存的纪录、易读的时长、屏幕倒计时。",
+		"plugin.toolkit.msg.boards": "排行榜：{}。详情：/records <榜单>",
+		"plugin.toolkit.msg.go": "出发！",
+		"plugin.toolkit.msg.none": "此世界还没有纪录。",
+		"plugin.toolkit.msg.unknown": "榜单“{}”中没有纪录。",
+		"plugin.toolkit.name": "通用工具"
+	}
+}

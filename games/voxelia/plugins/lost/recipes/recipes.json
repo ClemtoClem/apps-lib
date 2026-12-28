@@ -1,0 +1,10 @@
+[
+	{
+		"type": "recipe",
+		"id": "needle",
+		"category": "tools",
+		"pattern": [" Q ", "QCQ", " Q "],
+		"key": {"Q": "vanilla:quartz", "C": "vanilla:compass"},
+		"result": {"item": "needle", "count": 1}
+	}
+]

@@ -1,0 +1,17 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"dimension.nowhere.nowhere.description": "霧に沈む果てしない白い平原。光の門から戻れます。",
+		"dimension.nowhere.nowhere.name": "どこでもない場所",
+		"plugin.nowhere.category": "ディメンション",
+		"plugin.nowhere.command.description": "どこでもない場所へ移動",
+		"plugin.nowhere.description": "霧に包まれた何もないディメンション。地域ごとに 1 つある光の門をくぐると元の場所に戻れます。ほかのプラグインからプレイヤーを送ることもできます。",
+		"plugin.nowhere.msg.closed": "ここからは行けません。",
+		"plugin.nowhere.msg.subtitle": "光の門を探してください",
+		"plugin.nowhere.msg.title": "どこでもない場所",
+		"plugin.nowhere.name": "どこでもない場所",
+		"generator.nowhere.nowhere.name": "どこでもない場所",
+		"generator.nowhere.nowhere.description": "白い砂丘と光のアーチ。"
+	}
+}

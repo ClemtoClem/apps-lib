@@ -1,0 +1,599 @@
+[
+	{
+		"id": "boost",
+		"displayName": "block.race.boost.name",
+		"description": "block.race.boost.description",
+		"tags": [
+			"race_boost"
+		],
+		"sounds": "vanilla:metal",
+		"graphics": {
+			"textures": {
+				"top": "race:boost",
+				"side": "vanilla:gray_concrete",
+				"bottom": "vanilla:gray_concrete"
+			},
+			"light": 6
+		},
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_south_1",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_south_2",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_south_3",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_south_4",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up north"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_north_1",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up south"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_north_2",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up south"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_north_3",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up south"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_north_4",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up south"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_east_1",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up west"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_east_2",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up west"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_east_3",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up west"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_east_4",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up west"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_west_1",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			{
+				"box": [
+					-0.5,
+					-0.5,
+					-0.5,
+					0.5,
+					-0.25,
+					0.5
+				],
+				"cut": "up east"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_west_2",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					-0.25,
+					-0.5,
+					0.5,
+					0.0,
+					0.5
+				],
+				"cut": "up east"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_west_3",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.0,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.0,
+					-0.5,
+					0.5,
+					0.25,
+					0.5
+				],
+				"cut": "up east"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ramp_west_4",
+		"displayName": "block.race.ramp.name",
+		"description": "block.race.ramp.description",
+		"type": "nodebox",
+		"tags": [
+			"race_ramp"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			],
+			{
+				"box": [
+					-0.5,
+					0.25,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				"cut": "up east"
+			}
+		],
+		"sounds": "vanilla:stone",
+		"graphics": {
+			"texture": "vanilla:orange_concrete"
+		},
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	}
+]

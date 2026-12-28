@@ -1,4 +1,5 @@
 // Serveur Voxelia (voir server.hpp).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -30,6 +31,7 @@
 #include "voxelia/game/game.hpp"
 #include "voxelia/net/protocol.hpp"
 #include "voxelia/net/server.hpp"
+#include "voxelia/plugins/plugin_toolchain.hpp"
 #include "voxelia/net/server_files.hpp"
 
 namespace voxelia::net {
@@ -122,6 +124,13 @@ struct Client {
 	bool inventorySent = false;
 	std::deque<math::IVec3> wanted; // chunks demandés
 	std::set<uint64_t> wantedKeys;
+	struct Look {
+		std::string skin;
+		uint32_t clip = 0;
+		float scale = 1.f;
+		bool operator==(const Look &) const = default;
+	};
+	std::unordered_map<uint64_t, Look> looks; // image, animation et taille déjà envoyées
 	std::unordered_map<uint64_t, std::vector<uint8_t>> known; // entités déjà envoyées (dernier état)
 	std::unordered_map<uint64_t, uint64_t> assemblies; // contenu envoyé (empreinte)
 	std::vector<uint8_t> lastState;
@@ -144,7 +153,7 @@ public:
 	void Ambient(ecs::Entity to, std::string_view sound, float volume, std::string_view channel, bool loop, float fadeIn, float fadeOut, bool music) override;
 	void StopAmbient(ecs::Entity to, std::string_view channel, float fadeOut) override;
 	void Particles(const math::IVec3 &at, voxel::BlockId block, int count, float speed, float size, float life) override;
-	void OpenUi(ecs::Entity to, std::string_view kind, const script::Value &spec) override;
+	void OpenUi(ecs::Entity to, std::string_view kind, const Value &spec) override;
 	void CloseUi(ecs::Entity to) override;
 	void Highlight(ecs::Entity to, std::string_view id, const math::FVector3 &min, const math::FVector3 &max, sdl3::Color color) override;
 	void Swing(const math::IVec3 &root, voxel::BlockId from, uint8_t orient) override;
@@ -205,12 +214,14 @@ private:
 	ServerConfig m_config;
 	Accounts m_accounts;
 	Settings m_settings;
-	ModSettingsStore m_modSettings;
+	PluginSettingsStore m_pluginSettings;
 	std::optional<sdl3::NetContext> m_net;
 	std::optional<sdl3::TcpServer> m_listener;
 	std::optional<sdl3::UdpSocket> m_beacon;
 	Content m_content;
 	HotReload m_hotReload;
+	CommandRunner m_builder; // compilation des plugins modifiés
+	bool m_buildPending = false;
 	sdl3::Canvas m_canvas; // jamais dessiné
 	sdl3::EventsManager m_events;
 	ui::Context m_ui{m_canvas, m_events};
@@ -256,7 +267,7 @@ void Server::Log(std::string_view line) {
 }
 
 bool Server::Start() {
-	m_content.ApplyLanguage(m_options.language); // avant tout message ; les mods la complètent plus bas
+	m_content.ApplyLanguage(m_options.language); // avant tout message ; les plugins la complètent plus bas
 	std::error_code ec;
 	fs::create_directories(m_dir / "logs", ec);
 	m_logFile.open(m_dir / "logs" / "latest.log", std::ios::trunc);
@@ -281,9 +292,9 @@ bool Server::Start() {
 	if (m_config.announce)
 		if (auto udp = sdl3::UdpSocket::Open(kDiscoveryPort, sdl3::UdpOptions{true, true}))
 			m_beacon.emplace(std::move(udp.Value()));
-	std::set<std::string> disabled(m_config.disabledMods.begin(), m_config.disabledMods.end());
-	if (!m_content.Load(m_options.mods, disabled, jobs::ThreadPool::Global())) {
-		Log(i18n::Msg("server.log.no_mods"));
+	std::set<std::string> disabled(m_config.disabledPlugins.begin(), m_config.disabledPlugins.end());
+	if (!m_content.Load(m_options.plugins, Content::Selection(std::move(disabled), m_config.game, true), jobs::ThreadPool::Global())) {
+		Log(i18n::Msg("server.log.no_plugins"));
 		return false;
 	}
 	m_content.ApplyLanguage(m_options.language);
@@ -303,7 +314,7 @@ bool Server::Start() {
 	m_settings.viewDistance = m_config.viewDistance;
 	m_settings.verticalDistance = 3;
 	m_settings.simulationDistance = 4;
-	m_game = std::make_unique<Game>(m_content, m_settings, m_modSettings, jobs::ThreadPool::Global(), nullptr, m_ui);
+	m_game = std::make_unique<Game>(m_content, m_settings, m_pluginSettings, jobs::ThreadPool::Global(), nullptr, m_ui);
 	GameOptions o;
 	o.headless = true;
 	o.sink = this;
@@ -467,7 +478,7 @@ void Server::Step(double dt) {
 		w.F32(m_game->TimeOfDay()).Bool(m_game->WorldInfo().dayCycle).I32(m_game->WorldInfo().dayLengthMinutes);
 		Broadcast(ToClient::Time, w);
 		Writer ww;
-		ww.U8(uint8_t(m_game->CurrentWeather())).F32(0.f);
+		ww.U8(uint8_t(m_game->CurrentWeather())).F32(0.f).F32(m_game->SeasonDate()).F32(m_game->SnowPack());
 		Broadcast(ToClient::Weather, ww);
 	}
 	FlushConsole();
@@ -499,16 +510,33 @@ void Server::Step(double dt) {
 				sdl3::Rgba(255, 190, 90));
 		}
 	}
-	// Scripts et définitions modifiés (Studio) : rechargés sans redémarrer.
-	m_hotReload.Update(m_content.mods, jobs::ThreadPool::Global());
+	// Code et définitions des plugins modifiés : recompilés et rechargés sans redémarrer.
+	m_hotReload.Update(m_content.plugins, jobs::ThreadPool::Global());
 	if (const FileChanges ch = m_hotReload.Take(); !ch.Empty()) {
 		if (!ch.definitions.empty()) {
 			m_content.ReloadDefinitions(jobs::ThreadPool::Global());
 			m_content.ApplyLanguage(m_options.language);
 		}
-		if (!ch.scripts.empty() || !ch.definitions.empty())
-			m_game->RequestReloadScripts();
-		Log(i18n::Msg("server.log.mods_reloaded", ch.scripts.size(), ch.definitions.size()));
+		if (!ch.definitions.empty() && ch.sources.empty())
+			m_game->RequestReloadPlugins();
+		if (!ch.sources.empty())
+			m_buildPending = true;
+		Log(i18n::Msg("server.log.plugins_reloaded", ch.sources.size(), ch.definitions.size()));
+	}
+	if (m_buildPending && !m_builder.Running()) { // en arrière-plan : le monde continue pendant la compilation
+		std::vector<fs::path> dirs;
+		for (const voxel::PluginInfo &m : m_content.plugins.Plugins())
+			if (m.enabled && !m.sources.empty())
+				dirs.push_back(m.directory);
+		m_builder.Clear();
+		(void)m_builder.Start(PluginBuildCommands(dirs, false));
+		m_buildPending = false;
+	}
+	if (m_builder.Poll()) {
+		if (m_builder.Succeeded())
+			m_game->RequestReloadPlugins();
+		else
+			Log(i18n::Msg("plugin.log.build_errors") + "\n" + m_builder.LastOutput());
 	}
 	if (now >= m_nextFiles) {
 		m_nextFiles = now + 1.0;
@@ -523,6 +551,13 @@ void Server::SyncMotion(Client &c) {
 	const auto *v = m_game->Ecs().Get<voxel::Velocity>(c.entity);
 	if (!t || !v)
 		return;
+	bool riding = false;
+	m_game->WithPlayer(c.entity, [&] { riding = m_game->Ridden().has_value(); });
+	if (riding) { // le client suit lui-même son véhicule
+		c.sentPosition = t->position;
+		c.sentVelocity = v->value;
+		return;
+	}
 	if ((t->position - c.sentPosition).LengthSq() > 1e-4f) {
 		Writer w;
 		w.U32(++c.teleport).Vec(t->position);
@@ -550,8 +585,8 @@ void Server::ReadPermissionChanges() {
 		for (const CommandDef &d : AllCommands())
 			if (m_game->Rights().Allowed(d.id, c->role))
 				names.emplace_back(d.id);
-		if (m_game->Scripts())
-			for (const auto &m : m_game->Scripts()->Commands())
+		if (m_game->PluginsHost())
+			for (const auto &m : m_game->PluginsHost()->Commands())
 				if (m_game->Rights().Allowed(m.id, c->role))
 					names.push_back(m.id);
 		w.U32(uint32_t(names.size()));
@@ -752,12 +787,12 @@ void Server::Join(Client &c, Account &a) {
 	w.U32(uint32_t(m_content.items.size()));
 	for (const ItemDef &d : m_content.items)
 		w.Text(d.name);
-	std::vector<std::pair<std::string, std::string>> mods;
-	for (const voxel::ModInfo &m : m_content.mods.Mods())
-		if (m.enabled)
-			mods.emplace_back(m.id, m.name);
-	w.U32(uint32_t(mods.size()));
-	for (const auto &[id, name] : mods)
+	std::vector<std::pair<std::string, std::string>> plugins;
+	for (const voxel::PluginInfo &m : m_content.plugins.Plugins())
+		if (m.enabled && !m.serverOnly) // les joueurs n'ont pas besoin des plugins réservés aux serveurs
+			plugins.emplace_back(m.id, m.name);
+	w.U32(uint32_t(plugins.size()));
+	for (const auto &[id, name] : plugins)
 		w.Text(id).Text(name);
 	w.Text(dataio::WriteJson(m_content.features.OverridesJson(), -1).CStr());
 	c.link->Send(ToClient::Accepted, w);
@@ -773,9 +808,7 @@ void Server::Join(Client &c, Account &a) {
 void Server::Leave(Client &c, std::string_view key, std::string_view reason) {
 	if (!c.entity)
 		return;
-	m_game->WithPlayer(c.entity, [&] { m_game->World().Storage().SetMeta("player:" + Lower(c.name), m_game->SavePlayerState()); });
-	const ecs::Entity e = std::exchange(c.entity, {});
-	m_game->RemovePlayer(e);
+	m_game->World().Storage().SetMeta("player:" + Lower(c.name), m_game->RemovePlayer(std::exchange(c.entity, {})));
 	if (Account *a = m_accounts.Find(c.name)) {
 		a->playSeconds += Seconds() - c.joined;
 		a->lastSeen = NowText();
@@ -912,7 +945,7 @@ void Server::Handle(Client &c, const Frame &f) {
 	case ToServer::FormSubmit: {
 		const std::string form = i18n::StripControls(r.Text(120)), json = r.Text(65536);
 		if (auto parsed = dataio::ParseJson(json); r.Ok() && parsed)
-			m_game->WithPlayer(c.entity, [&] { m_game->SubmitRemoteForm(form, ScriptValueFromJson(CleanTexts(parsed.Value()))); });
+			m_game->WithPlayer(c.entity, [&] { m_game->SubmitRemoteForm(form, ValueFromJson(CleanTexts(parsed.Value()))); });
 		break;
 	}
 	case ToServer::FormClose: {
@@ -966,7 +999,13 @@ void Server::HandleCommand(Client &c, std::string line) {
 	for (const char ch : line.substr(0, 500))
 		if (static_cast<unsigned char>(ch) >= 32)
 			clean += ch;
-	Log(std::format("<{}> {}", c.name, clean));
+	bool refused = false;
+	m_game->WithPlayer(c.entity, [&] {
+		refused = m_game->Emit("player_chat", Value(Map{{"player", Value(double(c.entity.Bits()))}, {"name", Value(c.name)}, {"text", Value(clean)}}));
+	});
+	Log(std::format("{}<{}> {}", refused ? "[x] " : "", c.name, clean));
+	if (refused)
+		return; // le plugin a répondu lui-même au joueur
 	Say({}, std::format("<{}> {}", c.name, clean), sdl3::Rgba(235, 238, 244));
 }
 
@@ -999,11 +1038,11 @@ void Server::HandleInventory(Client &c, Reader &r) {
 				before[s.id] += s.count;
 		if (!m_game->Cursor().Empty())
 			before[m_game->Cursor().id] += m_game->Cursor().count;
-		script::List items;
+		List items;
 		if (slots)
-			if (const script::Value now = m_game->SlotsValue(); now.IsList())
-				for (const script::Value &it : *now.AsList())
-					if (const script::List *l = it.AsList(); l && l->size() >= 3)
+			if (const Value now = m_game->SlotsValue(); now.IsList())
+				for (const Value &it : *now.AsList())
+					if (const List *l = it.AsList(); l && l->size() >= 3)
 						before[m_content.FindItem((*l)[1].AsString())] += int64_t((*l)[2].AsNumber(0));
 		auto add = [&](const ItemStack &s) {
 			if (!s.Empty())
@@ -1015,7 +1054,7 @@ void Server::HandleInventory(Client &c, Reader &r) {
 		for (size_t i = 0; i < window.size(); ++i) {
 			add(window[i]);
 			if (!window[i].Empty())
-				items.emplace_back(script::List{script::Value(double(i)), script::Value(m_content.ItemName(window[i].id)), script::Value(double(window[i].count))});
+				items.emplace_back(List{Value(double(i)), Value(m_content.ItemName(window[i].id)), Value(double(window[i].count))});
 		}
 		bool valid = !m_game->Visitor() && (!slots || !m_game->SlotsId().empty());
 		for (const auto &[id, n] : after) {
@@ -1035,7 +1074,7 @@ void Server::HandleInventory(Client &c, Reader &r) {
 		c.inventory = next;
 		c.cursor = cursor;
 		if (slots)
-			(void)m_game->SetSlotsItems(script::Value(std::move(items)));
+			(void)m_game->SetSlotsItems(Value(std::move(items)));
 	});
 }
 
@@ -1139,14 +1178,20 @@ void Server::SendEntities(Client &c) {
 		}
 		std::vector<uint8_t> bytes(one.Data().begin(), one.Data().end());
 		auto it = c.known.find(id);
-		const bool fresh = it == c.known.end();
-		if (!fresh && it->second == bytes)
-			continue;
 		const auto *s = m_game->Ecs().Get<voxel::Skin>(e);
 		const auto *p = m_game->Ecs().Get<voxel::Props>(e);
+		const auto *clip = m_game->Ecs().Get<voxel::PlayedClip>(e);
+		const auto *growth = m_game->Ecs().Get<voxel::Growth>(e);
+		Client::Look look{s ? s->id : std::string(), clip ? clip->serial : 0u, growth ? growth->scale : 1.f};
+		const bool known = it != c.known.end(), fresh = !known || (!player && c.looks[id] != look);
+		if (!fresh && it->second == bytes)
+			continue;
 		body.U64(id).Bool(fresh).Bool(player);
 		if (fresh) {
+			body.Bool(!known);
 			body.Text(k->id).Text(s ? s->id : std::string()).Text(p && k->id == "voxel:item" ? p->json : std::string());
+			body.Text(clip ? clip->name : std::string()).Bool(clip && clip->loop).F32(look.scale);
+			c.looks[id] = std::move(look);
 			if (player)
 				body.Text(m_game->PlayerName(e)).U8(uint8_t(m_game->PlayerRole(e)));
 		}
@@ -1159,7 +1204,7 @@ void Server::SendEntities(Client &c) {
 		if (!seen.contains(id))
 			gone.push_back(id);
 	for (const uint64_t id : gone)
-		c.known.erase(id);
+		c.known.erase(id), c.looks.erase(id);
 	// Assemblages mobiles (cabines d'ascenseur).
 	for (const auto &[bits, a] : m_game->Assemblies()) {
 		const auto *t = m_game->Ecs().Get<voxel::Transform>(a.entity);
@@ -1223,6 +1268,8 @@ void Server::SendState(Client &c, double now) {
 		w.U8(uint8_t(std::min<size_t>(fx.size(), 40)));
 		for (size_t i = 0; i < std::min<size_t>(fx.size(), 40); ++i)
 			w.Text(fx[i].id).F32(std::ceil(fx[i].remaining)).U8(uint8_t(fx[i].level));
+		const auto &ride = m_game->Ridden();
+		w.U64(ride ? ride->vehicle.Bits() : 0).Bool(ride.has_value()).Vec(ride ? ride->seat : math::FVector3{});
 	});
 	std::vector<uint8_t> bytes(w.Data().begin(), w.Data().end());
 	if (bytes == c.lastState)
@@ -1292,9 +1339,9 @@ void Server::Particles(const math::IVec3 &at, voxel::BlockId block, int count, f
 			if (const auto *t = m_game->Ecs().Get<voxel::Transform>(c->entity); t && (t->position - at.ToFloat()).Length() < 48.f)
 				c->link->Send(ToClient::Particles, w);
 }
-void Server::OpenUi(ecs::Entity to, std::string_view kind, const script::Value &spec) {
+void Server::OpenUi(ecs::Entity to, std::string_view kind, const Value &spec) {
 	Writer w;
-	w.Text(kind).Text(dataio::WriteJson(ScriptValueToJson(spec), -1).CStr());
+	w.Text(kind).Text(dataio::WriteJson(ValueToJson(spec), -1).CStr());
 	SendTo(to, ToClient::OpenUi, w);
 }
 void Server::CloseUi(ecs::Entity to) { SendTo(to, ToClient::CloseUi, {}); }
@@ -1348,7 +1395,7 @@ std::string Server::CommandFrom(std::string_view line) {
 }
 
 void Server::FlushConsole() {
-	// Messages de la partie (mods, erreurs) : dans le journal du serveur.
+	// Messages de la partie (plugins, erreurs) : dans le journal du serveur.
 	const uint64_t revision = m_game->ConsoleRevision();
 	if (revision == m_gameLines)
 		return;

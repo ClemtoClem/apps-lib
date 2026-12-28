@@ -1,0 +1,117 @@
+{
+	"id": "edit",
+	"name": "plugin.edit.name",
+	"version": "1.0.0",
+	"author": "voxelia",
+	"category": "plugin.edit.category",
+	"tags": [
+		"building",
+		"tools",
+		"creative"
+	],
+	"description": "plugin.edit.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"settings": [
+		{
+			"id": "copy_max_x",
+			"group": "plugin.edit.setting.copy_max_x.group",
+			"type": "int",
+			"label": "plugin.edit.setting.copy_max_x.label",
+			"description": "plugin.edit.setting.copy_max_x.description",
+			"default": 64,
+			"min": 1,
+			"max": 512,
+			"unit": "plugin.edit.setting.copy_max_x.unit"
+		},
+		{
+			"id": "copy_max_y",
+			"group": "plugin.edit.setting.copy_max_y.group",
+			"type": "int",
+			"label": "plugin.edit.setting.copy_max_y.label",
+			"default": 64,
+			"min": 1,
+			"max": 512,
+			"unit": "plugin.edit.setting.copy_max_y.unit"
+		},
+		{
+			"id": "copy_max_z",
+			"group": "plugin.edit.setting.copy_max_z.group",
+			"type": "int",
+			"label": "plugin.edit.setting.copy_max_z.label",
+			"default": 64,
+			"min": 1,
+			"max": 512,
+			"unit": "plugin.edit.setting.copy_max_z.unit"
+		},
+		{
+			"id": "shape_max_x",
+			"group": "plugin.edit.setting.shape_max_x.group",
+			"type": "int",
+			"label": "plugin.edit.setting.shape_max_x.label",
+			"description": "plugin.edit.setting.shape_max_x.description",
+			"default": 64,
+			"min": 1,
+			"max": 256,
+			"unit": "plugin.edit.setting.shape_max_x.unit"
+		},
+		{
+			"id": "shape_max_y",
+			"group": "plugin.edit.setting.shape_max_y.group",
+			"type": "int",
+			"label": "plugin.edit.setting.shape_max_y.label",
+			"default": 64,
+			"min": 1,
+			"max": 256,
+			"unit": "plugin.edit.setting.shape_max_y.unit"
+		},
+		{
+			"id": "shape_max_z",
+			"group": "plugin.edit.setting.shape_max_z.group",
+			"type": "int",
+			"label": "plugin.edit.setting.shape_max_z.label",
+			"default": 64,
+			"min": 1,
+			"max": 256,
+			"unit": "plugin.edit.setting.shape_max_z.unit"
+		},
+		{
+			"id": "formula_time",
+			"group": "plugin.edit.setting.formula_time.group",
+			"type": "int",
+			"label": "plugin.edit.setting.formula_time.label",
+			"default": 10,
+			"min": 1,
+			"max": 60,
+			"unit": "plugin.edit.setting.formula_time.unit",
+			"advanced": true
+		},
+		{
+			"id": "undo_levels",
+			"group": "plugin.edit.setting.undo_levels.group",
+			"type": "int",
+			"label": "plugin.edit.setting.undo_levels.label",
+			"description": "plugin.edit.setting.undo_levels.description",
+			"default": 10,
+			"min": 0,
+			"max": 50
+		},
+		{
+			"id": "require_cheats",
+			"group": "plugin.edit.setting.require_cheats.group",
+			"type": "bool",
+			"label": "plugin.edit.setting.require_cheats.label",
+			"description": "plugin.edit.setting.require_cheats.description",
+			"default": true
+		},
+		{
+			"id": "preview",
+			"group": "plugin.edit.setting.preview.group",
+			"type": "bool",
+			"label": "plugin.edit.setting.preview.label",
+			"description": "plugin.edit.setting.preview.description",
+			"default": true
+		}
+	]
+}

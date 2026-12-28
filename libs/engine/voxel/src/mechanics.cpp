@@ -285,6 +285,14 @@ std::string CaptureMechanics(ecs::World &world, ecs::Entity e) {
 		o->Set("mass", dataio::Node::MakeFloat(double(m->kg)));
 		any = true;
 	}
+	if (const Skin *s = world.Get<Skin>(e); s && !s->id.empty()) {
+		o->Set("skin", dataio::Node::MakeString(s->id));
+		any = true;
+	}
+	if (const Growth *g = world.Get<Growth>(e); g && g->scale != 1.f) {
+		o->Set("scale", dataio::Node::MakeFloat(double(g->scale)));
+		any = true;
+	}
 	if (const LightEmitter *l = world.Get<LightEmitter>(e)) {
 		dataio::NodePtr lj = dataio::Node::MakeObject();
 		lj->Set("color", Vec(l->color));
@@ -324,6 +332,10 @@ void ApplyMechanics(ecs::World &world, ecs::Entity e, std::string_view json) {
 	const dataio::NodePtr &o = parsed.Value();
 	if (const dataio::NodePtr m = o->Get("mass"))
 		world.Add(e, Mass{m->AsFloat(70.f)});
+	if (const dataio::NodePtr g = o->Get("scale"))
+		world.Add(e, Growth{std::clamp(g->AsFloat(1.f), 0.05f, 20.f)});
+	if (const dataio::NodePtr s = o->Get("skin"))
+		world.Add(e, Skin{std::string(s->AsString())});
 	if (const dataio::NodePtr l = o->Get("light")) {
 		LightEmitter le;
 		le.color = Vec((*l)["color"], le.color);

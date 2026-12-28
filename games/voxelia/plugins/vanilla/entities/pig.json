@@ -1,0 +1,85 @@
+{
+ "type": "creature",
+ "id": "pig",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.pig.name",
+ "description": "entity.vanilla.pig.description",
+ "tags": [
+  "animal",
+  "passive",
+  "farm"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:pig",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/pig/pig",
+   "vanilla:mobs/pig/pig2",
+   "vanilla:mobs/pig/pig3",
+   "vanilla:mobs/pig/pig4",
+   "vanilla:mobs/pig/pig5",
+   "vanilla:mobs/pig/pig6",
+   "vanilla:mobs/pig/pig7",
+   "vanilla:mobs/pig/pig8"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 0.9,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   0.9,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  {
+   "id": "follow",
+   "item": "vanilla:carrot",
+   "range": 8,
+   "speed": 2.2
+  },
+  {
+   "id": "flee",
+   "range": 3,
+   "speed": 2.6
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:porkchop",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:forest",
+   "vanilla:flower_forest"
+  ],
+  "chance": 0.015,
+  "max": 4,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "xp": 2
+}

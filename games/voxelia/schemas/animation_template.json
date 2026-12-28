@@ -1,0 +1,21 @@
+{
+	"kind": "animation_template",
+	"order": 47,
+	"icon": "ANIMATION",
+	"folder": "templates",
+	"types": ["animation_template"],
+	"newFile": "templates/animations/{id}.json",
+	"sample": {"type": "animation_template", "description": "", "animations": [{"name": "idle", "length": 2.0, "loop": true, "tracks": []}]},
+	"groups": {
+		"general": {"type": "choice animation_template", "id": "text", "description": "longmessage"},
+		"animations": {
+			"animations": [{
+				"name": "text",
+				"length": "float 0.01 60",
+				"loop": "bool =false",
+				"root": {"rotation": ["any"], "position": ["any"]},
+				"tracks": [{"part": "text", "rotation": ["any"], "position": ["any"]}]
+			}]
+		}
+	}
+}

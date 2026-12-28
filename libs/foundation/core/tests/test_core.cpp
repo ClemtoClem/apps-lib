@@ -43,10 +43,10 @@ TEST(RobinMap_KeyAliasingMovedValue) {
 		int payload;
 	};
 	core::RobinMap<std::string, Item, core::Hasher<std::string>> map;
-	Item item{"core:water", 7};
+	Item item{"vanilla:water", 7};
 	map.InsertOrAssign(item.id, std::move(item));
-	REQUIRE(map.Find(std::string_view("core:water")) != nullptr);
-	CHECK_EQ(map.Find(std::string_view("core:water"))->payload, 7);
+	REQUIRE(map.Find(std::string_view("vanilla:water")) != nullptr);
+	CHECK_EQ(map.Find(std::string_view("vanilla:water"))->payload, 7);
 	CHECK(map.Find(std::string_view("")) == nullptr);
 }
 

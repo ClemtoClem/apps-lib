@@ -1,0 +1,68 @@
+{
+	"type": "creature",
+	"id": "grizzly",
+	"displayName": "entity.menagerie.grizzly.name",
+	"description": "entity.menagerie.grizzly.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:grizzly",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/grizzly/brown"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 1.2,
+			"y": 1.5,
+			"z": 1.2
+		},
+		"collider": [
+			1.2,
+			1.5,
+			1.2
+		]
+	},
+	"physics": {
+		"mass": 648.0,
+		"maxSpeed": 1.5,
+		"jumpSpeed": 7
+	},
+	"health": 30,
+	"behaviors": [
+		{
+			"id": "vanilla:chase",
+			"range": 14,
+			"speed": 4,
+			"damage": 6,
+			"onlyProvoked": true
+		},
+		"wander",
+		"float"
+	],
+	"xp": 6,
+	"drops": [
+		[
+			"vanilla:leather",
+			3
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:taiga",
+			"vanilla:redwood_forest",
+			"vanilla:mountains"
+		],
+		"chance": 0.002,
+		"max": 1,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

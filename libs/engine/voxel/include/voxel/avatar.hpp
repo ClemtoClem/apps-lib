@@ -36,7 +36,7 @@ namespace voxel {
 enum class AvatarPart : uint8_t { Head, Body, ArmRight, ArmLeft, LegRight, LegLeft, Count };
 inline constexpr size_t kAvatarParts = size_t(AvatarPart::Count);
 
-enum class AvatarState : uint8_t { Stand, Walk, Crouch, Sit, Sleep, Swim, FreeFall, Fly, Count };
+enum class AvatarState : uint8_t { Stand, Walk, Crouch, Sit, Sleep, Swim, FreeFall, Fly, Climb, Ride, Count };
 enum class SwimStyle : uint8_t { Crawl, Breaststroke, Backstroke, Count };
 enum class AvatarGesture : uint8_t { None, Wave, WaveBoth, WaveSmall, EquipArmor, Count };
 
@@ -122,7 +122,7 @@ void BuildAvatarMesh(const AvatarPose &pose, const AvatarMeshOptions &options, s
 /// Rig éditable de l'avatar du joueur (six parties : tête, torse, bras, jambes) —
 /// même géométrie que l'avatar animé, exposée au Studio (forme et animations).
 [[nodiscard]] Model BuildAvatarRig();
-/// Pose procédurale (personnage face à −Z) pour un rig (face à +Z, comme ceux des mods) : demi-tour
+/// Pose procédurale (personnage face à −Z) pour un rig (face à +Z, comme ceux des plugins) : demi-tour
 /// autour de la verticale, donc axes X et Z inversés. Degrés, une entrée par partie du rig.
 [[nodiscard]] std::vector<PartOffset> AvatarPoseForRig(const AvatarPose &pose, const Model &rig);
 

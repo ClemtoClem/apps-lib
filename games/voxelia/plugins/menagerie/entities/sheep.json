@@ -1,0 +1,90 @@
+{
+	"type": "creature",
+	"id": "sheep",
+	"displayName": "entity.menagerie.sheep.name",
+	"description": "entity.menagerie.sheep.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:sheep",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/sheep/white",
+			"menagerie:entities/sheep/light_gray",
+			"menagerie:entities/sheep/brown",
+			"menagerie:entities/sheep/black"
+		],
+		"sounds": {
+			"idle": "menagerie:sheep_idle",
+			"hurt": "menagerie:sheep_hurt",
+			"death": "menagerie:sheep_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.8,
+			"y": 1.1,
+			"z": 0.8
+		},
+		"collider": [
+			0.8,
+			1.1,
+			0.8
+		]
+	},
+	"physics": {
+		"mass": 211.2,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 15,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:mutton",
+			3
+		],
+		[
+			"vanilla:white_wool",
+			1
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat"
+		],
+		"breed": true,
+		"shear": {
+			"bare": "menagerie:entities/sheep/shorn",
+			"regrow": 240
+		}
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:plains",
+			"vanilla:meadow",
+			"vanilla:flower_forest",
+			"vanilla:mountains"
+		],
+		"chance": 0.006,
+		"max": 4,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:sheep"
+	}
+}

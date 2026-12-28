@@ -1,0 +1,114 @@
+{
+	"type": "model",
+	"id": "ice_dragon",
+	"format": "b3d",
+	"path": "models/ice_dragon.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 211,
+			"to": 249,
+			"fps": 40,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 211,
+			"to": 249,
+			"fps": 60,
+			"loop": true
+		},
+		{
+			"name": "sleep",
+			"from": 511,
+			"to": 569,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sit",
+			"from": 1,
+			"to": 59,
+			"fps": 12,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 401,
+			"to": 439,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "hover",
+			"from": 321,
+			"to": 359,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "breathe",
+			"from": 61,
+			"to": 119,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "fly_breathe",
+			"from": 441,
+			"to": 479,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "hover_breathe",
+			"from": 361,
+			"to": 399,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "slam",
+			"from": 121,
+			"to": 159,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "roar",
+			"from": 161,
+			"to": 209,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "takeoff",
+			"from": 291,
+			"to": 319,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "land",
+			"from": 481,
+			"to": 509,
+			"fps": 30,
+			"loop": false
+		},
+		{
+			"name": "death",
+			"from": 571,
+			"to": 579,
+			"fps": 6,
+			"loop": false
+		}
+	]
+}

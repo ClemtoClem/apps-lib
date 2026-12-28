@@ -1,4 +1,4 @@
-// Les mods livrés avec le jeu ne nomment que des choses qui existent (images, objets, sons…).
+// Les plugins livrés avec le jeu ne nomment que des choses qui existent (images, objets, sons…).
 #include <cstdio>
 #include <fstream>
 #include <cmath>
@@ -17,12 +17,12 @@
 
 using namespace voxelia;
 
-TEST(Mods_ShippedContentHasNoError) {
+TEST(Plugins_ShippedContentHasNoError) {
 	jobs::ThreadPool pool(4);
 	Content content;
-	REQUIRE(content.Load(std::filesystem::path(__FILE__).parent_path().parent_path() / "mods", {}, pool));
+	REQUIRE(content.Load(std::filesystem::path(__FILE__).parent_path().parent_path() / "plugins", {}, pool));
 	AudioSystem audio;
-	audio.IndexSounds(content.mods);
+	audio.IndexSounds(content.plugins);
 	const auto problems = content.Check([&](std::string_view id) { return audio.ResolveSound(id).has_value(); });
 	for (const std::string &p : problems)
 		std::printf("    %s\n", p.c_str());
@@ -36,10 +36,10 @@ TEST(Mods_ShippedContentHasNoError) {
 }
 
 // Portes, trappes, volets : le mouvement finit exactement à la place de l'état d'arrivée.
-TEST(Mods_SwingEndsOnTheOtherState) {
+TEST(Plugins_SwingEndsOnTheOtherState) {
 	jobs::ThreadPool pool(4);
 	Content content;
-	REQUIRE(content.Load(std::filesystem::path(__FILE__).parent_path().parent_path() / "mods", {}, pool));
+	REQUIRE(content.Load(std::filesystem::path(__FILE__).parent_path().parent_path() / "plugins", {}, pool));
 	size_t checked = 0, wrong = 0;
 	for (size_t i = 0; i < content.blocks.Count(); ++i) {
 		const voxel::BlockDef &from = content.blocks.Get(voxel::BlockId(i));
@@ -54,7 +54,7 @@ TEST(Mods_SwingEndsOnTheOtherState) {
 	}
 	CHECK(checked >= 80);
 	// Écriture puis relecture (Studio) : rien ne change.
-	const voxel::BlockDef &shutter = content.blocks.Get(content.blocks.Find("core:oak_shutter"));
+	const voxel::BlockDef &shutter = content.blocks.Get(content.blocks.Find("vanilla:oak_shutter"));
 	const auto again = voxel::ParseSwings(voxel::SwingsToJson(shutter.interact.swing));
 	REQUIRE(again.size() == shutter.interact.swing.size());
 	for (size_t i = 0; i < again.size(); ++i) {
@@ -65,10 +65,10 @@ TEST(Mods_SwingEndsOnTheOtherState) {
 	CHECK_EQ(wrong, size_t{0});
 }
 
-// Une seule musique à la fois : la playlist se tait pendant la musique d'un mod, puis reprend.
-TEST(Audio_PlaylistSilentDuringModMusic) {
+// Une seule musique à la fois : la playlist se tait pendant la musique d'un plugin, puis reprend.
+TEST(Audio_PlaylistSilentDuringPluginMusic) {
 	SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // sans carte son
-	const auto sounds = std::filesystem::path(__FILE__).parent_path().parent_path() / "mods" / "core" / "sounds";
+	const auto sounds = std::filesystem::path(__FILE__).parent_path().parent_path() / "plugins" / "vanilla" / "sounds";
 	AudioSystem audio;
 	if (!audio.Init(sounds / "musics", sounds / "UI"))
 		return; // aucun pilote audio ici
@@ -90,28 +90,28 @@ TEST(Audio_PlaylistSilentDuringModMusic) {
 }
 
 TEST(Biomes_CoreRulesMatchOriginalWorlds) {
-	voxel::ModManager mods;
-	(void)mods.Discover(std::filesystem::path(__FILE__).parent_path().parent_path() / "mods", {});
+	voxel::PluginManager plugins; // « wilds » ajoute ses propres règles : sans lui
+	(void)plugins.Discover(std::filesystem::path(__FILE__).parent_path().parent_path() / "plugins", {.disabled = {"wilds"}});
 	BiomeTable table;
-	table.Load(mods);
+	table.Load(plugins);
 	using B = voxel::TerrainBiome;
-	// Règles d'origine, autrefois dans le moteur : un monde existant garde ses biomes.
+	// Règles d'origine, autrefois dans le moteur, moins les biomes enneigés (la neige suit les saisons).
 	auto original = [](B on, float t, float h, int height) -> std::string {
 		switch (on) {
-		case B::Ocean: return t < -0.45f ? "core:frozen_ocean" : "core:ocean";
-		case B::Beach: return "core:beach";
-		case B::Snow: return height <= 1 ? "core:snowy_beach" : h < -0.35f ? "core:ice_spikes" : "core:tundra";
-		case B::Taiga: return t < -0.55f ? "core:snowy_taiga" : "core:taiga";
-		case B::Mountains: return t < -0.2f ? "core:snowy_mountains" : "core:mountains";
-		case B::Desert: return t > 0.6f && h < -0.4f ? "core:badlands" : "core:desert";
+		case B::Ocean: return "vanilla:ocean";
+		case B::Beach: return "vanilla:beach";
+		case B::Snow: return "vanilla:taiga";
+		case B::Taiga: return "vanilla:taiga";
+		case B::Mountains: return "vanilla:mountains";
+		case B::Desert: return t > 0.6f && h < -0.4f ? "vanilla:badlands" : "vanilla:desert";
 		case B::Forest:
 			if (height <= 4 && h > 0.35f)
-				return t > 0.3f ? "core:mangrove_swamp" : "core:swamp";
-			return t > 0.35f && h > 0.45f ? "core:jungle" : t < -0.1f ? "core:birch_forest" : h > 0.4f ? "core:dark_forest" : "core:forest";
+				return t > 0.3f ? "vanilla:mangrove_swamp" : "vanilla:swamp";
+			return t > 0.35f && h > 0.45f ? "vanilla:jungle" : t < -0.1f ? "vanilla:birch_forest" : h > 0.4f ? "vanilla:dark_forest" : "vanilla:forest";
 		default:
 			if (height <= 3 && h > 0.25f)
-				return "core:swamp";
-			return t > 0.35f && h < 0.1f ? "core:savanna" : height > 90 ? "core:meadow" : "core:plains";
+				return "vanilla:swamp";
+			return t > 0.35f && h < 0.1f ? "vanilla:savanna" : height > 90 ? "vanilla:meadow" : "vanilla:plains";
 		}
 	};
 	size_t different = 0;
@@ -127,18 +127,18 @@ TEST(Biomes_CoreRulesMatchOriginalWorlds) {
 					different += table.Find(c, 0) == original(c.biome, c.temperature, c.humidity, height) ? 0u : 1u;
 				}
 	CHECK_EQ(different, size_t{0});
-	CHECK_EQ(table.Label("core:swamp"), std::string("Marais"));
+	CHECK_EQ(table.Label("vanilla:swamp"), std::string("biome.vanilla.swamp.name"));
 }
 
 // Rugosité, grain et carte de normales arrivent sur la bonne couche ; un rechargement garde les mêmes couches.
-TEST(Mods_BlockSurfacesReachTheirLayers) {
+TEST(Plugins_BlockSurfacesReachTheirLayers) {
 	const std::filesystem::path root = std::filesystem::temp_directory_path() / "voxelia-surfaces";
 	std::filesystem::remove_all(root);
 	std::filesystem::create_directories(root / "m" / "blocks");
 	std::filesystem::create_directories(root / "m" / "textures" / "blocks");
-	std::ofstream(root / "m" / "mod.json") << R"({"id": "m", "name": "M", "version": "1.0.0"})";
+	std::ofstream(root / "m" / "plugin.json") << R"({"id": "m", "name": "M", "version": "1.0.0"})";
 	std::ofstream(root / "m" / "blocks" / "b.json") << R"([{"id": "a", "graphics": {"texture": "m:a", "roughness": 0.9, "grain": 0.5}}, {"id": "b", "graphics": {"texture": "m:b"}}])";
-	const auto source = std::filesystem::path(__FILE__).parent_path().parent_path() / "mods" / "core" / "textures" / "blocks" / "stone.png";
+	const auto source = std::filesystem::path(__FILE__).parent_path().parent_path() / "plugins" / "vanilla" / "textures" / "blocks" / "stone.png";
 	for (const char *name : {"a.png", "b.png", "b_n.png"})
 		std::filesystem::copy_file(source, root / "m" / "textures" / "blocks" / name);
 	jobs::ThreadPool pool(2);

@@ -1,0 +1,120 @@
+{
+ "type": "interactive",
+ "id": "blacksmith",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.vanilla.blacksmith.name",
+ "description": "entity.vanilla.blacksmith.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader",
+  "craft"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:villager",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/villager/smith"
+  ],
+  "sounds": {
+   "idle": "vanilla:blacksmith_idle",
+   "hurt": "vanilla:hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.7,
+   "y": 1.95,
+   "z": 0.7
+  },
+  "collider": [
+   0.7,
+   1.95,
+   0.7
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.0,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 30,
+ "behaviors": [
+  "look_at_player",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:mountains"
+  ],
+  "chance": 0.0006,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:stone"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.vanilla.blacksmith.profession",
+ "trades": [
+  {
+   "give": [
+    "vanilla:coal",
+    15
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:iron_ingot",
+    4
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    5
+   ],
+   "get": [
+    "vanilla:iron_pickaxe",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    7
+   ],
+   "get": [
+    "vanilla:iron_chestplate",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    12
+   ],
+   "get": [
+    "vanilla:diamond_sword",
+    1
+   ]
+  }
+ ]
+}

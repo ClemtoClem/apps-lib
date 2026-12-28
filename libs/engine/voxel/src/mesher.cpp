@@ -12,7 +12,7 @@
 
 namespace voxel {
 
-std::shared_ptr<const MeshContext> MeshContext::Build(const BlockRegistry &reg) {
+std::shared_ptr<const MeshContext> MeshContext::Build(const BlockRegistry &reg, bool connectedTextures) {
 	auto ctx = std::make_shared<MeshContext>();
 	const size_t n = reg.Count();
 	ctx->opaque.resize(n);
@@ -25,6 +25,9 @@ std::shared_ptr<const MeshContext> MeshContext::Build(const BlockRegistry &reg) 
 	ctx->reflectivity.resize(n);
 	ctx->lightCost.resize(n);
 	ctx->liquidRange.resize(n);
+	ctx->thickness.resize(n);
+	ctx->connected.resize(n);
+	ctx->connectedTiles.resize(n);
 	for (size_t i = 0; i < n; ++i) {
 		const BlockDef &d = reg.Get(static_cast<BlockId>(i));
 		ctx->opaque[i] = d.IsOpaque();
@@ -35,7 +38,10 @@ std::shared_ptr<const MeshContext> MeshContext::Build(const BlockRegistry &reg) 
 		ctx->material[i] = d.material;
 		ctx->layers[i] = d.layers;
 		ctx->liquidRange[i] = d.liquidRange;
-		ctx->lightCost[i] = d.IsOpaque() ? kLightOpaque : d.IsLiquid() ? uint8_t{2} : d.material == Material::Cutout && !d.cross && !d.HasShape() ? uint8_t{1} : uint8_t{0};
+		ctx->thickness[i] = d.thickness;
+		ctx->connected[i] = connectedTextures && d.connectedFrame > 0 && d.connectedTiles[0] > 0;
+		ctx->connectedTiles[i] = d.connectedTiles;
+		ctx->lightCost[i] = d.IsOpaque() ? kLightOpaque : d.IsLiquid() ? uint8_t{1} : d.material == Material::Cutout && !d.cross && !d.HasShape() ? uint8_t{1} : uint8_t{0};
 		ctx->reflectivity[i] = static_cast<uint8_t>(std::clamp(d.reflectivity, 0.f, 1.f) * 255.f);
 	}
 	ctx->boxes.resize(n);
@@ -56,6 +62,20 @@ std::shared_ptr<const MeshContext> MeshContext::Build(const BlockRegistry &reg) 
 	return ctx;
 }
 
+void ConnectTile(std::span<const uint8_t> source, std::span<uint8_t> out, int size, int frame, uint8_t mask) {
+	const bool left = mask & 1, right = mask & 2, top = mask & 4, bottom = mask & 8;
+	const auto inward = [size, frame](int p) { return p < frame ? 2 * frame - 1 - p : p >= size - frame ? 2 * (size - frame) - 1 - p : p; };
+	for (int y = 0; y < size; ++y)
+		for (int x = 0; x < size; ++x) {
+			const bool l = x < frame, r = x >= size - frame, t = y < frame, b = y >= size - frame;
+			const bool openX = (l && left) || (r && right), openY = (t && top) || (b && bottom);
+			// Coin entre deux côtés unis : il ne disparaît que si le bloc en diagonale est là aussi.
+			const bool kept = openX && openY && !(mask >> (4 + int(r) + 2 * int(b)) & 1);
+			const int sx = openX && !kept ? inward(x) : x, sy = openY && !kept ? inward(y) : y;
+			std::memcpy(out.data() + size_t(y * size + x) * 4, source.data() + size_t(sy * size + sx) * 4, 4);
+		}
+}
+
 void ShapeBoxes(const MeshContext &ctx, BlockId block, const std::array<BlockId, 6> &neighbors, std::vector<BlockBox> &out) {
 	out = ctx.boxes[block];
 	const std::vector<uint8_t> &to = ctx.connectsTo[block];
@@ -74,7 +94,7 @@ struct FaceKey {
 	uint8_t light;
 	uint8_t reflect; // réflectance 0..255
 	uint8_t valid; // 0 = aucune face, 1 = opaque/découpé, 2 = translucide
-	uint8_t drop = 0; // liquide : surface abaissée (1/16 de bloc)
+	uint8_t drop = 0; // liquide, bloc plat : surface abaissée (1/16 de bloc)
 	uint8_t rise = 0; // liquide : bas du côté relevé (1/16), quand le voisin est moins haut
 	bool operator==(const FaceKey &) const = default;
 };
@@ -252,10 +272,20 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 								continue; // voisin aussi haut : rien à voir
 							rise = uint8_t(16 - other);
 						}
+					} else if (const uint8_t thick = ctx.thickness[a]; thick < 16) {
+						// Bloc plat : dessus abaissé, côté limité à ce qui dépasse du voisin.
+						drop = uint8_t(16 - thick);
+						if (const uint8_t other = ctx.thickness[b]; other < 16 && d != 1) {
+							if (other >= thick)
+								continue;
+							rise = other;
+						}
+					} else if (face == 2 && ctx.thickness[b] < 16 && ma == Material::Opaque) {
+						continue; // sol sous une couche opaque : invisible
 					} else if (transparentA && b == a) {
 						continue; // pas de faces internes dans le verre
 					}
-					if (ma == Material::Cutout && b == a && sign < 0)
+					if (ma == Material::Cutout && b == a && (sign < 0 || ctx.connected[a]))
 						continue; // feuilles adjacentes : une seule face partagée
 					int ao = 3 | (3 << 2) | (3 << 4) | (3 << 6);
 					if (!transparentA) {
@@ -271,6 +301,18 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					FaceKey &k = mask[i + j * kChunkSize];
 					// Liquide : l'octet d'orientation est son niveau, pas une rotation.
 					k.layer = ctx.layers[a][ma == Material::Liquid ? size_t(face) : static_cast<size_t>(OrientFace(oat(p[0], p[1], p[2]), face))];
+					if (ctx.connected[a]) {
+						// Voisins dans le plan de la face, dans le repère de l'image (t vers le haut).
+						const auto same = [&](int ds, int dt) {
+							int n[3] = {p[0], p[1], p[2]};
+							n[texS] += ds;
+							n[texT] += dt;
+							return int(at(n[0], n[1], n[2]) == a);
+						};
+						const int around = same(-1, 0) | same(1, 0) << 1 | same(0, 1) << 2 | same(0, -1) << 3 | same(-1, 1) << 4 | same(1, 1) << 5 | same(-1, -1) << 6 | same(1, -1) << 7;
+						if (const uint8_t tile = kConnected.tile[size_t(around)])
+							k.layer = uint16_t(ctx.connectedTiles[a][size_t(OrientFace(oat(p[0], p[1], p[2]), face))] + tile - 1);
+					}
 					k.drop = drop;
 					k.rise = rise;
 					k.ao = static_cast<uint8_t>(ao);
@@ -348,7 +390,7 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 					EmitDetailBox(out.detail, cx, cy, cz, bx, o, nb, ctx, ctx.layers[b], lit);
 				for (const BlockTriangle &t : ctx.meshes[b]) {
 					if (o == 0) {
-						EmitDetailTriangle(out.detail, cx, cy, cz, t, ctx.layers[b][0], lit);
+						EmitDetailTriangle(out.detail, cx, cy, cz, t, ctx.layers[b][t.slot], lit);
 						continue;
 					}
 					BlockTriangle rt = t;
@@ -359,7 +401,7 @@ void BuildChunkMesh(std::span<const BlockId> pad, std::span<const uint8_t> orien
 						rt.position[size_t(vi * 3 + 1)] = p.y;
 						rt.position[size_t(vi * 3 + 2)] = p.z;
 					}
-					EmitDetailTriangle(out.detail, cx, cy, cz, rt, ctx.layers[b][0], lit);
+					EmitDetailTriangle(out.detail, cx, cy, cz, rt, ctx.layers[b][t.slot], lit);
 				}
 			}
 }

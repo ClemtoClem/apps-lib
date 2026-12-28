@@ -1,0 +1,90 @@
+{
+ "type": "creature",
+ "id": "stray",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.stray.name",
+ "description": "entity.vanilla.stray.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile",
+  "ranged"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:skeleton_archer",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/skeleton/stray^entities/skeleton/stray_overlay.png"
+  ],
+  "sounds": {
+   "idle": "vanilla:skeleton_idle",
+   "hurt": "vanilla:skeleton_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 16,
+ "behaviors": [
+  {
+   "id": "vanilla:keep_distance",
+   "range": 16,
+   "distance": 7,
+   "speed": 2.2
+  },
+  {
+   "id": "vanilla:shoot",
+   "range": 16,
+   "interval": 2.4,
+   "damage": 2,
+   "speed": 16,
+   "effect": "slowness"
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:bone",
+   2
+  ],
+  [
+   "vanilla:arrow",
+   2
+  ]
+ ],
+ "spawn": {
+  "seasons": [
+   "winter"
+  ],
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:mountains",
+   "vanilla:plains"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "night": true
+ },
+ "xp": 5
+}

@@ -1,0 +1,120 @@
+{
+ "type": "interactive",
+ "id": "priest",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.vanilla.priest.name",
+ "description": "entity.vanilla.priest.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:villager",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/villager/priest"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:villager_idle"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.0,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:desert"
+  ],
+  "chance": 0.001,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:sand"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.vanilla.priest.profession",
+ "trades": [
+  {
+   "give": [
+    "vanilla:rotten_flesh",
+    24
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    1
+   ],
+   "get": [
+    "vanilla:redstone",
+    4
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "vanilla:lapis",
+    4
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    4
+   ],
+   "get": [
+    "vanilla:potion_regeneration",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    6
+   ],
+   "get": [
+    "vanilla:experience_bottle",
+    3
+   ]
+  }
+ ]
+}

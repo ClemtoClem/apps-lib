@@ -1,0 +1,278 @@
+// Skyblock : équipement de départ, paliers du cœur (« blocks » : poids du tirage) et défis.
+{
+	"type": "config",
+	"values": {
+		"skyblock": {
+			"starter": [
+				{
+					"item": "vanilla:wooden_pickaxe",
+					"count": 1
+				},
+				{
+					"item": "vanilla:wooden_axe",
+					"count": 1
+				},
+				{
+					"item": "vanilla:bread",
+					"count": 6
+				},
+				{
+					"item": "vanilla:ice",
+					"count": 2
+				},
+				{
+					"item": "vanilla:lava_bucket",
+					"count": 1
+				},
+				{
+					"item": "vanilla:wheat_seeds",
+					"count": 4
+				},
+				{
+					"item": "vanilla:bone_meal",
+					"count": 6
+				},
+				{
+					"item": "vanilla:torch",
+					"count": 4
+				}
+			],
+			"heart": [
+				{
+					"from": 0,
+					"name": "plugin.skyblock.tier.soil",
+					"blocks": {
+						"vanilla:dirt": 5,
+						"vanilla:oak_log": 6,
+						"vanilla:cobble": 4,
+						"vanilla:gravel": 1,
+						"vanilla:sand": 1,
+						"vanilla:clay": 1
+					},
+					"extras": [
+						{
+							"item": "vanilla:oak_sapling",
+							"count": 1,
+							"chance": 0.12
+						},
+						{
+							"item": "vanilla:wheat_seeds",
+							"count": 1,
+							"chance": 0.1
+						},
+						{
+							"item": "vanilla:bone_meal",
+							"count": 1,
+							"chance": 0.08
+						}
+					]
+				},
+				{
+					"from": 60,
+					"name": "plugin.skyblock.tier.stone",
+					"blocks": {
+						"vanilla:stone": 6,
+						"vanilla:cobble": 3,
+						"vanilla:coal_ore": 2,
+						"vanilla:oak_log": 2,
+						"vanilla:birch_log": 1,
+						"vanilla:dirt": 2,
+						"vanilla:andesite": 1,
+						"vanilla:granite": 1
+					},
+					"extras": [
+						{
+							"item": "vanilla:string",
+							"count": 1,
+							"chance": 0.06
+						},
+						{
+							"item": "vanilla:carrot",
+							"count": 1,
+							"chance": 0.05
+						},
+						{
+							"item": "vanilla:potato",
+							"count": 1,
+							"chance": 0.05
+						}
+					]
+				},
+				{
+					"from": 180,
+					"name": "plugin.skyblock.tier.metal",
+					"blocks": {
+						"vanilla:stone": 6,
+						"vanilla:coal_ore": 2,
+						"vanilla:iron_ore": 3,
+						"vanilla:copper_ore": 2,
+						"vanilla:gold_ore": 1,
+						"vanilla:spruce_log": 1,
+						"vanilla:sand": 1,
+						"vanilla:redstone_ore": 1
+					},
+					"extras": [
+						{
+							"item": "vanilla:iron_nugget",
+							"count": 2,
+							"chance": 0.08
+						},
+						{
+							"item": "vanilla:sugar_cane_item",
+							"count": 1,
+							"chance": 0.05
+						}
+					]
+				},
+				{
+					"from": 400,
+					"name": "plugin.skyblock.tier.gems",
+					"blocks": {
+						"vanilla:stone": 6,
+						"vanilla:iron_ore": 3,
+						"vanilla:gold_ore": 2,
+						"vanilla:lapis_ore": 2,
+						"vanilla:diamond_ore": 1,
+						"vanilla:emerald_ore": 1,
+						"vanilla:amethyst_ore": 1
+					},
+					"extras": [
+						{
+							"item": "vanilla:golden_apple",
+							"count": 1,
+							"chance": 0.01
+						}
+					]
+				},
+				{
+					"from": 800,
+					"name": "plugin.skyblock.tier.depths",
+					"blocks": {
+						"vanilla:basalt": 4,
+						"vanilla:netherrack": 4,
+						"vanilla:obsidian": 1,
+						"vanilla:glowstone": 2,
+						"vanilla:magma": 1,
+						"vanilla:diamond_ore": 2,
+						"vanilla:quartz_block": 1,
+						"vanilla:soul_sand": 1
+					},
+					"extras": [
+						{
+							"item": "vanilla:blaze_rod",
+							"count": 1,
+							"chance": 0.03
+						}
+					]
+				}
+			],
+			"challenges": [
+				{
+					"id": "workshop",
+					"title": "plugin.skyblock.challenge.workshop",
+					"need": {
+						"vanilla:oak_planks": 32,
+						"vanilla:crafting_table": 1
+					},
+					"reward": {
+						"vanilla:chest": 1,
+						"vanilla:apple": 4
+					}
+				},
+				{
+					"id": "cobble",
+					"title": "plugin.skyblock.challenge.cobble",
+					"need": {
+						"vanilla:cobble": 64
+					},
+					"reward": {
+						"vanilla:iron_ingot": 4,
+						"vanilla:torch": 16
+					}
+				},
+				{
+					"id": "forest",
+					"title": "plugin.skyblock.challenge.forest",
+					"need": {
+						"vanilla:oak_log": 64
+					},
+					"reward": {
+						"vanilla:birch_sapling": 2,
+						"vanilla:spruce_sapling": 2,
+						"vanilla:cherry_sapling": 1
+					}
+				},
+				{
+					"id": "baker",
+					"title": "plugin.skyblock.challenge.baker",
+					"need": {
+						"vanilla:bread": 16
+					},
+					"reward": {
+						"vanilla:carrot": 4,
+						"vanilla:potato": 4,
+						"vanilla:melon_seeds": 2
+					}
+				},
+				{
+					"id": "glass",
+					"title": "plugin.skyblock.challenge.glass",
+					"need": {
+						"vanilla:glass": 16
+					},
+					"reward": {
+						"vanilla:water_bucket": 1,
+						"vanilla:grass": 8
+					}
+				},
+				{
+					"id": "forge",
+					"title": "plugin.skyblock.challenge.forge",
+					"need": {
+						"vanilla:iron_ingot": 32
+					},
+					"reward": {
+						"vanilla:iron_pickaxe": 1,
+						"vanilla:iron_chestplate": 1
+					}
+				},
+				{
+					"id": "treasure",
+					"title": "plugin.skyblock.challenge.treasure",
+					"need": {
+						"vanilla:diamond": 8,
+						"vanilla:emerald": 4
+					},
+					"reward": {
+						"vanilla:golden_apple": 2,
+						"vanilla:beacon": 1
+					}
+				},
+				{
+					"id": "obsidian",
+					"title": "plugin.skyblock.challenge.obsidian",
+					"need": {
+						"vanilla:obsidian": 10
+					},
+					"reward": {
+						"vanilla:diamond": 2,
+						"vanilla:experience_bottle": 8
+					}
+				},
+				{
+					"id": "zoo",
+					"title": "plugin.skyblock.challenge.zoo",
+					"plugin": "wildlife",
+					"need": {
+						"wildlife:deer_pelt": 2,
+						"wildlife:owl_feather": 4
+					},
+					"reward": {
+						"vanilla:saddle": 1,
+						"vanilla:name_tag": 1
+					}
+				}
+			]
+		}
+	}
+}

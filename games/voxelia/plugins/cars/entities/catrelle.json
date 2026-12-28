@@ -1,0 +1,160 @@
+{
+	"type": "interactive",
+	"id": "catrelle",
+	"displayName": "entity.cars.catrelle.name",
+	"description": "entity.cars.catrelle.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:catrelle",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/catrelle/red",
+			"cars:entities/catrelle/blue",
+			"cars:entities/catrelle/green",
+			"cars:entities/catrelle/yellow",
+			"cars:entities/catrelle/white",
+			"cars:entities/catrelle/black",
+			"cars:entities/catrelle/orange",
+			"cars:entities/catrelle/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/catrelle_bars",
+			"cars:entities/parts/dark_grey",
+			"cars:entities/parts/catrelle_lat_glass",
+			"cars:entities/parts/catrelle_fuel",
+			"cars:entities/parts/catrelle_glass",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/catrelle_wheel",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 1.92,
+			"y": 1.8,
+			"z": 1.92
+		},
+		"collider": [
+			1.92,
+			1.8,
+			1.92
+		]
+	},
+	"physics": {
+		"mass": 700,
+		"maxSpeed": 40
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 20,
+			"reverseSpeed": 6,
+			"acceleration": 6.5,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 15,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				1.92,
+				2.27,
+				4.47
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.65,
+			"engine": "cars:automobiles_engine",
+			"loop": 4.18,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.4,
+				0.211,
+				-0.05
+			],
+			[
+				0.4,
+				0.211,
+				-0.05
+			],
+			[
+				-0.4,
+				0.211,
+				0.75
+			],
+			[
+				0.4,
+				0.211,
+				0.75
+			]
+		]
+	}
+}

@@ -1,0 +1,62 @@
+{
+ "type": "creature",
+ "id": "axolotl",
+ "template": "vanilla:aquatic_passive",
+ "displayName": "entity.vanilla.axolotl.name",
+ "description": "entity.vanilla.axolotl.description",
+ "tags": [
+  "animal",
+  "aquatic"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:axolotl",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:critter"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/axolotl/axolotl"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.4,
+   "z": 0.9
+  },
+  "collider": [
+   0.6,
+   0.4,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 8,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:swamp",
+   "vanilla:mangrove_swamp"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:mud",
+   "vanilla:clay"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

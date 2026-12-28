@@ -81,16 +81,16 @@ std::string Lower(std::string_view s) {
 std::string WordBefore(const CodeDocument &d) {
 	const std::string &l = d.lines[d.cy];
 	size_t b = std::min(d.cx, l.size());
-	while (b > 0 && (WordChar(l[b - 1]) || l[b - 1] == '.'))
+	while (b > 0 && (WordChar(l[b - 1]) || l[b - 1] == '.' || l[b - 1] == ':'))
 		--b;
 	return l.substr(b, std::min(d.cx, l.size()) - b);
 }
 
-/// Nom (avec ses points : « world.get ») sous une position.
+/// Nom complet (« world::Get », « ev.Str ») sous une position.
 std::string WordAt(const CodeDocument &d, Pos p) {
 	const std::string &l = d.lines[p.y];
 	size_t b = std::min(p.x, l.size()), e = b;
-	while (b > 0 && (WordChar(l[b - 1]) || l[b - 1] == '.'))
+	while (b > 0 && (WordChar(l[b - 1]) || l[b - 1] == '.' || l[b - 1] == ':'))
 		--b;
 	while (e < l.size() && WordChar(l[e]))
 		++e;
@@ -102,15 +102,29 @@ char ClosingOf(char c) { return c == '(' ? ')' : c == '[' ? ']' : c == '{' ? '}'
 
 } // namespace
 
-size_t ColumnToByte(const std::string &line, size_t col) {
+size_t ColumnToByte(const std::string &line, size_t col, size_t tab) {
 	size_t i = 0, c = 0;
 	while (i < line.size() && c < col) {
+		const size_t next = line[i] == '\t' ? (c / tab + 1) * tab : c + 1;
+		if (next > col + (next - c) / 2) // clic dans la première moitié d'une tabulation
+			break;
 		(void)unicode::DecodeUtf8(line, i);
-		++c;
+		c = next;
 	}
 	return i;
 }
-size_t ByteToColumn(const std::string &line, size_t byte) { return unicode::CodepointCount(std::string_view(line).substr(0, byte)); }
+size_t ByteToColumn(const std::string &line, size_t byte, size_t tab) {
+	size_t c = 0;
+	for (size_t i = 0; i < std::min(byte, line.size());)
+		if (line[i] == '\t') {
+			c = (c / tab + 1) * tab;
+			++i;
+		} else {
+			(void)unicode::DecodeUtf8(line, i);
+			++c;
+		}
+	return c;
+}
 
 std::string CodeDocument::Text() const {
 	std::string s;
@@ -288,8 +302,7 @@ void CodeEditor::Check(CodeDocument &d, bool compile) {
 }
 
 void CodeEditor::AcceptCompletion(CodeDocument &d) {
-	const size_t dot = m_prefix.rfind('.');
-	const size_t typed = dot == std::string::npos ? m_prefix.size() : m_prefix.size() - dot - 1;
+	const size_t typed = m_prefix.size() - MemberStart(m_prefix);
 	Edit(d, 0);
 	const size_t n = std::min(d.cx, typed);
 	d.cx -= n;
@@ -317,13 +330,12 @@ void CodeEditor::NextProblem(CodeDocument &d, bool backwards) {
 }
 
 bool CodeEditor::GotoDefinition(CodeDocument &d, const EditorEnv &env, std::string_view name) {
-	name = name.substr(name.rfind('.') + 1); // « module.fonction » : npos + 1 = 0
-	if (const auto it = std::ranges::find(d.symbols, name, &Symbol::name); it != d.symbols.end()) {
-		Goto(d, it->line + 1);
+	if (const Symbol *s = FindSymbol(d.symbols, name)) {
+		Goto(d, s->line + 1);
 		return true;
 	}
-	if (const auto it = std::ranges::find(env.symbols, name, &Symbol::name); it != env.symbols.end() && env.open) {
-		env.open(it->file, it->line + 1);
+	if (const Symbol *s = FindSymbol(env.symbols, name); s && env.open) {
+		env.open(s->file, s->line + 1);
 		return true;
 	}
 	return false;
@@ -379,6 +391,77 @@ void CodeEditor::DrawSignature(ui::Context &u, const Rect &view, const CodeDocum
 	c.PopClip();
 }
 
+// ── Barre de recherche / remplacement / aller à la ligne ──
+
+void CodeEditor::OpenFind(bool replace) {
+	m_findOpen = m_focusField = true;
+	m_replaceOpen = replace;
+	m_gotoOpen = false;
+}
+
+void CodeEditor::Bar(ui::Form &f, CodeDocument &d, bool &focus) {
+	if (!m_findOpen && !m_gotoOpen)
+		return;
+	f.PushId("find");
+	f.BeginBar();
+	if (std::exchange(m_focusField, false))
+		f.FocusNext();
+	bool submitted = false, close = false;
+	if (m_gotoOpen) {
+		f.TextInput("##goto", m_goto, &submitted, ui::Tr("studio.editor.goto.placeholder"));
+		if (submitted) {
+			Goto(d, std::atoi(m_goto.c_str()));
+			close = true;
+		}
+	} else {
+		f.TextInput("##find", m_find, &submitted, ui::Tr("studio.editor.find.placeholder"), ui::icons::Codepoint(ui::icons::MaterialIcons::SEARCH));
+		if (submitted)
+			FindNext(d, f.Host().ShiftHeld());
+		size_t count = 0;
+		if (const std::string needle = Lower(m_find); !needle.empty())
+			for (const std::string &line : d.lines) {
+				const std::string low = Lower(line);
+				for (size_t p = low.find(needle); p != std::string::npos; p = low.find(needle, p + needle.size()))
+					++count;
+			}
+		if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ARROW_UPWARD), ui::Tr("studio.editor.find.previous"), count > 0))
+			FindNext(d, true);
+		if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ARROW_DOWNWARD), ui::Tr("studio.editor.find.next"), count > 0))
+			FindNext(d, false);
+		f.Label(i18n::TrN("studio.editor.find.count", int64_t(count)), f.Host().GetTheme().textDim, 12);
+		f.Separator();
+		if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::FIND_REPLACE), ui::Tr("studio.editor.replace.toggle"), true, m_replaceOpen))
+			m_replaceOpen = !m_replaceOpen;
+		if (m_replaceOpen) {
+			f.TextInput("##replace", m_replace, nullptr, ui::Tr("studio.editor.replace.placeholder"));
+			if (f.Button(ui::Tr("studio.editor.replace"), count > 0)) {
+				if (d.selecting && Lower(SelectedText(d)) == Lower(m_find)) {
+					Edit(d, 0);
+					Insert(d, m_replace);
+				}
+				FindNext(d, false);
+			}
+			if (f.Button(ui::Tr("studio.editor.replace.all"), count > 0)) {
+				Edit(d, 0);
+				const std::string needle = Lower(m_find);
+				for (std::string &l : d.lines)
+					for (size_t p = Lower(l).find(needle); p != std::string::npos; p = Lower(l).find(needle, p + m_replace.size()))
+						l.replace(p, needle.size(), m_replace);
+				d.selecting = false;
+			}
+		}
+	}
+	f.Fill();
+	close |= f.ToolButton(icons::Codepoint(icons::MaterialIcons::CLOSE), ui::Tr("studio.editor.find.close"));
+	f.EndBar();
+	f.PopId();
+	if (close) {
+		m_findOpen = m_gotoOpen = false;
+		f.Host().ClearFocus();
+		focus = true;
+	}
+}
+
 // ── Affichage et saisie ────────────────────────────────────────────────────
 
 void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const EditorEnv &env, bool &focus) {
@@ -390,87 +473,20 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 	d.cy = std::min(d.cy, d.lines.size() - 1);
 	d.cx = std::min(d.cx, d.lines[d.cy].size());
 	m_charW = c.MeasureText("M", 14, sdl3::CanvasFont::Mono);
+	const size_t tab = size_t(std::max(1, env.tabSize));
 	const float lineH = c.LineHeight(14, sdl3::CanvasFont::Mono) + 2;
 	const float gutter = 60;
 	u.PushId("codeeditor");
 
-	// ── Barre de recherche / remplacement / aller à la ligne ──
-	float barH = 0;
-	if (m_findOpen || m_gotoOpen) {
-		barH = m_replaceOpen ? 66 : 34;
-		const Rect bar{area.x, area.y, area.w, barH};
-		c.FillRect(bar, style::kSurface);
-		c.FillRect({bar.x, bar.Bottom() - 1, bar.w, 1}, th.panelBorder);
-		if (m_gotoOpen) {
-			bool submitted = false;
-			c.Text(bar.x + 10, bar.y + 9, ui::Tr("studio.editor.goto"), th.textDim, 13);
-			if (m_focusField) {
-				u.ClearFocus();
-				m_focusField = false;
-			}
-			u.TextInputAt({bar.x + 130, bar.y + 4, 120, 26}, "##goto", m_goto, &submitted, ui::Tr("studio.editor.goto.placeholder"));
-			if (submitted) {
-				Goto(d, std::atoi(m_goto.c_str()));
-				m_gotoOpen = false;
-				focus = true;
-			}
-		} else {
-			bool submitted = false;
-			u.TextInputAt({bar.x + 8, bar.y + 4, std::min(320.f, bar.w * 0.45f), 26}, "##find", m_find, &submitted, ui::Tr("studio.editor.find.placeholder"));
-			if (submitted) {
-				FindNext(d, u.Shift());
-				focus = false;
-			}
-			// Nombre d'occurrences.
-			size_t count = 0;
-			if (!m_find.empty()) {
-				const std::string needle = Lower(m_find);
-				for (const std::string &l : d.lines)
-					for (size_t p = Lower(l).find(needle); p != std::string::npos; p = Lower(l).find(needle, p + needle.size()))
-						++count;
-			}
-			float x = bar.x + 16 + std::min(320.f, bar.w * 0.45f);
-			c.Text(x, bar.y + 9, i18n::TrN("studio.editor.find.count", int64_t(count)), th.textDim, 12);
-			x += 96;
-			if (u.IconButton({x, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_UP), ui::Tr("studio.editor.find.previous")))
-				FindNext(d, true);
-			if (u.IconButton({x + 28, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::ARROW_DROP_DOWN), ui::Tr("studio.editor.find.next")))
-				FindNext(d, false);
-			if (u.IconButton({x + 56, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::EDIT), ui::Tr("studio.editor.replace.toggle"), true, m_replaceOpen ? th.accent : sdl3::Color{}))
-				m_replaceOpen = !m_replaceOpen;
-			if (m_replaceOpen) {
-				u.TextInputAt({bar.x + 8, bar.y + 36, std::min(320.f, bar.w * 0.45f), 26}, "##replace", m_replace, nullptr, ui::Tr("studio.editor.replace.placeholder"));
-				const float rx = bar.x + 16 + std::min(320.f, bar.w * 0.45f);
-				if (u.ButtonAt({rx, bar.y + 36, 96, 26}, std::format("{}##replace-one", ui::Tr("studio.editor.replace"))) && d.selecting && Lower(SelectedText(d)) == Lower(m_find)) {
-					Edit(d, 0);
-					Insert(d, m_replace);
-					FindNext(d, false);
-				}
-				if (u.ButtonAt({rx + 102, bar.y + 36, 70, 26}, std::format("{}##replace-all", ui::Tr("studio.editor.replace.all"))) && !m_find.empty()) {
-					Edit(d, 0);
-					const std::string needle = Lower(m_find);
-					for (std::string &l : d.lines)
-						for (size_t p = Lower(l).find(needle); p != std::string::npos; p = Lower(l).find(needle, p + m_replace.size()))
-							l.replace(p, needle.size(), m_replace);
-					d.selecting = false;
-				}
-			}
-		}
-		if (u.IconButton({bar.Right() - 30, bar.y + 4, 26, 26}, icons::Codepoint(icons::MaterialIcons::CLOSE), ui::Tr("studio.editor.find.close"))) {
-			m_findOpen = m_gotoOpen = false;
-			focus = true;
-		}
-	}
-
 	const ui::ScrollbarOptions bars{};
-	const Rect editor{area.x, area.y + barH, area.w, area.h - barH};
+	const Rect editor = area;
 	const Rect view{editor.x, editor.y, editor.w - bars.thickness, editor.h - bars.thickness};
 	const float textX = view.x + gutter + 6;
 	const int visible = std::max(1, int((view.h - 4) / lineH));
 	auto posAt = [&](float mx, float my) {
 		const size_t line = std::min(d.lines.size() - 1, size_t(std::max(0.f, (my - view.y - 4 + d.scrollY) / lineH)));
 		const size_t col = size_t(std::max(0.f, std::round((mx - textX + d.scrollX) / m_charW)));
-		return Pos{line, ColumnToByte(d.lines[line], col)};
+		return Pos{line, ColumnToByte(d.lines[line], col, tab)};
 	};
 
 	// ── Souris : curseur, sélection par glissé, double-clic = mot ──
@@ -592,17 +608,17 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 					break;
 				}
 				case SDLK_F:
-					m_findOpen = true;
+					m_findOpen = m_focusField = true;
 					m_gotoOpen = false;
 					if (d.selecting && Range(d).first.y == Range(d).second.y)
 						m_find = SelectedText(d);
 					break;
 				case SDLK_H:
-					m_findOpen = m_replaceOpen = true;
+					m_findOpen = m_replaceOpen = m_focusField = true;
 					m_gotoOpen = false;
 					break;
 				case SDLK_G:
-					m_gotoOpen = true;
+					m_gotoOpen = m_focusField = true;
 					m_findOpen = false;
 					m_goto = std::to_string(d.cy + 1);
 					break;
@@ -655,7 +671,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 					d.lines[d.cy].insert(d.cx, 1, closing);
 			}
 			const char last = typed.back();
-			m_completing = last == '.' || (WordChar(last) && WordBefore(d).size() >= 2) || (m_completing && WordChar(last));
+			m_completing = last == '.' || (last == ':' && WordBefore(d).ends_with("::")) || (WordChar(last) && WordBefore(d).size() >= 2) || (m_completing && WordChar(last));
 		}
 		for (sdl3::Keycode code : u.Events().PressedKeycodes()) { const sdl3::keyboard::Key k = static_cast<sdl3::keyboard::Key>(code);
 			if (completionKeyUsed && (k == sdl3::keyboard::Key::UP || k == sdl3::keyboard::Key::DOWN || k == sdl3::keyboard::Key::RETURN || k == sdl3::keyboard::Key::TAB || k == sdl3::keyboard::Key::ESCAPE))
@@ -773,10 +789,10 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			case sdl3::keyboard::Key::DOWN:
 			case sdl3::keyboard::Key::PAGEUP:
 			case sdl3::keyboard::Key::PAGEDOWN: {
-				const size_t col = ByteToColumn(line, d.cx);
+				const size_t col = ByteToColumn(line, d.cx, tab);
 				const int delta = k == sdl3::keyboard::Key::UP ? -1 : k == sdl3::keyboard::Key::DOWN ? 1 : k == sdl3::keyboard::Key::PAGEUP ? -visible : visible;
 				const size_t y = size_t(std::clamp<int64_t>(int64_t(d.cy) + delta, 0, int64_t(L.size()) - 1));
-				moveTo(y, ColumnToByte(L[y], col));
+				moveTo(y, ColumnToByte(L[y], col, tab));
 				break;
 			}
 			case sdl3::keyboard::Key::HOME: {
@@ -836,7 +852,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 	if (d.cy != m_lastCy || d.cx != m_lastCx) {
 		const float cyPx = float(d.cy) * lineH;
 		d.scrollY = std::clamp(d.scrollY, cyPx - float(visible - 1) * lineH, cyPx);
-		const float cxPx = float(ByteToColumn(d.lines[d.cy], d.cx)) * m_charW;
+		const float cxPx = float(ByteToColumn(d.lines[d.cy], d.cx, tab)) * m_charW;
 		d.scrollX = std::clamp(d.scrollX, cxPx - (view.w - gutter - 6) + 3 * m_charW, std::max(0.f, cxPx - 2 * m_charW));
 		m_lastCy = d.cy;
 		m_lastCx = d.cx;
@@ -855,7 +871,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 	const float y0 = view.y + 4 - (d.scrollY - float(first) * lineH);
 	const auto [sa, sb] = Range(d);
 	const std::string needle = m_findOpen ? Lower(m_find) : std::string();
-	auto colX = [&](const std::string &l, size_t byte) { return textX - d.scrollX + m_charW * float(ByteToColumn(l, std::min(byte, l.size()))); };
+	auto colX = [&](const std::string &l, size_t byte) { return textX - d.scrollX + m_charW * float(ByteToColumn(l, std::min(byte, l.size()), tab)); };
 	c.PushClip({view.x + gutter, view.y, view.w - gutter, view.h});
 	for (size_t i = first; i < d.lines.size() && y0 + float(i - first) * lineH < view.Bottom(); ++i) {
 		const float y = y0 + float(i - first) * lineH;
@@ -876,15 +892,15 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 			for (size_t p = low.find(needle); p != std::string::npos; p = low.find(needle, p + needle.size()))
 				c.StrokeRect({colX(line, p), y - 1, colX(line, p + needle.size()) - colX(line, p), lineH}, Rgba(236, 180, 72), 1.f);
 		}
-		float x = textX - d.scrollX;
 		tokens.clear();
 		(void)Tokenize(language, line, d.states[i], tokens);
 		for (const Token &t : tokens) {
-			const std::string_view token = std::string_view(line).substr(t.begin, t.end - t.begin);
-			const float w = m_charW * float(unicode::CodepointCount(token));
-			if (x < view.Right() && x + w > view.x)
-				c.Text(x, y, token, TokenColor(t.kind, th), 14, sdl3::CanvasFont::Mono);
-			x += w;
+			for (size_t from = t.begin; from < t.end;) { // entre les tabulations, qui avancent à l'arrêt suivant
+				const size_t to = std::min(line.find('\t', from), t.end);
+				if (const float x = colX(line, from); to > from && x < view.Right() && colX(line, to) > view.x)
+					c.Text(x, y, std::string_view(line).substr(from, to - from), TokenColor(t.kind, th), 14, sdl3::CanvasFont::Mono);
+				from = to + 1;
+			}
 		}
 		if (flagged) { // soulignement ondulé
 			const size_t from = problem->column > 0 ? std::min(size_t(problem->column), line.size()) : std::min(line.find_first_not_of(" \t"), line.size());
@@ -934,13 +950,11 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 	// ── Complétion ──
 	if (m_completing && focus) {
 		m_prefix = WordBefore(d);
-		m_items = language == Language::Script && env.complete ? env.complete(m_prefix) : std::vector<std::string>();
-		if (language != Language::Script || m_prefix.find('.') == std::string::npos) {
-			for (const std::span<const Symbol> list : {std::span<const Symbol>(d.symbols), env.symbols})
-				for (const Symbol &f : list)
-					if (language == Language::Script && !m_prefix.empty() && f.name.starts_with(m_prefix))
-						m_items.push_back(f.name);
+		m_items = CompleteSymbols(d.symbols, m_prefix);
+		std::ranges::move(CompleteSymbols(env.symbols, m_prefix), std::back_inserter(m_items));
+		if (MemberStart(m_prefix) == 0)
 			std::ranges::move(LanguageWords(language, m_prefix, d.lines), std::back_inserter(m_items));
+		{
 			std::set<std::string> seen;
 			std::erase_if(m_items, [&](const std::string &w) { return !seen.insert(w).second; });
 		}
@@ -961,8 +975,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 				if (sel)
 					c.FillRoundRect(row, 4, style::kSelection);
 				const std::string &item = m_items[start + k];
-				const size_t dot = m_prefix.rfind('.');
-				const auto sig = SignatureOf(d, env, dot == std::string::npos ? item : m_prefix.substr(0, dot + 1) + item);
+				const auto sig = SignatureOf(d, env, m_prefix.substr(0, MemberStart(m_prefix)) + item);
 				u.Icon({row.x + 2, row.y, 18, row.h}, icons::Codepoint(sig ? icons::MaterialIcons::CODE : icons::MaterialIcons::EXTENSION), sig ? Rgba(97, 175, 239) : Rgba(86, 182, 194), 13);
 				c.Text(row.x + 24, row.y + 3, item, th.text, 13, sdl3::CanvasFont::Mono);
 				if (sig) { // prototype, grisé, à la suite du nom
@@ -978,9 +991,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 				}
 			}
 			if (m_item >= 0 && m_item < int(m_items.size())) { // description de l'élément choisi, sinon aide
-				const size_t dot = m_prefix.rfind('.');
-				const std::string &item = m_items[size_t(m_item)];
-				const auto sig = SignatureOf(d, env, dot == std::string::npos ? item : m_prefix.substr(0, dot + 1) + item);
+				const auto sig = SignatureOf(d, env, m_prefix.substr(0, MemberStart(m_prefix)) + m_items[size_t(m_item)]);
 				const std::string hint = sig && !sig->doc.empty() ? i18n::Localize(sig->doc) : std::string(ui::Tr("studio.editor.completion_hint"));
 				c.Text(pop.x + 8, pop.Bottom() - 18, c.Ellipsize(hint, pop.w - 16, 11), th.textDim, 11);
 			}

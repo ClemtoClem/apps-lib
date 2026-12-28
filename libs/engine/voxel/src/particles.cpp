@@ -83,6 +83,11 @@ void ParticleSystem::Update(float dt, const SolidFn &solid) {
 	for (Particle &p : m_particles) {
 		p.age += step;
 		p.velocity.y -= p.gravity * step;
+		if (p.sway > 0.f && std::fabs(p.velocity.y) > 0.05f) { // posée au sol, elle ne bouge plus
+			const float phase = p.age * 2.6f + p.life * 40.f;
+			p.velocity.x += std::cos(phase) * p.sway * step;
+			p.velocity.z += std::sin(phase * 0.8f) * p.sway * step;
+		}
 		p.velocity = p.velocity * std::max(0.f, 1.f - p.drag * step);
 		if (!p.collide || !solid) {
 			p.position += p.velocity * step;
@@ -141,7 +146,7 @@ void AppendBlockModel(const MeshContext &ctx, BlockId block, const math::FVector
 		const int face = DominantFace(t.Dir((p[1] - p[0]).Cross(p[2] - p[0])));
 		for (size_t k = 0; k < 4; ++k) {
 			const size_t i = std::min<size_t>(k, 2);
-			Vertex(out, t.At(p[i]), tri.uv[i * 2], tri.uv[i * 2 + 1], layers[0], face, light);
+			Vertex(out, t.At(p[i]), tri.uv[i * 2], tri.uv[i * 2 + 1], layers[tri.slot], face, light);
 		}
 	}
 	if (ctx.boxes[block].empty() && ctx.meshes[block].empty())

@@ -1,0 +1,69 @@
+{
+ "type": "creature",
+ "id": "llama",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.llama.name",
+ "description": "entity.vanilla.llama.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:llama",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/llama/brown",
+   "vanilla:entities/llama/creamy",
+   "vanilla:entities/llama/gray",
+   "vanilla:entities/llama/white"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.87,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   1.87,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 15,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:leather",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:mountains",
+   "vanilla:savanna"
+  ],
+  "chance": 0.006,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:stone"
+  ]
+ },
+ "xp": 3
+}

@@ -13,10 +13,10 @@
  *     recherches par boîte ;
  *   - `entities(id INT PK, chunk INT INDEX, kind TEXT, x, y, z REAL)` : index
  *     spatial des entités des chunks **déchargés** (recherche sans charger) ;
- *   - `config(key TEXT PK, value TEXT, mod TEXT)` : configuration fusionnée des mods ;
- *   - `events(id INT PK, tick INT INDEX, chunk INT INDEX, type TEXT, mod TEXT, data TEXT)` :
- *     journal des événements du jeu et des mods ;
- *   - `mods(id TEXT PK, name TEXT, version TEXT, enabled INT, priority INT)`.
+ *   - `config(key TEXT PK, value TEXT, plugin TEXT)` : configuration fusionnée des plugins ;
+ *   - `events(id INT PK, tick INT INDEX, chunk INT INDEX, type TEXT, plugin TEXT, data TEXT)` :
+ *     journal des événements du jeu et des plugins ;
+ *   - `plugins(id TEXT PK, name TEXT, version TEXT, enabled INT, priority INT)`.
  */
 #include <cstdint>
 #include <filesystem>
@@ -83,9 +83,9 @@ public:
 	// ── Méta, configuration, événements ──────────────────────────────────
 	void SetMeta(std::string_view key, std::string_view value);
 	[[nodiscard]] std::string GetMeta(std::string_view key, std::string_view fallback = {});
-	void SetConfig(std::string_view key, std::string_view value, std::string_view mod);
+	void SetConfig(std::string_view key, std::string_view value, std::string_view plugin);
 	[[nodiscard]] std::optional<std::string> GetConfig(std::string_view key);
-	void LogEvent(int64_t tick, ChunkKey chunk, std::string_view type, std::string_view mod, std::string_view data);
+	void LogEvent(int64_t tick, ChunkKey chunk, std::string_view type, std::string_view plugin, std::string_view data);
 	/// Ne garde que les `keep` événements les plus récents.
 	void TrimEvents(size_t keep);
 

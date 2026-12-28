@@ -1,7 +1,0 @@
-[
- {"type": "smelting", "id": "smelt_venison", "input": "faune:venison", "result": "faune:cooked_venison"},
- {"type": "smelting", "id": "smelt_boar_meat", "input": "faune:boar_meat", "result": "faune:cooked_boar_meat"},
- {"type": "recipe", "id": "faune_leather_from_deer_pelt", "category": "misc", "ingredients": ["faune:deer_pelt"], "result": {"item": "core:leather", "count": 2}},
- {"type": "recipe", "id": "faune_leather_from_boar_pelt", "category": "misc", "ingredients": ["faune:boar_pelt"], "result": {"item": "core:leather", "count": 3}},
- {"type": "recipe", "id": "faune_arrows_owl_feather", "category": "combat", "pattern": ["F", "S", "P"], "key": {"F": "core:flint", "S": "core:stick", "P": "faune:owl_feather"}, "result": {"item": "core:arrow", "count": 4}}
-]

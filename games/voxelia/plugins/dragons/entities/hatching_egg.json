@@ -1,0 +1,51 @@
+{
+	"type": "creature",
+	"id": "hatching_egg",
+	"displayName": "entity.dragons.hatching_egg.name",
+	"description": "entity.dragons.hatching_egg.description",
+	"tags": [
+		"dragon_egg"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "dragons:hatching_egg",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"dragons:entities/hatching_egg/fire_black",
+			"dragons:entities/hatching_egg/fire_bronze",
+			"dragons:entities/hatching_egg/fire_green",
+			"dragons:entities/hatching_egg/fire_red",
+			"dragons:entities/hatching_egg/fire_gold",
+			"dragons:entities/hatching_egg/ice_light_blue",
+			"dragons:entities/hatching_egg/ice_sapphire",
+			"dragons:entities/hatching_egg/ice_slate",
+			"dragons:entities/hatching_egg/ice_white",
+			"dragons:entities/hatching_egg/ice_silver"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.5,
+			"y": 0.7,
+			"z": 0.5
+		},
+		"collider": [
+			0.5,
+			0.7,
+			0.5
+		]
+	},
+	"physics": {
+		"mass": 52.5,
+		"maxSpeed": 0.1,
+		"jumpSpeed": 7
+	},
+	"health": 10,
+	"behaviors": [
+		"dragons:hatch"
+	],
+	"xp": 0
+}

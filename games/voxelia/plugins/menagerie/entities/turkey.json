@@ -1,0 +1,91 @@
+{
+	"type": "creature",
+	"id": "turkey",
+	"displayName": "entity.menagerie.turkey.name",
+	"description": "entity.menagerie.turkey.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:turkey",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/turkey/hen",
+			"menagerie:entities/turkey/tom"
+		],
+		"sounds": {
+			"idle": "menagerie:turkey_idle",
+			"hurt": "menagerie:turkey_hurt",
+			"death": "menagerie:turkey_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.6,
+			"y": 0.8,
+			"z": 0.6
+		},
+		"collider": [
+			0.6,
+			0.8,
+			0.6
+		]
+	},
+	"physics": {
+		"mass": 86.4,
+		"maxSpeed": 1.7,
+		"jumpSpeed": 7
+	},
+	"health": 8,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:chicken",
+			2
+		],
+		[
+			"vanilla:feather",
+			3
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat_seeds",
+			"vanilla:beetroot_seeds",
+			"vanilla:melon_seeds",
+			"vanilla:pumpkin_seeds"
+		],
+		"breed": true,
+		"lays": {
+			"item": "vanilla:egg",
+			"every": 420,
+			"only": "hen"
+		}
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:forest",
+			"vanilla:birch_forest",
+			"vanilla:autumn_forest",
+			"vanilla:dark_forest"
+		],
+		"chance": 0.006,
+		"max": 4,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

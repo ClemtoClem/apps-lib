@@ -62,7 +62,7 @@ struct LightEmitter {
 
 /// Son contextuel émis par l'entité (spatialisé autour de l'auditeur).
 struct SoundEmitter {
-	std::string sound; // « core:metal_clang » ou chemin relatif au mod
+	std::string sound; // « vanilla:metal_clang » ou chemin relatif au plugin
 	float volume = 1.f;
 	float range = 16.f;
 	bool loop = true;

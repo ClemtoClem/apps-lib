@@ -1,0 +1,37 @@
+{
+	"id": "lost",
+	"name": "plugin.lost.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"priority": 7,
+	"category": "plugin.lost.category",
+	"description": "plugin.lost.description",
+	"dependencies": [
+		"vanilla",
+		"nowhere"
+	],
+	"tags": [
+		"dimension",
+		"survival"
+	],
+	"settings": [
+		{
+			"id": "chance",
+			"type": "int",
+			"default": 15,
+			"min": 0,
+			"max": 100,
+			"label": "plugin.lost.setting.chance.label",
+			"unit": "plugin.lost.setting.chance.unit"
+		},
+		{
+			"id": "patience",
+			"type": "int",
+			"default": 180,
+			"min": 0,
+			"max": 3600,
+			"label": "plugin.lost.setting.patience.label",
+			"unit": "plugin.lost.setting.patience.unit"
+		}
+	]
+}

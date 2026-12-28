@@ -1,0 +1,66 @@
+{
+ "type": "creature",
+ "id": "elephant",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.elephant.name",
+ "description": "entity.vanilla.elephant.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:elephant",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/elephant/elephant"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 2.0,
+   "y": 2.6,
+   "z": 2.8
+  },
+  "collider": [
+   2.0,
+   2.6,
+   2.8
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 60,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:leather",
+   4
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:savanna"
+  ],
+  "chance": 0.003,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:red_sand"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

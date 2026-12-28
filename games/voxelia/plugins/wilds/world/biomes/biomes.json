@@ -1,0 +1,716 @@
+[
+	{
+		"type": "biome",
+		"id": "coral_forest",
+		"displayName": "biome.wilds.coral_forest.name",
+		"climate": {
+			"temperature": 0.6,
+			"humidity": 0.5
+		},
+		"terrain": {
+			"height": 66,
+			"variation": 6,
+			"roughness": 0.45
+		},
+		"blocks": {
+			"surface": "wilds:dirt_with_coral_grass",
+			"subsurface": "wilds:coral_dirt",
+			"filler": "wilds:coral_desert_stone",
+			"underwater": "wilds:coral_sand",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:coral_tree",
+				"chance": 0.0011,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"structure": "wilds:coral_tree_bioluminescent",
+				"chance": 0.0015,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"structure": "wilds:coral_bones_tree",
+				"chance": 0.0005,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"structure": "wilds:coral_volcano",
+				"chance": 8e-05,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:coral_grass_orange",
+				"chance": 0.09,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:globulagus",
+				"chance": 0.05,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:coral_grass_tall",
+				"chance": 0.05,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:coral_bush",
+				"chance": 0.03,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:coral_shrub",
+				"chance": 0.03,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			},
+			{
+				"block": "wilds:coral_plant_bioluminescent",
+				"chance": 0.01,
+				"on": [
+					"wilds:dirt_with_coral_grass"
+				]
+			}
+		],
+		"sky": [
+			150,
+			180,
+			235
+		],
+		"fog": [
+			225,
+			190,
+			190
+		],
+		"colors": {
+			"grass": [
+				230,
+				120,
+				90
+			],
+			"foliage": [
+				230,
+				120,
+				90
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "crystal_forest",
+		"displayName": "biome.wilds.crystal_forest.name",
+		"climate": {
+			"temperature": 0.35,
+			"humidity": 0.5
+		},
+		"terrain": {
+			"height": 68,
+			"variation": 8,
+			"roughness": 0.5
+		},
+		"blocks": {
+			"surface": "wilds:dirt_with_crystal_grass",
+			"subsurface": "wilds:crystal_dirt",
+			"filler": "wilds:crystal_stone",
+			"underwater": "wilds:crystal_sand",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:crystal_tree",
+				"chance": 0.002,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"structure": "wilds:crystal_tree_large",
+				"chance": 0.001,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"structure": "wilds:crystal_bush",
+				"chance": 0.006,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"structure": "wilds:crystal_forest_ruins_1",
+				"chance": 0.00012,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"structure": "wilds:crystal_forest_ruins_2",
+				"chance": 0.00012,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"structure": "wilds:quartz_temple",
+				"chance": 4e-05,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:crystal_grass_3",
+				"chance": 0.1,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:crystal_grass_1",
+				"chance": 0.1,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:twisted_crystal_grass",
+				"chance": 0.02,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:crystal_mushrooms",
+				"chance": 0.008,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:crystal_cyan",
+				"chance": 0.003,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			},
+			{
+				"block": "wilds:crystal_purple",
+				"chance": 0.003,
+				"on": [
+					"wilds:dirt_with_crystal_grass"
+				]
+			}
+		],
+		"sky": [
+			150,
+			170,
+			245
+		],
+		"fog": [
+			190,
+			200,
+			250
+		],
+		"colors": {
+			"grass": [
+				120,
+				150,
+				230
+			],
+			"foliage": [
+				120,
+				150,
+				230
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "cursed_lands",
+		"displayName": "biome.wilds.cursed_lands.name",
+		"climate": {
+			"temperature": 0.45,
+			"humidity": 0.85
+		},
+		"terrain": {
+			"height": 65,
+			"variation": 5,
+			"roughness": 0.4
+		},
+		"blocks": {
+			"surface": "wilds:dirt_with_cursed_grass",
+			"subsurface": "wilds:cursed_dirt",
+			"filler": "wilds:cursed_stone",
+			"underwater": "wilds:cursed_sand",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:dry_tree",
+				"chance": 0.0025,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"structure": "wilds:cursed_dream_tree",
+				"chance": 0.0006,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"structure": "wilds:cursed_bush",
+				"chance": 0.006,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"structure": "wilds:cemetery",
+				"chance": 9e-05,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"structure": "wilds:cursed_cabin",
+				"chance": 7e-05,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"structure": "wilds:haunted_house",
+				"chance": 5e-05,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"block": "wilds:red_castor_4",
+				"chance": 0.05,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"block": "wilds:red_castor_2",
+				"chance": 0.05,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"block": "wilds:ngrass_1",
+				"chance": 0.03,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			},
+			{
+				"block": "wilds:egg_plant",
+				"chance": 0.01,
+				"on": [
+					"wilds:dirt_with_cursed_grass"
+				]
+			}
+		],
+		"sky": [
+			90,
+			90,
+			120
+		],
+		"fog": [
+			110,
+			105,
+			130
+		],
+		"colors": {
+			"grass": [
+				95,
+				85,
+				110
+			],
+			"foliage": [
+				95,
+				85,
+				110
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "baobab_savanna",
+		"displayName": "biome.wilds.baobab_savanna.name",
+		"climate": {
+			"temperature": 0.8,
+			"humidity": 0.3
+		},
+		"terrain": {
+			"height": 66,
+			"variation": 4,
+			"roughness": 0.35
+		},
+		"blocks": {
+			"surface": "wilds:dry_dirt_with_dry_grass",
+			"subsurface": "wilds:dry_dirt",
+			"filler": "vanilla:stone",
+			"underwater": "wilds:dry_dirt",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:baobab_tree",
+				"chance": 0.0005,
+				"on": [
+					"wilds:dry_dirt_with_dry_grass"
+				]
+			},
+			{
+				"structure": "wilds:termite_nest",
+				"chance": 0.0008,
+				"on": [
+					"wilds:dry_dirt_with_dry_grass"
+				]
+			},
+			{
+				"block": "wilds:dry_grass_4",
+				"chance": 0.12,
+				"on": [
+					"wilds:dry_dirt_with_dry_grass"
+				]
+			},
+			{
+				"block": "wilds:dry_grass_2",
+				"chance": 0.1,
+				"on": [
+					"wilds:dry_dirt_with_dry_grass"
+				]
+			},
+			{
+				"block": "wilds:agave_leaf_2",
+				"chance": 0.004,
+				"on": [
+					"wilds:dry_dirt_with_dry_grass"
+				]
+			}
+		],
+		"sky": [
+			150,
+			195,
+			240
+		],
+		"fog": [
+			235,
+			220,
+			180
+		],
+		"colors": {
+			"grass": [
+				200,
+				170,
+				90
+			],
+			"foliage": [
+				200,
+				170,
+				90
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "forsaken_desert",
+		"displayName": "biome.wilds.forsaken_desert.name",
+		"climate": {
+			"temperature": 1.0,
+			"humidity": 0.3
+		},
+		"terrain": {
+			"height": 66,
+			"variation": 6,
+			"roughness": 0.35
+		},
+		"blocks": {
+			"surface": "wilds:forsaken_desert_sand",
+			"subsurface": "wilds:forsaken_desert_sand",
+			"filler": "wilds:forsaken_desert_stone",
+			"underwater": "wilds:forsaken_desert_sand",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:hollow_tree",
+				"chance": 0.0004,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"structure": "wilds:hollow_tree_large",
+				"chance": 0.0002,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"structure": "wilds:termite_nest",
+				"chance": 0.0006,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"structure": "wilds:forsaken_desert_temple",
+				"chance": 6e-05,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"structure": "wilds:forsaken_desert_temple_2",
+				"chance": 4e-05,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"structure": "wilds:forsaken_desert_temple_3",
+				"chance": 4e-05,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"block": "wilds:forsaken_desert_plant_1",
+				"chance": 0.008,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			},
+			{
+				"block": "wilds:forsaken_desert_plant_2",
+				"chance": 0.006,
+				"on": [
+					"wilds:forsaken_desert_sand"
+				]
+			}
+		],
+		"sky": [
+			170,
+			200,
+			235
+		],
+		"fog": [
+			240,
+			215,
+			170
+		],
+		"colors": {
+			"grass": [
+				210,
+				180,
+				110
+			],
+			"foliage": [
+				210,
+				180,
+				110
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "forsaken_tundra",
+		"displayName": "biome.wilds.forsaken_tundra.name",
+		"climate": {
+			"temperature": 0.1,
+			"humidity": 0.1
+		},
+		"terrain": {
+			"height": 67,
+			"variation": 6,
+			"roughness": 0.5
+		},
+		"blocks": {
+			"surface": "wilds:forsaken_tundra_dirt_with_grass",
+			"subsurface": "wilds:forsaken_tundra_dirt",
+			"filler": "wilds:forsaken_tundra_stone",
+			"underwater": "wilds:forsaken_tundra_dirt",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:forsaken_tundra_rocks",
+				"chance": 0.004,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			},
+			{
+				"structure": "wilds:sulfur_volcano",
+				"chance": 0.0004,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			},
+			{
+				"structure": "wilds:lava_tree",
+				"chance": 0.0006,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			},
+			{
+				"structure": "wilds:jungle_temple",
+				"chance": 5e-05,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			},
+			{
+				"block": "wilds:bloodspore_plant",
+				"chance": 0.05,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			},
+			{
+				"block": "wilds:bloodspore_plant_small",
+				"chance": 0.06,
+				"on": [
+					"wilds:forsaken_tundra_dirt_with_grass"
+				]
+			}
+		],
+		"sky": [
+			150,
+			160,
+			190
+		],
+		"fog": [
+			180,
+			180,
+			200
+		],
+		"colors": {
+			"grass": [
+				140,
+				110,
+				100
+			],
+			"foliage": [
+				140,
+				110,
+				100
+			]
+		}
+	},
+	{
+		"type": "biome",
+		"id": "frosted_icesheet",
+		"displayName": "biome.wilds.frosted_icesheet.name",
+		"climate": {
+			"temperature": 0.0,
+			"humidity": 0.9
+		},
+		"terrain": {
+			"height": 68,
+			"variation": 9,
+			"roughness": 0.5
+		},
+		"blocks": {
+			"surface": "wilds:frosted_snowblock",
+			"subsurface": "wilds:frosted_snowblock",
+			"filler": "wilds:frosted_ice",
+			"underwater": "wilds:frosted_ice",
+			"subsurfaceDepth": 3
+		},
+		"decorations": [
+			{
+				"structure": "wilds:frosted_lands_stalagmite",
+				"chance": 0.0012,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			},
+			{
+				"structure": "wilds:frosted_lands_volcanic_rock",
+				"chance": 0.0002,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			},
+			{
+				"structure": "wilds:frosted_lands_fossils",
+				"chance": 0.0003,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			},
+			{
+				"structure": "wilds:crystal_purple_cluster",
+				"chance": 5e-05,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			},
+			{
+				"structure": "wilds:frosted_icesheet_igloo",
+				"chance": 5e-05,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			},
+			{
+				"block": "wilds:frosted_icicle_floor",
+				"chance": 0.01,
+				"on": [
+					"wilds:frosted_snowblock"
+				]
+			}
+		],
+		"sky": [
+			175,
+			205,
+			245
+		],
+		"fog": [
+			220,
+			232,
+			250
+		],
+		"colors": {
+			"grass": [
+				200,
+				220,
+				235
+			],
+			"foliage": [
+				200,
+				220,
+				235
+			]
+		}
+	}
+]

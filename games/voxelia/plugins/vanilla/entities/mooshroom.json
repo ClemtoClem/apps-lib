@@ -1,0 +1,68 @@
+{
+ "type": "creature",
+ "id": "mooshroom",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.mooshroom.name",
+ "description": "entity.vanilla.mooshroom.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:cow",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/cow/mooshroom"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.4,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   1.4,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:beef",
+   2
+  ],
+  [
+   "vanilla:red_mushroom",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:mushroom_island"
+  ],
+  "chance": 0.03,
+  "max": 5,
+  "onBlocks": [
+   "vanilla:mycelium"
+  ]
+ },
+ "xp": 3
+}

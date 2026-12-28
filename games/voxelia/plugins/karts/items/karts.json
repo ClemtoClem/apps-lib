@@ -1,0 +1,50 @@
+[
+	{
+		"type": "item",
+		"id": "kart_red",
+		"displayName": "item.karts.kart_red.name",
+		"description": "item.karts.kart_red.description",
+		"icon": "karts:items/kart_red",
+		"tags": [
+			"tools"
+		],
+		"maxStack": 1,
+		"onUse": "karts:place"
+	},
+	{
+		"type": "item",
+		"id": "kart_blue",
+		"displayName": "item.karts.kart_blue.name",
+		"description": "item.karts.kart_blue.description",
+		"icon": "karts:items/kart_blue",
+		"tags": [
+			"tools"
+		],
+		"maxStack": 1,
+		"onUse": "karts:place"
+	},
+	{
+		"type": "item",
+		"id": "kart_yellow",
+		"displayName": "item.karts.kart_yellow.name",
+		"description": "item.karts.kart_yellow.description",
+		"icon": "karts:items/kart_yellow",
+		"tags": [
+			"tools"
+		],
+		"maxStack": 1,
+		"onUse": "karts:place"
+	},
+	{
+		"type": "item",
+		"id": "kart_green",
+		"displayName": "item.karts.kart_green.name",
+		"description": "item.karts.kart_green.description",
+		"icon": "karts:items/kart_green",
+		"tags": [
+			"tools"
+		],
+		"maxStack": 1,
+		"onUse": "karts:place"
+	}
+]

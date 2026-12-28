@@ -1,0 +1,62 @@
+{
+ "type": "creature",
+ "id": "brontosaur",
+ "template": "vanilla:creature_base",
+ "displayName": "entity.vanilla.brontosaur.name",
+ "description": "entity.vanilla.brontosaur.description",
+ "tags": [
+  "prehistoric"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:elephant",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/elephant/elephant"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 2.4,
+   "y": 3.6,
+   "z": 3.4
+  },
+  "collider": [
+   2.4,
+   3.6,
+   3.4
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.2,
+  "jumpSpeed": 7
+ },
+ "health": 60,
+ "behaviors": [
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:beef",
+   6
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:fragmented"
+  ],
+  "biomes": [
+   "vanilla:frag_prehistoric"
+  ],
+  "chance": 0.008,
+  "max": 2
+ },
+ "xp": 6
+}

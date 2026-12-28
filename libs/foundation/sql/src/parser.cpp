@@ -365,17 +365,18 @@ private:
 
 	bool Select() {
 		SelectStmt s;
-		if (Sym("*")) {
-		} else if (IsKw("COUNT")) {
-			Advance();
-			if (!ExpectSym("(") || !ExpectSym("*") || !ExpectSym(")"))
-				return false;
-			s.countStar = true;
-		} else {
+		if (!Sym("*")) {
 			do {
+				const bool count = IsKw("COUNT") && s.columns.empty();
 				std::string c;
 				if (!Ident(c))
 					return false;
+				if (count && Sym("(")) { // sans parenthèse, « count » est une colonne comme une autre
+					if (!ExpectSym("*") || !ExpectSym(")"))
+						return false;
+					s.countStar = true;
+					break;
+				}
 				s.columns.push_back(std::move(c));
 			} while (Sym(","));
 		}

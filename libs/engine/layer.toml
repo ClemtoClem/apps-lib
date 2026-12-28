@@ -1,7 +1,7 @@
 [layer]
 name = "engine"
 version = "1.0.0"
-description = "Game engine services built on foundation only: voxel world, chunk streaming, spatial entity grid, meshing, terrain, mods content"
+description = "Game engine services built on foundation only: voxel world, chunk streaming, spatial entity grid, meshing, terrain, plugins content"
 
 [dependencies]
 modules = []

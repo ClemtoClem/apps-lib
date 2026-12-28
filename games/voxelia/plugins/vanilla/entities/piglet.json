@@ -1,0 +1,66 @@
+{
+ "type": "creature",
+ "id": "piglet",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.piglet.name",
+ "description": "entity.vanilla.piglet.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:piglet",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/piglet/piglet"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.6,
+   "z": 0.7
+  },
+  "collider": [
+   0.6,
+   0.6,
+   0.7
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 6,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:porkchop",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:forest"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

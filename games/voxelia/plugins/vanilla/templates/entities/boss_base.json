@@ -1,0 +1,9 @@
+{
+ "type": "entity_template",
+ "id": "boss_base",
+ "template": "vanilla:monster_base",
+ "tags": [
+  "boss",
+  "hostile"
+ ]
+}

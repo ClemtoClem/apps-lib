@@ -1,5 +1,6 @@
 #include <cpp-maker/test.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -131,11 +132,11 @@ TEST(I18n_FallbackChainOverlaysAndBadFields) {
 	Write(root / "app" / "fr.json", R"({"locale":"fr","strings":{"a.fr":"fr","a.en":"fr","a.ja":"fr","a.n":"{} sur {}"}})");
 	Write(root / "app" / "en.json", R"({"locale":"en","strings":{"a.en":"en","a.ja":"en","a.n":"{} of {}"}})");
 	Write(root / "app" / "ja.json", R"({"locale":"ja","language":"日本語","strings":{"a.ja":"日本","a.n":"{} だけ"}})");
-	Write(root / "mod" / "en.json", R"({"locale":"en","strings":{"block.m.x.name":"Stone","a.ja":"mod"}})");
-	i18n::CatalogRequest request{.code = "ja", .source = "fr", .fallback = "en", .directory = root / "app", .overlays = {root / "mod"}};
+	Write(root / "plugin" / "en.json", R"({"locale":"en","strings":{"block.m.x.name":"Stone","a.ja":"plugin"}})");
+	i18n::CatalogRequest request{.code = "ja", .source = "fr", .fallback = "en", .directory = root / "app", .overlays = {root / "plugin"}};
 	i18n::Catalog catalog = i18n::BuildCatalog(request);
 	REQUIRE(catalog.ok);
-	CHECK_EQ(catalog.translator.Tr("a.ja"), std::string_view("日本")); // l'application prime sur le mod
+	CHECK_EQ(catalog.translator.Tr("a.ja"), std::string_view("日本")); // l'application prime sur le plugin
 	CHECK_EQ(catalog.translator.Tr("a.en"), std::string_view("en"));
 	CHECK_EQ(catalog.translator.Tr("a.fr"), std::string_view("fr"));
 	CHECK_EQ(catalog.translator.Tr("block.m.x.name"), std::string_view("Stone"));
@@ -153,7 +154,26 @@ TEST(I18n_FallbackChainOverlaysAndBadFields) {
 	request.code = "xx";
 	CHECK(!i18n::InstallCatalog(i18n::BuildCatalog(request)));
 	CHECK_EQ(i18n::CurrentLanguage(), std::string_view("ja"));
+	// Une langue apportée par un plugin seul est proposée et se charge ; le reste vient du repli.
+	Write(root / "plugin" / "br.json", R"({"locale":"br","language":"Brezhoneg","strings":{"block.m.x.name":"Maen"}})");
+	request.code = "br";
+	i18n::Catalog breton = i18n::BuildCatalog(request);
+	REQUIRE(breton.ok);
+	CHECK_EQ(breton.translator.Tr("block.m.x.name"), std::string_view("Maen"));
+	CHECK_EQ(breton.translator.Tr("a.en"), std::string_view("en"));
+	CHECK_EQ(breton.translator.Language(), std::string("Brezhoneg"));
+	REQUIRE(i18n::InstallCatalog(std::move(breton)));
+	CHECK(std::ranges::contains(i18n::Languages(), std::string("br"), &i18n::LanguageInfo::code));
 	std::filesystem::remove_all(root);
+}
+
+TEST(I18n_LanguageNames) {
+	CHECK_EQ(i18n::LanguageName("pt-BR"), std::string("Português (Brasil)"));
+	CHECK_EQ(i18n::LanguageName("de-AT"), std::string("Deutsch"));
+	CHECK_EQ(i18n::LanguageName("tlh"), std::string("tlh"));
+	CHECK(i18n::ValidLanguageCode("pt-BR"));
+	CHECK(!i18n::ValidLanguageCode("../en"));
+	CHECK(!i18n::ValidLanguageCode(""));
 }
 
 TEST(I18n_PluralsAndFormats) {

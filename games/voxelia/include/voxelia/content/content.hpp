@@ -1,5 +1,5 @@
 #pragma once
-// Voxelia — contenu chargé depuis les mods : blocs, objets, recettes, skins, rigs, texture-tableau.
+// Voxelia — contenu chargé depuis les plugins : blocs, objets, recettes, skins, rigs, texture-tableau.
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -19,25 +19,38 @@
 
 namespace voxelia {
 
-// ── Contenu : mods, registre de blocs, texture-tableau ────────────────────
-/// Skin du joueur enregistré par un mod via le script `voxel.skin`.
+// ── Contenu : plugins, registre de blocs, texture-tableau ────────────────────
+/// Skin du joueur enregistré par un plugin via le script `voxel.skin`.
 struct SkinDef {
-	std::string id;		// « core:prince » (qualifié)
+	std::string id;		// « vanilla:prince » (qualifié)
 	std::string name;	// « prince » (affichage)
-	std::string texture; // « core:skins/skin_prince » (résolu dans textures/skins)
-	std::string mod;	 // mod propriétaire
+	std::string texture; // « vanilla:skins/skin_prince » (résolu dans textures/skins)
+	std::string plugin;	 // plugin propriétaire
 };
 
 /// Modèle d'entité (rig) pour le rendu en jeu : associe un kind d'entité à un rig.
 struct EntityRig {
-	std::string model; // identifiant qualifié du rig (« core:biped »)
+	std::string model; // identifiant qualifié du rig (« vanilla:biped »)
 	float scale = 1.f; // facteur d'échelle appliqué au modèle
 	float yaw = 0.f;   // rotation propre au modèle (degrés)
 	float height = 1.f; // hauteur de la créature (maillages : leur taille dans le jeu)
-	std::string skin;  // expression de texture du skin (« core:…^colorize(…) »)
+	std::vector<std::string> skins; // images au choix : chaque individu en reçoit une (vide : `skin` seulement)
+	std::string skin;  // expression de texture du skin (« vanilla:…^colorize(…) »)
+	// Shaders de l'entité (JSON « shaders ») : liseré, émissif, opacité, pulsation.
+	float rim = 0.18f, emissive = 0.f, opacity = 1.f, pulse = 0.f;
+	std::string animationTemplate;
+	std::vector<std::string> materials; // images des matières suivantes du maillage (la première est `skin`)
+	math::FVector3 offset{};			// déplacement du modèle, en blocs, dans le repère de la créature
 };
 
-/// Nom d'affichage d'un identifiant de skin : « core:skins/skin_prince » → « prince ».
+/// Caméra associée à une entité (JSON « camera ») : utilisée par le Studio pour la cadrer.
+struct EntityCamera {
+	float distance = 4.f, height = 1.f, fov = 70.f;
+	math::FVector3 offset{};
+	std::string follow = "body";
+};
+
+/// Nom d'affichage d'un identifiant de skin : « vanilla:skins/skin_prince » → « prince ».
 [[nodiscard]] inline std::string SkinName(std::string_view id) {
 	const size_t colon = id.rfind(':');
 	std::string_view tail = colon == std::string_view::npos ? id : id.substr(colon + 1);
@@ -49,7 +62,7 @@ struct EntityRig {
 	return std::string(tail);
 }
 
-/// Recette de fabrication (chargée depuis `recipes/*.json` des mods) :
+/// Recette de fabrication (chargée depuis `recipes/*.json` des plugins) :
 /// sans forme (`ingredients`) ou avec motif (`pattern` + `key`).
 struct Recipe {
 	std::string id;
@@ -61,12 +74,12 @@ struct Recipe {
 };
 
 /// Objet d'inventaire : 0 = vide ; < `kItemBase` : bloc (`BlockId`) ; ≥ `kItemBase` :
-/// objet des mods (`items/*.json`, indice + `kItemBase`).
+/// objet des plugins (`items/*.json`, indice + `kItemBase`).
 using ItemId = uint32_t;
 inline constexpr ItemId kItemBase = 0x10000;
 [[nodiscard]] constexpr bool IsBlockItem(ItemId id) noexcept { return id != 0 && id < kItemBase; }
 
-/// Objet déclaré par un mod (`items/*.json`, `"type": "item"`).
+/// Objet déclaré par un plugin (`items/*.json`, `"type": "item"`).
 /// Outil / arme porté par un objet (« tool » du JSON : pioche, hache, pelle, épée…).
 struct ToolDef {
 	std::string kind;	// « pickaxe », « axe », « shovel », « sword »…
@@ -76,9 +89,9 @@ struct ToolDef {
 };
 
 struct ItemDef {
-	std::string name;		 // « core:leather_helmet »
+	std::string name;		 // « vanilla:leather_helmet »
 	std::string displayName; // « Casque en cuir »
-	std::string mod;
+	std::string plugin;
 	std::vector<std::string> tags;
 	int maxStack = 64;
 	std::string armorSlot; // « head », « chest », « legs », « feet » (vide : pas une armure)
@@ -97,7 +110,7 @@ struct ItemDef {
 enum class ArmorSlot : uint8_t { Head, Chest, Legs, Feet, Count };
 [[nodiscard]] std::optional<ArmorSlot> ParseArmorSlot(std::string_view id) noexcept;
 
-/// Pile d'objets : un objet (bloc ou objet de mod) et un nombre.
+/// Pile d'objets : un objet (bloc ou objet de plugin) et un nombre.
 struct ItemStack {
 	ItemId id = 0;
 	int count = 0;
@@ -105,9 +118,10 @@ struct ItemStack {
 };
 
 struct Content {
-	voxel::ModManager mods;
+	voxel::PluginManager plugins;
 	voxel::BlockRegistry blocks;
 	std::shared_ptr<const voxel::MeshContext> meshContext;
+	bool connectedTextures = true; // réglage « verre unifié »
 	std::vector<uint8_t> textureLayers; // RGBA voxel::kTextureSize² par couche
 	uint32_t layerCount = 0;
 	std::vector<voxel::Renderer::LayerAnimation> layerAnimations; // par couche (textures animées)
@@ -115,6 +129,7 @@ struct Content {
 	std::array<uint16_t, 10> crackLayers{};						 // fissures du minage
 	// Couches d'environnement (ciel et météo) ; 0xFFFF : texture absente.
 	uint16_t skyCloudLayer = 0xFFFF, weatherRainLayer = 0xFFFF, weatherSnowLayer = 0xFFFF;
+	uint16_t leafLayer = 0xFFFF, petalLayer = 0xFFFF; // feuille et pétale qui tombent
 	std::vector<std::string> missingNames;						 // textures introuvables
 	std::vector<voxel::BlockId> hotbarCandidates;
 	std::vector<Recipe> recipes; // recettes de fabrication
@@ -124,21 +139,32 @@ struct Content {
 	uint64_t revision = 0; // incrémenté à chaque chargement / rechargement du contenu
 	core::RobinMap<std::string, uint16_t, core::Hasher<std::string>> layerOf;
 	size_t syncedBlocks = 0;
-	std::vector<SkinDef> skins; // skins enregistrés par les scripts des mods
-	std::vector<ItemDef> items; // objets des mods (hors blocs)
+	std::vector<SkinDef> skins; // skins enregistrés par les scripts des plugins
+	std::vector<ItemDef> items; // objets des plugins (hors blocs)
 	std::map<std::string, ItemId, std::less<>> itemIds;
 	std::map<std::string, EntityRig, std::less<>> entityRigs;  // kind → rig (rendu en jeu)
 	std::map<std::string, voxel::Model, std::less<>> rigModels; // rig qualifié → modèle
 	std::map<std::string, fs::path, std::less<>> rigTextures;	 // image des modèles en maillage
-	std::map<std::string, dataio::NodePtr, std::less<>> contentDefs; // « block:core:tnt » → JSON brut
-	BiomeTable biomes; // biomes nommés par les mods (world/biome_rules.json)
-	FeatureRegistry features; // fonctionnalités déclarées par les mods (features/*.json)
+	std::map<std::string, dataio::NodePtr, std::less<>> contentDefs; // « block:vanilla:tnt » → JSON résolu
+	// Templates JSON des plugins : entités, squelettes de rigs et jeux d'animations.
+	std::map<std::string, dataio::NodePtr, std::less<>> entityTemplates;
+	std::map<std::string, dataio::NodePtr, std::less<>> rigTemplates;
+	std::map<std::string, dataio::NodePtr, std::less<>> animationTemplates;
+	BiomeTable biomes; // biomes nommés par les plugins (world/biome_rules/)
+	FeatureRegistry features; // fonctionnalités déclarées par les plugins (features/*.json)
 
-	/// Erreurs des mods : noms inconnus (images, objets, blocs, modèles, sons…), une par ligne.
+	/// Erreurs des plugins : noms inconnus (images, objets, blocs, modèles, sons…), une par ligne.
 	[[nodiscard]] std::vector<std::string> Check(const std::function<bool(std::string_view)> &hasSound = {}) const;
-	/// Son d'un évènement du jeu (« hurt », « pickup »…), choisi par les mods (config.json, « sounds »).
+	/// Dépendances qui empêchent un plugin de se charger ou qui ne peuvent jamais être satisfaites.
+	struct PluginProblem {
+		std::string plugin, message;
+	};
+	[[nodiscard]] static std::vector<PluginProblem> CheckPlugins(const std::vector<voxel::PluginInfo> &list);
+	/// Vrai si `name` (« wildlife:hide ») appartient à une dépendance facultative qui n'est pas active.
+	[[nodiscard]] bool FromAbsentOptional(std::string_view name) const;
+	/// Son d'un évènement du jeu (« hurt », « pickup »…), choisi par les plugins (config.json, « sounds »).
 	[[nodiscard]] std::string SoundFor(std::string_view event) const;
-	/// Objet par nom (bloc d'abord, puis objet de mod) ; 0 si inconnu.
+	/// Objet par nom (bloc d'abord, puis objet de plugin) ; 0 si inconnu.
 	[[nodiscard]] ItemId FindItem(std::string_view name) const;
 	[[nodiscard]] const ItemDef *Item(ItemId id) const noexcept;
 	[[nodiscard]] std::string ItemName(ItemId id) const;
@@ -146,20 +172,22 @@ struct Content {
 	/// Nom d'un objet traduit par celui qui le lira (`i18n::Msg`), pour les messages d'un serveur.
 	[[nodiscard]] std::string ItemMessage(ItemId id) const;
 	[[nodiscard]] int MaxStack(ItemId id) const noexcept;
-	/// Parcourt les textes visibles des mods avec leur clé : « block.core.stone.name », « mod.edit.setting.max_x.label »…
+	/// Parcourt les textes visibles des plugins avec leur clé : « block.vanilla.stone.name », « plugin.edit.setting.max_x.label »…
 	void VisitTexts(const std::function<void(const std::string &key, std::string &text)> &visit);
-	/// Charge les catalogues du jeu et des mods dans la langue `code` (vide : celle du système), puis traduit
-	/// les textes des mods. Appelable à tout moment : langue changée, mods rechargés.
+	/// Charge les catalogues du jeu et des plugins dans la langue `code` (vide : celle du système), puis traduit
+	/// les textes des plugins. Appelable à tout moment : langue changée, plugins rechargés.
 	void ApplyLanguage(std::string_view code = {});
 	/// Traduit ces textes dans la langue courante ; sans traduction, le texte du JSON (`displayName`…) reste.
 	void LocalizeTexts();
-	/// Même chose pour une liste de mods relue sur le disque, avant de l'afficher ou de la comparer.
-	void LocalizeMods(std::vector<voxel::ModInfo> &list);
+	/// Même chose pour une liste de plugins relue sur le disque, avant de l'afficher ou de la comparer.
+	void LocalizePlugins(std::vector<voxel::PluginInfo> &list);
 	std::map<std::string, std::string, std::less<>> sourceTexts; // clé → texte du JSON
-	/// Charge les objets des mods (`items/*.json`) et leurs icônes.
+	/// Charge les objets des plugins (`items/*.json`) et leurs icônes.
 	void LoadItems();
 
-	bool Load(const fs::path &modsDir, const std::set<std::string> &disabled, jobs::ThreadPool &pool);
+	/// Plugins voulus par le joueur ou par un serveur ; le contenu de base est toujours demandé.
+	[[nodiscard]] static voxel::PluginSelection Selection(std::set<std::string> disabled = {}, std::string game = {}, bool server = false);
+	bool Load(const fs::path &pluginsDir, voxel::PluginSelection selection, jobs::ThreadPool &pool);
 	bool SyncNewBlocks();
 	/// Rechargement à chaud des définitions (JSON des blocs, alias de textures) et des
 	/// textures, dans le même registre (identifiants stables) : à suivre d'un remaillage.
@@ -172,6 +200,9 @@ struct Content {
 	void AppendItemLayers();
 	/// Aspects des couches : rugosité et grain des blocs, cartes de normales « <texture>_n.png » (une couche de plus chacune).
 	void BuildSurfaces();
+	/// Images des textures unifiées (verre) : dessinées d'après l'image du bloc seul.
+	void BuildConnectedTiles();
+	std::map<std::pair<uint16_t, uint8_t>, uint16_t> m_connectedTiles; // (couche, cadre) → première image
 	/// Téléverse les textures des blocs et leurs animations.
 	void UploadTextures(voxel::Renderer &renderer) const {
 		(void)renderer.SetBlockTextures(textureLayers, layerCount);
@@ -186,10 +217,17 @@ struct Content {
 	/// Texture de la skin du joueur `id` (skin déclarée, ou texture directe) ; à défaut, celle de
 	/// la première skin du catalogue — l'avatar n'est jamais invisible faute de skin choisie.
 	[[nodiscard]] std::optional<fs::path> PlayerSkinPath(std::string_view id) const;
-	/// Charge les rigs des créatures (kind → rig) et les modèles rig des mods.
+	/// Charge les templates JSON (`templates/**/*.json`) des plugins.
+	void LoadTemplates();
+	/// Charge les définitions d'entités (un fichier par entité dans `entities/`, + ancien `creatures/`),
+	/// résout les templates et normalise le format (shape, collision, assets, shaders, camera, light…).
+	void LoadEntityDefinitions();
+	/// Charge les rigs des créatures (kind → rig) et les modèles rig des plugins (templates/rigs, models).
 	void LoadEntityRigs();
-	/// Charge les définitions brutes (blocs, objets, recettes, entités) pour `content.get`/`content.list`.
+	/// Charge les définitions brutes (blocs, objets, recettes, entités résolues) pour `content.get`/`content.list`.
 	void LoadContentDefinitions();
+	/// Caméra déclarée par l'entité (JSON « camera », défauts sinon).
+	[[nodiscard]] EntityCamera EntityCameraOf(std::string_view kind) const;
 	/// Résout le skin d'une entité en image RGBA pleine résolution (compose + teinte).
 	[[nodiscard]] std::optional<sdl3::Surface> EntitySkinImage(const EntityRig &rig) const;
 	/// Récupère le rig d'un kind d'entité (ou `nullptr`).

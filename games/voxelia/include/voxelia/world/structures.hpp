@@ -1,7 +1,7 @@
 #pragma once
 /**
  * @file structures.hpp
- * @brief Structures de blocs manipulées par les mods (module Script `structure.*`).
+ * @brief Structures de blocs manipulées par les plugins (module Script `structure.*`).
  *
  * Une `Clip` est une boîte de cellules (bloc + orientation), avec une **ancre** : la cellule
  * posée au point de collage. Une cellule « vide » (`kVoidBlock`) ne modifie rien au collage
@@ -10,7 +10,7 @@
  *
  * Formats de fichiers :
  *  - `.vxs.json` : natif (palette + cellules RLE, ancre, orientations) ;
- *  - `.json` : structure de mod (`palette` de caractères, `layers` du haut vers le bas) ;
+ *  - `.json` : structure de plugin (`palette` de caractères, `layers` du haut vers le bas) ;
  *  - `.we` : WorldEdit de Minetest (version 5, table Lua `return {{x=…, y=…, z=…, name=…}}`).
  */
 #include <cstdint>

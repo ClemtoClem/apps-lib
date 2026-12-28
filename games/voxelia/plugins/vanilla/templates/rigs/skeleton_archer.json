@@ -1,0 +1,226 @@
+{
+ "type": "rig_template",
+ "id": "skeleton_archer",
+ "format": "rig",
+ "textureSize": [
+  64,
+  32
+ ],
+ "animationTemplate": "vanilla:biped",
+ "parts": [
+  {
+   "name": "head",
+   "pivot": [
+    0,
+    24,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      24,
+      -4
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "from": [
+      -4,
+      24,
+      -4
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      32,
+      0
+     ],
+     "inflate": 0.5
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "body",
+   "pivot": [
+    0,
+    24,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      12,
+      -2
+     ],
+     "size": [
+      8,
+      12,
+      4
+     ],
+     "uv": [
+      16,
+      16
+     ]
+    },
+    {
+     "from": [
+      -4,
+      12,
+      -2
+     ],
+     "size": [
+      8,
+      12,
+      4
+     ],
+     "uv": [
+      16,
+      32
+     ],
+     "inflate": 0.25,
+     "only64": true
+    }
+   ]
+  },
+  {
+   "name": "right_arm",
+   "pivot": [
+    -5,
+    22,
+    0
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -6,
+      12,
+      -1
+     ],
+     "size": [
+      2,
+      12,
+      2
+     ],
+     "uv": [
+      40,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "left_arm",
+   "pivot": [
+    5,
+    22,
+    0
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      4,
+      12,
+      -1
+     ],
+     "size": [
+      2,
+      12,
+      2
+     ],
+     "uv": [
+      40,
+      16
+     ],
+     "mirror": true
+    }
+   ]
+  },
+  {
+   "name": "right_leg",
+   "pivot": [
+    -2,
+    12,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3,
+      0,
+      -1
+     ],
+     "size": [
+      2,
+      12,
+      2
+     ],
+     "uv": [
+      0,
+      16
+     ]
+    }
+   ],
+   "walk": [
+    "x",
+    0,
+    40
+   ]
+  },
+  {
+   "name": "left_leg",
+   "pivot": [
+    2,
+    12,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      1,
+      0,
+      -1
+     ],
+     "size": [
+      2,
+      12,
+      2
+     ],
+     "uv": [
+      0,
+      16
+     ],
+     "mirror": true
+    }
+   ],
+   "walk": [
+    "x",
+    180,
+    40
+   ]
+  }
+ ]
+}

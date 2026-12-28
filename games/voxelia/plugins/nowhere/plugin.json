@@ -1,0 +1,24 @@
+{
+	"id": "nowhere",
+	"name": "plugin.nowhere.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"priority": 6,
+	"category": "plugin.nowhere.category",
+	"description": "plugin.nowhere.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"tags": [
+		"dimension",
+		"mist"
+	],
+	"generators": [
+		{
+			"id": "nowhere",
+			"hidden": true,
+			"name": "generator.nowhere.nowhere.name",
+			"description": "generator.nowhere.nowhere.description"
+		}
+	]
+}

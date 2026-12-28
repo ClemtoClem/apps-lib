@@ -1,0 +1,20 @@
+{
+	"kind": "sound",
+	"order": 61,
+	"icon": "VOLUME_UP",
+	"folder": "sounds",
+	"recursive": false,
+	"types": ["sound"],
+	"newFile": "sounds/assets.json",
+	"sample": {"type": "sound", "path": "sounds/"},
+	"groups": {
+		"general": {
+			"type": "choice sound",
+			"id": "text",
+			"path": "file sounds",
+			"paths": ["file sounds"],
+			"volume": "float 0 2 =1",
+			"pitchVariation": "float 0 1 =0"
+		}
+	}
+}

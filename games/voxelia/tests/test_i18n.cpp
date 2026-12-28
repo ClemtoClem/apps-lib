@@ -95,7 +95,7 @@ TEST(Voxelia_I18nSourceKeysExistAndSwitch) {
 	for (const char *file : {"games/voxelia/src/game/hud.cpp", "games/voxelia/src/game/hud_view.cpp", "games/voxelia/src/game/forms.cpp",
 							 "games/voxelia/src/app/menus.cpp", "games/voxelia/src/studio/studio.cpp", "games/voxelia/src/studio/panels.cpp"})
 		for (const std::string &key : KeysInSource(file)) {
-			if (key.starts_with("studio.mods.new") || key.ends_with(".") || key.ends_with(".x") || key.find("{}") != std::string::npos)
+			if (key.starts_with("studio.plugins.new") || key.ends_with(".") || key.ends_with(".x") || key.find("{}") != std::string::npos)
 				continue; // clés construites à l'exécution
 			if (!i18n::I18n().Contains(key) || !fr.Contains(key)) {
 				std::printf("  clé absente du catalogue : %s (%s)\n", key.c_str(), file);
@@ -113,22 +113,21 @@ TEST(Voxelia_I18nSourceKeysExistAndSwitch) {
 	CHECK(i18n::Tr("ui.inventory.title") != std::string_view("Inventory"));
 }
 
-// Chaque texte visible des mods a sa clé dans les quatre langues, et change de langue sans recharger.
-TEST(Voxelia_I18nModTextsTranslatedAndSwitch) {
+// Chaque texte visible des plugins a sa clé dans les quatre langues, et change de langue sans recharger.
+TEST(Voxelia_I18nPluginTextsTranslatedAndSwitch) {
 	jobs::ThreadPool pool{4};
 	voxelia::Content content;
-	REQUIRE(content.Load("games/voxelia/mods", {}, pool));
-	const voxel::BlockId stone = content.blocks.Find("core:stone");
-	const std::string original = content.blocks.Get(stone).displayName;
+	REQUIRE(content.Load("games/voxelia/plugins", {}, pool));
+	const voxel::BlockId stone = content.blocks.Find("vanilla:stone");
 	content.ApplyLanguage("fr");
 	CHECK(content.sourceTexts.size() > 4000);
-	for (const voxel::ModInfo &mod : content.mods.Mods())
+	for (const voxel::PluginInfo &plugin : content.plugins.Plugins())
 		for (const char *code : {"fr", "en", "ja", "zh-CN"}) {
 			i18n::Translator tr;
-			REQUIRE(tr.LoadFile(mod.directory / "i18n" / (std::string(code) + ".json")).IsOk());
-			const std::string prefix = "." + mod.id + ".";
+			REQUIRE(tr.LoadFile(plugin.directory / "i18n" / (std::string(code) + ".json")).IsOk());
+			const std::string prefix = "." + plugin.id + ".";
 			for (const auto &[key, text] : content.sourceTexts)
-				if (const size_t dot = key.find('.'); key.compare(dot, prefix.size(), prefix) == 0 && !tr.Contains(key)) {
+				if (const size_t dot = key.find('.'); key.compare(dot, prefix.size(), prefix) == 0 && !tr.Contains(text) && !i18n::I18n().Contains(text)) {
 					std::printf("  %s : clé absente de %s\n", key.c_str(), code);
 					CHECK(false);
 				}
@@ -140,5 +139,5 @@ TEST(Voxelia_I18nModTextsTranslatedAndSwitch) {
 	CHECK_EQ(content.blocks.Get(stone).displayName, std::string("Stone"));
 	CHECK_EQ(i18n::Localize(message), std::string("Stone"));
 	content.ApplyLanguage("fr");
-	CHECK_EQ(content.blocks.Get(stone).displayName, original);
+	CHECK_EQ(content.blocks.Get(stone).displayName, std::string("Pierre"));
 }

@@ -21,6 +21,10 @@ struct FragUniform {
 	math::FVector4 params;	 // x = seuil alpha, y = lumière du jour, z = opacité min, w = interval LOD (blocs)
 	math::FVector4 cameraPos; // xyz = position de la caméra (calcul du niveau de détail), w = direction du soleil (x)
 	math::FVector4 extra;	  // x = rebonds de réflexion (intensité spéculaire), y = lumière minimale, zw = direction du soleil (y, z)
+	math::FVector4 season;	  // x = date, y = neige des plantes, z = feuillage, w = pas des ombres du soleil
+	math::FVector4 sunColor;  // rgb, w = intensité
+	math::FVector4 zenith;	  // rgb, w = temps (s)
+	math::FVector4 fogRange;  // x = début, y = fin de la brume, z = surface de l'eau, w = caméra immergée
 };
 struct LightsUniform {
 	math::FVector4 count;
@@ -63,6 +67,7 @@ sdl3::GpuShader MakeShader(SDL_GPUDevice *dev, const unsigned char *code, size_t
 struct ModelUniform {
 	math::FMatrix4 model;
 	math::FVector4 tint;
+	math::FVector4 shader;
 };
 
 struct SkyUniform {
@@ -129,7 +134,7 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 						: SDL_GPU_TEXTUREFORMAT_D24_UNORM;
 	using namespace spirv;
 	auto voxelVs = MakeShader(m_device, k_voxel_vert, sizeof k_voxel_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2, 1);
-	auto voxelFs = MakeShader(m_device, k_voxel_frag, sizeof k_voxel_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 2, 1);
+	auto voxelFs = MakeShader(m_device, k_voxel_frag, sizeof k_voxel_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 2, 1);
 	auto detailVs = MakeShader(m_device, k_detail_vert, sizeof k_detail_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2, 1);
 	auto boxVs = MakeShader(m_device, k_box_vert, sizeof k_box_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
 	auto boxFs = MakeShader(m_device, k_box_frag, sizeof k_box_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
@@ -383,7 +388,7 @@ bool Renderer::Init(sdl3::GpuDevice &device) {
 			return false;
 		m_shadowVolume = std::move(stex.Value());
 	}
-	// Texture par défaut (1 couche blanche) en attendant celles des mods.
+	// Texture par défaut (1 couche blanche) en attendant celles des plugins.
 	std::vector<uint8_t> white(size_t(kTextureSize) * kTextureSize * 4, 255);
 	return SetBlockTextures(white, 1) && SetLayerAnimations({}) && SetLayerSurfaces({});
 }
@@ -407,9 +412,32 @@ void FillTransparentTexels(std::span<uint8_t> rgba) {
 }
 
 bool Renderer::SetBlockTextures(std::span<const uint8_t> rgba, uint32_t layers) {
-	constexpr uint32_t kSize = kTextureSize, kLevels = kTextureMipLevels;
-	if (layers == 0 || rgba.size() < size_t(layers) * kSize * kSize * 4)
+	constexpr size_t kLayerBytes = size_t(kTextureSize) * kTextureSize * 4;
+	if (layers == 0 || rgba.size() < layers * kLayerBytes)
 		return false;
+	if (layers > kTexturePageLayers * kTexturePages) {
+		core::log::Error("images des blocs : {} couches, {} au plus", layers, kTexturePageLayers * kTexturePages);
+		layers = kTexturePageLayers * kTexturePages;
+	}
+	std::array<sdl3::GpuTexture, kTexturePages> pages;
+	for (uint32_t first = 0, page = 0; first < layers; first += kTexturePageLayers, ++page) {
+		const uint32_t count = std::min(layers - first, kTexturePageLayers);
+		auto texture = UploadTexturePage(rgba.subspan(first * kLayerBytes, count * kLayerBytes), count);
+		if (!texture)
+			return false;
+		pages[page] = std::move(*texture);
+	}
+	m_blockTextures = std::move(pages);
+	m_blockTextureBytes = 0;
+	for (int level = 0; level < kTextureMipLevels; ++level) {
+		const auto side = size_t(std::max(kTextureSize >> level, 1));
+		m_blockTextureBytes += side * side * 4 * layers;
+	}
+	return true;
+}
+
+std::optional<sdl3::GpuTexture> Renderer::UploadTexturePage(std::span<const uint8_t> rgba, uint32_t layers) {
+	constexpr uint32_t kSize = kTextureSize;
 	SDL_GPUTextureCreateInfo ci{};
 	ci.type = SDL_GPU_TEXTURETYPE_2D_ARRAY;
 	ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -417,11 +445,11 @@ bool Renderer::SetBlockTextures(std::span<const uint8_t> rgba, uint32_t layers) 
 	ci.width = kSize;
 	ci.height = kSize;
 	ci.layer_count_or_depth = layers;
-	ci.num_levels = kLevels;
+	ci.num_levels = kTextureMipLevels;
 	auto tex = m_dev->CreateTexture(ci);
 	auto tb = m_dev->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, uint32_t(rgba.size()));
 	if (!tex || !tb)
-		return false;
+		return std::nullopt;
 	{
 		auto map = tb.Value().Map();
 		auto *out = static_cast<uint8_t *>(map.GetData());
@@ -447,14 +475,9 @@ bool Renderer::SetBlockTextures(std::span<const uint8_t> rgba, uint32_t layers) 
 	}
 	SDL_EndGPUCopyPass(pass);
 	SDL_GenerateMipmapsForGPUTexture(cmd, tex.Value().Get());
-	const bool ok = SDL_SubmitGPUCommandBuffer(cmd);
-	m_blockTextures = std::move(tex.Value());
-	m_blockTextureBytes = 0;
-	for (uint32_t level = 0; level < kLevels; ++level) {
-		const size_t side = std::max<uint32_t>(kSize >> level, 1);
-		m_blockTextureBytes += side * side * 4 * layers;
-	}
-	return ok;
+	if (!SDL_SubmitGPUCommandBuffer(cmd))
+		return std::nullopt;
+	return std::move(tex.Value());
 }
 
 bool Renderer::UploadStorage(sdl3::GpuBuffer &target, std::span<const std::byte> data) {
@@ -669,7 +692,9 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	const math::FFrustum frustum = math::FFrustum::FromMatrix(vp);
 	FrameUniform frame{vp, {camera.position, 1.f}, {params.fogStart, params.fogEnd, params.time, 0}};
 	FragUniform frag{params.skyColor, {0.5f, params.daylight, 0.f, std::max(params.lodInterval, 1.f)}, {camera.position, params.sunDirection.x},
-					 {std::max(params.reflectionBounces, 0.f), params.minLight, params.sunDirection.y, params.sunDirection.z}};
+					 {std::max(params.reflectionBounces, 0.f), params.minLight, params.sunDirection.y, params.sunDirection.z},
+					 {params.season.x, params.season.y, params.season.z, float(std::max(params.sunShadowSteps, 0))}, params.sunColor,
+					 {params.skyZenithColor.x, params.skyZenithColor.y, params.skyZenithColor.z, params.time}, {params.fogStart, params.fogEnd, params.waterSurface, params.underwater ? 1.f : 0.f}};
 
 	// Chunks visibles, triés par distance.
 	struct Visible {
@@ -706,7 +731,10 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	cmd.PushFragmentUniformData(0, frag);
 	SDL_GPUBuffer *anim = m_layerAnim.Get(), *surfaces = m_layerSurfaces.Get();
 	cmd.PushFragmentUniformData(1, MakeLights(params, m_shadowCenter, m_shadowSize));
-	SDL_GPUTextureSamplerBinding texBinding{m_blockTextures.Get(), m_sampler.Get()};
+	SDL_GPUTextureSamplerBinding texBinding{m_blockTextures[0].Get(), m_sampler.Get()};
+	std::array<SDL_GPUTextureSamplerBinding, kTexturePages - 1> morePages; // page absente : la première tient la place
+	for (size_t i = 0; i < morePages.size(); ++i)
+		morePages[i] = {m_blockTextures[i + 1].Get() ? m_blockTextures[i + 1].Get() : m_blockTextures[0].Get(), m_sampler.Get()};
 	SDL_GPUTextureSamplerBinding shadowBinding{m_shadowVolume.Get(), m_shadowSampler.Get()};
 	SDL_GPUBufferBinding indexBinding{m_quadIndices.Get(), 0};
 
@@ -718,6 +746,7 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 		SDL_BindGPUGraphicsPipeline(pass, translucentPass ? m_translucent.Get() : m_opaque.Get());
 		SDL_BindGPUFragmentSamplers(pass, 0, &texBinding, 1);
 		SDL_BindGPUFragmentSamplers(pass, 1, &shadowBinding, 1);
+		SDL_BindGPUFragmentSamplers(pass, 2, morePages.data(), uint32_t(morePages.size()));
 		SDL_BindGPUVertexStorageBuffers(pass, 0, &anim, 1);
 		SDL_BindGPUFragmentStorageBuffers(pass, 0, &surfaces, 1);
 		SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
@@ -781,6 +810,7 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 		SDL_BindGPUGraphicsPipeline(pass, m_detail.Get());
 		SDL_BindGPUFragmentSamplers(pass, 0, &texBinding, 1);
 		SDL_BindGPUFragmentSamplers(pass, 1, &shadowBinding, 1);
+		SDL_BindGPUFragmentSamplers(pass, 2, morePages.data(), uint32_t(morePages.size()));
 		SDL_BindGPUVertexStorageBuffers(pass, 0, &anim, 1);
 		SDL_BindGPUFragmentStorageBuffers(pass, 0, &surfaces, 1);
 		SDL_BindGPUIndexBuffer(pass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
@@ -820,7 +850,7 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 			const ModelGpu *g = m_models.Find(draw.model);
 			if (!g || !g->texture || draw.count == 0 || size_t(draw.first) + draw.count > content.vertices.size())
 				continue;
-			cmd.PushVertexUniformData(1, ModelUniform{draw.transform, draw.tint});
+			cmd.PushVertexUniformData(1, ModelUniform{draw.transform, draw.tint, draw.shader});
 			SDL_GPUTextureSamplerBinding skin{g->texture.Get(), m_skinSampler.Get()};
 			SDL_BindGPUFragmentSamplers(pass, 0, &skin, 1);
 			SDL_DrawGPUPrimitives(pass, draw.count, 1, draw.first, 0);

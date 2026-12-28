@@ -115,8 +115,9 @@ std::optional<ServerConfig> ServerConfig::Load(const fs::path &dir) {
 	c.backupHours = std::clamp(int(j["backupHours"]->AsInt(c.backupHours)), 0, 168);
 	c.keepBackups = std::clamp(int(j["keepBackups"]->AsInt(c.keepBackups)), 1, 100);
 	c.idleStopMinutes = std::clamp(int(j["idleStopMinutes"]->AsInt(c.idleStopMinutes)), 0, 1440);
-	for (const dataio::NodePtr &m : j["disabledMods"]->AsArray())
-		c.disabledMods.emplace_back(m->AsString());
+	for (const dataio::NodePtr &m : j["disabledPlugins"]->AsArray())
+		c.disabledPlugins.emplace_back(m->AsString());
+	c.game = std::string(j["game"]->AsString());
 	for (size_t i = 0; i < kRoleCount; ++i) {
 		const N &r = *(*j["roles"])[RoleId(Role(i))];
 		if (!r.IsObject())
@@ -147,10 +148,11 @@ bool ServerConfig::Save(const fs::path &dir) const {
 	o->Set("backupHours", N::MakeInt(backupHours));
 	o->Set("keepBackups", N::MakeInt(keepBackups));
 	o->Set("idleStopMinutes", N::MakeInt(idleStopMinutes));
-	dataio::NodePtr mods = N::MakeArray();
-	for (const std::string &m : disabledMods)
-		mods->Push(N::MakeString(m));
-	o->Set("disabledMods", std::move(mods));
+	dataio::NodePtr plugins = N::MakeArray();
+	for (const std::string &m : disabledPlugins)
+		plugins->Push(N::MakeString(m));
+	o->Set("disabledPlugins", std::move(plugins));
+	o->Set("game", N::MakeString(game));
 	dataio::NodePtr list = N::MakeObject();
 	for (size_t i = 0; i < kRoleCount; ++i) {
 		dataio::NodePtr r = N::MakeObject();

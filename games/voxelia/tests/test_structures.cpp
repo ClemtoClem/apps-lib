@@ -1,9 +1,9 @@
-// Formules (à la mathplot) et structures de blocs du mod « edit ».
+// Formules (à la mathplot) et structures de blocs du plugin « edit ».
 #include <cpp-maker/test.hpp>
 
 #include <map>
 
-#include "voxelia/scripting/formula.hpp"
+#include "voxelia/plugins/formula.hpp"
 #include "voxelia/world/structures.hpp"
 
 namespace {
@@ -176,7 +176,7 @@ TEST(Structures_FileFormatsRoundTrip) {
 	c.Set(1, 1, 0, 2, 3);
 	c.Set(1, 0, 0, voxel::kAir);
 	c.anchor = {1, 0, 0};
-	const std::map<voxel::BlockId, std::string> names{{voxel::kAir, "core:air"}, {1, "core:stone"}, {2, "core:dirt"}};
+	const std::map<voxel::BlockId, std::string> names{{voxel::kAir, "vanilla:air"}, {1, "vanilla:stone"}, {2, "vanilla:dirt"}};
 	auto namer = [&](voxel::BlockId id) { return names.at(id); };
 	auto resolver = [&](std::string_view n) -> std::optional<voxel::BlockId> {
 		for (const auto &[id, name] : names)
@@ -193,7 +193,7 @@ TEST(Structures_FileFormatsRoundTrip) {
 		CHECK(unknown.empty());
 		CHECK_EQ(back.Value().At(0, 0, 0), voxel::BlockId(1));
 		CHECK_EQ(back.Value().At(1, 1, 0), voxel::BlockId(2));
-		if (format != "json") // le format de mod ne garde pas l'orientation
+		if (format != "json") // le format de plugin ne garde pas l'orientation
 			CHECK_EQ(back.Value().orient[back.Value().Index(1, 1, 0)], uint8_t(3));
 		if (format != "we") // WorldEdit n'écrit pas l'air
 			CHECK(back.Value().anchor == math::IVec3(1, 0, 0));
@@ -202,9 +202,9 @@ TEST(Structures_FileFormatsRoundTrip) {
 	CHECK_EQ(voxelia::StructureFormat("maison.we"), std::string("we"));
 	CHECK_FALSE(voxelia::WriteStructure(c, "mts", namer).IsOk());
 	std::vector<std::string> unknown;
-	auto we = voxelia::ReadStructure(R"(5:return {{["x"] = 0, ["y"] = 0, ["z"] = 0, ["name"] = "default:stone"}, {x = 1, y = 0, z = 0, name = "mod:unknown"}})",
+	auto we = voxelia::ReadStructure(R"(5:return {{["x"] = 0, ["y"] = 0, ["z"] = 0, ["name"] = "default:stone"}, {x = 1, y = 0, z = 0, name = "plugin:unknown"}})",
 									 "we", resolver, unknown);
 	CHECK(we.IsOk());
-	CHECK_EQ(we.Value().At(0, 0, 0), voxel::BlockId(1)); // default:stone → core:stone
+	CHECK_EQ(we.Value().At(0, 0, 0), voxel::BlockId(1)); // default:stone → vanilla:stone
 	CHECK_EQ(unknown.size(), size_t(1));
 }

@@ -1,0 +1,30 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"item.lost.needle.description": "「どこでもない場所」で手に持つと、いちばん近い門を指します。",
+		"item.lost.needle.name": "迷い人の針",
+		"plugin.lost.board.close": "すぐ近く",
+		"plugin.lost.board.cold": "何も見えない",
+		"plugin.lost.board.exit": "出口",
+		"plugin.lost.board.feeling": "気配",
+		"plugin.lost.board.time": "経過",
+		"plugin.lost.board.title": "迷子",
+		"plugin.lost.board.warm": "近づいている",
+		"plugin.lost.category": "サバイバル",
+		"plugin.lost.command.description": "どこでもない場所に迷い込む",
+		"plugin.lost.description": "眠りはもう安全ではありません。ときどき「どこでもない場所」で目を覚まします。針が出口を示し、長居する者には霧がのしかかります。",
+		"plugin.lost.msg.already": "すでに迷っています。",
+		"plugin.lost.msg.arrived": "ここはどこ？霧の中に光の柱を探してください。",
+		"plugin.lost.msg.arrived.needle": "ここはどこ？迷い人の針を手に持ってください。",
+		"plugin.lost.msg.found": "{} 秒で出口を見つけました。",
+		"plugin.lost.msg.heavy": "霧で体がしびれてきました。そろそろ出ましょう。",
+		"plugin.lost.msg.points": "針の向き {}：{} m",
+		"plugin.lost.msg.still": "針は動きません。迷ってはいないようです。",
+		"plugin.lost.name": "迷子",
+		"plugin.lost.setting.chance.label": "眠るたびに迷い込む確率",
+		"plugin.lost.setting.chance.unit": "%",
+		"plugin.lost.setting.patience.label": "霧がのしかかるまでの時間（0：なし）",
+		"plugin.lost.setting.patience.unit": "秒"
+	}
+}

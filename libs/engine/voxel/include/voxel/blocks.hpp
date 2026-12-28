@@ -2,7 +2,7 @@
 /**
  * @file blocks.hpp
  * @brief Registre des blocs : identifiants compacts (`BlockId` 16 bits), noms
- *        `mod:bloc`, matériau, textures par face, lumière émise. Rempli par les mods
+ *        `plugin:bloc`, matériau, textures par face, lumière émise. Rempli par les plugins
  *        (fichiers JSON du dossier `blocks` et `blocks.json`).
  *
  * Formes (phase 3) : un bloc peut décrire une forme `nodebox` (boîtes en unités bloc,
@@ -11,7 +11,7 @@
  * une connectivité automatique :
  *
  * @code
- *   "connects": { "to": ["core:fence", "#fence", "#solid"],
+ *   "connects": { "to": ["vanilla:fence", "#fence", "#solid"],
  *                 "north": [[x0,y0,z0,x1,y1,z1]…], "south": […], "east": […], "west": […],
  *                 "up": […], "down": […] }
  * @endcode
@@ -30,6 +30,7 @@
 #include <dataio/json.hpp>
 #include <math/math.hpp>
 
+#include "shape.hpp"
 #include "types.hpp"
 
 namespace voxel {
@@ -44,6 +45,7 @@ using BlockBox = std::array<float, 8>;
 struct BlockTriangle {
 	std::array<float, 9> position;
 	std::array<float, 6> uv;
+	uint8_t slot = 0; // image : rang dans `BlockDef::textures`
 };
 
 /// Connectivité automatique d'un bloc à ses voisins.
@@ -75,7 +77,7 @@ struct BlockSwing {
 struct BlockInteraction {
 	std::string toggle; // bloc de remplacement (porte ouverte ↔ fermée, lampe allumée ↔ éteinte)
 	std::string action; // action du joueur : « sit » (s'asseoir), « sleep » (dormir)
-	std::string call;	// fonction globale du script du mod appelée avec l'évènement
+	std::string call;	// fonction du plugin appelée avec l'évènement
 	std::string sound;	// son joué à l'interaction
 	int turn = 0;		// quarts de tour ajoutés à l'orientation quand il bascule
 	float swingTime = 0.25f;		// durée du mouvement (s)
@@ -98,30 +100,35 @@ enum class Material : uint8_t {
 };
 
 struct BlockDef {
-	std::string name;		 // « core:stone »
+	std::string name;		 // « vanilla:stone »
 	std::string displayName; // « Pierre »
 	Material material = Material::Opaque;
-	std::array<std::string, 6> textures; // nom de texture par face (Face)
+	std::array<std::string, 6> textures; // nom de texture par face (Face), ou par matière d'un maillage
 	std::array<uint16_t, 6> layers{};	 // couche dans la texture-tableau (résolue par le rendu)
+	/// Texture unifiée : les blocs voisins de même sorte partagent un seul cadre (verre). Largeur du
+	/// cadre en seizièmes de bloc ; 0 : chaque bloc garde le sien.
+	uint8_t connectedFrame = 0;
+	std::array<uint16_t, 6> connectedTiles{}; // première des images sans cadre de chaque face (résolue par le rendu)
 	uint8_t light = 0;					 // lumière émise 0..15
 	std::string biomeTint;				 // teinte de biome des textures (« foliage », « grass »…), vide : aucune
 	bool solid = true;					 // collision
 	bool cross = false;					 // végétation rendue en croix
 	float hardness = 1.0f;				 // dureté (temps de minage de base)
 	std::string bestTool;				 // outil optimal (« pickaxe », « axe », « shovel »… ; vide : main nue)
-	std::string soundGroup;				 // matière sonore (« core:wood » ; vide : aucune)
+	std::string soundGroup;				 // matière sonore (« vanilla:wood » ; vide : aucune)
 	std::vector<std::string> tags;
-	std::string mod;
+	std::string plugin;
 	bool overhang = false;				  // une boîte de la forme dépasse de la cellule
 	std::vector<BlockBox> boxes;		  // forme nodebox (vide : cube plein ou croix)
 	std::vector<BlockTriangle> mesh;	  // maillage .obj / .b3d (vide : aucun)
-	std::vector<BlockBox> collision;	  // collision (vide : cube plein si solide)
+	std::vector<SolidBox> collision;	  // collision (vide : cube plein si solide)
+	bool slanted = false;				  // une boîte de collision au moins est triangulaire
 	ConnectRule connect;				  // connectivité automatique
-	BlockInteraction interact;			  // clic droit (bascule, action, script)
+	BlockInteraction interact;			  // clic droit (bascule, action, fonction)
 	std::vector<BlockPart> parts;		  // cellules posées avec le bloc (relatives au bloc)
 	std::array<int, 3> partOf{};		  // partie d'un bloc multiple : décalage vers la cellule racine
 	bool isPart = false;
-	std::string icon;					  // image d'inventaire (« core:items/oak_door »), vide : rendu du bloc
+	std::string icon;					  // image d'inventaire (« vanilla:items/oak_door »), vide : rendu du bloc
 	bool item = true;					  // présent dans l'inventaire créatif
 
 	// ── Liquides ────────────────────────────────────────────────────────
@@ -153,13 +160,19 @@ struct BlockDef {
 	float grain = 0.f;					 // variation de clarté, 0 uni, 1 très granuleux
 	float relief = 1.f;					 // force de la carte de normales (« <texture>_n.png »)
 
+	/// Épaisseur en seizièmes de bloc d'un bloc plat posé au sol (couche de neige, tapis de feuilles) ;
+	/// 16 : cube entier. Un bloc plat se traverse et se maille en grandes faces, comme un liquide.
+	uint8_t thickness = 16;
+	/// Réaction aux saisons (couleur, neige) : voir `SeasonLook`.
+	enum class SeasonLook : uint8_t { None, Grass, Deciduous, Evergreen, Blossom, Fallen, Snow } season = SeasonLook::None;
+
 	// ── Surface (physique du joueur et des créatures) ─────────────────────
 	float surfaceSlipperiness = 0.f; // 0 : adhérence normale, 1 : glisse parfaitement
 	float surfaceSpeed = 1.f;        // multiplicateur de vitesse de marche sur ce bloc (1 : normal)
 
 	[[nodiscard]] bool HasShape() const noexcept { return !boxes.empty() || !mesh.empty(); }
 
-	[[nodiscard]] bool IsOpaque() const noexcept { return material == Material::Opaque && boxes.empty() && mesh.empty(); }
+	[[nodiscard]] bool IsOpaque() const noexcept { return material == Material::Opaque && thickness >= 16 && boxes.empty() && mesh.empty(); }
 	[[nodiscard]] bool IsVisible() const noexcept { return material != Material::Air; }
 	[[nodiscard]] bool IsLiquid() const noexcept { return liquidRange > 0 || material == Material::Liquid; }
 	[[nodiscard]] bool HasTag(std::string_view t) const noexcept;
@@ -177,9 +190,9 @@ public:
 
 	/// Enregistre (ou remplace) un bloc ; retourne son identifiant.
 	BlockId Register(BlockDef def);
-	/// Charge une liste JSON de définitions pour le mod `modId` (`baseDir` : dossier du mod,
+	/// Charge une liste JSON de définitions pour le plugin `pluginId` (`baseDir` : dossier du plugin,
 	/// pour les maillages `.obj` / `.b3d`). Retourne le nombre de blocs.
-	size_t LoadDefinitions(const dataio::NodePtr &list, std::string_view modId, const std::filesystem::path &baseDir = {});
+	size_t LoadDefinitions(const dataio::NodePtr &list, std::string_view pluginId, const std::filesystem::path &baseDir = {});
 	/// Vrai si un bloc `rule` se connecte au bloc `other` (identifiants, étiquettes, #solid).
 	[[nodiscard]] bool Connects(const ConnectRule &rule, BlockId other) const noexcept;
 
@@ -196,8 +209,8 @@ public:
 	[[nodiscard]] bool IsSolid(BlockId id) const noexcept { return m_solid[id]; }
 	[[nodiscard]] Material MaterialOf(BlockId id) const noexcept { return m_material[id]; }
 
-	/// Nom complet : « stone » dans le mod « core » → « core:stone ».
-	[[nodiscard]] static std::string Qualify(std::string_view name, std::string_view modId);
+	/// Nom complet : « stone » dans le plugin « vanilla » → « vanilla:stone ».
+	[[nodiscard]] static std::string Qualify(std::string_view name, std::string_view pluginId);
 
 private:
 	std::vector<BlockDef> m_defs;

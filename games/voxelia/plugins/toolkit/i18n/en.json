@@ -1,0 +1,15 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.toolkit.category": "library",
+		"plugin.toolkit.command.records.description": "Best scores saved in this world",
+		"plugin.toolkit.command.records.usage": "/records [board]",
+		"plugin.toolkit.description": "Library for other plugins: records saved with the world, readable durations, on-screen countdown.",
+		"plugin.toolkit.msg.boards": "Boards: {}. Details: /records <board>",
+		"plugin.toolkit.msg.go": "Go!",
+		"plugin.toolkit.msg.none": "No records in this world.",
+		"plugin.toolkit.msg.unknown": "No records on board “{}”.",
+		"plugin.toolkit.name": "Shared tools"
+	}
+}

@@ -1,0 +1,168 @@
+{
+ "type": "rig_template",
+ "id": "snow_golem",
+ "format": "rig",
+ "textureSize": [
+  64,
+  64
+ ],
+ "animationTemplate": "vanilla:golem",
+ "parts": [
+  {
+   "name": "head",
+   "pivot": [
+    0,
+    20,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      20,
+      -4
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "inflate": -0.5
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "body",
+   "pivot": [
+    0,
+    11,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -5,
+      11,
+      -5
+     ],
+     "size": [
+      10,
+      10,
+      10
+     ],
+     "uv": [
+      0,
+      16
+     ],
+     "inflate": -0.5
+    }
+   ]
+  },
+  {
+   "name": "bottom",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -6,
+      0,
+      -6
+     ],
+     "size": [
+      12,
+      12,
+      12
+     ],
+     "uv": [
+      0,
+      36
+     ],
+     "inflate": -0.5
+    }
+   ]
+  },
+  {
+   "name": "right_arm",
+   "pivot": [
+    -5,
+    18,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    -20
+   ],
+   "boxes": [
+    {
+     "from": [
+      -16,
+      16,
+      -1
+     ],
+     "size": [
+      12,
+      2,
+      2
+     ],
+     "uv": [
+      32,
+      0
+     ],
+     "inflate": -0.5
+    }
+   ],
+   "idle": [
+    "z",
+    0,
+    5
+   ]
+  },
+  {
+   "name": "left_arm",
+   "pivot": [
+    5,
+    18,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    20
+   ],
+   "boxes": [
+    {
+     "from": [
+      4,
+      16,
+      -1
+     ],
+     "size": [
+      12,
+      2,
+      2
+     ],
+     "uv": [
+      32,
+      0
+     ],
+     "inflate": -0.5
+    }
+   ],
+   "idle": [
+    "z",
+    180,
+    5
+   ]
+  }
+ ]
+}

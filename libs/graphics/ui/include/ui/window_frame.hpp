@@ -33,6 +33,7 @@
 #include <string_view>
 #include <vector>
 
+#include "builder.hpp"
 #include "ui.hpp"
 
 struct SDL_Window;
@@ -96,6 +97,16 @@ struct WindowFrameResult {
 
 /// Dessine la barre de titre et traite ses boutons. À appeler avant le contenu.
 WindowFrameResult WindowFrame(Context &u, const Rect &window, const WindowFrameOptions &options);
+
+class Ui;
+
+/// Boutons réduire, agrandir / restaurer et fermer d'une barre de titre retenue (`#window.minimize`,
+/// `#window.maximize`, `#window.close`) ; `onAction` reçoit l'action à passer à `WindowChrome::Apply`.
+[[nodiscard]] WidgetBuilder WindowControls(bool maximized, std::function<void(FrameAction)> onAction);
+
+/// Zones d'une barre de titre retenue, pour `WindowChrome::Update` : la barre `bar` déplace la
+/// fenêtre, sauf sur les widgets `interactive` et les boutons de `WindowControls`.
+[[nodiscard]] FrameLayout FrameLayoutOf(const Ui &ui, const Rect &window, std::string_view bar, std::span<const std::string_view> interactive);
 
 /// Liaison à une fenêtre SDL sans décoration : zones de déplacement et de redimensionnement
 /// gérées par le système, actions des boutons de la fenêtre.

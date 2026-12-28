@@ -1,0 +1,143 @@
+{
+	"type": "interactive",
+	"id": "delorean",
+	"displayName": "entity.cars.delorean.name",
+	"description": "entity.cars.delorean.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:delorean",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/delorean/steel"
+		],
+		"materials": [
+			"cars:entities/parts/dark_grey",
+			"cars:entities/parts/black",
+			"cars:entities/parts/delorean_glasses",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/painting2",
+			"cars:entities/parts/delorean_fuel",
+			"cars:entities/parts/delorean_wheel",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights",
+			"cars:entities/parts/grey"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 2.0,
+			"y": 1.56,
+			"z": 2.0
+		},
+		"collider": [
+			2.0,
+			1.56,
+			2.0
+		]
+	},
+	"physics": {
+		"mass": 1200,
+		"maxSpeed": 68
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 34,
+			"reverseSpeed": 6,
+			"acceleration": 11,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 15,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				2.38,
+				1.56,
+				4.35
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.5,
+			"engine": "cars:delorean_engine",
+			"loop": 1.27,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.465,
+				-0.262,
+				0.435
+			],
+			[
+				0.465,
+				-0.262,
+				0.435
+			]
+		]
+	}
+}

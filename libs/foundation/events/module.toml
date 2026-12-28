@@ -1,7 +1,7 @@
 [module]
 name = "events"
 version = "1.0.0"
-description = "Typed event bus (double-buffered queues, immediate signals) and string-keyed mod events"
+description = "Typed event bus (double-buffered queues, immediate signals) and string-keyed plugin events"
 type = "header-only"           # static | shared | header-only
 
 [sources]

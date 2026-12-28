@@ -1,0 +1,88 @@
+{
+	"type": "creature",
+	"id": "cow",
+	"displayName": "entity.menagerie.cow.name",
+	"description": "entity.menagerie.cow.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:cow",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/cow/coat_1",
+			"menagerie:entities/cow/coat_2",
+			"menagerie:entities/cow/coat_3",
+			"menagerie:entities/cow/coat_4",
+			"menagerie:entities/cow/coat_5"
+		],
+		"sounds": {
+			"idle": "menagerie:cow_idle",
+			"hurt": "menagerie:cow_hurt",
+			"death": "menagerie:cow_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.95,
+			"y": 1.35,
+			"z": 0.95
+		},
+		"collider": [
+			0.95,
+			1.35,
+			0.95
+		]
+	},
+	"physics": {
+		"mass": 365.5,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 20,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:beef",
+			3
+		],
+		[
+			"vanilla:leather",
+			2
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat"
+		],
+		"breed": true,
+		"milk": true
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:plains",
+			"vanilla:meadow",
+			"vanilla:flower_forest",
+			"vanilla:savanna"
+		],
+		"chance": 0.006,
+		"max": 4,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:cow"
+	}
+}

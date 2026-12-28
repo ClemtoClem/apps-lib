@@ -1,5 +1,6 @@
 // Joueurs d'une partie. En solo il n'y en a qu'un ; sur un serveur, l'état de chacun est rangé à part
 // et échangé avec celui du « joueur courant » le temps d'agir pour lui (`WithPlayer`).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -22,7 +23,7 @@ struct Game::PlayerSlot {
 	// Champs échangés.
 	float speedScale = 1, yaw = 0, pitch = 0, flip = 0, gravity = 1, hunger = 20, air = 10, saturation = 5, deathTimer = 0, sleepTime = 0, fallStartY = 0, breakCooldown = 0,
 		  miningProgress = 0, hitSoundTimer = 0, invulnerableUntil = 0, gestureTime = 0, swing = 1, hurtFlash = 0;
-	bool flying = false, crouching = false, crouchLock = false, wasOnGround = true, prevPrimary = false, prevSecondary = false, leftCancelled = false, god = false,
+	bool flying = false, crouching = false, crouchLock = false, wasOnGround = true, prevPrimary = false, prevSecondary = false, prevUse = false, leftCancelled = false, god = false,
 		 frozen = false, inventoryOpen = false;
 	int hotbar = 0, xp = 0, mode = 0;
 	math::FVector3 eye{}, restAnchor{}, lie{0, 0, 1};
@@ -32,11 +33,13 @@ struct Game::PlayerSlot {
 	ItemStack offhand, cursor;
 	std::optional<voxel::RayHit> target;
 	std::optional<std::pair<ecs::Entity, float>> targetEntity;
+	std::optional<VehicleControl> control;
 	std::string deathCause, actionHint;
 	std::optional<math::FVector3> spawnPoint;
 	std::vector<StatusEffect> effects;
 	MovementScale movement;
 	std::optional<math::IVec3> seat, bed;
+	std::optional<Riding> riding;
 	PlayerInput input;
 	std::optional<SlotsWindow> slotsWindow;
 	std::optional<Form> form;
@@ -72,6 +75,7 @@ void Game::SwapPlayer(PlayerSlot &s) {
 	std::swap(m_wasOnGround, s.wasOnGround);
 	std::swap(m_prevPrimary, s.prevPrimary);
 	std::swap(m_prevSecondary, s.prevSecondary);
+	std::swap(m_prevUse, s.prevUse);
 	std::swap(m_leftCancelled, s.leftCancelled);
 	std::swap(m_god, s.god);
 	std::swap(m_frozen, s.frozen);
@@ -90,6 +94,7 @@ void Game::SwapPlayer(PlayerSlot &s) {
 	std::swap(m_cursor, s.cursor);
 	std::swap(m_target, s.target);
 	std::swap(m_targetEntity, s.targetEntity);
+	std::swap(m_aimedControl, s.control);
 	std::swap(m_deathCause, s.deathCause);
 	std::swap(m_actionHint, s.actionHint);
 	std::swap(m_spawnPoint, s.spawnPoint);
@@ -97,6 +102,7 @@ void Game::SwapPlayer(PlayerSlot &s) {
 	std::swap(m_movement, s.movement);
 	std::swap(m_seat, s.seat);
 	std::swap(m_bed, s.bed);
+	std::swap(m_riding, s.riding);
 	std::swap(m_input, s.input);
 	std::swap(m_slotsWindow, s.slotsWindow);
 	std::swap(m_form, s.form);
@@ -120,13 +126,20 @@ const std::vector<Game::StatusEffect> *Game::OtherEffects(ecs::Entity e) const n
 	return nullptr;
 }
 
+void Game::SetLook(float yaw, float pitch) {
+	m_yaw = yaw;
+	m_pitch = std::clamp(pitch, -1.55f, 1.55f);
+	if (m_options.sink && m_player)
+		m_options.sink->OpenUi(m_player, "look", Value(Map{{"yaw", Value(double(m_yaw))}, {"pitch", Value(double(m_pitch))}}));
+}
+
 bool Game::IsPlayer(ecs::Entity e) const noexcept { return e && (e == m_player || FindPlayer(e) != nullptr); }
 
 std::vector<PlayerRef> Game::Players() const {
 	std::vector<PlayerRef> out;
 	if (m_players.empty()) {
 		if (m_player)
-			out.push_back({m_player, Remote() ? m_options.link->PlayerName() : std::string("joueur"), Remote() ? m_options.link->PlayerRole() : Role::Admin});
+			out.push_back({m_player, Remote() ? m_options.link->PlayerName() : m_settings.playerName.empty() ? std::string("Player") : m_settings.playerName, Remote() ? m_options.link->PlayerRole() : Role::Admin});
 		return out;
 	}
 	for (const auto &p : m_players)
@@ -239,7 +252,7 @@ ecs::Entity Game::AddPlayer(std::string_view name, Role role, std::string_view s
 	s.role = role;
 	s.slots.assign(kInventorySlots, ItemStack{});
 	const math::FVector3 at = SpawnPoint();
-	s.id = s.entity = m_ecs.Spawn(voxel::Transform{at, 0.f}, voxel::Velocity{}, voxel::Body{{0.3f, 0.9f, 0.3f}}, voxel::Health{20, 20}, voxel::Kind{"core:player"},
+	s.id = s.entity = m_ecs.Spawn(voxel::Transform{at, 0.f}, voxel::Velocity{}, voxel::Body{{0.3f, 0.9f, 0.3f}}, voxel::Health{20, 20}, voxel::Kind{"vanilla:player"},
 								  voxel::Skin{std::string(skin)}, voxel::Transient{}, voxel::GridCell{});
 	s.mode = RoleGameMode(role);
 	s.flying = s.mode != 0;
@@ -258,20 +271,25 @@ ecs::Entity Game::AddPlayer(std::string_view name, Role role, std::string_view s
 			b->collide = m_playerMode != 2;
 	});
 	const ecs::Entity e = m_players.back()->id;
-	WithPlayer(e, [&] { Emit("player_join", script::Value(script::Map{{"player", script::Value(double(e.Bits()))}, {"new", script::Value(saved.empty())}})); });
+	WithPlayer(e, [&] { Emit("player_join", Value(Map{{"player", Value(double(e.Bits()))}, {"new", Value(saved.empty())}})); });
 	return e;
 }
 
-void Game::RemovePlayer(ecs::Entity e) {
+std::string Game::RemovePlayer(ecs::Entity e) {
 	const auto it = std::ranges::find_if(m_players, [&](const auto &p) { return p->id == e; });
+	std::string state;
 	if (it == m_players.end())
-		return;
+		return state;
 	WithPlayer(e, [&] {
 		CloseSlots();
-		Emit("player_leave", script::Value(script::Map{{"player", script::Value(double(e.Bits()))}}));
+		Dismount();
+		Emit("player_leave", Value(Map{{"player", Value(double(e.Bits()))}}));
+		state = SavePlayerState();
 	});
+	std::erase_if(m_sentPanels, [&](const auto &kv) { return std::get<0>(kv.first) == e.Bits(); });
 	m_players.erase(std::ranges::find_if(m_players, [&](const auto &p) { return p->id == e; }));
 	m_world->DespawnEntity(e);
+	return state;
 }
 
 commands::Memory &Game::CommandMemory() {
@@ -298,15 +316,15 @@ std::string Game::RunCommand(ecs::Entity sender, std::string_view name, Role rol
 	const size_t space = line.find(' ');
 	c.rest = space == std::string_view::npos ? std::string() : std::string(StringView(std::string(line.substr(space + 1))).Trim());
 	const CommandDef *def = FindCommand(c.label);
-	// Commande d'un mod du même nom : celle du jeu l'emporte.
-	const ScriptHost::Command *mod = nullptr;
-	if (!def && m_scripts)
-		for (const auto &m : m_scripts->Commands())
+	// Commande d'un plugin du même nom : celle du jeu l'emporte.
+	const PluginHost::Command *plugin = nullptr;
+	if (!def && m_pluginHost)
+		for (const auto &m : m_pluginHost->Commands())
 			if (m.id == c.label)
-				mod = &m;
-	if (!def && !mod)
+				plugin = &m;
+	if (!def && !plugin)
 		return UnknownCommand(c.label);
-	const std::string_view id = def ? def->id : std::string_view(mod->id);
+	const std::string_view id = def ? def->id : std::string_view(plugin->id);
 	const std::string shown = def && c.label != def->id ? std::format("/{} (= /{})", c.label, def->id) : std::format("/{}", c.label);
 	if (!m_permissions.Enabled(id))
 		return i18n::Msg("command.denied.disabled", shown);
@@ -320,7 +338,7 @@ std::string Game::RunCommand(ecs::Entity sender, std::string_view name, Role rol
 		return def->run(c);
 	}
 	std::string out;
-	auto run = [&] { out = m_scripts->RunModCommand(*mod, c.args); };
+	auto run = [&] { out = m_pluginHost->RunPluginCommand(*plugin, c.args); };
 	if (!WithPlayer(sender, run))
 		run();
 	return out;
@@ -352,8 +370,8 @@ std::string Game::UnknownCommand(std::string_view cmd) const {
 	};
 	for (const CommandDef &c : AllCommands())
 		consider(c.id);
-	if (m_scripts)
-		for (const auto &m : m_scripts->Commands())
+	if (m_pluginHost)
+		for (const auto &m : m_pluginHost->Commands())
 			consider(m.id);
 	if (!near.empty())
 		return i18n::Msg("command.common.unknown_suggestion", cmd, near);
@@ -394,37 +412,37 @@ bool Game::CraftRecipe(std::string_view id) {
 	return false;
 }
 
-bool Game::SetSlotsItems(const script::Value &items) {
+bool Game::SetSlotsItems(const Value &items) {
 	if (!m_slotsWindow || !items.IsList())
 		return false;
 	std::vector<ItemStack> next(m_slotsWindow->slots.size());
-	for (const script::Value &it : *items.AsList())
-		if (const script::List *l = it.AsList(); l && l->size() >= 3) {
+	for (const Value &it : *items.AsList())
+		if (const List *l = it.AsList(); l && l->size() >= 3) {
 			const int at = int((*l)[0].AsNumber(-1)), count = int((*l)[2].AsNumber(0));
 			const ItemId item = m_content.FindItem((*l)[1].AsString());
 			if (at >= 0 && size_t(at) < next.size() && item && count > 0 && count <= 999)
 				next[size_t(at)] = {item, count};
 		}
 	m_slotsWindow->slots = std::move(next);
-	const script::Value value = SlotsValue();
+	const Value value = SlotsValue();
 	m_slotsWindow->saved = value.ToString();
-	Emit("slots_changed", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}, {"id", script::Value(m_slotsWindow->id)}, {"items", value}}));
+	Emit("slots_changed", Value(Map{{"player", Value(double(m_player.Bits()))}, {"id", Value(m_slotsWindow->id)}, {"items", value}}));
 	return true;
 }
 
-void Game::SubmitRemoteForm(std::string_view form, script::Value values) {
+void Game::SubmitRemoteForm(std::string_view form, Value values) {
 	if (!m_form || m_form->id != form)
 		return; // formulaire qui n'est pas ouvert pour ce joueur
 	m_form.reset();
-	const script::Value p(double(m_player.Bits()));
-	Emit("form_submit", script::Value(script::Map{{"p", p}, {"player", p}, {"form", script::Value(std::string(form))}, {"v", std::move(values)}}));
+	const Value p(double(m_player.Bits()));
+	Emit("form_submit", Value(Map{{"p", p}, {"player", p}, {"form", Value(std::string(form))}, {"v", std::move(values)}}));
 }
 
 void Game::CloseRemoteForm(std::string_view form) {
 	if (!m_form || m_form->id != form)
 		return;
 	m_form.reset();
-	Emit("form_closed", script::Value(script::Map{{"p", script::Value(double(m_player.Bits()))}, {"form", script::Value(std::string(form))}}));
+	Emit("form_closed", Value(Map{{"p", Value(double(m_player.Bits()))}, {"form", Value(std::string(form))}}));
 }
 
 Game::SeatState Game::Seat() const noexcept { return {m_seat.has_value() || m_bed.has_value(), m_bed.has_value(), m_restAnchor, m_lieDirection}; }
@@ -534,7 +552,7 @@ void Game::UpdateRemotePlayer(ecs::Entity e, const RemoteInput &in, float dt) {
 		auto *v = m_ecs.Get<voxel::Velocity>(m_player);
 		if (!t || !b || !v)
 			return;
-		const bool seated = m_seat || m_bed;
+		const bool seated = m_seat || m_bed || m_riding;
 		m_yaw = in.yaw;
 		m_pitch = std::clamp(in.pitch, -1.55f, 1.55f);
 		t->yaw = m_yaw;
@@ -561,7 +579,14 @@ void Game::UpdateRemotePlayer(ecs::Entity e, const RemoteInput &in, float dt) {
 		m_camera.pitch = m_pitch;
 		const bool swimming = m_avatarState == voxel::AvatarState::Swim;
 		m_input = in.keys;
-		if (seated && !Dead()) {
+		if (m_riding && !Dead()) {
+			if (in.keys.crouch)
+				Dismount();
+			else
+				FollowVehicle();
+			if (m_riding) // assis, l'œil suit la tête : même visée que sur l'écran du client
+				m_camera.position = m_eye = RiderEye();
+		} else if (seated && !Dead()) {
 			t->position = m_restAnchor;
 			if (in.keys.jump || in.keys.crouch || in.keys.moveX != 0.f || in.keys.moveZ != 0.f)
 				StandUp();
@@ -573,7 +598,7 @@ void Game::UpdateRemotePlayer(ecs::Entity e, const RemoteInput &in, float dt) {
 				if (night && all && m_sleepTime > 4.f) {
 					m_timeOfDay = 0.26f;
 					Tell({}, i18n::Msg("game.sleep.good_morning"));
-					Emit("player_wake", script::Value());
+					Emit("player_wake", Value());
 					StandUp();
 				}
 			}

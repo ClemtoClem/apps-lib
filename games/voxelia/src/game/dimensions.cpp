@@ -1,6 +1,6 @@
 // Dimensions : plusieurs mondes dans une même sauvegarde. Le moteur ouvre, enregistre et
-// remplace les mondes ; ce qu'ils contiennent et la façon d'y entrer sont des règles des mods
-// (world/dimensions.json, voxel.generator, player.travel).
+// remplace les mondes ; ce qu'ils contiennent et la façon d'y entrer sont des règles des plugins
+// (world/dimensions/, voxel.generator, player.travel).
 #include <format>
 
 #include <core/hash.hpp>
@@ -23,7 +23,7 @@ std::optional<math::FVector3> ColorOf(const dataio::NodePtr &j) {
 } // namespace
 
 std::string Game::MainDimension() const {
-	const std::string_view id = m_content.mods.Config()->At("world.dimension")->AsString();
+	const std::string_view id = m_content.plugins.Config()->At("world.dimension")->AsString();
 	return id.empty() ? std::string("world") : std::string(id);
 }
 
@@ -34,12 +34,16 @@ std::optional<Dimension> Game::FindDimension(std::string_view id) const {
 	if (it == m_content.contentDefs.end())
 		return d.id == MainDimension() ? std::optional(d) : std::nullopt;
 	const dataio::Node &j = *it->second;
-	const std::string mod = d.id.substr(0, d.id.find(':'));
+	const std::string plugin = d.id.substr(0, d.id.find(':'));
 	d.label = std::string(j["displayName"]->AsString(d.id));
 	if (const std::string_view g = j["generator"]->AsString(); !g.empty())
-		d.generator = voxel::BlockRegistry::Qualify(g, mod);
+		d.generator = voxel::BlockRegistry::Qualify(g, plugin);
 	d.sky = ColorOf((*j["sky"])["color"]);
 	d.fog = ColorOf((*j["sky"])["fog"]);
+	d.sun = (*j["sky"])["sun"]->AsBool(true);
+	d.clouds = (*j["sky"])["clouds"]->AsBool(true);
+	d.stars = (*j["sky"])["stars"]->AsBool(true);
+	d.fogDistance = (*j["sky"])["fogDistance"]->AsFloat(0.f);
 	if (const dataio::NodePtr t = (*j["time"])["fixed"]; t->IsNumber())
 		d.fixedTime = t->AsFloat();
 	d.skyLight = (*j["light"])["sky"]->AsBool(true);
@@ -69,9 +73,9 @@ bool Game::OpenDimension(const std::string &id) {
 		cfg.terrain.script = found->generator;
 	}
 	cfg.remote = Remote();
-	cfg.terrainContent = m_content.mods.Config()->Get("terrain");
-	cfg.structures = [this](std::string_view name) { return m_content.mods.FindStructure(name); };
-	for (const voxel::ModInfo &m : m_content.mods.Mods())
+	cfg.terrainContent = m_content.plugins.Config()->Get("terrain");
+	cfg.structures = [this](std::string_view name) { return m_content.plugins.FindStructure(name); };
+	for (const voxel::PluginInfo &m : m_content.plugins.Plugins())
 		cfg.lateBlocks.insert(cfg.lateBlocks.end(), m.addedBlocks.begin(), m.addedBlocks.end());
 	auto world = std::make_unique<voxel::World>(m_content.blocks, m_ecs, m_pool, cfg);
 	if (!world->Open())
@@ -79,17 +83,17 @@ bool Game::OpenDimension(const std::string &id) {
 	m_world = std::move(world);
 	m_dimension = *found;
 	m_worldSettings.dimension = main ? std::string() : id;
-	if (m_content.SyncNewBlocks()) // blocs d'un mod absent, recréés pour ne pas être perdus
+	if (m_content.SyncNewBlocks()) // blocs d'un plugin absent, recréés pour ne pas être perdus
 		if (m_renderer)
 			m_content.UploadTextures(*m_renderer);
 	ApplySettings();
 	m_world->SetMeshContext(m_content.meshContext);
-	m_content.mods.SyncToDatabase(m_world->Storage());
-	// Paramètres effectifs des mods → table `config` (lus par voxel.setting et content.config).
-	for (const voxel::ModInfo &mod : m_content.mods.Mods())
-		for (const voxel::ModSetting &st : mod.settings) {
-			const dataio::NodePtr v = m_modSettings.Get(mod, st);
-			m_world->Storage().SetConfig(std::format("{}.{}", mod.id, st.id), v->IsString() ? std::string(v->AsString()) : dataio::WriteJson(v, -1), mod.id);
+	m_content.plugins.SyncToDatabase(m_world->Storage());
+	// Paramètres effectifs des plugins → table `config` (lus par voxel.setting et content.config).
+	for (const voxel::PluginInfo &plugin : m_content.plugins.Plugins())
+		for (const voxel::PluginSetting &st : plugin.settings) {
+			const dataio::NodePtr v = m_pluginSettings.Get(plugin, st);
+			m_world->Storage().SetConfig(std::format("{}.{}", plugin.id, st.id), v->IsString() ? std::string(v->AsString()) : dataio::WriteJson(v, -1), plugin.id);
 		}
 	m_world->onBlockChanged = [this](const math::IVec3 &p, voxel::BlockId oldId, voxel::BlockId newId) {
 		++m_blockRevision; // lumière à recalculer
@@ -97,6 +101,10 @@ bool Game::OpenDimension(const std::string &id) {
 			return;
 		if (onBlock)
 			onBlock(p, newId);
+		// Une couche de neige ou de feuilles ne tient pas dans le vide.
+		if (!m_content.blocks.IsOpaque(newId))
+			if (const voxel::BlockId above = m_world->GetBlock(p.x, p.y + 1, p.z); above != voxel::kAir && m_content.blocks.Get(above).thickness < 16)
+				m_world->SetBlock(p.x, p.y + 1, p.z, voxel::kAir);
 		// Les liquides changent sans arrêt : pas de ligne au journal pour chaque goutte.
 		if (m_content.blocks.Get(oldId).IsLiquid() || m_content.blocks.Get(newId).IsLiquid())
 			return;
@@ -127,6 +135,7 @@ void Game::DoTravel(const TravelRequest &request) {
 	DIAG_ZONE("Game::DoTravel");
 	const std::string from = m_dimension.id;
 	CloseSlots();
+	Dismount();
 	StandUp();
 	StopMining();
 	if (m_options.persistent)
@@ -149,6 +158,7 @@ void Game::DoTravel(const TravelRequest &request) {
 	m_swingingBlocks.clear();
 	m_entityMotion.clear();
 	m_entityEffects.clear();
+	m_spins.clear();
 	m_highlights.clear();
 	m_target.reset();
 	if (m_renderer)

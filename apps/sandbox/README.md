@@ -490,7 +490,7 @@ Analyse détaillée de `editor/src/{settings, menu, plugins, utils, world}` :
    → **Sandbox fera mieux** : un `KeyMap` unique (action → combinaison) alimente **à la fois** le
    dispatch **et** les libellés de menus (jamais de divergence), avec **détection de conflit**.
 
-2. **Réglages Fyrox** : `SettingsData` (`settings/mod.rs`) regroupe tout via `#[reflect(tag = "Group.*")]`
+2. **Réglages Fyrox** : `SettingsData` (`settings/plugin.rs`) regroupe tout via `#[reflect(tag = "Group.*")]`
    (champs `#[reflect(hidden)]` exclus), persisté en **RON** (`settings.ron`), `DerefMut` marque
    « sale » et notifie les abonnés. Fenêtre Réglages = **barre de recherche + barre latérale de
    groupes + inspecteur** + boutons Défaut/OK. → Modèle pour étendre `settings.cpp` de sandbox.

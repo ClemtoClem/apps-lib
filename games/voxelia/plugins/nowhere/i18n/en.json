@@ -1,0 +1,17 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"dimension.nowhere.nowhere.description": "An endless white plain lost in fog. Arches of light lead back.",
+		"dimension.nowhere.nowhere.name": "Nowhere",
+		"plugin.nowhere.category": "dimension",
+		"plugin.nowhere.command.description": "Travels to Nowhere",
+		"plugin.nowhere.description": "An empty, foggy dimension. Arches of light, one per region, lead back to where you came from. Other plugins can send players there.",
+		"plugin.nowhere.msg.closed": "You cannot go there from here.",
+		"plugin.nowhere.msg.subtitle": "Look for an arch of light",
+		"plugin.nowhere.msg.title": "Nowhere",
+		"plugin.nowhere.name": "Nowhere",
+		"generator.nowhere.nowhere.name": "Nowhere",
+		"generator.nowhere.nowhere.description": "White dunes and arches of light."
+	}
+}

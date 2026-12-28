@@ -1,6 +1,6 @@
 # foundation.events
 
-Diffusion d'événements pour le jeu et les mods : `Signal` (diffusion immédiate à priorités),
+Diffusion d'événements pour le jeu et les plugins : `Signal` (diffusion immédiate à priorités),
 `EventBus` (files typées doublement tamponnées) et `NamedEvents` (événements nommés par hachage
 64 bits). Espace de noms `events`.
 
@@ -35,7 +35,7 @@ bus.Dispatch();
 
 ## `NamedEvents`
 
-Événements nommés (pour les mods), clés hachées en 64 bits.
+Événements nommés (pour les plugins), clés hachées en 64 bits.
 
 ```cpp
 events::NamedEvents<std::string> hooks;

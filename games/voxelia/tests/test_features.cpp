@@ -1,4 +1,4 @@
-// Registre des fonctionnalités de Voxelia (déclarées par les mods, réglées par monde).
+// Registre des fonctionnalités de Voxelia (déclarées par les plugins, réglées par monde).
 #include <cpp-maker/test.hpp>
 
 #include <dataio/json.hpp>
@@ -16,14 +16,14 @@ dataio::NodePtr Json(std::string_view text) {
 
 FeatureRegistry Sample() {
 	FeatureRegistry reg;
-	(void)reg.Declare(Json(R"({"id": "vitals", "name": "Vitaux", "category": "Survie"})"), "core");
+	(void)reg.Declare(Json(R"({"id": "vitals", "name": "Vitaux", "category": "Survie"})"), "vanilla");
 	(void)reg.Declare(Json(R"({"id": "hunger", "name": "Faim", "category": "Survie", "requires": ["vitals"],
 		"params": {"decay": {"value": 0.04, "min": 0, "max": 1, "step": 0.01},
 		           "count": {"value": 3, "min": 1, "max": 9},
 		           "kill": {"value": false},
 		           "mode": {"value": "doux", "options": ["doux", "dur"]}}})"),
-					  "core");
-	(void)reg.Declare(Json(R"({"id": "music", "enabled": false, "category": "Ambiance"})"), "core");
+					  "vanilla");
+	(void)reg.Declare(Json(R"({"id": "music", "enabled": false, "category": "Ambiance"})"), "vanilla");
 	return reg;
 }
 
@@ -32,16 +32,16 @@ FeatureRegistry Sample() {
 TEST(Features_DeclareQualifyAndFind) {
 	FeatureRegistry reg = Sample();
 	CHECK_EQ(reg.All().size(), size_t(3));
-	CHECK(reg.Find("core:hunger") != nullptr);
+	CHECK(reg.Find("vanilla:hunger") != nullptr);
 	CHECK(reg.Find("hunger") != nullptr); // nom court : cherché dans core
-	CHECK(reg.Find("hunger")->dependencies.front() == "core:vitals");
+	CHECK(reg.Find("hunger")->dependencies.front() == "vanilla:vitals");
 	CHECK(reg.Find("nope") == nullptr);
 	CHECK(reg.Enabled("hunger"));
 	CHECK_FALSE(reg.Enabled("music"));
 	CHECK(reg.Enabled("unknown", true)); // inconnue : valeur de repli
 	CHECK_FALSE(reg.Enabled("unknown", false));
 	CHECK_EQ(reg.Categories().size(), size_t(2));
-	CHECK_FALSE(reg.Declare(Json(R"({"name": "sans id"})"), "core").IsOk());
+	CHECK_FALSE(reg.Declare(Json(R"({"name": "sans id"})"), "vanilla").IsOk());
 }
 
 TEST(Features_DependenciesBlock) {
@@ -49,10 +49,10 @@ TEST(Features_DependenciesBlock) {
 	CHECK(reg.SetEnabled("vitals", false));
 	CHECK_FALSE(reg.Enabled("hunger")); // activée, mais dépendance coupée
 	CHECK(reg.Find("hunger")->enabled);
-	CHECK_EQ(reg.Blockers("core:hunger").size(), size_t(1));
+	CHECK_EQ(reg.Blockers("vanilla:hunger").size(), size_t(1));
 	CHECK(reg.SetEnabled("vitals", true));
 	CHECK(reg.Enabled("hunger"));
-	CHECK(reg.Blockers("core:hunger").empty());
+	CHECK(reg.Blockers("vanilla:hunger").empty());
 }
 
 TEST(Features_ParamsAreTypedClampedAndStepped) {
@@ -83,8 +83,8 @@ TEST(Features_OverridesRoundTripAndReset) {
 	(void)reg.SetParam("hunger", "decay", dataio::Node::MakeFloat(0.3));
 	const dataio::NodePtr saved = reg.OverridesJson();
 	CHECK_EQ(saved->GetSize(), size_t(2));
-	CHECK(saved->Has("core:music"));
-	CHECK(!(*saved)["core:hunger"]->Has("enabled")); // seulement ce qui diffère
+	CHECK(saved->Has("vanilla:music"));
+	CHECK(!(*saved)["vanilla:hunger"]->Has("enabled")); // seulement ce qui diffère
 
 	FeatureRegistry other = Sample();
 	other.ApplyOverrides(saved);
@@ -100,14 +100,14 @@ TEST(Features_OverridesRoundTripAndReset) {
 
 TEST(Features_PendingOverridesSurviveReload) {
 	FeatureRegistry reg;
-	// Réglages d'un monde pour une fonctionnalité d'un mod pas encore chargé…
+	// Réglages d'un monde pour une fonctionnalité d'un plugin pas encore chargé…
 	reg.ApplyOverrides(Json(R"({"extra:boost": {"enabled": false, "params": {"power": 7}}})"));
 	CHECK(reg.Find("extra:boost") == nullptr);
 	CHECK(reg.OverridesJson()->Has("extra:boost")); // …conservés à l'enregistrement
 	(void)reg.Declare(Json(R"({"id": "boost", "params": {"power": {"value": 1, "max": 10}}})"), "extra");
 	CHECK_FALSE(reg.Enabled("extra:boost"));
 	CHECK_NEAR(reg.Number("extra:boost", "power", -1), 7, 1e-9);
-	// Rechargement des mods (Clear + Declare) : les réglages du joueur restent.
+	// Rechargement des plugins (Clear + Declare) : les réglages du joueur restent.
 	reg.Clear();
 	(void)reg.Declare(Json(R"({"id": "boost", "params": {"power": {"value": 2, "max": 10}}})"), "extra");
 	CHECK_FALSE(reg.Enabled("extra:boost"));
@@ -118,11 +118,11 @@ TEST(Features_RedeclarationKeepsPlayerChoices) {
 	FeatureRegistry reg = Sample();
 	(void)reg.SetParam("hunger", "decay", dataio::Node::MakeFloat(0.2));
 	const uint64_t rev = reg.Revision();
-	// Un mod plus tardif redéfinit core:hunger (nouveaux défauts).
-	CHECK(reg.Declare(Json(R"({"id": "core:hunger", "params": {"decay": {"value": 0.08, "max": 1}}})"), "hardcore").IsOk());
+	// Un plugin plus tardif redéfinit vanilla:hunger (nouveaux défauts).
+	CHECK(reg.Declare(Json(R"({"id": "vanilla:hunger", "params": {"decay": {"value": 0.08, "max": 1}}})"), "hardcore").IsOk());
 	CHECK_GT(reg.Revision(), rev);
-	CHECK_EQ(reg.Find("hunger")->mod, std::string("hardcore"));
+	CHECK_EQ(reg.Find("hunger")->plugin, std::string("hardcore"));
 	CHECK_NEAR(reg.Number("hunger", "decay", -1), 0.2, 1e-9); // choix du joueur conservé
-	reg.Reset("core:hunger");
+	reg.Reset("vanilla:hunger");
 	CHECK_NEAR(reg.Number("hunger", "decay", -1), 0.08, 1e-9); // nouveaux défauts
 }

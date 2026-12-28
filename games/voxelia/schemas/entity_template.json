@@ -1,0 +1,13 @@
+{
+	"kind": "entity_template",
+	"order": 45,
+	"icon": "LAYERS",
+	"folder": "templates",
+	"types": ["entity_template"],
+	"extends": "entity",
+	"newFile": "templates/entities/{id}.json",
+	"sample": {"type": "entity_template", "template": "vanilla:creature_base", "tags": []},
+	"groups": {
+		"general": {"type": "choice entity_template"}
+	}
+}

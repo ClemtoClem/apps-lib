@@ -1,0 +1,115 @@
+{
+	"kind": "entity",
+	"order": 40,
+	"icon": "PETS",
+	"folder": "entities",
+	"types": ["creature", "interactive", "entity"],
+	"newFile": "entities/{id}.json",
+	"sample": {
+		"type": "creature", "template": "vanilla:animal_base", "displayName": "",
+		"shape": {"type": "rig", "template": "vanilla:cow", "scale": 1.0}, "animations": {"template": "vanilla:quadruped"},
+		"collision": {"size": {"x": 0.9, "y": 1.3, "z": 0.9}}, "physics": {"mass": 30, "maxSpeed": 1.8, "jumpSpeed": 7}, "health": 10
+	},
+	"groups": {
+		"general": {
+			"type": "choice creature interactive entity",
+			"id": "text",
+			"template": "ref entity_template",
+			"displayName": "message",
+			"description": "longmessage",
+			"tags": ["text"],
+			"profession": "message",
+			"persistent": "bool =true"
+		},
+		"look": {
+			"shape": {"type": "choice rig =rig", "template": "ref rig_template,model", "scale": "float 0.05 20 =1", "yaw": "float -360 360 =0", "offset": "vec3"},
+			"animations": {"template": "ref animation_template"},
+			"assets": {"skins": ["texture"], "skin": "texture", "materials": ["texture"], "sounds": {"idle": "sound", "hurt": "sound", "death": "sound"}},
+			"shaders": {"rim": "float 0 1 =0.18", "emissive": "float 0 1 =0", "opacity": "float 0 1 =1"},
+			"light": {"color": "color1", "intensity": "float 0 10 =1", "range": "float 0 32", "offset": "vec3"},
+			"camera": {"distance": "float 0.5 64", "height": "float 0 32", "offset": "vec3", "fov": "float 20 120 =70", "follow": "choice body head =body"}
+		},
+		"physics": {
+			"collision": {"size": {"x": "float 0.05 16", "y": "float 0.05 16", "z": "float 0.05 16"}, "collider": "vec3"},
+			"physics": {
+				"mass": "float 0 100000 =30",
+				"maxSpeed": "float 0 200 =1.8",
+				"jumpSpeed": "float 0 40 =7",
+				"gravityScale": "float -4 4 =1",
+				"friction": "float 0 1 =0",
+				"flies": "bool =false",
+				"swims": "bool =false",
+				"pushable": "bool =true",
+				"collidesWithEntities": "bool =true"
+			}
+		},
+		"vehicle": {
+			"vehicle": {
+				"wheels": [{"part": "text", "position": "vec3", "radius": "float 0.05 4", "steered": "bool =false", "driven": "bool =true"}],
+				"engine": {
+					"topSpeed": "float 0 100 =15",
+					"reverseSpeed": "float 0 100 =5",
+					"acceleration": "float 0 200 =9",
+					"braking": "float 0 200 =22",
+					"coasting": "float 0 200 =5"
+				},
+				"steering": {"angle": "float 0 80 =30", "response": "float 0.1 60 =7", "highSpeed": "float 0 1 =0.6", "part": "text", "tilt": "float -90 90 =0", "ratio": "float 0 20 =2.5"},
+				"tyres": {"grip": "float 0 10 =1.5", "drift": "float 0 1 =0.3"},
+				"suspension": {"frequency": "float 0.5 8 =2.6", "damping": "float 0 2 =0.5", "travel": "float 0.01 2 =0.2"},
+				"chassis": {
+					"centreOfMass": "vec3",
+					"size": "vec3",
+					"clearance": "float 0 4 =0.12",
+					"maxTilt": "float 0 80 =60",
+					"slopeEffect": "float 0 2 =0.35",
+					"stepHeight": "float 0 4 =0.6"
+				}
+			}
+		},
+		"game": {
+			"health": "int 1 10000",
+			"xp": "int 0 1000 =0",
+			"drops": ["any"],
+			"properties": {"tameable": "bool =false", "nocturnal": "bool =false", "bird": "bool =false"},
+			"onInteract": "function",
+			"controls": [{"id": "text", "part": "text", "label": "message"}],
+			"trades": [{"give": ["any"], "get": ["any"]}]
+		},
+		"behaviors": {
+			"behaviors": [{"oneOf": ["text", {
+				"id": "text",
+				"range": "float 0 128",
+				"speed": "float 0 30",
+				"damage": "float 0 1000",
+				"interval": "float 0 60",
+				"distance": "float 0 128",
+				"radius": "float 0 64",
+				"fuseTime": "float 0 60",
+				"threshold": "float 0 1000",
+				"sneakRange": "float 0 64",
+				"item": "ref item,block",
+				"effect": "text",
+				"onlyProvoked": "bool =false",
+				"nightOnly": "bool =false",
+				"ranged": "bool =false",
+				"targets": ["text"]
+			}]}]
+		},
+		"spawn": {
+			"spawn": {
+				"chance": "float 0 1",
+				"max": "int 1 100",
+				"biomes": ["ref biome"],
+				"dimensions": ["ref dimension"],
+				"onBlocks": ["tag"],
+				"seasons": ["choice spring summer autumn winter"],
+				"night": "bool =false",
+				"underground": "bool =false",
+				"water": "bool =false",
+				"flying": "bool =false",
+				"hostility": "ivec2",
+				"replaces": "ref entity"
+			}
+		}
+	}
+}

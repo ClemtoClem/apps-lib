@@ -1,0 +1,83 @@
+{
+ "type": "creature",
+ "id": "skeleton",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.skeleton.name",
+ "description": "entity.vanilla.skeleton.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile",
+  "ranged"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:skeleton_archer",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/skeleton/skeleton"
+  ],
+  "sounds": {
+   "idle": "vanilla:skeleton_idle",
+   "hurt": "vanilla:skeleton_hurt",
+   "death": "vanilla:skeleton_death"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 16,
+ "behaviors": [
+  "vanilla:burn_in_daylight",
+  {
+   "id": "vanilla:keep_distance",
+   "range": 16,
+   "distance": 7,
+   "speed": 2.2
+  },
+  {
+   "id": "vanilla:shoot",
+   "range": 16,
+   "interval": 2.2,
+   "damage": 3,
+   "speed": 16
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:bone",
+   2
+  ],
+  [
+   "vanilla:arrow",
+   2
+  ]
+ ],
+ "spawn": {
+  "chance": 0.009,
+  "max": 4,
+  "night": true
+ },
+ "xp": 5
+}

@@ -1,0 +1,21 @@
+{
+	"kind": "biome_rule",
+	"order": 71,
+	"icon": "RULE",
+	"folder": "world",
+	"types": ["biome_rule"],
+	"newFile": "world/biome_rules/rules.json",
+	"first": true,
+	"sample": {"type": "biome_rule", "on": "plains", "biome": "vanilla:plains", "temperature": [0.4, 0.6], "humidity": [0.4, 0.6]},
+	"groups": {
+		"general": {
+			"type": "choice biome_rule",
+			"id": "text",
+			"on": "choice plains forest desert snow taiga beach ocean mountains",
+			"biome": "ref biome",
+			"temperature": "range",
+			"humidity": "range",
+			"height": "range"
+		}
+	}
+}

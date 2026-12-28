@@ -1,0 +1,14 @@
+{
+	"id": "menagerie",
+	"name": "plugin.menagerie.name",
+	"author": "voxelia, ElCeejo",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "plugin.menagerie.description",
+	"dependencies": ["vanilla"],
+	"category": "plugin.menagerie.category",
+	"tags": ["animals", "models", "farming"],
+	"settings": [
+		{"id": "growth_time", "type": "int", "default": 300, "min": 10, "max": 3600, "label": "plugin.menagerie.setting.growth_time.label"}
+	]
+}

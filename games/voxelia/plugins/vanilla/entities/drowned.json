@@ -1,0 +1,80 @@
+{
+ "type": "creature",
+ "id": "drowned",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.drowned.name",
+ "description": "entity.vanilla.drowned.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile",
+  "aquatic"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:zombie",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/zombie/drowned^entities/zombie/drowned_outer_layer.png"
+  ],
+  "sounds": {
+   "idle": "vanilla:zombie_idle",
+   "hurt": "vanilla:zombie_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "swims": true
+ },
+ "health": 20,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 20,
+   "speed": 2.2,
+   "damage": 3
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:rotten_flesh",
+   1
+  ],
+  [
+   "vanilla:nautilus_shell",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:swamp",
+   "vanilla:beach",
+   "vanilla:mangrove_swamp"
+  ],
+  "chance": 0.006,
+  "max": 3,
+  "night": true
+ },
+ "xp": 5
+}

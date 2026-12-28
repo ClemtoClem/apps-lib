@@ -1,0 +1,77 @@
+{
+ "type": "creature",
+ "id": "turtle",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.turtle.name",
+ "description": "entity.vanilla.turtle.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:turtle",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:critter"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/turtle/turtle"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 0.5,
+   "z": 1.1
+  },
+  "collider": [
+   1.0,
+   0.5,
+   1.1
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 30,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:scute",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:beach"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:sand",
+   "vanilla:white_sand"
+  ],
+  "night": false
+ },
+ "xp": 1,
+ "camera": {
+  "distance": 2.8,
+  "height": 0.45,
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "body"
+ }
+}

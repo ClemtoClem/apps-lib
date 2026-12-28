@@ -29,20 +29,36 @@ struct Body {
 	float gravity = 1.f; // 1 : normale, 0 : aucune, -1 : vers le haut
 	bool collide = true;
 	float friction = 0.f; // freinage au sol (1/s) ; 0 : glisse (les créatures règlent elles-mêmes leur vitesse)
+	/// Hauteur de marche franchie automatiquement quand le déplacement horizontal est bloqué
+	/// (0 : aucun ; 1,02 : un bloc pour le joueur, 1,25 en nage pour remonter sur la rive).
+	float stepHeight = 0.f;
+	/// Vitesse de saut automatique contre une marche (0 : désactivé ; ~9 : franchise d'un bloc).
+	float jumpSpeed = 0.f;
 };
 struct Health {
 	float current = 20.f;
 	float max = 20.f;
 };
-/// Type d'entité (« core:zombie », « core:player »…).
+/// Type d'entité (« vanilla:zombie », « vanilla:player »…).
 struct Kind {
 	std::string id;
 };
-/// Skin du joueur (identifiant qualifié, ex. « core:prince »).
+/// Skin d'un joueur (« vanilla:prince ») ou image choisie parmi celles d'une créature.
 struct Skin {
 	std::string id;
 };
-/// Propriétés libres des mods (JSON compact).
+/// Taille d'un individu par rapport à son genre (petit, vieux dragon…).
+struct Growth {
+	float scale = 1.f;
+};
+/// Animation demandée par un plugin : elle passe avant celle de l'allure, jusqu'à sa fin si elle ne boucle pas.
+struct PlayedClip {
+	std::string name;
+	float start = 0.f; // horloge d'affichage
+	bool loop = false;
+	uint32_t serial = 0; // change à chaque demande
+};
+/// Propriétés libres des plugins (JSON compact).
 struct Props {
 	std::string json;
 };

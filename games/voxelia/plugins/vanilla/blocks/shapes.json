@@ -1,0 +1,583 @@
+[
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:shelf",
+		"displayName": "block.vanilla.shelf.name",
+		"description": "block.vanilla.shelf.description",
+		"type": "nodebox",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"nodebox": {
+			"type": "FIXED",
+			"fixed": [
+				[
+					-0.5,
+					-0.6,
+					-0.5,
+					0.5,
+					-0.5,
+					0.5
+				],
+				[
+					0.45,
+					-0.5,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				[
+					-0.5,
+					-1.5,
+					-0.5,
+					0.5,
+					-0.6,
+					-0.45
+				]
+			]
+		},
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FROM_NODEBOX"
+			}
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:shelf_fixed",
+		"displayName": "block.vanilla.shelf_fixed.name",
+		"description": "block.vanilla.shelf_fixed.description",
+		"type": "nodebox",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"nodebox": {
+			"shape": "FIXED",
+			"fixed": [
+				[
+					-0.5,
+					-0.6,
+					-0.5,
+					0.5,
+					-0.5,
+					0.5
+				],
+				[
+					0.45,
+					-0.5,
+					-0.5,
+					0.5,
+					0.5,
+					0.5
+				],
+				[
+					-0.5,
+					-1.5,
+					-0.5,
+					0.5,
+					-0.6,
+					-0.45
+				]
+			]
+		},
+		"graphics": {
+			"texture": "vanilla:oak_log"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.6,
+						-0.5,
+						0.5,
+						-0.5,
+						0.5
+					],
+					[
+						0.45,
+						-0.5,
+						-0.5,
+						0.5,
+						0.5,
+						0.5
+					],
+					[
+						-0.5,
+						-1.5,
+						-0.5,
+						0.5,
+						-0.6,
+						-0.45
+					]
+				]
+			}
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:slab",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.slab.name",
+		"description": "block.vanilla.slab.description",
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:stairs",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.stairs.name",
+		"description": "block.vanilla.stairs.description",
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				0,
+				0,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:fence",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.fence.name",
+		"description": "block.vanilla.fence.description",
+		"type": "nodebox",
+		"tags": [
+			"fence"
+		],
+		"orientation": {
+			"auto": false
+		},
+		"nodebox": [
+			[
+				-0.125,
+				-0.5,
+				-0.125,
+				0.125,
+				0.5,
+				0.125
+			]
+		],
+		"connects": {
+			"to": [
+				"#fence",
+				"#solid"
+			],
+			"north": [
+				[
+					-0.06,
+					0.1,
+					-0.5,
+					0.06,
+					0.25,
+					-0.125
+				],
+				[
+					-0.06,
+					-0.25,
+					-0.5,
+					0.06,
+					-0.1,
+					-0.125
+				]
+			],
+			"south": [
+				[
+					-0.06,
+					0.1,
+					0.125,
+					0.06,
+					0.25,
+					0.5
+				],
+				[
+					-0.06,
+					-0.25,
+					0.125,
+					0.06,
+					-0.1,
+					0.5
+				]
+			],
+			"east": [
+				[
+					0.125,
+					0.1,
+					-0.06,
+					0.5,
+					0.25,
+					0.06
+				],
+				[
+					0.125,
+					-0.25,
+					-0.06,
+					0.5,
+					-0.1,
+					0.06
+				]
+			],
+			"west": [
+				[
+					-0.5,
+					0.1,
+					-0.06,
+					-0.125,
+					0.25,
+					0.06
+				],
+				[
+					-0.5,
+					-0.25,
+					-0.06,
+					-0.125,
+					-0.1,
+					0.06
+				]
+			]
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						1,
+						0.25
+					]
+				]
+			}
+		},
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:torch",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.torch.name",
+		"description": "block.vanilla.torch.description",
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.0625,
+				-0.5,
+				-0.0625,
+				0.0625,
+				0.15,
+				0.0625
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"graphics": {
+			"texture": "vanilla:torch",
+			"light": 14
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:table",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.table.name",
+		"description": "block.vanilla.table.description",
+		"type": "obj",
+		"path": "models/table.obj",
+		"graphics": {
+			"texture": "vanilla:table"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.4375,
+						-0.5,
+						-0.4375,
+						-0.3125,
+						0.25,
+						-0.3125
+					],
+					[
+						0.3125,
+						-0.5,
+						-0.4375,
+						0.4375,
+						0.25,
+						-0.3125
+					],
+					[
+						0.3125,
+						-0.5,
+						0.3125,
+						0.4375,
+						0.25,
+						0.4375
+					],
+					[
+						-0.4375,
+						-0.5,
+						0.3125,
+						-0.3125,
+						0.25,
+						0.4375
+					],
+					[
+						-0.5,
+						0.25,
+						-0.5,
+						0.5,
+						0.375,
+						0.5
+					]
+				]
+			}
+		},
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:chair",
+		"sounds": "vanilla:wood",
+		"displayName": "block.vanilla.chair.name",
+		"description": "block.vanilla.chair.description",
+		"tags": [
+			"seat",
+			"furniture"
+		],
+		"type": "b3d",
+		"path": "models/chair.b3d",
+		"graphics": {
+			"texture": "vanilla:chair"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.4,
+						-0.125,
+						-0.4,
+						0.4,
+						0,
+						0.4
+					],
+					[
+						-0.4125,
+						-0.5,
+						-0.4,
+						-0.3,
+						-0.125,
+						-0.2875
+					],
+					[
+						-0.425,
+						-0.5,
+						0.2875,
+						-0.3125,
+						-0.125,
+						0.4
+					],
+					[
+						0.325,
+						-0.5,
+						-0.4,
+						0.4375,
+						-0.125,
+						-0.2875
+					],
+					[
+						0.3125,
+						-0.5,
+						0.2875,
+						0.425,
+						-0.125,
+						0.4
+					],
+					[
+						-0.4375,
+						0,
+						-0.4,
+						0.425,
+						0.8125,
+						-0.2875
+					]
+				]
+			}
+		},
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"interact": {
+			"action": "sit"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:lamp",
+		"sounds": "vanilla:metal",
+		"displayName": "block.vanilla.lamp.name",
+		"description": "block.vanilla.lamp.description",
+		"shape": {
+			"type": "model",
+			"model": "vanilla:lamp_model"
+		},
+		"graphics": {
+			"texture": "vanilla:torch",
+			"light": 12
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.2,
+						-0.5,
+						-0.2,
+						0.2,
+						0.4,
+						0.2
+					]
+				]
+			}
+		},
+		"gameplay": {
+			"hardness": 0.5
+		},
+		"interact": {
+			"toggle": "vanilla:lamp_off",
+			"sound": "vanilla:ui_click"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:lamp_off",
+		"sounds": "vanilla:metal",
+		"displayName": "block.vanilla.lamp_off.name",
+		"description": "block.vanilla.lamp_off.description",
+		"shape": {
+			"type": "model",
+			"model": "vanilla:lamp_model"
+		},
+		"graphics": {
+			"texture": "vanilla:torch"
+		},
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [[-0.2, -0.5, -0.2, 0.2, 0.4, 0.2]]
+			}
+		},
+		"gameplay": {
+			"hardness": 0.5,
+			"drops": "vanilla:lamp"
+		},
+		"interact": {
+			"toggle": "vanilla:lamp",
+			"sound": "vanilla:ui_click"
+		},
+		"item": false
+	},
+	// Bouton : le clic droit appelle la fonction « press_button » du script du plugin
+	// (scripts/interactions.script) — allume ou éteint les lampes voisines.
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:button",
+		"displayName": "block.vanilla.button.name",
+		"description": "block.vanilla.button.description",
+		"type": "nodebox",
+		"tags": ["button", "mechanism"],
+		"nodebox": [[-0.1875, -0.5, -0.125, 0.1875, -0.375, 0.125]],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.5
+		},
+		"interact": {
+			"call": "press_button"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:button_pressed",
+		"displayName": "block.vanilla.button_pressed.name",
+		"description": "block.vanilla.button_pressed.description",
+		"type": "nodebox",
+		"tags": ["button", "mechanism"],
+		"nodebox": [[-0.1875, -0.5, -0.125, 0.1875, -0.4375, 0.125]],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.5,
+			"drops": "vanilla:button"
+		},
+		"item": false
+	}
+]

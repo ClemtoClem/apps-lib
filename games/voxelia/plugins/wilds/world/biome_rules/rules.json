@@ -1,0 +1,101 @@
+// Lues avant celles de vanilla : ce plugin est chargé après.
+[
+	{
+		"type": "biome_rule",
+		"id": "plains_crystal_forest",
+		"on": "plains",
+		"biome": "wilds:crystal_forest",
+		"temperature": [
+			-0.05,
+			0.15
+		],
+		"humidity": [
+			null,
+			-0.1
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "forest_coral_forest",
+		"on": "forest",
+		"biome": "wilds:coral_forest",
+		"temperature": [
+			0.05,
+			0.22
+		],
+		"humidity": [
+			null,
+			0.35
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "plains_cursed_lands",
+		"on": "plains",
+		"biome": "wilds:cursed_lands",
+		"temperature": [
+			-0.35,
+			-0.12
+		],
+		"humidity": [
+			-0.3,
+			null
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "plains_baobab_savanna",
+		"on": "plains",
+		"biome": "wilds:baobab_savanna",
+		"temperature": [
+			0.2,
+			0.36
+		],
+		"humidity": [
+			null,
+			null
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "desert_forsaken_desert",
+		"on": "desert",
+		"biome": "wilds:forsaken_desert",
+		"temperature": [
+			0.45,
+			null
+		],
+		"humidity": [
+			-0.4,
+			null
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "taiga_frosted_icesheet",
+		"on": "taiga",
+		"biome": "wilds:frosted_icesheet",
+		"temperature": [
+			null,
+			null
+		],
+		"humidity": [
+			0.05,
+			null
+		]
+	},
+	{
+		"type": "biome_rule",
+		"id": "plains_forsaken_tundra",
+		"on": "plains",
+		"biome": "wilds:forsaken_tundra",
+		"temperature": [
+			null,
+			-0.35
+		],
+		"humidity": [
+			null,
+			null
+		]
+	}
+]

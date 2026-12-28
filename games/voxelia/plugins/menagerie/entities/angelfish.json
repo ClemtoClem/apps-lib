@@ -1,0 +1,67 @@
+{
+	"type": "creature",
+	"id": "angelfish",
+	"displayName": "entity.menagerie.angelfish.name",
+	"description": "entity.menagerie.angelfish.description",
+	"tags": [
+		"animal",
+		"aquatic"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:angelfish",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/angelfish/striped"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.35,
+			"y": 0.35,
+			"z": 0.35
+		},
+		"collider": [
+			0.35,
+			0.35,
+			0.35
+		]
+	},
+	"physics": {
+		"mass": 12.9,
+		"maxSpeed": 1.8,
+		"jumpSpeed": 7,
+		"swims": true
+	},
+	"health": 4,
+	"behaviors": [
+		"menagerie:shoal",
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"drops": [
+		[
+			"vanilla:tropical_fish",
+			1
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:ocean",
+			"vanilla:beach",
+			"vanilla:mangrove_swamp"
+		],
+		"chance": 0.01,
+		"max": 6,
+		"onBlocks": [
+			"vanilla:sand",
+			"vanilla:gravel",
+			"vanilla:clay"
+		],
+		"water": true
+	}
+}

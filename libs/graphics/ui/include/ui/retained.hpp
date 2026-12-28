@@ -162,6 +162,7 @@ public:
 	[[nodiscard]] sdl3::Canvas &Canvas() const noexcept { return *m_canvas; }
 	[[nodiscard]] float Width() const noexcept { return m_canvas->Width(); }
 	/// Souris dans le repère de l'interface (dernière image présentée).
+	[[nodiscard]] bool ShiftHeld() const noexcept { return KeyboardActive() && m_events && m_events->Shift(); }
 	[[nodiscard]] sdl3::FPoint PointerPosition() const noexcept { return {m_mouseX, m_mouseY}; }
 	[[nodiscard]] float Height() const noexcept { return m_canvas->Height(); }
 
@@ -178,6 +179,9 @@ public:
 	/// le dessin — utilisé par un modal pour « geler » l'interface en arrière-plan.
 	void SetBlocked(bool on) noexcept { m_blocked = on; }
 	[[nodiscard]] bool Blocked() const noexcept { return m_blocked; }
+	/// Une liste déroulante ou un menu est ouvert : quand plusieurs `Ui` se partagent la fenêtre,
+	/// présenter celle-ci en dernier et bloquer les autres.
+	[[nodiscard]] bool PopupOpen() const noexcept { return m_openCombo || m_openMenuBar; }
 
 	/// Affiche une notification non-modale (toast) en bas de l'interface, qui
 	/// disparaît après `seconds` (3 s par défaut). `color` teinte la barre et la
@@ -197,6 +201,9 @@ private:
 	struct LayoutContext {
 		float viewportW = 0.f, viewportH = 0.f;
 		float rootFontSize = 14.f;
+		/// La boîte reçue a déjà la taille du nœud (répartition flex : base, pourcentage,
+		/// agrandissement et rétrécissement compris) : `width` / `height` ne s'y appliquent plus.
+		bool sizedW = false, sizedH = false;
 	};
 
 	/// Relève l'état des widgets visibles : pseudo-classes, animations, et empreinte de tout ce
@@ -228,6 +235,8 @@ private:
 	void RenderTooltip(Node &tip, float mouseX, float mouseY);
 	/// Affiche le menu déroulant d'un ComboBox ouvert (au premier plan).
 	void RenderComboPopup(Node &combo, float mouseX, float mouseY);
+	/// Boîte de la liste déroulante : sous le champ, ou au-dessus s'il manque de place.
+	[[nodiscard]] sdl3::FRect ComboPopupRect(const Node &combo) const;
 	/// Affiche le menu déroulant d'une MenuBar ouverte (au premier plan).
 	void RenderMenuPopup(Node &bar, float mouseX, float mouseY);
 	/// Boîte du menu déroulant ouvert d'une MenuBar, ou d'un menu contextuel (au point du clic).

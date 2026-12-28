@@ -1,0 +1,11 @@
+{
+	"kind": "entity",
+	"groups": {
+		"car": {
+			"car": {"seats": ["vec3"]}
+		},
+		"behaviors": {
+			"behaviors": [{"oneOf": [{"offroad": "float 0 1 =0.5", "engine": "ref sound", "loop": "float 0.05 60 =1", "horn": "ref sound", "warp": "float 0 100"}]}]
+		}
+	}
+}

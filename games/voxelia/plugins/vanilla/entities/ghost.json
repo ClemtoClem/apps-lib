@@ -1,0 +1,95 @@
+{
+ "type": "creature",
+ "id": "ghost",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.ghost.name",
+ "description": "entity.vanilla.ghost.description",
+ "tags": [
+  "monster",
+  "hostile",
+  "flying",
+  "undead"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:ghast",
+  "scale": 0.32,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:tentacle"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/ghast/ghast"
+  ],
+  "sounds": {
+   "idle": "vanilla:ghost",
+   "hurt": "vanilla:ghost",
+   "death": "vanilla:ghost"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.2,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   1.2,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "gravityScale": 0,
+  "flies": true
+ },
+ "health": 10,
+ "behaviors": [
+  {
+   "id": "vanilla:haunt",
+   "range": 24,
+   "speed": 2.6,
+   "damage": 2
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:ghost_essence",
+   1
+  ],
+  [
+   "vanilla:ghast_tear",
+   1
+  ]
+ ],
+ "spawn": {
+  "chance": 0.004,
+  "max": 2,
+  "night": true
+ },
+ "xp": 6,
+ "shaders": {
+  "rim": 0.25,
+  "emissive": 0.08,
+  "opacity": 0.78
+ },
+ "light": {
+  "color": [
+   0.55,
+   0.8,
+   1.0
+  ],
+  "intensity": 0.8,
+  "range": 6.0,
+  "offset": [
+   0.0,
+   0.3,
+   0.0
+  ]
+ }
+}

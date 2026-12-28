@@ -1,0 +1,307 @@
+// Neige, glace et feuilles mortes posées par les saisons (src/game/seasons.cpp).
+[
+	{
+		"id": "snow_layer_1",
+		"displayName": "block.vanilla.snow_layer_1.name",
+		"description": "block.vanilla.snow_layer_1.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 2,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.24000000000000002,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 1,
+				"chance": 1
+			}
+		}
+	},
+	{
+		"id": "snow_layer_2",
+		"displayName": "block.vanilla.snow_layer_2.name",
+		"description": "block.vanilla.snow_layer_2.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 4,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.28,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 1,
+				"chance": 1
+			}
+		},
+		"item": false
+	},
+	{
+		"id": "snow_layer_3",
+		"displayName": "block.vanilla.snow_layer_3.name",
+		"description": "block.vanilla.snow_layer_3.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 6,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.32,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 1,
+				"chance": 1
+			}
+		},
+		"item": false
+	},
+	{
+		"id": "snow_layer_4",
+		"displayName": "block.vanilla.snow_layer_4.name",
+		"description": "block.vanilla.snow_layer_4.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 8,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.36,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 2,
+				"chance": 1
+			}
+		}
+	},
+	{
+		"id": "snow_layer_5",
+		"displayName": "block.vanilla.snow_layer_5.name",
+		"description": "block.vanilla.snow_layer_5.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 10,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.4,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 2,
+				"chance": 1
+			}
+		},
+		"item": false
+	},
+	{
+		"id": "snow_layer_6",
+		"displayName": "block.vanilla.snow_layer_6.name",
+		"description": "block.vanilla.snow_layer_6.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 12,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.44,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 3,
+				"chance": 1
+			}
+		},
+		"item": false
+	},
+	{
+		"id": "snow_layer_7",
+		"displayName": "block.vanilla.snow_layer_7.name",
+		"description": "block.vanilla.snow_layer_7.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 14,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.48000000000000004,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 3,
+				"chance": 1
+			}
+		},
+		"item": false
+	},
+	{
+		"id": "snow_layer_8",
+		"displayName": "block.vanilla.snow_layer_8.name",
+		"description": "block.vanilla.snow_layer_8.description",
+		"tags": [
+			"snow",
+			"cold"
+		],
+		"graphics": {
+			"season": "snow",
+			"texture": "vanilla:snow",
+			"thickness": 15,
+			"roughness": 0.75,
+			"grain": 0.05
+		},
+		"sounds": "vanilla:snow",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.52,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 4,
+				"chance": 1
+			}
+		}
+	},
+	{
+		"id": "fallen_leaves",
+		"displayName": "block.vanilla.fallen_leaves.name",
+		"description": "block.vanilla.fallen_leaves.description",
+		"tags": [
+			"plant",
+			"litter"
+		],
+		"graphics": {
+			"season": "fallen",
+			"texture": "vanilla:leafpile",
+			"material": "CUTOUT",
+			"thickness": 1
+		},
+		"sounds": "vanilla:leaves",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.05,
+			"drops": {
+				"item": "vanilla:fallen_leaves",
+				"count": 1,
+				"chance": 0.2
+			}
+		}
+	},
+	{
+		"id": "thin_ice",
+		"displayName": "block.vanilla.thin_ice.name",
+		"description": "block.vanilla.thin_ice.description",
+		"tags": [
+			"cold",
+			"ice"
+		],
+		"graphics": {
+			"texture": "vanilla:ice",
+			"material": "TRANSLUCENT",
+			"reflectivity": 0.35,
+			"roughness": 0.25
+		},
+		"sounds": "vanilla:glass",
+		"physics": {
+			"surface": {
+				"slipperiness": 0.85
+			}
+		},
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe",
+			"drops": {
+				"item": "vanilla:snowball",
+				"count": 1,
+				"chance": 0
+			}
+		},
+		"item": false
+	}
+]

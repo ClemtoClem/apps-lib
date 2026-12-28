@@ -62,9 +62,9 @@ TEST(Script_HostBindingsAndErrors) {
 	int calls = 0;
 	vm.RegisterModule("world", {{"get", [&](script::Interpreter &, std::span<const script::Value> a) -> Result<script::Value, std::string> {
 									 ++calls;
-									 return Ok(script::Value(a.size() == 3 ? "core:stone" : "core:air"));
+									 return Ok(script::Value(a.size() == 3 ? "vanilla:stone" : "vanilla:air"));
 								 }}});
-	CHECK_EQ(Eval(vm, "world.get(1, 2, 3)"), std::string("core:stone"));
+	CHECK_EQ(Eval(vm, "world.get(1, 2, 3)"), std::string("vanilla:stone"));
 	CHECK_EQ(calls, 1);
 	REQUIRE(vm.Run("fn hook(x) { return x * 2 }", "mod").IsOk());
 	script::Value args[] = {script::Value(21)};
@@ -76,33 +76,6 @@ TEST(Script_HostBindingsAndErrors) {
 	CHECK_EQ(bad.Error().line, 2);
 	vm.SetStepLimit(10000);
 	CHECK(vm.Run("while (true) { }", "loop").IsError());
-}
-
-#include <filesystem>
-#include <fstream>
-#include <iterator>
-
-TEST(Script_ParseAllVoxeliaMods) {
-	namespace fs = std::filesystem;
-	fs::path root = fs::current_path();
-	while (!root.empty() && !fs::exists(root / "games/voxelia/mods") && root != root.parent_path())
-		root = root.parent_path();
-	if (!fs::exists(root / "games/voxelia/mods"))
-		return;
-	script::Interpreter vm;
-	size_t files = 0;
-	for (const auto &e : fs::recursive_directory_iterator(root / "games/voxelia/mods")) {
-		if (e.path().extension() != ".script")
-			continue;
-		std::ifstream f(e.path());
-		std::string src((std::istreambuf_iterator<char>(f)), {});
-		auto r = vm.Check(src, e.path().string());
-		if (!r)
-			std::printf("    %s\n", r.Error().Format().c_str());
-		CHECK(r.IsOk());
-		++files;
-	}
-	std::printf("    %zu scripts de mods analysés\n", files);
 }
 
 TEST(Script_GlobalNamesForCompletion) {

@@ -159,7 +159,7 @@ sdl3::Surface BuildFaceAtlas(App &app, const std::array<std::string, 6> &texture
 		std::optional<sdl3::Surface> img;
 		const std::string &name = textures[size_t(f)];
 		if (!name.empty())
-			if (auto src = app.content.mods.ResolveTexture(name); src && !src->path.empty())
+			if (auto src = app.content.plugins.ResolveTexture(name); src && !src->path.empty())
 				if (auto r = sdl3::LoadImageRgba(src->path))
 					img = std::move(r.Value());
 		const sdl3::Surface thumb = img ? sdl3::SquareThumbnail(*img, cell).UnwrapOr(sdl3::Surface{})
@@ -185,7 +185,7 @@ bool WriteText(const fs::path &p, std::string_view text) {
 	return bool(f);
 }
 
-/// JSON d'un fichier entier, indenté par tabulations (style des mods).
+/// JSON d'un fichier entier, indenté par tabulations (style des plugins).
 std::string WriteRootJson(const dataio::NodePtr &v) {
 	const std::string raw = dataio::WriteJson(v, 1);
 	std::string out;
@@ -202,10 +202,10 @@ std::string WriteRootJson(const dataio::NodePtr &v) {
 	return out;
 }
 
-std::string QualifyName(std::string_view name, std::string_view mod) {
+std::string QualifyName(std::string_view name, std::string_view plugin) {
 	if (name.empty() || name.find(':') != std::string_view::npos)
 		return std::string(name);
-	return std::format("{}:{}", mod, name);
+	return std::format("{}:{}", plugin, name);
 }
 
 std::string_view FormatLabel(voxel::ModelFormat f) {
@@ -314,9 +314,9 @@ constexpr std::array<std::array<uint8_t, 4>, 16> kDefaultPalette = {{
 // Catalogue
 // ══════════════════════════════════════════════════════════════════════════
 
-ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mods) {
+ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &plugins) {
 	ModelCatalog cat;
-	for (const auto &[modId, dir] : mods) {
+	for (const auto &[pluginId, dir] : plugins) {
 		std::error_code ec;
 		std::vector<fs::path> files;
 		for (fs::recursive_directory_iterator it(dir, ec), end; it != end && !ec; it.increment(ec)) {
@@ -338,11 +338,11 @@ ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mod
 				if (!d->IsObject())
 					return;
 				const std::string_view type = (*d)["type"]->AsString();
-				const std::string id = QualifyName((*d)["id"]->AsString(), modId);
+				const std::string id = QualifyName((*d)["id"]->AsString(), pluginId);
 				ModelEntry e;
 				e.id = id;
 				e.label = std::string((*d)["displayName"]->AsString((*d)["id"]->AsString()));
-				e.mod = modId;
+				e.plugin = pluginId;
 				e.file = file;
 				e.index = index;
 				const dataio::NodePtr &g = (*d)["graphics"];
@@ -354,15 +354,15 @@ ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mod
 							break;
 						}
 				if (!e.texture.empty())
-					e.texture = QualifyName(e.texture, modId);
+					e.texture = QualifyName(e.texture, pluginId);
 				// Textures par face (ordre Face : +X est, -X ouest, +Y haut, -Y bas, +Z sud, -Z nord)
 				// — permet de construire une seule texture UV (atlas 3×2) pour les blocs nodebox.
 				e.textures.fill(e.texture);
 				if ((*g)["textures"]->IsObject()) {
-					const std::string side = QualifyName((*(*g)["textures"])["side"]->AsString(), modId);
-					const std::string all = QualifyName((*(*g)["textures"])["all"]->AsString(), modId);
+					const std::string side = QualifyName((*(*g)["textures"])["side"]->AsString(), pluginId);
+					const std::string all = QualifyName((*(*g)["textures"])["all"]->AsString(), pluginId);
 					auto pick = [&](const char *k) {
-						const std::string v = QualifyName((*(*g)["textures"])[k]->AsString(), modId);
+						const std::string v = QualifyName((*(*g)["textures"])[k]->AsString(), pluginId);
 						return !v.empty() ? v : (!all.empty() ? all : (!side.empty() ? side : e.texture));
 					};
 					e.textures[size_t(voxel::Face::PosX)] = pick("east");
@@ -372,12 +372,38 @@ ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mod
 					e.textures[size_t(voxel::Face::PosZ)] = pick("south");
 					e.textures[size_t(voxel::Face::NegZ)] = pick("north");
 				}
-				if (const dataio::NodePtr &rig = (*d)["rig"]; rig->IsObject()) { // créature : skins de son modèle
-					std::vector<std::string> skins;
-					for (const dataio::NodePtr &s : (*rig)["skins"]->AsArray())
-						skins.emplace_back(s->AsString());
-					cat.skins.emplace_back(QualifyName((*rig)["model"]->AsString(), modId), std::move(skins));
+				if (type == "entity_template" || type == "animation_template")
+					return;
+				// Créatures / entités (nouveau format) ou ancien champ rig : skins de leur modèle.
+				{
+					const dataio::NodePtr &rig = (*d)["rig"];
+					const dataio::NodePtr &shape = (*d)["shape"];
+					std::string_view modelRaw;
+					if (rig->IsObject())
+						modelRaw = (*rig)["model"]->AsString();
+					else if (shape->IsObject())
+						modelRaw = (*shape)["template"]->AsString((*shape)["model"]->AsString());
+					if (!modelRaw.empty()) {
+						std::vector<std::string> skins;
+						const dataio::NodePtr sl = (*(*d)["assets"])["skins"];
+						if (sl->IsArray())
+							for (const dataio::NodePtr &s : sl->AsArray())
+								skins.emplace_back(s->AsString());
+						if (skins.empty() && rig->IsObject())
+							for (const dataio::NodePtr &s : (*rig)["skins"]->AsArray())
+								skins.emplace_back(s->AsString());
+						cat.skins.emplace_back(QualifyName(modelRaw, pluginId), std::move(skins));
+					}
 				}
+				if (type == "rig_template") {
+					e.kind = ModelKind::Model;
+					e.format = voxel::ModelFormat::Rig;
+					e.index = SIZE_MAX;
+					cat.entries.push_back(std::move(e));
+					return;
+				}
+				if (type != "model" && type != "block" && type != "obj" && type != "b3d")
+					return;
 				if (type == "model") {
 					const std::string_view fmt = (*d)["format"]->AsString("json");
 					e.kind = ModelKind::Model;
@@ -398,7 +424,7 @@ ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mod
 					e.mesh = dir / std::string((*d)["path"]->AsString());
 				} else if (const dataio::NodePtr &shape = (*d)["shape"]; shape->IsObject() && !(*shape)["model"]->AsString().empty()) {
 					e.format = voxel::ModelFormat::Boxes;
-					e.refModel = QualifyName((*shape)["model"]->AsString(), modId);
+					e.refModel = QualifyName((*shape)["model"]->AsString(), pluginId);
 				} else if ((*d)["shape"]->AsString() == "cross") {
 					e.format = voxel::ModelFormat::Cross;
 				} else {
@@ -417,9 +443,9 @@ ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mod
 	// Avatar du joueur : rig éditable généré (forme + animations), sans fichier source.
 	{
 		ModelEntry e;
-		e.id = "core:player_avatar";
+		e.id = "vanilla:player_avatar";
 		e.label = i18n::Msg("studio.model.avatar"); // thread de chargement : traduit à l'affichage
-		e.mod = "core";
+		e.plugin = "vanilla";
 		e.kind = ModelKind::Model;
 		e.format = voxel::ModelFormat::Rig;
 		e.index = SIZE_MAX;
@@ -888,8 +914,8 @@ struct ModelWorkshop::Impl {
 				stem.resize(stem.size() - old.size());
 		fs::path dir = base.parent_path();
 		if (!image)
-			for (const voxel::ModInfo &m : app.content.mods.Mods())
-				if (m.id == doc->entry.mod)
+			for (const voxel::PluginInfo &m : app.content.plugins.Plugins())
+				if (m.id == doc->entry.plugin)
 					dir = m.directory / "textures" / "maps";
 		return OpenPixels(dir / std::format("{}{}.png", stem, suffix), std::move(pixels), width, height);
 	}
@@ -1056,11 +1082,11 @@ struct ModelWorkshop::Impl {
 		if (name.empty())
 			return std::nullopt;
 		const std::string base(name.substr(0, name.find('^')));
-		if (auto src = app.content.mods.ResolveTexture(base); src && !src->path.empty() && fs::exists(src->path))
+		if (auto src = app.content.plugins.ResolveTexture(base); src && !src->path.empty() && fs::exists(src->path))
 			return src->path;
 		const size_t colon = base.find(':');
 		if (colon != std::string::npos)
-			if (const voxel::ModInfo *m = app.content.mods.Find(std::string_view(base).substr(0, colon))) {
+			if (const voxel::PluginInfo *m = app.content.plugins.Find(std::string_view(base).substr(0, colon))) {
 				fs::path p = m->directory / "textures" / (base.substr(colon + 1) + ".png");
 				if (fs::exists(p))
 					return p;
@@ -1071,11 +1097,11 @@ struct ModelWorkshop::Impl {
 	bool OpenEntry(const ModelEntry &entry, const ModelCatalog *cat) {
 		// Avatar du joueur : rig éditable (forme + animations), enregistré dans
 		// `<core>/models/player_avatar.json` (chargé par le jeu).
-		if (entry.id == "core:player_avatar") {
+		if (entry.id == "vanilla:player_avatar") {
 			ModelEntry e = entry;
-			if (const voxel::ModInfo *core = app.content.mods.Find("core")) {
+			if (const voxel::PluginInfo *core = app.content.plugins.Find("vanilla")) {
 				e.file = core->directory / "models" / "player_avatar.json";
-				e.mod = "core";
+				e.plugin = "vanilla";
 			}
 			voxel::Model model = voxel::BuildAvatarRig();
 			dataio::NodePtr original = dataio::Node::MakeObject();
@@ -1119,7 +1145,12 @@ struct ModelWorkshop::Impl {
 		}
 		const dataio::NodePtr def = entry.index == SIZE_MAX ? parsed.Value() : (*parsed.Value())[entry.index];
 		Result<voxel::Model, std::string> model = Err(i18n::Msg("studio.model.error.unknown_format"));
-		switch (entry.format) {
+		// Rig d'un template : le modèle résolu (avec ses animations JSON) fait foi.
+		if (entry.format == voxel::ModelFormat::Rig && entry.kind == ModelKind::Model)
+			if (const auto it = app.content.rigModels.find(entry.id); it != app.content.rigModels.end())
+				model = Ok(it->second);
+		if (model.IsOk()) {
+		} else switch (entry.format) {
 		case voxel::ModelFormat::Rig: model = voxel::ParseRig(def); break;
 		case voxel::ModelFormat::Boxes: model = voxel::ParseBoxesModel(def); break;
 		case voxel::ModelFormat::Nodebox: model = voxel::ParseNodebox((*def)["nodebox"]); break;
@@ -1153,7 +1184,7 @@ struct ModelWorkshop::Impl {
 		if (entry.kind == ModelKind::Block) {
 			d.model.collision = voxel::ParseCollision(def, d.model);
 			const dataio::NodePtr &in = (*def)["interact"];
-			d.toggle = QualifyName(std::string((*in)["toggle"]->AsString()), entry.mod);
+			d.toggle = QualifyName(std::string((*in)["toggle"]->AsString()), entry.plugin);
 			d.model.swing = voxel::ParseSwings((*in)["swing"]);
 			d.model.swingTime = (*in)["swingTime"]->AsFloat(0.25f);
 			d.model.swingTurn = int((*in)["turn"]->AsInt(0)) & 3;
@@ -1285,7 +1316,7 @@ struct ModelWorkshop::Impl {
 				const std::vector<voxel::ModelBox> shape = voxel::ParseCollision(def, d.model);
 				followsShape = shape.size() == d.model.collision.size() &&
 							   std::ranges::equal(shape, d.model.collision, [](const voxel::ModelBox &a, const voxel::ModelBox &b) {
-								   return (a.from - b.from).LengthSq() < 1e-8f && (a.size - b.size).LengthSq() < 1e-8f;
+								   return (a.from - b.from).LengthSq() < 1e-8f && (a.size - b.size).LengthSq() < 1e-8f && a.cuts == b.cuts;
 							   });
 			}
 			if (!d.model.collision.empty() && !followsShape) {
@@ -1315,17 +1346,17 @@ struct ModelWorkshop::Impl {
 		return true;
 	}
 
-	/// Copie animable du modèle (rig) ajoutée à `<mod>/models/studio_rigs.json`.
+	/// Copie animable du modèle (rig) ajoutée à `<plugin>/models/studio_rigs.json`.
 	bool SaveAsRig() {
 		if (!doc)
 			return false;
-		const voxel::ModInfo *mod = app.content.mods.Find(doc->entry.mod);
-		if (!mod)
+		const voxel::PluginInfo *plugin = app.content.plugins.Find(doc->entry.plugin);
+		if (!plugin)
 			return false;
 		voxel::Model rig = voxel::ToRig(doc->model);
 		std::string name = doc->entry.id.substr(doc->entry.id.find(':') + 1) + "_rig";
 		rig.id = name;
-		const fs::path file = mod->directory / "models" / "studio_rigs.json";
+		const fs::path file = plugin->directory / "models" / "studio_rigs.json";
 		std::error_code ec;
 		fs::create_directories(file.parent_path(), ec);
 		std::string text = fs::exists(file) ? ReadText(file) : std::format("// {}\n[\n]\n", ui::Tr("studio.model.file_comment.rigs"));
@@ -1345,7 +1376,7 @@ struct ModelWorkshop::Impl {
 		}
 		// Le document devient ce rig (animable).
 		ModelEntry e = doc->entry;
-		e.id = QualifyName(name, doc->entry.mod);
+		e.id = QualifyName(name, doc->entry.plugin);
 		e.kind = ModelKind::Model;
 		e.format = voxel::ModelFormat::Rig;
 		e.file = file;
@@ -1373,6 +1404,21 @@ ModelWorkshop::~ModelWorkshop() = default;
 bool ModelWorkshop::HasDocument() const noexcept { return m_impl->doc.has_value(); }
 void ModelWorkshop::ReloadCatalog() { m_impl->catalogRequested = false; }
 bool ModelWorkshop::HasImage() const noexcept { return m_impl->image.has_value(); }
+bool ModelWorkshop::Dirty() const noexcept { return (m_impl->doc && m_impl->doc->dirty) || (m_impl->image && m_impl->image->dirty); }
+std::vector<std::string> ModelWorkshop::Unsaved() const {
+	std::vector<std::string> out;
+	if (m_impl->doc && m_impl->doc->dirty)
+		out.push_back(m_impl->doc->entry.id);
+	if (m_impl->image && m_impl->image->dirty)
+		out.push_back(m_impl->image->path.filename().string());
+	return out;
+}
+bool ModelWorkshop::CanUndo() const noexcept {
+	return (m_impl->mode == Impl::Mode::Paint && m_impl->image && !m_impl->image->undo.empty()) || (m_impl->doc && !m_impl->undo.empty());
+}
+bool ModelWorkshop::CanRedo() const noexcept {
+	return (m_impl->mode == Impl::Mode::Paint && m_impl->image && !m_impl->image->redo.empty()) || (m_impl->doc && !m_impl->redo.empty());
+}
 std::string ModelWorkshop::TakeStatus() { return std::exchange(m_impl->status, {}); }
 void ModelWorkshop::Save() {
 	Impl &s = *m_impl;
@@ -1442,13 +1488,13 @@ bool ModelWorkshop::Open(std::string_view id) {
 
 void ModelWorkshop::NewModel(int preset) {
 	Impl &s = *m_impl;
-	const voxel::ModInfo *mod = m_app.content.mods.Find("core");
-	if (!mod) {
+	const voxel::PluginInfo *plugin = m_app.content.plugins.Find("vanilla");
+	if (!plugin) {
 		s.status = ui::Tr("studio.model.error.core_missing");
 		return;
 	}
 	const int p = std::clamp(preset, 0, 3);
-	const fs::path file = mod->directory / "models" / "studio_rigs.json";
+	const fs::path file = plugin->directory / "models" / "studio_rigs.json";
 	std::error_code ec;
 	fs::create_directories(file.parent_path(), ec);
 	std::string text = fs::exists(file) ? ReadText(file) : std::string("[\n]\n");
@@ -1467,7 +1513,7 @@ void ModelWorkshop::NewModel(int preset) {
 			break;
 	}
 	voxel::Model rig = MakeRigPreset(p);
-	rig.id = QualifyName(name, "core");
+	rig.id = QualifyName(name, "vanilla");
 	dataio::NodePtr def = voxel::RigToJson(rig, dataio::Node::MakeObject());
 	def->Set("id", dataio::Node::MakeString(name));
 	def->Set("displayName", dataio::Node::MakeString(displayName));
@@ -1484,7 +1530,7 @@ void ModelWorkshop::NewModel(int preset) {
 	}
 	ModelEntry e;
 	e.id = rig.id;
-	e.mod = "core";
+	e.plugin = "vanilla";
 	e.kind = ModelKind::Model;
 	e.format = voxel::ModelFormat::Rig;
 	e.file = file;
@@ -1540,16 +1586,16 @@ bool ModelWorkshop::CreateBlock() {
 		s.status = ui::Tr("studio.model.error.no_model");
 		return false;
 	}
-	const voxel::ModInfo *mod = m_app.content.mods.Find(s.doc->entry.mod);
-	if (!mod) {
-		s.status = i18n::Fmt("studio.model.error.mod_missing", s.doc->entry.mod);
+	const voxel::PluginInfo *plugin = m_app.content.plugins.Find(s.doc->entry.plugin);
+	if (!plugin) {
+		s.status = i18n::Fmt("studio.model.error.mod_missing", s.doc->entry.plugin);
 		return false;
 	}
 	// Nom et texture (par défaut : dérivés du modèle).
 	const std::string stem = String(s.doc->entry.id.substr(s.doc->entry.id.find(':') + 1)).ToLower();
 	const std::string name = s.blockName.empty() ? stem + "_block" : s.blockName;
 	const std::string texture = s.blockTexture.empty() ? s.doc->entry.id : s.blockTexture;
-	const fs::path file = mod->directory / "blocks" / "studio_blocks.json";
+	const fs::path file = plugin->directory / "blocks" / "studio_blocks.json";
 	std::error_code ec;
 	fs::create_directories(file.parent_path(), ec);
 	std::string text = fs::exists(file) ? ReadText(file)
@@ -1592,10 +1638,10 @@ void ModelWorkshop::Update(jobs::ThreadPool &worker, ui::Context &u, bool keyboa
 	Impl &s = *m_impl;
 	if (!s.catalogRequested) {
 		s.catalogRequested = true;
-		std::vector<std::pair<std::string, fs::path>> mods;
-		for (const voxel::ModInfo &m : m_app.content.mods.Mods())
-			mods.emplace_back(m.id, m.directory);
-		s.catalog.Request(worker, [mods = std::move(mods)](std::stop_token) { return ScanModels(mods); });
+		std::vector<std::pair<std::string, fs::path>> plugins;
+		for (const voxel::PluginInfo &m : m_app.content.plugins.Plugins())
+			plugins.emplace_back(m.id, m.directory);
+		s.catalog.Request(worker, [plugins = std::move(plugins)](std::stop_token) { return ScanModels(plugins); });
 	}
 	if (s.catalog.Poll())
 		++s.catalogRevision;
@@ -2309,6 +2355,7 @@ void MirrorSelected(Impl &s, int axis, bool duplicate) {
 		s.Changed();
 		voxel::ModelBox copy = b;
 		Axis(copy.from, a) = mirrorFrom;
+		MirrorCuts(copy.cuts, a);
 		if (duplicate) {
 			m.collision.push_back(copy);
 			s.collision = int(m.collision.size()) - 1;
@@ -2506,7 +2553,7 @@ void KeyCurrent(Impl &s, const voxel::PartOffset &off, bool rotation, bool posit
 		return;
 	s.Changed();
 	if (!s.Anim()) {
-		s.doc->model.animations.push_back({std::string(ui::Tr("studio.model.name.animation")), 1.f, true, {}});
+		s.doc->model.animations.emplace_back().name = ui::Tr("studio.model.name.animation");
 		s.anim = int(s.doc->model.animations.size()) - 1;
 	}
 	voxel::AnimationTrack *t = s.Anim()->Track(p->name, true);
@@ -2514,12 +2561,6 @@ void KeyCurrent(Impl &s, const voxel::PartOffset &off, bool rotation, bool posit
 		voxel::SetKey(t->rotation, s.time, off.rotation);
 	if (position)
 		voxel::SetKey(t->position, s.time, off.position);
-}
-
-void Hint(ui::Context &u, const Rect &r, std::string_view text) {
-	u.BeginColumn(r.Inset(16, 20));
-	u.Wrapped(text, u.Style().textDim, 13);
-	u.EndColumn();
 }
 
 } // namespace
@@ -2533,13 +2574,13 @@ void ModelWorkshop::PresentCatalog(ui::Ui &ui, ui::Context &u, const Rect &r, fl
 	ui.Rebuild(ui::Signature{}.Add(s.catalogRevision).Add(i18n::I18n().Version()).value, [&] {
 		const ui::Theme &th = ui.GetTheme();
 		ui::WidgetBuilder root = ui::Column().Grow().Gap(6.f).Padding(8.f);
-		root.Child(ui::LineEdit().Id("models.search").Bind(s.search).Placeholder(ui::Tr("studio.model.catalog.search")).OnEdited([&s] { ++s.catalogRevision; }));
+		root.Child(ui::LineEdit().Icon(ui::icons::Codepoint(ui::icons::MaterialIcons::SEARCH)).Id("models.search").Bind(s.search).Placeholder(ui::Tr("studio.model.catalog.search")).OnEdited([&s] { ++s.catalogRevision; }));
 		root.Child(ui::ComboBox()
 					   .Id("models.format")
 					   .Options({std::string(ui::Tr("studio.model.catalog.all_formats")), "nodebox", "rig", "obj", "b3d", "json", std::string(ui::Tr("studio.model.format.cross"))})
 					   .Bind(s.formatFilter)
 					   .OnIndexChanged([&s](int) { ++s.catalogRevision; }));
-		// Création d'un modèle générique (gabarit) — enregistré dans core/models/studio_rigs.json.
+		// Création d'un modèle générique (gabarit) — enregistré dans vanilla/models/studio_rigs.json.
 		ui::WidgetBuilder presets = ui::Row().Gap(4.f).Shrink(0.f);
 		for (int i = 0; i < 4; ++i)
 			presets.Child(ui::Button(ui::Tr(kPresetKeys[i])).Class("small").Grow().OnClick([this, i] { NewModel(i); }));
@@ -2550,13 +2591,13 @@ void ModelWorkshop::PresentCatalog(ui::Ui &ui, ui::Context &u, const Rect &r, fl
 			return root;
 		}
 		struct Line {
-			const ModelEntry *entry; // nul : en-tête du mod
+			const ModelEntry *entry; // nul : en-tête du plugin
 			std::string label;
 		};
 		const auto lines = std::make_shared<std::vector<Line>>();
 		const std::string needle = String(s.search).ToLower().CStr();
 		size_t shown = 0;
-		std::string_view lastMod;
+		std::string_view lastPlugin;
 		for (const ModelEntry &e : cat->entries) {
 			static constexpr voxel::ModelFormat kF[] = {voxel::ModelFormat::Nodebox, voxel::ModelFormat::Rig, voxel::ModelFormat::Obj,
 														voxel::ModelFormat::B3d, voxel::ModelFormat::Boxes, voxel::ModelFormat::Cross};
@@ -2565,9 +2606,9 @@ void ModelWorkshop::PresentCatalog(ui::Ui &ui, ui::Context &u, const Rect &r, fl
 			std::string label = i18n::Localize(e.label);
 			if (!needle.empty() && String(e.id + " " + label).ToLower().find(needle) == std::string::npos)
 				continue;
-			if (e.mod != lastMod) {
-				lastMod = e.mod;
-				lines->push_back({nullptr, e.mod});
+			if (e.plugin != lastPlugin) {
+				lastPlugin = e.plugin;
+				lines->push_back({nullptr, e.plugin});
 			}
 			lines->push_back({&e, std::move(label)});
 			++shown;
@@ -2626,26 +2667,21 @@ void ModelWorkshop::PresentCatalog(ui::Ui &ui, ui::Context &u, const Rect &r, fl
 // Arborescence (parties, cubes, collision)
 // ══════════════════════════════════════════════════════════════════════════
 
-void ModelWorkshop::DrawParts(ui::Context &u, const Rect &r) {
+void ModelWorkshop::Parts(ui::Form &f) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left))
-		m_focused = true;
+	const ui::Theme &th = f.Host().GetTheme();
 	if (!s.doc)
-		return Hint(u, r, ui::Tr("studio.model.tree.empty"));
+		return f.Empty(icons::Codepoint(MI::LAYERS), ui::Tr("studio.panel.parts"), ui::Tr("studio.model.tree.empty"));
 	voxel::Model &m = s.doc->model;
-	u.PushId(r.x < c.Width() * 0.5f ? "parts.left" : "parts.right"); // l'arborescence peut être ouverte des deux côtés
-	float bx = r.x + 6;
 	const bool boxes = !m.HasMeshes() || m.format == voxel::ModelFormat::Rig;
 	const bool isBlock = s.doc->entry.kind == ModelKind::Block;
-	Rect addButton{r.x + 6, r.y + 5, 28, 28}, collisionFromBoxButton{r.x + 37, r.y + 5, 28, 28};
-	const ui::MenuEntry addMenu[] = {{ui::Tr("studio.model.add.box"), {}, boxes},
-									 {ui::Tr("studio.model.add.collision"), {}, isBlock},
-									 {ui::Tr("studio.model.collision.auto"), {}, isBlock},
-									 {ui::Tr("studio.model.collision.auto_simple"), {}, isBlock},
-									 {ui::Tr("studio.model.add.folder")}};
-	switch (u.IconMenu(addButton, icons::Codepoint(icons::MaterialIcons::ADD_BOX), ui::Tr("studio.model.add.menu"), addMenu)) {
+	f.BeginBar();
+	const ui::Form::MenuEntry addMenu[] = {{ui::Tr("studio.model.add.box"), boxes},
+										   {ui::Tr("studio.model.add.collision"), isBlock},
+										   {ui::Tr("studio.model.collision.auto"), isBlock},
+										   {ui::Tr("studio.model.collision.auto_simple"), isBlock},
+										   {ui::Tr("studio.model.add.folder")}};
+	switch (f.Menu(icons::Codepoint(MI::ADD_BOX), ui::Tr("studio.model.add.menu"), addMenu)) {
 	case 0: AddCube(s); break;
 	case 1: AddCollisionBox(s); break;
 	case 2: FitCollision(s, 12); break;
@@ -2653,157 +2689,153 @@ void ModelWorkshop::DrawParts(ui::Context &u, const Rect &r) {
 	case 4: AddPart(s); break;
 	default: break;
 	}
-	bx = addButton.Right() + 3;
-	const bool canCollisionFromBox = isBlock && s.Box() != nullptr;
-	if (u.IconButton(collisionFromBoxButton, icons::Codepoint(icons::MaterialIcons::CROP_FREE),
-					 std::string(ui::Tr("studio.model.collision.from_box")), canCollisionFromBox))
+	if (f.ToolButton(icons::Codepoint(MI::CROP_FREE), ui::Tr("studio.model.collision.from_box"), isBlock && s.Box() != nullptr))
 		AddCollisionFromBox(s);
-	bx = collisionFromBoxButton.Right() + 3;
-	auto tool = [&](char32_t icon, std::string_view tip, bool enabled) {
-		const bool clicked = u.IconButton({bx, r.y + 5, 28, 28}, icon, tip, enabled);
-		bx += 31;
-		return clicked;
-	};
-	if (tool(icons::Codepoint(icons::MaterialIcons::CONTENT_COPY), ui::Tr("studio.model.tree.duplicate"), s.part >= 0 || s.collision >= 0))
+	const bool any = s.part >= 0 || s.collision >= 0;
+	if (f.ToolButton(icons::Codepoint(MI::CONTENT_COPY), ui::Tr("studio.model.tree.duplicate"), any))
 		DuplicateSelection(s);
-	if (tool(icons::Codepoint(icons::MaterialIcons::DELETE_OUTLINE), std::string(ui::Tr("studio.model.tool.delete")), s.part >= 0 || s.collision >= 0))
+	if (f.ToolButton(icons::Codepoint(MI::DELETE_OUTLINE), ui::Tr("studio.model.tool.delete"), any))
 		DeleteSelection(s);
-	const std::string count = std::format("{} / {}", m.BoxCount(), m.parts.size());
-	c.Text(r.Right() - 10 - c.MeasureText(count, 12), r.y + 12, count, th.textDim, 12);
-	u.BeginScroll("tree", {r.x + 2, r.y + 38, r.w - 4, r.h - 40});
+	f.Fill();
+	f.Label(std::format("{} / {}", m.BoxCount(), m.parts.size()), th.textDim, 12);
+	f.EndBar();
+	f.BeginScroll("tree");
+	const auto eye = [](bool visible) { return icons::Codepoint(visible ? MI::VISIBILITY : MI::VISIBILITY_OFF); };
 	for (size_t pi = 0; pi < m.parts.size(); ++pi) {
 		voxel::ModelPart &p = m.parts[pi];
-		u.PushId(uint64_t(pi) + 1);
-		const Rect row = u.Next(24);
-		const bool selPart = int(pi) == s.part && s.box < 0 && s.collision < 0;
-		const auto it = u.Interact(u.MakeId("##part"), {row.x, row.y, row.w - 28, row.h});
-		if (selPart)
-			c.FillRoundRect(row, 4, sdl3::WithAlpha(style::kSelection, 200));
-		else if (it.hovered)
-			c.FillRoundRect(row, 4, th.widgetHover);
-		u.Icon({row.x + 4, row.y, 18, row.h}, icons::Codepoint(icons::MaterialIcons::FOLDER), th.warning, 15);
+		f.PushId(uint64_t(pi) + 1);
 		const std::string label = !p.indices.empty() ? i18n::Fmt("studio.model.tree.part_triangles", p.name, p.indices.size() / 3)
 													 : std::format("{}  · {}", p.name, p.boxes.size());
-		u.TextIn({row.x + 26, row.y, row.w - 60, row.h}, label, {p.visible ? th.text : th.textDim, 13});
-		if (u.IconButton({row.Right() - 26, row.y + 1, 22, 22}, p.visible ? icons::Codepoint(icons::MaterialIcons::VISIBILITY) : icons::Codepoint(icons::MaterialIcons::VISIBILITY_OFF),
-						 ui::Tr(p.visible ? "studio.model.tree.hide" : "studio.model.tree.show"), true, p.visible ? th.textDim : sdl3::WithAlpha(th.textDim, 120)))
+		const auto part = f.Item(label + "##part", {.icon = icons::Codepoint(MI::FOLDER), .iconColor = th.warning, .selected = int(pi) == s.part && s.box < 0 && s.collision < 0,
+													.dim = !p.visible, .action = eye(p.visible), .actionTooltip = ui::Tr(p.visible ? "studio.model.tree.hide" : "studio.model.tree.show")});
+		if (part.action)
 			p.visible = !p.visible;
-		if (it.leftClicked) {
+		if (part.clicked) {
 			s.part = int(pi);
 			s.box = -1;
 			s.collision = -1;
 		}
 		for (size_t bi = 0; bi < p.boxes.size(); ++bi) {
 			voxel::ModelBox &b = p.boxes[bi];
-			u.PushId(uint64_t(bi) + 1000);
-			const Rect br = u.Next(22);
+			f.PushId(uint64_t(bi) + 1000);
 			const BoxRef ref{int(pi), int(bi)};
 			const auto grouped = s.Group();
-			const bool sel = BoxRef{s.part, s.box} == ref || std::ranges::find(grouped, ref) != grouped.end();
-			const auto bit = u.Interact(u.MakeId("##box"), {br.x, br.y, br.w - 28, br.h});
-			if (sel)
-				c.FillRoundRect(br, 4, sdl3::WithAlpha(style::kSelection, 200));
-			else if (bit.hovered)
-				c.FillRoundRect(br, 4, th.widgetHover);
-			u.Icon({br.x + 22, br.y, 16, br.h}, icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR), b.visible && p.visible ? Rgba(236, 180, 72) : th.textDim, 13);
-			const std::string bl = i18n::Fmt("studio.model.tree.box", bi + 1, b.size.x, b.size.y, b.size.z);
-			u.TextIn({br.x + 42, br.y, br.w - 74, br.h}, bl, {b.visible ? sdl3::Color{205, 210, 220, 255} : th.textDim, 12});
-			if (u.IconButton({br.Right() - 26, br.y, 22, 22}, b.visible ? icons::Codepoint(icons::MaterialIcons::VISIBILITY) : icons::Codepoint(icons::MaterialIcons::VISIBILITY_OFF), ui::Tr(b.visible ? "studio.model.tree.hide" : "studio.model.tree.show"),
-							 true, sdl3::WithAlpha(th.textDim, b.visible ? 255 : 120)))
+			const auto box = f.Item(i18n::Fmt("studio.model.tree.box", bi + 1, b.size.x, b.size.y, b.size.z) + "##box",
+									{.icon = icons::Codepoint(MI::VIEW_IN_AR), .iconColor = Rgba(236, 180, 72), .indent = 1,
+									 .selected = BoxRef{s.part, s.box} == ref || std::ranges::find(grouped, ref) != grouped.end(), .dim = !b.visible || !p.visible,
+									 .action = eye(b.visible), .actionTooltip = ui::Tr(b.visible ? "studio.model.tree.hide" : "studio.model.tree.show")});
+			if (box.action)
 				b.visible = !b.visible;
-			if (bit.leftClicked && u.Shift() && s.part == int(pi) && s.box >= 0 && s.collision < 0) { // de la dernière à celle-ci
+			if (box.clicked && box.shift && s.part == int(pi) && s.box >= 0 && s.collision < 0) { // de la dernière à celle-ci
 				std::vector<BoxRef> range = s.Selected();
 				for (int k = s.box, step = int(bi) >= s.box ? 1 : -1; k != int(bi) + step; k += step) {
 					std::erase(range, BoxRef{int(pi), k});
 					range.push_back({int(pi), k});
 				}
 				s.SetGroup(std::move(range));
-			} else if (bit.leftClicked) {
-				s.Select(ref, u.Ctrl() || u.Shift());
+			} else if (box.clicked) {
+				s.Select(ref, box.ctrl || box.shift);
 			}
-			u.PopId();
+			f.PopId();
 		}
-		u.PopId();
+		f.PopId();
 	}
 	if (isBlock) {
-		u.Space(6);
-		const Rect h = u.Next(22);
-		u.Icon({h.x + 2, h.y, 18, h.h}, icons::Codepoint(icons::MaterialIcons::CROP_FREE), Rgba(240, 210, 80), 15);
-		c.Text(h.x + 24, h.y + (h.h - c.LineHeight(12, sdl3::CanvasFont::Bold)) * 0.5f,
-			   i18n::Fmt("studio.model.tree.collision", m.collision.size()), th.text, 12, sdl3::CanvasFont::Bold);
+		f.Section(icons::Codepoint(MI::CROP_FREE), i18n::Fmt("studio.model.tree.collision", m.collision.size()) + "##collision");
 		const auto templates = CollisionTemplates();
-		std::vector<ui::MenuEntry> menu;
+		std::vector<ui::Form::MenuEntry> menu;
 		for (const CollisionTemplateInfo &info : templates)
 			menu.push_back({ui::Tr(info.nameKey)});
-		if (const int picked = u.IconMenu({h.Right() - 28, h.y, 24, 21}, icons::Codepoint(icons::MaterialIcons::BORDER_OUTER), ui::Tr("studio.model.collision.templates"), menu); picked >= 0)
+		if (const int picked = f.Menu(icons::Codepoint(MI::BORDER_OUTER), ui::Tr("studio.model.collision.templates"), menu, ui::Tr("studio.model.collision.templates")); picked >= 0)
 			ApplyCollisionTemplate(s, templates[size_t(picked)].id);
 		for (size_t i = 0; i < m.collision.size(); ++i) {
-			u.PushId(uint64_t(i) + 5000);
-			const Rect row = u.Next(22);
-			const auto it = u.Interact(u.MakeId("##col"), row);
-			if (int(i) == s.collision)
-				c.FillRoundRect(row, 4, Rgba(120, 100, 30, 200));
-			else if (it.hovered)
-				c.FillRoundRect(row, 4, th.widgetHover);
+			f.PushId(uint64_t(i) + 5000);
 			const voxel::ModelBox &b = m.collision[i];
-			c.Text(row.x + 26, row.y + (row.h - c.LineHeight(12)) * 0.5f, i18n::Fmt("studio.model.tree.collision_box", i + 1, b.size.x, b.size.y, b.size.z),
-				   th.text, 12);
-			if (it.leftClicked) {
+			if (f.Item(i18n::Fmt("studio.model.tree.collision_box", i + 1, b.size.x, b.size.y, b.size.z) + "##col",
+					   {.icon = icons::Codepoint(MI::CROP_FREE), .iconColor = Rgba(240, 210, 80), .selected = int(i) == s.collision}).clicked) {
 				s.collision = int(i);
 				s.box = -1;
 			}
-			u.PopId();
+			f.PopId();
 		}
 		if (m.collision.empty())
-			u.Label(ui::Tr("studio.model.collision.empty"), th.textDim, 12);
+			f.Wrapped(ui::Tr("studio.model.collision.empty"), th.textDim, 12);
 	}
-	u.EndScroll();
-	u.PopId();
+	f.EndScroll();
 }
+
+namespace {
+/// Boîte triangulaire : arêtes enlevées et inclinaison obtenue.
+void CutRows(ui::Form &f, Impl &s, voxel::ModelBox &box, std::string_view id) {
+	std::vector<std::string> names;
+	for (const voxel::BoxCut &c : CutChoices()) {
+		if (c == voxel::BoxCut{}) {
+			names.emplace_back(ui::Tr("studio.model.cut.none"));
+			continue;
+		}
+		std::string name;
+		for (const auto &[axis, sign, key] : {std::tuple{1, 1, "up"}, {1, -1, "down"}, {2, 1, "south"}, {2, -1, "north"}, {0, 1, "east"}, {0, -1, "west"}})
+			if (c[size_t(axis)] == sign)
+				name += (name.empty() ? "" : " · ") + std::string(ui::Tr(std::string("studio.model.cut.") + key));
+		names.push_back(std::move(name));
+	}
+	const std::vector<std::string_view> views(names.begin(), names.end());
+	for (size_t k = 0; k < box.cuts.size(); ++k) {
+		if (k == 1 && box.cuts[0] == voxel::BoxCut{} && box.cuts[1] == voxel::BoxCut{})
+			break; // la seconde n'a de sens qu'après la première
+		const auto now = std::ranges::find(CutChoices(), box.cuts[k]);
+		int index = now == CutChoices().end() ? 0 : int(now - CutChoices().begin());
+		if (f.Choice(std::format("{}##{}cut{}", ui::Tr(k == 0 ? "studio.model.cut.edge" : "studio.model.cut.second"), id, k), index, views)) {
+			s.Changed();
+			box.cuts[k] = CutChoices()[size_t(index)];
+		}
+	}
+	if (box.cuts[0] != voxel::BoxCut{})
+		f.Wrapped(i18n::Fmt("studio.model.cut.angle", CutAngle(box, box.cuts[0])), f.Host().GetTheme().textDim, 12);
+}
+} // namespace
 
 // ══════════════════════════════════════════════════════════════════════════
 // Propriétés de l'élément
 // ══════════════════════════════════════════════════════════════════════════
 
-void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn &openFile) {
+void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 	Impl &s = *m_impl;
-	const ui::Theme &th = u.Style();
-	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left))
-		m_focused = true;
+	const ui::Theme &th = f.Host().GetTheme();
 	if (!s.doc)
-		return Hint(u, r, ui::Tr("studio.model.element.empty"));
+		return f.Empty(icons::Codepoint(MI::TUNE), ui::Tr("studio.panel.element"), ui::Tr("studio.model.element.empty"));
 	voxel::Model &m = s.doc->model;
-	u.PushId("element");
-	u.BeginScroll("element", r.Inset(10, 8));
+	f.PushId("element");
+	f.BeginScroll("element");
 	// ── Modèle ──
-	u.Section(icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR), ui::Tr("studio.model.kind.model"));
-	u.Label(s.doc->dirty ? i18n::Fmt("studio.model.element.modified_id", s.doc->entry.id) : s.doc->entry.id, th.text, 14);
-	u.Label(i18n::Fmt("studio.model.element.summary", KindLabel(s.doc->entry.kind), FormatLabel(m.format), s.doc->entry.mod), th.textDim, 12);
+	f.Section(icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR), ui::Tr("studio.model.kind.model"));
+	f.Label(s.doc->dirty ? i18n::Fmt("studio.model.element.modified_id", s.doc->entry.id) : s.doc->entry.id, th.text, 14);
+	f.Label(i18n::Fmt("studio.model.element.summary", KindLabel(s.doc->entry.kind), FormatLabel(m.format), s.doc->entry.plugin), th.textDim, 12);
 	if (s.image)
-		u.Label(i18n::Fmt("studio.model.element.texture", s.image->pixels.GetWidth(), s.image->pixels.GetHeight(), s.image->path.filename().string()), th.textDim, 12);
+		f.Label(i18n::Fmt("studio.model.element.texture", s.image->pixels.GetWidth(), s.image->pixels.GetHeight(), s.image->path.filename().string()), th.textDim, 12);
 	else
-		u.Label(ui::Tr("studio.model.element.no_texture"), th.textDim, 12);
-	u.Row({1, 1}, 28);
-	if (u.Button(std::format("{}##savemodel", ui::Tr("ui.action.save")), s.doc->dirty || (s.image && s.image->dirty)))
+		f.Label(ui::Tr("studio.model.element.no_texture"), th.textDim, 12);
+	f.Row({1, 1});
+	if (f.Button(std::format("{}##savemodel", ui::Tr("ui.action.save")), s.doc->dirty || (s.image && s.image->dirty)))
 		Save();
-	if (u.Button(ui::Tr("studio.model.element.open_json")) && openFile)
-		openFile(m.format == voxel::ModelFormat::Obj && s.doc->entry.kind == ModelKind::Model ? s.doc->entry.mesh : s.doc->entry.file, s.doc->entry.mod);
-	u.Row({1, 1}, 28);
-	if (u.Button(ui::Tr("studio.model.element.export_obj"))) {
+	if (f.Button(ui::Tr("studio.model.element.open_json")) && openFile)
+		openFile(m.format == voxel::ModelFormat::Obj && s.doc->entry.kind == ModelKind::Model ? s.doc->entry.mesh : s.doc->entry.file, s.doc->entry.plugin);
+	f.Row({1, 1});
+	if (f.Button(ui::Tr("studio.model.element.export_obj"))) {
 		fs::path out = !s.doc->entry.mesh.empty() ? s.doc->entry.mesh : s.doc->entry.file;
 		const std::string stem = s.doc->entry.id.substr(s.doc->entry.id.find(':') + 1);
 		out = out.parent_path() / (stem + (m.format == voxel::ModelFormat::Obj ? "_export.obj" : ".obj"));
 		s.status = WriteText(out, voxel::ObjToText(m)) ? i18n::Fmt("studio.model.status.exported", out.string()) : i18n::Fmt("studio.model.error.write", out.string());
 	}
-	if (u.Button(std::format("{}##rig", ui::Tr(m.format == voxel::ModelFormat::Rig ? "studio.model.element.is_rig" : "studio.model.element.to_rig")), m.format != voxel::ModelFormat::Rig))
+	if (f.Button(std::format("{}##rig", ui::Tr(m.format == voxel::ModelFormat::Rig ? "studio.model.element.is_rig" : "studio.model.element.to_rig")), m.format != voxel::ModelFormat::Rig))
 		s.SaveAsRig();
-	u.Row({1, 1}, 28);
-	if (u.Button(std::format("{}##autouv", ui::Tr("studio.model.element.auto_uv")), m.boxUv)) { // cadrillage UV calculé automatiquement
+	f.Row({1, 1});
+	if (f.Button(std::format("{}##autouv", ui::Tr("studio.model.element.auto_uv")), m.boxUv)) { // cadrillage UV calculé automatiquement
 		s.Changed();
 		voxel::AutoBoxUv(m, 2);
 		s.status = i18n::Fmt("studio.model.status.auto_uv", Count("studio.model.count.boxes", m.BoxCount()), m.textureWidth, m.textureHeight);
 	}
-	if (u.Button(std::format("{}##importtex", ui::Tr("studio.model.element.import_png")))) {
+	if (f.Button(std::format("{}##importtex", ui::Tr("studio.model.element.import_png")))) {
 		sdl3::dialog::ShowOpenFile(
 			[this](const sdl3::DialogResult &res, int) {
 				if (res.Ok())
@@ -2813,37 +2845,37 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 	}
 	if (m.boxUv) {
 		float ts[2] = {float(m.textureWidth), float(m.textureHeight)};
-		if (u.DragFloats(ui::Tr("studio.model.element.texture_size"), ts, 0.2f, "{:.0f}", 1.f, 4096.f)) {
+		if (f.DragFloats(ui::Tr("studio.model.element.texture_size"), ts, 0.2f, 0, 1.f, 4096.f)) {
 			s.Changed();
 			m.textureWidth = int(std::round(ts[0]));
 			m.textureHeight = int(std::round(ts[1]));
 		}
 	}
 	const voxel::ModelBounds b = m.Bounds();
-	u.Label(i18n::Fmt("studio.model.element.dimensions", b.Size().x, b.Size().y, b.Size().z), th.textDim, 12);
+	f.Label(i18n::Fmt("studio.model.element.dimensions", b.Size().x, b.Size().y, b.Size().z), th.textDim, 12);
 
 	// ── Mouvement : porte, trappe, volet ──
 	if (s.doc->entry.kind == ModelKind::Block && !s.doc->toggle.empty()) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::MEETING_ROOM), ui::Tr("studio.model.swing.section"));
-		u.Label(i18n::Fmt("studio.model.swing.becomes", s.doc->toggle), th.textDim, 12);
+		f.Section(icons::Codepoint(icons::MaterialIcons::MEETING_ROOM), ui::Tr("studio.model.swing.section"));
+		f.Label(i18n::Fmt("studio.model.swing.becomes", s.doc->toggle), th.textDim, 12);
 		std::vector<voxel::BlockBox> shape;
 		for (const voxel::ModelPart &q : m.parts)
 			if (!q.name.starts_with("connect_"))
 				for (const voxel::ModelBox &mb : q.boxes)
 					shape.push_back({mb.from.x, mb.from.y, mb.from.z, mb.from.x + mb.size.x, mb.from.y + mb.size.y, mb.from.z + mb.size.z, 0.f, 0.f});
-		u.Row({1, 1}, 28);
-		if (u.Button(std::format("{}##swingplay", ui::Tr(s.swingPlay ? "studio.model.swing.stop" : "studio.model.swing.play")), !m.swing.empty())) {
+		f.Row({1, 1});
+		if (f.Button(std::format("{}##swingplay", ui::Tr(s.swingPlay ? "studio.model.swing.stop" : "studio.model.swing.play")), !m.swing.empty())) {
 			s.swingPlay = !s.swingPlay;
 			s.swingClock = 0.f;
 			s.swingPreview = 0.f;
 		}
-		if (u.Button(ui::Tr("studio.model.swing.add_leaf"))) {
+		if (f.Button(ui::Tr("studio.model.swing.add_leaf"))) {
 			s.Changed();
 			m.swing.emplace_back();
 		}
-		u.Row({1, 1}, 28); // réglages tout faits d'une porte d'après son épaisseur
+		f.Row({1, 1}); // réglages tout faits d'une porte d'après son épaisseur
 		for (const int side : {1, -1})
-			if (u.Button(ui::Tr(side > 0 ? "studio.model.swing.hinges_right" : "studio.model.swing.hinges_left"), !shape.empty())) {
+			if (f.Button(ui::Tr(side > 0 ? "studio.model.swing.hinges_right" : "studio.model.swing.hinges_left"), !shape.empty())) {
 				s.Changed();
 				const float depth = (shape.front()[5] - shape.front()[2]) * 0.5f; // demi-épaisseur
 				const bool front = shape.front()[2] + shape.front()[5] < 0.f;	 // porte fermée (devant) ou ouverte
@@ -2855,41 +2887,41 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			}
 		if (!m.swing.empty()) {
 			float preview = s.swingPreview;
-			if (u.SliderFloat(ui::Tr("studio.model.swing.preview"), preview, 0.f, 1.f)) {
+			if (f.SliderFloat(ui::Tr("studio.model.swing.preview"), preview, 0.f, 1.f)) {
 				s.swingPreview = preview;
 				s.swingPlay = false;
 			}
 			float timing = m.swingTime;
-			if (u.SliderFloat(ui::Tr("studio.model.swing.duration"), timing, 0.05f, 2.f)) {
+			if (f.SliderFloat(ui::Tr("studio.model.swing.duration"), timing, 0.05f, 2.f)) {
 				s.Changed();
 				m.swingTime = timing;
 			}
 			int turn = m.swingTurn;
-			if (u.SliderInt(ui::Tr("studio.model.swing.quarter_turns"), turn, 0, 3)) {
+			if (f.SliderInt(ui::Tr("studio.model.swing.quarter_turns"), turn, 0, 3)) {
 				s.Changed();
 				m.swingTurn = turn;
 			}
 			int erase = -1;
 			for (size_t i = 0; i < m.swing.size(); ++i) {
 				voxel::BlockSwing &w = m.swing[i];
-				u.PushId(std::format("swing{}", i));
+				f.PushId(std::format("swing{}", i));
 				float pivot[3] = {w.pivot.x, w.pivot.y, w.pivot.z};
-				if (u.DragFloats(i18n::Fmt("studio.model.swing.leaf_hinge", i + 1) + "##pivot", pivot, 0.005f, "{:.4g}")) {
+				if (f.DragFloats(i18n::Fmt("studio.model.swing.leaf_hinge", i + 1) + "##pivot", pivot, 0.005f, 3)) {
 					s.Changed();
 					w.pivot = {pivot[0], pivot[1], pivot[2]};
 				}
 				const std::string_view axes[] = {ui::Tr("studio.model.swing.axis_x"), ui::Tr("studio.model.swing.axis_y"), ui::Tr("studio.model.swing.axis_z")};
-				if (int axis = w.axis; u.Choice(u.Next(28), "##axis", axis, axes)) {
+				if (int axis = w.axis; f.Choice("##axis", axis, axes)) {
 					s.Changed();
 					w.axis = axis;
 				}
-				if (float angle = w.angle; u.SliderFloat(ui::Tr("studio.model.swing.angle"), angle, -180.f, 180.f, "{:.0f}")) {
+				if (float angle = w.angle; f.SliderFloat(ui::Tr("studio.model.swing.angle"), angle, -180.f, 180.f, 0)) {
 					s.Changed();
 					w.angle = angle;
 				}
-				if (u.Button(ui::Tr("studio.model.swing.remove_leaf")))
+				if (f.Button(ui::Tr("studio.model.swing.remove_leaf")))
 					erase = int(i);
-				u.PopId();
+				f.PopId();
 			}
 			if (erase >= 0) {
 				s.Changed();
@@ -2898,13 +2930,13 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			const voxel::BlockDef &to = s.app.content.blocks.Get(s.app.content.blocks.Find(s.doc->toggle));
 			const float gap = to.boxes.empty() || m.swing.empty() ? 0.f : voxel::SwingGap(shape, m.swing, to.boxes, m.swingTurn);
 			if (gap < 1e-3f)
-				u.Wrapped(ui::Tr("studio.model.swing.fits"), th.success, 12);
+				f.Wrapped(ui::Tr("studio.model.swing.fits"), th.success, 12);
 			else
-				u.Wrapped(i18n::Fmt("studio.model.swing.gap", gap, s.doc->toggle), th.warning, 12);
+				f.Wrapped(i18n::Fmt("studio.model.swing.gap", gap, s.doc->toggle), th.warning, 12);
 		}
 	}
 	// ── Mécanique générique ──
-	u.Section(icons::Codepoint(icons::MaterialIcons::BUILD), ui::Tr("studio.model.mechanic.section"));
+	f.Section(icons::Codepoint(icons::MaterialIcons::BUILD), ui::Tr("studio.model.mechanic.section"));
 	int mechType = 0;
 	if (m.mechanic)
 		for (size_t i = 0; i < std::size(kMechanicTypes); ++i)
@@ -2913,7 +2945,7 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 	std::vector<std::string_view> mechViews;
 	for (const std::string_view key : kMechanicKeys)
 		mechViews.push_back(ui::Tr(key));
-	if (u.Choice(u.Next(28), "##mechtype", mechType, mechViews)) {
+	if (f.Choice("##mechtype", mechType, mechViews)) {
 		s.Changed();
 		if (mechType == 0) {
 			m.mechanic.reset();
@@ -2933,51 +2965,51 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			if (animNames[i] == m.mechanic->animation)
 				animSel = int(i);
 		if (animViews.empty()) {
-			u.Wrapped(ui::Tr("studio.model.mechanic.needs_animation"), th.textDim, 12);
-		} else if (u.Choice(u.Next(28), "##mechanim", animSel, animViews)) {
+			f.Wrapped(ui::Tr("studio.model.mechanic.needs_animation"), th.textDim, 12);
+		} else if (f.Choice("##mechanim", animSel, animViews)) {
 			s.Changed();
 			m.mechanic->animation = animSel >= 0 ? animNames[size_t(animSel)] : std::string();
 		}
 		bool toggle = m.mechanic->toggle;
-		if (u.Checkbox(ui::Tr("studio.model.mechanic.toggle"), toggle)) {
+		if (f.Checkbox(ui::Tr("studio.model.mechanic.toggle"), toggle)) {
 			s.Changed();
 			m.mechanic->toggle = toggle;
 		}
 	}
 
 	// ── Variante de bloc ──
-	u.Section(icons::Codepoint(icons::MaterialIcons::ADD_BOX), ui::Tr("studio.model.block.section"));
+	f.Section(icons::Codepoint(icons::MaterialIcons::ADD_BOX), ui::Tr("studio.model.block.section"));
 	std::string bn = s.blockName, bt = s.blockTexture;
-	u.TextInput("##blockname", bn, nullptr, ui::Tr("studio.model.block.name_placeholder"));
-	u.TextInput("##blocktex", bt, nullptr, ui::Tr("studio.model.block.texture_placeholder"));
+	f.TextInput("##blockname", bn, nullptr, ui::Tr("studio.model.block.name_placeholder"));
+	f.TextInput("##blocktex", bt, nullptr, ui::Tr("studio.model.block.texture_placeholder"));
 	s.blockName = bn;
 	s.blockTexture = bt;
-	if (u.Button(std::format("{}##createblock", ui::Tr("studio.model.block.create")), m.BoxCount() > 0))
+	if (f.Button(std::format("{}##createblock", ui::Tr("studio.model.block.create")), m.BoxCount() > 0))
 		CreateBlock();
-	u.Wrapped(ui::Tr("studio.model.block.hint"), th.textDim, 12);
+	f.Wrapped(ui::Tr("studio.model.block.hint"), th.textDim, 12);
 
 	// ── Pose animée (mode Animation) ──
 	voxel::ModelPart *p = s.Part();
 	if (s.mode == Impl::Mode::Animate && p) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::ANIMATION), i18n::Fmt("studio.model.pose.section", p->name, s.time));
+		f.Section(icons::Codepoint(icons::MaterialIcons::ANIMATION), i18n::Fmt("studio.model.pose.section", p->name, s.time) + "##pose");
 		voxel::PartOffset off = CurrentOffset(s, s.part);
 		float rot[3] = {off.rotation.x, off.rotation.y, off.rotation.z};
-		if (u.DragFloats(ui::Tr("studio.model.pose.rotation"), rot, 0.5f, "{:.1f}")) {
+		if (f.DragFloats(ui::Tr("studio.model.pose.rotation"), rot, 0.5f, 1)) {
 			off.rotation = {rot[0], rot[1], rot[2]};
 			KeyCurrent(s, off, true, false);
 		}
 		float pos[3] = {off.position.x, off.position.y, off.position.z};
-		if (u.DragFloats(ui::Tr("studio.model.pose.offset"), pos, 0.05f, "{:.2f}")) {
+		if (f.DragFloats(ui::Tr("studio.model.pose.offset"), pos, 0.05f, 2)) {
 			off.position = {pos[0], pos[1], pos[2]};
 			KeyCurrent(s, off, false, true);
 		}
-		u.Wrapped(ui::Tr("studio.model.pose.hint"), th.textDim, 12);
+		f.Wrapped(ui::Tr("studio.model.pose.hint"), th.textDim, 12);
 	} else if (p) {
 		// ── Partie ──
-		u.Section(icons::Codepoint(icons::MaterialIcons::FOLDER), ui::Tr("studio.model.part.section"));
+		f.Section(icons::Codepoint(icons::MaterialIcons::FOLDER), ui::Tr("studio.model.part.section"));
 		std::string name = p->name;
 		bool submitted = false;
-		u.TextInput("##partname", name, &submitted, ui::Tr("studio.model.part.name_placeholder"));
+		f.TextInput("##partname", name, &submitted, ui::Tr("studio.model.part.name_placeholder"));
 		if (name != p->name && !name.empty() && m.FindPart(name) < 0) {
 			s.Changed();
 			for (voxel::Animation &a : m.animations)
@@ -2987,51 +3019,53 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			p->name = name;
 		}
 		float pivot[3] = {p->pivot.x, p->pivot.y, p->pivot.z};
-		if (u.DragFloats(ui::Tr("studio.model.part.pivot"), pivot, 0.05f, "{:.3g}")) {
+		if (f.DragFloats(ui::Tr("studio.model.part.pivot"), pivot, 0.05f, 3)) {
 			s.Changed();
 			p->pivot = {pivot[0], pivot[1], pivot[2]};
 		}
 		float rot[3] = {p->rotation.x, p->rotation.y, p->rotation.z};
-		if (u.DragFloats(ui::Tr("studio.model.part.rotation"), rot, 0.5f, "{:.1f}")) {
+		if (f.DragFloats(ui::Tr("studio.model.part.rotation"), rot, 0.5f, 1)) {
 			s.Changed();
 			p->rotation = {rot[0], rot[1], rot[2]};
 		}
 		if (m.format != voxel::ModelFormat::Rig && (p->rotation.x != 0 || p->rotation.y != 0 || p->rotation.z != 0))
-			u.Wrapped(ui::Tr("studio.model.part.rotation_rig_only"), th.warning, 12);
+			f.Wrapped(ui::Tr("studio.model.part.rotation_rig_only"), th.warning, 12);
 		if (!p->indices.empty())
-			u.Label(i18n::Fmt("studio.model.part.mesh", Count("studio.model.count.vertices", p->vertices.size()), Count("studio.model.count.triangles", p->indices.size() / 3)), th.textDim, 12);
+			f.Label(i18n::Fmt("studio.model.part.mesh", Count("studio.model.count.vertices", p->vertices.size()), Count("studio.model.count.triangles", p->indices.size() / 3)), th.textDim, 12);
 		if (!p->extra.empty())
-			u.Wrapped(i18n::Fmt("studio.model.part.motions", p->extra), th.textDim, 12);
+			f.Wrapped(i18n::Fmt("studio.model.part.motions", p->extra), th.textDim, 12);
 	}
 	// ── Cube ──
 	if (voxel::ModelBox *bx = s.Box(); bx && s.mode != Impl::Mode::Animate) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::ADD_BOX), i18n::Fmt("studio.model.box.section", s.box + 1));
+		f.Section(icons::Codepoint(icons::MaterialIcons::ADD_BOX), i18n::Fmt("studio.model.box.section", s.box + 1) + "##box");
 		if (const auto g = s.Group(); !g.empty())
-			u.Wrapped(i18n::Fmt("studio.model.group.element", g.size()), th.textDim, 12);
+			f.Wrapped(i18n::Fmt("studio.model.group.element", g.size()), th.textDim, 12);
 		const float speed = m.boxUv ? 0.1f : 0.005f;
 		float from[3] = {bx->from.x, bx->from.y, bx->from.z};
-		if (u.DragFloats(ui::Tr("studio.model.box.position"), from, speed, "{:.4g}")) {
+		if (f.DragFloats(ui::Tr("studio.model.box.position"), from, speed, 3)) {
 			s.Changed();
 			bx->from = {from[0], from[1], from[2]};
 		}
 		float size[3] = {bx->size.x, bx->size.y, bx->size.z};
-		if (u.DragFloats(ui::Tr("studio.model.box.size"), size, speed, "{:.4g}", 0.f, 1e6f)) {
+		if (f.DragFloats(ui::Tr("studio.model.box.size"), size, speed, 3, 0.f, 1e6f)) {
 			s.Changed();
 			bx->size = {size[0], size[1], size[2]};
 		}
+		if (m.format == voxel::ModelFormat::Nodebox)
+			CutRows(f, s, *bx, "shape");
 		if (m.boxUv) {
 			float uv[2] = {bx->uv.x, bx->uv.y};
-			if (u.DragFloats(ui::Tr("studio.model.box.uv"), uv, 0.2f, "{:.0f}", 0.f, 4096.f)) {
+			if (f.DragFloats(ui::Tr("studio.model.box.uv"), uv, 0.2f, 0, 0.f, 4096.f)) {
 				s.Changed();
 				bx->uv = {std::round(uv[0]), std::round(uv[1])};
 			}
 			float inflate[1] = {bx->inflate};
-			if (u.DragFloats(ui::Tr("studio.model.box.inflate"), inflate, 0.01f, "{:.2f}", -4.f, 4.f)) {
+			if (f.DragFloats(ui::Tr("studio.model.box.inflate"), inflate, 0.01f, 2, -4.f, 4.f)) {
 				s.Changed();
 				bx->inflate = inflate[0];
 			}
 			bool mirror = bx->mirror;
-			if (u.Checkbox(ui::Tr("studio.model.box.mirror_uv"), mirror)) {
+			if (f.Checkbox(ui::Tr("studio.model.box.mirror_uv"), mirror)) {
 				s.Changed();
 				bx->mirror = mirror;
 			}
@@ -3039,67 +3073,65 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 	}
 	// ── Outils 3D (extrusion, marque, poussée, division, miroir, réseau) ──
 	if (s.mode == Impl::Mode::Edit) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::CONSTRUCTION), std::string(ui::Tr("studio.model.tools.section")));
+		f.Section(icons::Codepoint(icons::MaterialIcons::CONSTRUCTION), std::string(ui::Tr("studio.model.tools.section")));
 		float ext[1] = {s.extrudeThickness};
-		if (u.DragFloats(ui::Tr("studio.model.tools.extrude"), ext, 0.01f, "{:.3g}", 0.001f, 16.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.extrude"), ext, 0.01f, 3, 0.001f, 16.f))
 			s.extrudeThickness = std::clamp(ext[0], 0.001f, 16.f);
 		float margin[1] = {s.insetMargin};
-		if (u.DragFloats(ui::Tr("studio.model.tools.margin"), margin, 0.005f, "{:.3g}", 0.f, 8.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.margin"), margin, 0.005f, 3, 0.f, 8.f))
 			s.insetMargin = std::clamp(margin[0], 0.f, 8.f);
 		static constexpr std::string_view kAxes[] = {"X", "Y", "Z"};
-		u.Label(ui::Tr("studio.model.tools.split_axis"), th.textDim, 12);
 		int splitAxis = s.splitAxis;
-		if (u.Choice(u.Next(26), "##splitaxis", splitAxis, kAxes))
+		if (f.Choice(ui::Tr("studio.model.tools.split_axis"), splitAxis, kAxes))
 			s.splitAxis = std::clamp(splitAxis, 0, 2);
-		u.Label(ui::Tr("studio.model.tools.mirror_axis"), th.textDim, 12);
 		int mirrorAxis = s.mirrorAxis;
-		if (u.Choice(u.Next(26), "##mirroraxis", mirrorAxis, kAxes))
+		if (f.Choice(ui::Tr("studio.model.tools.mirror_axis"), mirrorAxis, kAxes))
 			s.mirrorAxis = std::clamp(mirrorAxis, 0, 2);
 		float counts[3] = {float(s.patternCounts[0]), float(s.patternCounts[1]), float(s.patternCounts[2])};
-		if (u.DragFloats(ui::Tr("studio.model.tools.pattern_count"), counts, 0.05f, "{:.0f}", 1.f, 64.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_count"), counts, 0.05f, 0, 1.f, 64.f))
 			for (int a = 0; a < 3; ++a)
 				s.patternCounts[size_t(a)] = std::clamp(int(std::round(counts[a])), 1, 64);
 		float spacing[3] = {s.patternSpacing[0], s.patternSpacing[1], s.patternSpacing[2]};
-		if (u.DragFloats(ui::Tr("studio.model.tools.pattern_spacing"), spacing, 0.05f, "{:.2f}", 0.f, 64.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_spacing"), spacing, 0.05f, 2, 0.f, 64.f))
 			for (int a = 0; a < 3; ++a)
 				s.patternSpacing[size_t(a)] = std::clamp(spacing[a], 0.f, 64.f);
-		u.Wrapped(ui::Tr("studio.model.tools.hint"), th.textDim, 12);
+		f.Wrapped(ui::Tr("studio.model.tools.hint"), th.textDim, 12);
 	}
 
 	// ── Connectivité automatique (nodebox) ──
 	if (m.format == voxel::ModelFormat::Nodebox && s.mode != Impl::Mode::Animate) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::EXTENSION), ui::Tr("studio.model.connect.section"));
+		f.Section(icons::Codepoint(icons::MaterialIcons::EXTENSION), ui::Tr("studio.model.connect.section"));
 		std::string to = s.doc->connectTo;
-		u.TextInput("##connectto", to, nullptr, ui::Tr("studio.model.connect.to_placeholder"));
+		f.TextInput("##connectto", to, nullptr, ui::Tr("studio.model.connect.to_placeholder"));
 		if (to != s.doc->connectTo) {
 			s.Changed();
 			s.doc->connectTo = to;
 		}
-		u.Wrapped(ui::Tr("studio.model.connect.hint"), th.textDim, 12);
+		f.Wrapped(ui::Tr("studio.model.connect.hint"), th.textDim, 12);
 		static constexpr std::string_view kLabelKeys[] = {"studio.model.connect.north", "studio.model.connect.south", "studio.model.connect.east",
 														  "studio.model.connect.west", "studio.model.connect.up", "studio.model.connect.down"};
-		for (size_t f = 0; f < 6; ++f) {
-			const std::string name = std::string("connect_") + kConnectFaces[f];
+		for (size_t face = 0; face < 6; ++face) {
+			const std::string name = std::string("connect_") + kConnectFaces[face];
 			const int pi = m.FindPart(name);
-			u.Row({2, 1}, 24);
+			f.Row({2, 1});
 			if (pi >= 0) {
 				bool on = m.parts[size_t(pi)].visible;
-				if (u.Checkbox(std::format("{} · {}##cf{}", ui::Tr(kLabelKeys[f]), Count("studio.model.count.boxes", m.parts[size_t(pi)].boxes.size()), f), on))
+				if (f.Checkbox(std::format("{} · {}##cf{}", ui::Tr(kLabelKeys[face]), Count("studio.model.count.boxes", m.parts[size_t(pi)].boxes.size()), face), on))
 					m.parts[size_t(pi)].visible = on;
-				if (u.Button(std::format("{}##ce{}", ui::Tr("studio.model.connect.edit"), f))) {
+				if (f.Button(std::format("{}##ce{}", ui::Tr("studio.model.connect.edit"), face))) {
 					s.part = pi;
 					s.box = m.parts[size_t(pi)].boxes.empty() ? -1 : 0;
 				}
 			} else {
-				u.Label(ui::Tr(kLabelKeys[f]), th.textDim, 12);
-				if (u.Button(std::format("{}##cc{}", ui::Tr("studio.model.connect.create"), f))) {
+				f.Label(ui::Tr(kLabelKeys[face]), th.textDim, 12);
+				if (f.Button(std::format("{}##cc{}", ui::Tr("studio.model.connect.create"), face))) {
 					s.Changed();
 					voxel::ModelPart connectPart;
 					connectPart.name = name;
 					// Proposition : une traverse du centre vers ce côté.
 					voxel::ModelBox rail;
 					const float t = 0.0625f;
-					switch (f) {
+					switch (face) {
 					case 0: rail.from = {-t, 0, -0.5f}; rail.size = {2 * t, 0.25f, 0.375f}; break;
 					case 1: rail.from = {-t, 0, 0.125f}; rail.size = {2 * t, 0.25f, 0.375f}; break;
 					case 2: rail.from = {0.125f, 0, -t}; rail.size = {0.375f, 0.25f, 2 * t}; break;
@@ -3119,22 +3151,23 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 	}
 	// ── Collision ──
 	if (s.doc->entry.kind == ModelKind::Block) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::CROP_FREE), ui::Tr("studio.model.collision.section"));
+		f.Section(icons::Codepoint(icons::MaterialIcons::CROP_FREE), ui::Tr("studio.model.collision.section"));
 		if (s.collision >= 0 && size_t(s.collision) < m.collision.size()) {
 			voxel::ModelBox &cb = m.collision[size_t(s.collision)];
 			float from[3] = {cb.from.x, cb.from.y, cb.from.z};
-			if (u.DragFloats(i18n::Fmt("studio.model.collision.origin", s.collision + 1) + "##colfrom", from, 0.005f, "{:.4g}")) {
+			if (f.DragFloats(i18n::Fmt("studio.model.collision.origin", s.collision + 1) + "##colfrom", from, 0.005f, 3)) {
 				s.Changed();
 				cb.from = {from[0], from[1], from[2]};
 			}
 			float size[3] = {cb.size.x, cb.size.y, cb.size.z};
-			if (u.DragFloats(std::format("{}##colsize", ui::Tr("studio.model.box.size")), size, 0.005f, "{:.4g}", 0.f, 64.f)) {
+			if (f.DragFloats(std::format("{}##colsize", ui::Tr("studio.model.box.size")), size, 0.005f, 3, 0.f, 64.f)) {
 				s.Changed();
 				cb.size = {size[0], size[1], size[2]};
 			}
+			CutRows(f, s, cb, "col");
 		}
-		u.Row({1, 1}, 28);
-		if (u.Button(ui::Tr("studio.model.collision.add"))) {
+		f.Row({1, 1});
+		if (f.Button(ui::Tr("studio.model.collision.add"))) {
 			s.Changed();
 			voxel::ModelBox nb;
 			nb.from = {-0.5f, -0.5f, -0.5f};
@@ -3142,7 +3175,7 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			s.collision = int(m.collision.size()) - 1;
 			s.box = -1;
 		}
-		if (u.Button(ui::Tr("studio.model.collision.from_shape"))) {
+		if (f.Button(ui::Tr("studio.model.collision.from_shape"))) {
 			s.Changed();
 			m.collision.clear();
 			const voxel::ModelBounds fb = m.Bounds();
@@ -3153,8 +3186,8 @@ void ModelWorkshop::DrawElement(ui::Context &u, const Rect &r, const OpenFileFn 
 			s.collision = 0;
 		}
 	}
-	u.EndScroll();
-	u.PopId();
+	f.EndScroll();
+	f.PopId();
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -3433,89 +3466,62 @@ void TypeSeries(Impl &s, ui::Context &u) {
 
 } // namespace
 
-void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &ren) {
+void ModelWorkshop::View(ui::Form &f, sdl3::Renderer &ren) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	if (u.MouseIn(area) && u.MousePressed(sdl3::MouseButton::Left))
-		m_focused = true;
-	// ── Barre d'outils : deux rangées (modes/affichage, puis sélection et outils 3D) ──
-	const float barH = 64.f;
-	const Rect bar{area.x, area.y, area.w, barH};
-	c.FillRect(bar, style::kSurface);
-	c.FillRect({bar.x, bar.y + 32.f, bar.w, 1.f}, th.panelBorder);
-	c.FillRect({bar.x, bar.Bottom() - 1.f, bar.w, 1.f}, th.panelBorder);
-	u.PushId("modelview");
-	const float row1 = bar.y + 3.f, row2 = bar.y + 35.f;
-	float x = bar.x + 6.f;
-	auto sep = [&](float row, float &at) {
-		c.FillRect({at + 2.f, row + 5.f, 1.f, 20.f}, th.panelBorder);
-		at += 9.f;
-	};
-	auto modeButton = [&](Impl::Mode mode, char32_t icon, std::string_view label, float &at, float row) {
-		const float w = c.MeasureText(label, 12.f) + 30.f;
-		const Rect b{at, row, w, 26.f};
-		const auto it = u.Interact(u.MakeId(std::format("##mode{}", int(mode))), b);
-		const bool on = s.mode == mode;
-		c.FillRoundRect(b, 5.f, on ? style::kSelection : (it.hovered ? th.widgetHover : style::kSurface));
-		u.Icon({b.x + 4.f, b.y, 20.f, b.h}, icon, on ? th.text : th.textDim, 15.f);
-		c.Text(b.x + 25.f, b.y + (b.h - c.LineHeight(12.f)) * 0.5f, label, on ? th.text : th.textDim, 12.f);
-		if (it.leftClicked)
+	const auto modeButton = [&](Impl::Mode mode, char32_t icon, std::string_view label) {
+		if (f.ToolButton(icon, label, true, s.mode == mode))
 			s.mode = mode;
-		at += w + 3.f;
+		if (s.mode == mode) // le mode courant se lit
+			f.Label(label, sdl3::Color{0, 0, 0, 0}, 12);
 	};
-	auto iconTool = [&](float &at, float row, char32_t icon, std::string_view tip, bool on, bool enabled = true) {
-		const Rect b{at, row, 27.f, 26.f};
-		if (on)
-			c.FillRoundRect(b, 5.f, style::kSelection);
-		at += 29.f;
-		return u.IconButton(b, icon, tip, enabled, on ? th.text : sdl3::Color{0, 0, 0, 0});
-	};
+	const auto iconTool = [&](char32_t icon, std::string_view tip, bool on, bool enabled = true) { return f.ToolButton(icon, tip, enabled, on); };
+	f.BeginBar();
 	// Rangée 1 : mode (édition, peinture, animation), affichage et historique.
-	modeButton(Impl::Mode::Edit, icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR), ui::Tr("studio.model.view.mode_edit"), x, row1);
-	modeButton(Impl::Mode::Paint, icons::Codepoint(icons::MaterialIcons::BRUSH), ui::Tr("ui.painting"), x, row1);
-	modeButton(Impl::Mode::Animate, icons::Codepoint(icons::MaterialIcons::ANIMATION), ui::Tr("ui.animation"), x, row1);
-	sep(row1, x);
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::GRID_ON), ui::Tr("studio.model.view.grid"), s.showGrid))
+	modeButton(Impl::Mode::Edit, icons::Codepoint(icons::MaterialIcons::VIEW_IN_AR), ui::Tr("studio.model.view.mode_edit"));
+	modeButton(Impl::Mode::Paint, icons::Codepoint(icons::MaterialIcons::BRUSH), ui::Tr("ui.painting"));
+	modeButton(Impl::Mode::Animate, icons::Codepoint(icons::MaterialIcons::ANIMATION), ui::Tr("ui.animation"));
+	f.Separator();
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::GRID_ON), ui::Tr("studio.model.view.grid"), s.showGrid))
 		s.showGrid = !s.showGrid;
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::STRAIGHTEN), ui::Tr("studio.model.view.bounds"), s.showBounds))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::STRAIGHTEN), ui::Tr("studio.model.view.bounds"), s.showBounds))
 		s.showBounds = !s.showBounds;
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::CROP_FREE), ui::Tr("studio.model.view.collision"), s.showCollision))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::CROP_FREE), ui::Tr("studio.model.view.collision"), s.showCollision))
 		s.showCollision = !s.showCollision;
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::LAYERS), ui::Tr("studio.model.view.double_sided"), s.doubleSided))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::LAYERS), ui::Tr("studio.model.view.double_sided"), s.doubleSided))
 		s.doubleSided = !s.doubleSided;
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::CENTER_FOCUS_STRONG), ui::Tr("ui.frame.f"), false, s.doc.has_value()))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::CENTER_FOCUS_STRONG), ui::Tr("ui.frame.f"), false, s.doc.has_value()))
 		s.Frame();
-	sep(row1, x);
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::UNDO), ui::Tr("studio.model.view.undo"), false, !s.undo.empty() || (s.image && !s.image->undo.empty())))
+	f.Separator();
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::UNDO), ui::Tr("studio.model.view.undo"), false, !s.undo.empty() || (s.image && !s.image->undo.empty())))
 		Undo();
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::REDO), ui::Tr("studio.model.view.redo"), false, !s.redo.empty() || (s.image && !s.image->redo.empty())))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::REDO), ui::Tr("studio.model.view.redo"), false, !s.redo.empty() || (s.image && !s.image->redo.empty())))
 		Redo();
-	if (iconTool(x, row1, icons::Codepoint(icons::MaterialIcons::SAVE), ui::Tr("studio.toolbar.save"), false, (s.doc && s.doc->dirty) || (s.image && s.image->dirty)))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::SAVE), ui::Tr("studio.toolbar.save"), false, (s.doc && s.doc->dirty) || (s.image && s.image->dirty)))
 		Save();
 
 	// Rangée 2 : transformation, modes de sélection (box, sommet, arête, surface) et outils 3D.
-	float x2 = bar.x + 6.f;
+	f.EndBar();
+	f.BeginBar();
 	if (s.mode == Impl::Mode::Edit || s.mode == Impl::Mode::Animate) {
-		if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::OPEN_WITH), ui::Tr("studio.model.view.move"), s.tool == Impl::Tool::Move))
+		if (iconTool(icons::Codepoint(icons::MaterialIcons::OPEN_WITH), ui::Tr("studio.model.view.move"), s.tool == Impl::Tool::Move))
 			s.tool = Impl::Tool::Move;
-		if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::ASPECT_RATIO), ui::Tr("studio.model.view.resize"), s.tool == Impl::Tool::Resize, s.mode != Impl::Mode::Animate))
+		if (iconTool(icons::Codepoint(icons::MaterialIcons::ASPECT_RATIO), ui::Tr("studio.model.view.resize"), s.tool == Impl::Tool::Resize, s.mode != Impl::Mode::Animate))
 			s.tool = Impl::Tool::Resize;
-		if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::ROTATE_RIGHT), ui::Tr("studio.model.view.rotate"), s.tool == Impl::Tool::Rotate))
+		if (iconTool(icons::Codepoint(icons::MaterialIcons::ROTATE_RIGHT), ui::Tr("studio.model.view.rotate"), s.tool == Impl::Tool::Rotate))
 			s.tool = Impl::Tool::Rotate;
-		sep(row2, x2);
+		f.Separator();
 	}
 	// Mode de sélection : boîte entière (1), sommets (2), arêtes (3) ou surfaces (4).
 	auto selButton = [&](Impl::SelMode mode, char32_t icon, std::string_view tip) {
 		const bool on = s.selMode == mode;
-		if (iconTool(x2, row2, icon, tip, on, s.mode == Impl::Mode::Edit)) {
+		if (iconTool(icon, tip, on, s.mode == Impl::Mode::Edit)) {
 			s.selMode = mode;
 			ClearSubSelection(s);
 		}
 	};
 	const bool canSketch = s.mode == Impl::Mode::Edit && s.doc && !s.doc->model.HasMeshes();
 	auto sketchButton = [&](Impl::Sketch tool, char32_t icon, std::string_view tip) {
-		if (iconTool(x2, row2, icon, tip, canSketch && s.sketch == tool, canSketch)) {
+		if (iconTool(icon, tip, canSketch && s.sketch == tool, canSketch)) {
 			s.sketch = s.sketch == tool ? Impl::Sketch::None : tool;
 			s.sketchStage = 0;
 		}
@@ -3526,64 +3532,72 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 																						  {"studio.model.shape.cylinder", icons::MaterialIcons::STORAGE},
 																						  {"studio.model.shape.ramp", icons::MaterialIcons::SIGNAL_CELLULAR4_BAR},
 																						  {"studio.model.shape.sphere", icons::MaterialIcons::LANGUAGE}};
-		std::array<ui::MenuEntry, std::size(kShapes)> menu;
+		std::array<ui::Form::MenuEntry, std::size(kShapes)> menu;
 		for (size_t i = 0; i < menu.size(); ++i)
-			menu[i] = {.label = ui::Tr(kShapes[i].first), .enabled = canSketch, .checked = size_t(s.sketchShape) == i};
-		if (const int picked = u.IconMenu({x2, row2, 27.f, 26.f}, icons::Codepoint(kShapes[size_t(s.sketchShape)].second), ui::Tr("studio.model.shape.menu"), menu); picked >= 0) {
+			menu[i] = {.label = ui::Tr(kShapes[i].first), .enabled = canSketch};
+		if (const int picked = f.Menu(icons::Codepoint(kShapes[size_t(s.sketchShape)].second), ui::Tr("studio.model.shape.menu"), menu); picked >= 0) {
 			s.sketchShape = SketchShape(picked);
 			s.sketch = Impl::Sketch::Volume;
 			s.sketchStage = 0;
 		}
-		x2 += 29.f;
 	}
 	sketchButton(Impl::Sketch::Measure, icons::Codepoint(icons::MaterialIcons::SQUARE_FOOT), ui::Tr("studio.model.sketch.measure"));
 	if (!canSketch)
 		s.sketch = Impl::Sketch::None;
-	sep(row2, x2);
+	f.Separator();
 	selButton(Impl::SelMode::Object, icons::Codepoint(icons::CupertinoIcons::CUBE), std::string(ui::Tr("studio.model.tool.select_box")));
 	selButton(Impl::SelMode::Vertex, icons::Codepoint(icons::MaterialIcons::FIBER_MANUAL_RECORD), std::string(ui::Tr("studio.model.tool.select_vertex")));
 	selButton(Impl::SelMode::Edge, icons::Codepoint(icons::MaterialIcons::STRAIGHTEN), std::string(ui::Tr("studio.model.tool.select_edge")));
 	selButton(Impl::SelMode::Face, icons::Codepoint(icons::MaterialIcons::CROP_FREE), std::string(ui::Tr("studio.model.tool.select_face")));
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::SELECT_ALL), std::string(ui::Tr("studio.model.tool.select_all")), false, s.mode == Impl::Mode::Edit && s.Part()))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::SELECT_ALL), std::string(ui::Tr("studio.model.tool.select_all")), false, s.mode == Impl::Mode::Edit && s.Part()))
 		SelectAllFaces(s);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::DESELECT), std::string(ui::Tr("studio.model.tool.clear_sub")), false, !s.selVerts.empty() || !s.selEdges.empty() || !s.selFaces.empty()))
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::DESELECT), std::string(ui::Tr("studio.model.tool.clear_sub")), false, !s.selVerts.empty() || !s.selEdges.empty() || !s.selFaces.empty()))
 		ClearSubSelection(s);
-	sep(row2, x2);
+	f.Separator();
 	const float unit = s.doc && s.doc->model.unitsPerBlock > 0.f ? s.doc->model.unitsPerBlock : 1.f;
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::ADD_BOX), std::string(ui::Tr("studio.model.tool.extrude_click")),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::ADD_BOX), std::string(ui::Tr("studio.model.tool.extrude_click")),
 				 s.extruding, s.mode == Impl::Mode::Edit && s.doc.has_value()))
 		s.extruding = !s.extruding;
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::OPEN_IN_FULL), std::string(ui::Tr("studio.model.tool.extrude_faces")),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::OPEN_IN_FULL), std::string(ui::Tr("studio.model.tool.extrude_faces")),
 				 false, s.mode == Impl::Mode::Edit && !s.selFaces.empty()))
 		ExtrudeSelectedFaces(s, s.extrudeThickness * unit, 0.f);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::BORDER_OUTER), std::string(ui::Tr("studio.model.tool.inset_extrude")),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::BORDER_OUTER), std::string(ui::Tr("studio.model.tool.inset_extrude")),
 				 false, s.mode == Impl::Mode::Edit && !s.selFaces.empty()))
 		ExtrudeSelectedFaces(s, s.extrudeThickness * unit, s.insetMargin * unit);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::COMPRESS), std::string(ui::Tr("studio.model.tool.push")),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::COMPRESS), std::string(ui::Tr("studio.model.tool.push")),
 				 false, s.mode == Impl::Mode::Edit && !s.selFaces.empty()))
 		PushPullSelectedFaces(s, -s.extrudeThickness * unit);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::CALL_SPLIT),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::CALL_SPLIT),
 				 ui::TrF("studio.model.tool.split", s.splitAxis == 0 ? "X" : s.splitAxis == 1 ? "Y" : "Z"), false,
 				 s.mode == Impl::Mode::Edit && (s.box >= 0 || s.collision >= 0)))
 		SplitSelectedBox(s, s.splitAxis);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::FLIP),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::FLIP),
 				 ui::TrF("studio.model.tool.mirror", s.mirrorAxis == 0 ? "X" : s.mirrorAxis == 1 ? "Y" : "Z"), false,
 				 s.mode == Impl::Mode::Edit && (s.box >= 0 || s.collision >= 0)))
 		MirrorSelected(s, s.mirrorAxis, true);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::PATTERN), std::string(ui::Tr("studio.model.tool.pattern")),
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::PATTERN), std::string(ui::Tr("studio.model.tool.pattern")),
 				 false, s.mode == Impl::Mode::Edit && s.box >= 0))
 		PatternSelected(s);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::CONTENT_COPY), std::string(ui::Tr("studio.model.tool.copy")), false,
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::CONTENT_COPY), std::string(ui::Tr("studio.model.tool.copy")), false,
 				 s.mode == Impl::Mode::Edit && s.box >= 0))
 		CopySelectedBox(s);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::CONTENT_PASTE), std::string(ui::Tr("studio.model.tool.paste")), false,
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::CONTENT_PASTE), std::string(ui::Tr("studio.model.tool.paste")), false,
 				 s.mode == Impl::Mode::Edit && s.clipboardValid))
 		PasteBox(s);
-	if (iconTool(x2, row2, icons::Codepoint(icons::MaterialIcons::DELETE_OUTLINE), std::string(ui::Tr("studio.model.tool.delete")), false,
+	if (iconTool(icons::Codepoint(icons::MaterialIcons::DELETE_OUTLINE), std::string(ui::Tr("studio.model.tool.delete")), false,
 				 s.mode == Impl::Mode::Edit && (s.part >= 0 || s.collision >= 0)))
 		DeleteSelection(s);
 
-	const Rect r{area.x, area.y + barH, area.w, area.h - barH - 24};
+	f.EndBar();
+	f.Canvas("view", 0.f, [this, &ren](ui::Context &u) { DrawView(u, u.Remaining(), ren); });
+}
+
+void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &ren) {
+	Impl &s = *m_impl;
+	sdl3::Canvas &c = u.Canvas();
+	const ui::Theme &th = u.Style();
+	u.PushId("modelview");
+	const Rect r{area.x, area.y, area.w, area.h - 24};
 	c.FillGradientV(r, Rgba(46, 50, 60), Rgba(24, 27, 34));
 	if (!s.doc) {
 		c.TextCentered(r, ui::Tr("studio.model.view.empty"), th.textDim, 14);
@@ -3853,7 +3867,20 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 		for (size_t i = 0; i < m.collision.size(); ++i) {
 			const voxel::ModelBox &b = m.collision[i];
 			const float inv = 1.f / m.unitsPerBlock;
-			wireBox(b.from * inv, b.To() * inv, int(i) == s.collision ? Rgba(255, 220, 80) : Rgba(240, 210, 80, 150), int(i) == s.collision ? 2.f : 1.f);
+			const sdl3::Color color = int(i) == s.collision ? Rgba(255, 220, 80) : Rgba(240, 210, 80, 150);
+			const float width = int(i) == s.collision ? 2.f : 1.f;
+			if (!voxel::HasCut(b.cuts)) {
+				wireBox(b.from * inv, b.To() * inv, color, width);
+				continue;
+			}
+			voxel::Model wedge; // boîte triangulaire : ses vraies faces
+			wedge.unitsPerBlock = 1.f / inv;
+			wedge.parts.emplace_back().boxes.push_back(b);
+			std::vector<voxel::ModelQuad> faces;
+			voxel::BuildQuads(wedge, {}, faces);
+			for (const voxel::ModelQuad &q : faces)
+				for (int k = 0; k < 3; ++k)
+					edge(q.p[k], q.p[(k + 1) % 3], color, width);
 		}
 
 	// ── Gizmo ──
@@ -4019,6 +4046,7 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 	if (s.series && s.dragAxis < 0)
 		TypeSeries(s, u);
 	if (inside && !u.WantsKeyboard() && s.sketchStage != 2 && !(s.series && !u.TextInput().empty())) { // hauteur en cours : les chiffres lui reviennent
+		const bool canSketch = s.mode == Impl::Mode::Edit && s.doc && !s.doc->model.HasMeshes();
 		for (const auto &[key, tool] : {std::pair{SDLK_T, Impl::Sketch::Volume}, {SDLK_L, Impl::Sketch::Measure}})
 			if (u.KeycodePressed(key) && canSketch) {
 				s.sketch = s.sketch == tool ? Impl::Sketch::None : tool;
@@ -4133,131 +4161,120 @@ std::vector<std::pair<voxel::UvRect, bool>> SelectedUvRects(Impl &s) {
 
 } // namespace
 
-bool ModelWorkshop::DrawPaint(ui::Context &u, const Rect &r, sdl3::Renderer &ren) {
+namespace {
+
+/// Outils de la boîte de peinture, dans l'ordre d'affichage.
+struct PaintTool {
+	Impl::Brush brush;
+	char32_t icon;
+	std::string_view key;
+	sdl3::Keycode shortcut;
+};
+const std::array<PaintTool, size_t(Impl::Brush::Count)> kPaintTools = {{
+	{Impl::Brush::Select, icons::Codepoint(MI::HIGHLIGHT_ALT), "studio.model.paint.select", SDLK_S},
+	{Impl::Brush::Pencil, icons::Codepoint(MI::EDIT), "studio.model.paint.pencil", SDLK_B},
+	{Impl::Brush::Eraser, icons::Codepoint(MI::CLEANING_SERVICES), "studio.model.paint.eraser", SDLK_E},
+	{Impl::Brush::Picker, icons::Codepoint(MI::COLORIZE), "studio.model.paint.picker", SDLK_I},
+	{Impl::Brush::Fill, icons::Codepoint(MI::FORMAT_COLOR_FILL), "studio.model.paint.fill", SDLK_G},
+	{Impl::Brush::Replace, icons::Codepoint(MI::SWAP_HORIZ), "studio.model.paint.replace", SDLK_H},
+	{Impl::Brush::Line, icons::Codepoint(MI::HORIZONTAL_RULE), "studio.model.paint.line", SDLK_L},
+	{Impl::Brush::Rectangle, icons::Codepoint(MI::CROP_SQUARE), "studio.model.paint.rectangle", SDLK_R},
+	{Impl::Brush::Ellipse, icons::Codepoint(MI::RADIO_BUTTON_UNCHECKED), "studio.model.paint.ellipse", SDLK_O},
+	{Impl::Brush::Gradient, icons::Codepoint(MI::GRADIENT), "studio.model.paint.gradient", SDLK_D},
+	{Impl::Brush::Lighten, icons::Codepoint(MI::WB_SUNNY), "studio.model.paint.lighten", SDLK_U},
+	{Impl::Brush::Darken, icons::Codepoint(MI::DARK_MODE), "studio.model.paint.darken", SDLK_J},
+}};
+
+sdl3::Color ToColor(const std::array<uint8_t, 4> &c) { return {c[0], c[1], c[2], c[3]}; }
+
+} // namespace
+
+bool ModelWorkshop::Paint(ui::Form &f, sdl3::Renderer &ren) {
 	Impl &s = *m_impl;
 	if (!s.image)
 		return false;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left)) {
-		m_focused = true;
-		s.mode = Impl::Mode::Paint; // Ctrl+Z annule les traits
-	}
-	u.PushId("paint");
-	sdl3::Surface &img = s.image->pixels;
-	// ── Boîte à outils (colonne de gauche) ──
-	struct ToolInfo {
-		Impl::Brush brush;
-		char32_t icon;
-		std::string_view key;
-		sdl3::Keycode shortcut;
-	};
-	static const std::array<ToolInfo, size_t(Impl::Brush::Count)> kTools = {{
-		{Impl::Brush::Select, icons::Codepoint(MI::HIGHLIGHT_ALT), "studio.model.paint.select", SDLK_S},
-		{Impl::Brush::Pencil, icons::Codepoint(MI::EDIT), "studio.model.paint.pencil", SDLK_B},
-		{Impl::Brush::Eraser, icons::Codepoint(MI::CLEANING_SERVICES), "studio.model.paint.eraser", SDLK_E},
-		{Impl::Brush::Picker, icons::Codepoint(MI::COLORIZE), "studio.model.paint.picker", SDLK_I},
-		{Impl::Brush::Fill, icons::Codepoint(MI::FORMAT_COLOR_FILL), "studio.model.paint.fill", SDLK_G},
-		{Impl::Brush::Replace, icons::Codepoint(MI::SWAP_HORIZ), "studio.model.paint.replace", SDLK_H},
-		{Impl::Brush::Line, icons::Codepoint(MI::HORIZONTAL_RULE), "studio.model.paint.line", SDLK_L},
-		{Impl::Brush::Rectangle, icons::Codepoint(MI::CROP_SQUARE), "studio.model.paint.rectangle", SDLK_R},
-		{Impl::Brush::Ellipse, icons::Codepoint(MI::RADIO_BUTTON_UNCHECKED), "studio.model.paint.ellipse", SDLK_O},
-		{Impl::Brush::Gradient, icons::Codepoint(MI::GRADIENT), "studio.model.paint.gradient", SDLK_D},
-		{Impl::Brush::Lighten, icons::Codepoint(MI::WB_SUNNY), "studio.model.paint.lighten", SDLK_U},
-		{Impl::Brush::Darken, icons::Codepoint(MI::DARK_MODE), "studio.model.paint.darken", SDLK_J},
-	}};
-	const float barH = 34, boxW = 38;
-	const float sideW = s.paintSide == Impl::PaintSide::None ? 0.f : std::min(230.f, r.w * 0.45f);
-	c.FillRect({r.x, r.y + barH, boxW, r.h - barH}, style::kSurface);
-	for (size_t i = 0; i < kTools.size(); ++i) {
-		const ToolInfo &t = kTools[i];
-		const Rect br{r.x + 5, r.y + barH + 4 + float(i) * 30.f, 28, 28};
-		const bool on = s.brush == t.brush;
-		if (on)
-			c.FillRoundRect(br, 5, style::kSelection);
-		if (u.IconButton(br, t.icon, std::format("{} ({})", ui::Tr(t.key), char(std::toupper(int(t.shortcut)))), true, on ? th.text : sdl3::Color{0, 0, 0, 0}))
-			s.brush = t.brush;
-	}
-	// ── Options de l'outil ──
-	c.FillRect({r.x, r.y, r.w, barH}, style::kSurface);
-	float x = r.x + 6;
-	auto option = [&](bool &value, char32_t icon, std::string_view tip) {
-		const Rect br{x, r.y + 3, 28, 28};
-		if (value)
-			c.FillRoundRect(br, 5, style::kSelection);
-		if (u.IconButton(br, icon, tip, true, value ? th.text : sdl3::Color{0, 0, 0, 0}))
+	// ── Options de l'outil et couleurs ──
+	f.BeginBar();
+	const auto option = [&](bool &value, char32_t icon, std::string_view tip) {
+		if (f.ToolButton(icon, tip, true, value))
 			value = !value;
-		x += 30;
 	};
 	float size = float(s.brushSize);
-	if (u.DragNumber({x, r.y + 5, 62, 24}, "##brushsize", size, 0.1f, ui::Tr("studio.model.paint.size"), {}, 1.f, 32.f))
+	if (f.Number("##brushsize", size, 1.f, 0, 1.f, 32.f, " px"))
 		s.brushSize = std::clamp(int(std::lround(size)), 1, 32);
-	x += 68;
 	if (s.brush == Impl::Brush::Rectangle || s.brush == Impl::Brush::Ellipse)
 		option(s.filled, icons::Codepoint(MI::FORMAT_COLOR_FILL), ui::Tr("studio.model.paint.filled"));
 	if (s.brush == Impl::Brush::Gradient)
 		option(s.radial, icons::Codepoint(MI::BLUR_ON), ui::Tr("studio.model.paint.radial"));
 	option(s.mirrorX, icons::Codepoint(MI::FLIP), ui::Tr("studio.model.paint.mirror_x"));
 	option(s.mirrorY, icons::Codepoint(MI::SWAP_VERT), ui::Tr("studio.model.paint.mirror_y"));
-	auto side = [&](Impl::PaintSide which, char32_t icon, std::string_view tip) {
-		bool open = s.paintSide == which;
-		option(open, icon, tip);
-		if (open != (s.paintSide == which))
-			s.paintSide = open ? which : Impl::PaintSide::None;
+	f.Separator();
+	const auto side = [&](Impl::PaintSide which, char32_t icon, std::string_view tip) {
+		if (f.ToolButton(icon, tip, true, s.paintSide == which))
+			s.paintSide = s.paintSide == which ? Impl::PaintSide::None : which;
 	};
 	side(Impl::PaintSide::Adjust, icons::Codepoint(MI::TUNE), ui::Tr("studio.model.paint.adjust"));
 	side(Impl::PaintSide::Maps, icons::Codepoint(MI::TERRAIN), ui::Tr("studio.model.paint.maps"));
 	side(Impl::PaintSide::New, icons::Codepoint(MI::ADD_PHOTO_ALTERNATE), ui::Tr("studio.model.paint.new"));
-	x += 6;
-	// Couleur courante + palette.
-	const Rect sw{x, r.y + 5, 24, 24};
-	c.FillRect(sw, Rgba(60, 64, 72));
-	c.FillRect({sw.x, sw.y, 12, 12}, Rgba(44, 48, 56));
-	c.FillRect({sw.x + 12, sw.y + 12, 12, 12}, Rgba(44, 48, 56));
-	c.FillRect(sw, sdl3::Color{s.color[0], s.color[1], s.color[2], s.color[3]});
-	c.StrokeRect(sw, th.text);
-	x += 27;
-	const Rect sw2{x, r.y + 9, 18, 18}; // couleur 2 ; clic : échange (X)
-	c.FillRect(sw2, sdl3::Color{s.color2[0], s.color2[1], s.color2[2], s.color2[3]});
-	c.StrokeRect(sw2, th.textDim);
-	const auto swap = u.Interact(u.MakeId("##swapcolor"), sw2);
-	if (swap.hovered)
-		u.Tooltip(ui::Tr("studio.model.paint.swap_colors"));
-	if (swap.leftClicked)
-		std::swap(s.color, s.color2);
-	x += 24;
-	for (size_t i = 0; i < kDefaultPalette.size() && x + 16 < r.Right() - 140; ++i) {
-		const auto &pc = kDefaultPalette[i];
-		const Rect pr{x, r.y + 9, 15, 15};
-		c.FillRect(pr, pc[3] ? sdl3::Color{pc[0], pc[1], pc[2], 255} : Rgba(60, 64, 72));
-		if (!pc[3])
-			c.Line(pr.x, pr.Bottom(), pr.Right(), pr.y, th.danger);
-		u.PushId(uint64_t(i) + 77);
-		if (u.Interact(u.MakeId("##pal"), pr).leftClicked)
-			s.color = pc;
-		u.PopId();
-		x += 17;
-	}
-	if (u.ButtonAt({r.Right() - 132, r.y + 5, 126, 24}, std::format("{}##savepng", ui::Tr(s.image->dirty ? "studio.model.paint.save_png" : "studio.model.paint.saved")), s.image->dirty))
+	if (f.ToolButton(icons::Codepoint(MI::CENTER_FOCUS_STRONG), ui::Tr("studio.model.paint.fit")))
+		s.paintZoom = 0.f;
+	f.Fill();
+	if (f.Button(std::string(ui::Tr(s.image->dirty ? "studio.model.paint.save_png" : "studio.model.paint.saved")) + "##savepng", s.image->dirty, true))
 		Save();
-	// Couleur exacte (RGBA).
-	const Rect colorRow{r.x + boxW + 6, r.y + barH + 2, r.w - boxW - 12, 26};
-	float rgba[4] = {float(s.color[0]), float(s.color[1]), float(s.color[2]), float(s.color[3])};
-	const float cw = (colorRow.w - 36) / 4.f;
-	static constexpr sdl3::Color kChan[4] = {sdl3::Color{226, 72, 72, 255}, sdl3::Color{86, 196, 92, 255}, sdl3::Color{76, 140, 236, 255},
-											sdl3::Color{180, 180, 190, 255}};
-	c.Text(colorRow.x, colorRow.y + 5, "RGBA", th.textDim, 12);
-	for (int k = 0; k < 4; ++k)
-		if (u.DragNumber({colorRow.x + 36 + float(k) * cw, colorRow.y, cw - 4, colorRow.h}, std::format("##c{}", k), rgba[k], 0.5f, "{:.0f}", kChan[k], 0.f,
-						 255.f))
-			s.color[size_t(k)] = uint8_t(std::round(rgba[k]));
+	f.EndBar();
+	f.BeginBar();
+	(void)f.Swatch("##color", ToColor(s.color), true, ui::Tr("studio.model.paint.color"), 26.f);
+	if (f.Swatch("##color2", ToColor(s.color2), false, ui::Tr("studio.model.paint.swap_colors"), 20.f)) // couleur 2 ; clic : échange (X)
+		std::swap(s.color, s.color2);
+	f.Separator();
+	for (size_t i = 0; i < kDefaultPalette.size(); ++i)
+		if (const int click = f.Swatch(std::format("##pal{}", i), ToColor(kDefaultPalette[i]), kDefaultPalette[i] == s.color, {}, 16.f))
+			(click == 2 ? s.color2 : s.color) = kDefaultPalette[i];
+	f.Separator();
+	static constexpr std::string_view kChannels[] = {"R ", "G ", "B ", "A "};
+	for (size_t k = 0; k < 4; ++k) {
+		f.Label(kChannels[k], sdl3::Color{0, 0, 0, 0}, 12);
+		if (float value = s.color[k]; f.Number(std::format("##channel{}", k), value, 1.f, 0, 0.f, 255.f))
+			s.color[k] = uint8_t(std::lround(value));
+	}
+	f.EndBar();
+	// ── Boîte à outils, canevas, panneau de réglages ──
+	f.BeginColumns();
+	f.BeginColumn(40.f);
+	for (const PaintTool &t : kPaintTools)
+		if (f.ToolButton(t.icon, std::format("{} ({})", ui::Tr(t.key), char(std::toupper(int(t.shortcut)))), true, s.brush == t.brush))
+			s.brush = t.brush;
+	f.EndColumn();
+	f.BeginColumn();
+	f.Canvas("canvas", 0.f, [this, &ren](ui::Context &u) { DrawPaint(u, u.Remaining(), ren); });
+	f.EndColumn();
+	if (s.paintSide != Impl::PaintSide::None) {
+		f.BeginColumn(240.f);
+		PaintSide(f);
+		f.EndColumn();
+	}
+	f.EndColumns();
+	return true;
+}
 
+void ModelWorkshop::DrawPaint(ui::Context &u, const Rect &r, sdl3::Renderer &ren) {
+	Impl &s = *m_impl;
+	if (!s.image)
+		return;
+	sdl3::Canvas &c = u.Canvas();
+	const ui::Theme &th = u.Style();
+	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left))
+		s.mode = Impl::Mode::Paint; // Ctrl+Z annule les traits
+	u.PushId("paint");
+	sdl3::Surface &img = s.image->pixels;
 	// ── Canevas ──
-	const Rect view{r.x + boxW, r.y + barH + 30, r.w - boxW - sideW, r.h - barH - 30 - 24};
+	const Rect view{r.x, r.y, r.w, r.h - 24};
 	c.FillRect(view, style::kCanvas);
 	const float fit = std::max(1.f, std::floor(std::min(view.w / float(img.GetWidth()), view.h / float(img.GetHeight())) * 0.92f));
-	if (s.paintZoom <= 0)
+	if (s.paintZoom <= 0) { // ajustée à la zone
 		s.paintZoom = fit;
+		s.paintPanX = s.paintPanY = 0;
+	}
 	const bool hover = u.MouseIn(view);
 	if (hover && u.WheelY() != 0) {
 		const float old = s.paintZoom;
@@ -4332,7 +4349,7 @@ bool ModelWorkshop::DrawPaint(ui::Context &u, const Rect &r, sdl3::Renderer &ren
 			if (u.KeycodePressed(SDLK_V)) // au pixel sous le pointeur
 				s.PasteAt(int(std::floor((u.MouseX() - pic.x) / s.paintZoom)), int(std::floor((u.MouseY() - pic.y) / s.paintZoom)));
 		} else {
-			for (const ToolInfo &t : kTools)
+			for (const PaintTool &t : kPaintTools)
 				if (u.KeycodePressed(t.shortcut))
 					s.brush = t.brush;
 			if (u.KeycodePressed(SDLK_X))
@@ -4345,63 +4362,41 @@ bool ModelWorkshop::DrawPaint(ui::Context &u, const Rect &r, sdl3::Renderer &ren
 	c.FillRect({r.x, r.Bottom() - 24, r.w, 24}, style::kSurface);
 	if (s.image->dirty)
 		info += std::format(" · {}", ui::Tr("studio.model.paint.modified"));
-	c.Text(r.x + 8, r.Bottom() - 19, c.Ellipsize(info, r.w - 110, 12), th.textDim, 12);
-	if (u.ButtonAt({r.Right() - 96, r.Bottom() - 22, 88, 20}, std::format("{}##fit", ui::Tr("studio.model.paint.fit")))) {
-		s.paintZoom = fit;
-		s.paintPanX = s.paintPanY = 0;
-	}
-	if (sideW > 0.f)
-		DrawPaintSide(u, {r.Right() - sideW, r.y + barH + 30, sideW, r.h - barH - 30 - 24});
+	c.Text(r.x + 8, r.Bottom() - 19, c.Ellipsize(info, r.w - 16, 12), th.textDim, 12);
 	u.PopId();
-	return true;
 }
 
 /// Panneau de droite de la peinture : réglages et filtres, cartes, nouvelle image.
-void ModelWorkshop::DrawPaintSide(ui::Context &u, const Rect &r) {
+void ModelWorkshop::PaintSide(ui::Form &f) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	c.FillRect(r, style::kSurface);
-	c.PushClip(r);
-	const float left = r.x + 10, w = r.w - 20;
-	float y = r.y + 8;
-	auto title = [&](std::string_view key) {
-		c.Text(left, y, ui::Tr(key), th.text, 13, sdl3::CanvasFont::Bold);
-		y += 24;
-	};
-	auto slider = [&](std::string_view key, float &value, float lo, float hi, std::string_view format) {
-		c.Text(left, y + 4, c.Ellipsize(ui::Tr(key), w * 0.55f, 12), th.textDim, 12);
-		const bool changed = u.DragNumber({left + w * 0.58f, y, w * 0.42f, 24}, std::format("##{}", key), value, (hi - lo) / 200.f, format, {}, lo, hi);
-		y += 28;
-		return changed;
-	};
-	auto button = [&](std::string_view key, bool half = false, bool second = false) {
-		const Rect b{left + (second ? w * 0.5f + 2 : 0.f), y, half ? w * 0.5f - 2 : w, 24};
-		const bool clicked = u.ButtonAt(b, std::format("{}##{}", ui::Tr(key), key));
-		if (!half || second)
-			y += 28;
-		return clicked;
-	};
+	const ui::Theme &th = f.Host().GetTheme();
+	static constexpr std::string_view kImageSizes[] = {"16", "32", "64", "128"};
+	const auto slider = [&](std::string_view key, float &value, float lo, float hi, int decimals) { return f.SliderFloat(ui::Tr(key), value, lo, hi, decimals); };
+	const auto button = [&](std::string_view key) { return f.Button(ui::Tr(key)); };
+	f.BeginScroll("side");
 	if (s.paintSide == Impl::PaintSide::Adjust) {
-		title("studio.model.paint.adjust");
-		bool changed = slider("studio.model.paint.brightness", s.adjust.brightness, -1.f, 1.f, "{:.2f}");
-		changed |= slider("studio.model.paint.contrast", s.adjust.contrast, -1.f, 1.f, "{:.2f}");
-		changed |= slider("studio.model.paint.hue", s.adjust.hue, -180.f, 180.f, "{:.0f}°");
-		changed |= slider("studio.model.paint.saturation", s.adjust.saturation, -1.f, 1.f, "{:.2f}");
+		f.Section(0, ui::Tr("studio.model.paint.adjust"));
+		bool changed = slider("studio.model.paint.brightness", s.adjust.brightness, -1.f, 1.f, 2);
+		changed |= slider("studio.model.paint.contrast", s.adjust.contrast, -1.f, 1.f, 2);
+		changed |= slider("studio.model.paint.hue", s.adjust.hue, -180.f, 180.f, 0);
+		changed |= slider("studio.model.paint.saturation", s.adjust.saturation, -1.f, 1.f, 2);
 		if (changed)
 			s.PreviewAdjust();
 		if (button("studio.model.paint.apply")) { // garde l'image ; les réglages repartent de zéro
 			s.adjustBase.clear();
 			s.adjust = {};
 		}
-		y += 6;
-		title("studio.model.paint.filters");
+			f.Section(0, ui::Tr("studio.model.paint.filters"));
 		static constexpr std::string_view kFilters[] = {"studio.model.paint.filter.invert",	 "studio.model.paint.filter.grayscale", "studio.model.paint.filter.blur",
 														"studio.model.paint.filter.sharpen", "studio.model.paint.filter.noise",		"studio.model.paint.filter.flip_x",
 														"studio.model.paint.filter.flip_y",	 "studio.model.paint.filter.tile"};
 		for (size_t k = 0; k < std::size(kFilters); ++k)
-			if (button(kFilters[k], true, k % 2 == 1))
+			{
+			if (k % 2 == 0)
+				f.Row({1, 1});
+			if (button(kFilters[k]))
 				s.Transform([&](Bitmap image, const Region &region) { ApplyFilter(image, region, ImageFilter(k), s.noiseSeed++); });
+		}
 		if (button("studio.model.paint.rotate")) {
 			s.ImageSnapshot();
 			const std::vector<uint8_t> turned = Rotated(s.Pixels());
@@ -4414,11 +4409,9 @@ void ModelWorkshop::DrawPaintSide(ui::Context &u, const Rect &r) {
 			}
 		}
 	} else if (s.paintSide == Impl::PaintSide::Maps) {
-		title("studio.model.paint.maps.from_image");
-		slider("studio.model.paint.strength", s.mapStrength, 0.2f, 16.f, "{:.1f}");
-		if (u.ButtonAt({left, y, w, 24}, std::format("{}##mapinvert", ui::Tr("studio.model.paint.maps.invert")), true, s.mapInvert))
-			s.mapInvert = !s.mapInvert;
-		y += 28;
+		f.Section(0, ui::Tr("studio.model.paint.maps.from_image"));
+		slider("studio.model.paint.strength", s.mapStrength, 0.2f, 16.f, 1);
+		(void)f.Checkbox(ui::Tr("studio.model.paint.maps.invert"), s.mapInvert);
 		const Bitmap image = s.Pixels();
 		const int width = image.width, height = image.height;
 		if (button("studio.model.paint.maps.height"))
@@ -4427,46 +4420,35 @@ void ModelWorkshop::DrawPaintSide(ui::Context &u, const Rect &r) {
 			s.OpenMap(NormalFromHeight(image, s.mapStrength), width, height, "_n");
 		else if (button("studio.model.paint.maps.occlusion"))
 			s.OpenMap(OcclusionFromHeight(image, s.mapStrength), width, height, "_occlusion");
-		y += 6;
-		title("studio.model.paint.maps.from_model");
+		f.Section(0, ui::Tr("studio.model.paint.maps.from_model"));
 		static constexpr std::string_view kSides[] = {"studio.model.paint.side.east", "studio.model.paint.side.west",  "studio.model.paint.side.top",
 													  "studio.model.paint.side.bottom", "studio.model.paint.side.south", "studio.model.paint.side.north"};
-		for (int k = 0; k < 6; ++k)
-			if (u.ButtonAt({left + float(k % 3) * w / 3.f, y + float(k / 3) * 27.f, w / 3.f - 3, 24}, std::format("{}##side{}", ui::Tr(kSides[size_t(k)]), k), true, s.depthSide == k))
-				s.depthSide = k;
-		y += 58;
-		c.Text(left, y + 4, ui::Tr("studio.model.paint.new.size"), th.textDim, 12);
-		for (int k = 0; k < 4; ++k)
-			if (u.ButtonAt({left + w * 0.34f + float(k) * w * 0.165f, y, w * 0.155f, 22}, std::format("{}##mapsize{}", 16 << k, k), true, s.newSize == k))
-				s.newSize = k;
-		y += 28;
+		std::vector<std::string_view> sides;
+		for (const std::string_view key : kSides)
+			sides.push_back(ui::Tr(key));
+		(void)f.Choice("##side", s.depthSide, sides);
+		(void)f.Choice(ui::Tr("studio.model.paint.new.size"), s.newSize, kImageSizes);
 		if (s.doc) {
 			if (button("studio.model.paint.maps.depth")) {
 				const int n = 16 << s.newSize;
 				s.OpenMap(DepthFromModel(s.doc->model, voxel::BoxFace(s.depthSide), n, n), n, n, "_depth");
 			}
 		} else {
-			c.Text(left, y + 2, c.Ellipsize(ui::Tr("studio.model.paint.maps.no_model"), w, 12), th.textDim, 12);
+			f.Wrapped(ui::Tr("studio.model.paint.maps.no_model"), th.textDim, 12);
 		}
 	} else if (s.paintSide == Impl::PaintSide::New) {
-		title("studio.model.paint.new");
+		f.Section(0, ui::Tr("studio.model.paint.new"));
 		bool submitted = false;
-		u.TextInputAt({left, y, w, 26}, "##newimage", s.newName, &submitted, ui::Tr("studio.model.paint.new.name"));
-		y += 32;
-		c.Text(left, y + 4, ui::Tr("studio.model.paint.new.size"), th.textDim, 12);
-		for (int k = 0; k < 4; ++k)
-			if (u.ButtonAt({left + w * 0.34f + float(k) * w * 0.165f, y, w * 0.155f, 22}, std::format("{}##newsize{}", 16 << k, k), true, s.newSize == k))
-				s.newSize = k;
-		y += 30;
+		f.TextInput("##newimage", s.newName, &submitted, ui::Tr("studio.model.paint.new.name"));
+		(void)f.Choice(ui::Tr("studio.model.paint.new.size"), s.newSize, kImageSizes);
 		std::string name;
 		for (const char ch : s.newName)
 			name += std::isalnum(static_cast<unsigned char>(ch)) || ch == '_' || ch == '-' ? char(std::tolower(static_cast<unsigned char>(ch))) : '_';
 		const fs::path file = s.image->path.parent_path() / (name + ".png");
 		std::error_code ec;
 		const bool valid = !name.empty() && !fs::exists(file, ec);
-		c.Text(left, y, c.Ellipsize(name.empty() ? std::string() : file.string(), w, 11), valid ? th.textDim : th.danger, 11);
-		y += 20;
-		if ((u.ButtonAt({left, y, w, 24}, std::format("{}##newcreate", ui::Tr("studio.model.paint.new.create")), valid) || submitted) && valid) {
+		f.Label(name.empty() ? std::string() : file.filename().string(), valid ? th.textDim : th.danger, 11);
+		if ((f.Button(ui::Tr("studio.model.paint.new.create"), valid, true) || submitted) && valid) {
 			const int n = 16 << s.newSize;
 			std::vector<uint8_t> pixels(size_t(n) * size_t(n) * 4);
 			DrawShape({pixels.data(), n, n}, {0, 0, n - 1, n - 1}, ImageShape::Rectangle, 0, 0, n - 1, n - 1, 1, true, s.color);
@@ -4474,7 +4456,7 @@ void ModelWorkshop::DrawPaintSide(ui::Context &u, const Rect &r) {
 				s.newName.clear();
 		}
 	}
-	c.PopClip();
+	f.EndScroll();
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -4482,26 +4464,17 @@ void ModelWorkshop::DrawPaintSide(ui::Context &u, const Rect &r) {
 // ══════════════════════════════════════════════════════════════════════════
 
 // Image animée : découpage en images, vitesse, lecture et enregistrement (`<image>.anim.json`).
-void ModelWorkshop::DrawImageAnimation(ui::Context &u, const Rect &r, float y) {
+void ModelWorkshop::ImageAnimation(ui::Form &f) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	u.PushId("imageanim");
-	const std::string info = s.imageAnim.frames >= 2 ? i18n::TrN("studio.model.image_anim.animated", s.imageAnim.frames) : std::string(ui::Tr("studio.model.image_anim.still"));
-	c.Text(r.x + 8, y + 5, info, th.text, 12);
+	f.Section(icons::Codepoint(MI::ANIMATION), ui::Tr("ui.animation"));
+	f.Label(s.imageAnim.frames >= 2 ? i18n::TrN("studio.model.image_anim.animated", s.imageAnim.frames) : std::string(ui::Tr("studio.model.image_anim.still")), sdl3::Color{0, 0, 0, 0}, 12);
 	float fps = s.imageAnim.fps, frames = float(s.imageAnim.frames);
-	bool changed = false;
-	y += 24;
-	c.Text(r.x + 8, y + 5, ui::Tr("studio.model.image_anim.speed"), th.textDim, 12);
-	if (u.DragNumber({r.x + 58, y, 78, 24}, "##fps", fps, 0.1f, ui::Tr("studio.model.image_anim.fps"), {}, 0.1f, 60.f))
-		changed = true;
-	c.Text(r.x + 146, y + 5, ui::Tr("studio.model.image_anim.frames"), th.textDim, 12);
-	if (u.DragNumber({r.x + 194, y, 60, 24}, "##frames", frames, 0.2f, "{:.0f}", {}, 1.f, 256.f))
-		changed = true;
-	y += 30;
-	if (u.ButtonAt({r.x + 8, y, 80, 24}, std::format("{}##imgplay", ui::Tr(s.imagePlay ? "ui.pause" : "studio.model.play")), s.imageAnim.frames >= 2))
+	bool changed = f.Number(ui::Tr("studio.model.image_anim.speed"), fps, 0.5f, 1, 0.1f, 60.f);
+	changed |= f.Number(ui::Tr("studio.model.image_anim.frames"), frames, 1.f, 0, 1.f, 256.f);
+	f.Row({1, 1});
+	if (f.Button(std::format("{}##imgplay", ui::Tr(s.imagePlay ? "ui.pause" : "studio.model.play")), s.imageAnim.frames >= 2))
 		s.imagePlay = !s.imagePlay;
-	if (u.ButtonAt({r.x + 96, y, 120, 24}, std::format("{}##imgsave", ui::Tr("ui.action.save")), true)) {
+	if (f.Button(std::format("{}##imgsave", ui::Tr("ui.action.save")), true)) {
 		if (voxel::SaveTextureAnimation(s.image->path, s.imageAnim.fps, s.imageAnim.frames)) {
 			const fs::path file = s.image->path;
 			(void)m_app.content.ReloadTextureFiles(std::span(&file, 1));
@@ -4518,27 +4491,17 @@ void ModelWorkshop::DrawImageAnimation(ui::Context &u, const Rect &r, float y) {
 		s.imageAnim.frames = std::max(1, int(std::lround(frames)));
 		s.imageAnim.frameHeight = std::max(1, s.image->pixels.GetHeight() / s.imageAnim.frames);
 	}
-	u.PopId();
 }
 
-/// Placement face par face : choix de la face, déplacement, redimensionnement, quart de tour, retournement.
+/// Placement face par face : poignées et glisser de la face sur l'image.
 void ModelWorkshop::DrawFaceUv(ui::Context &u, const Rect &r, const Rect &pic, float sx, float sy) {
 	Impl &s = *m_impl;
 	sdl3::Canvas &c = u.Canvas();
 	const ui::Theme &th = u.Style();
 	voxel::Model &m = s.doc->model;
 	voxel::ModelBox *b = s.Box();
-	u.PushId("faceuv");
-	float y = pic.Bottom() + 24.f;
-	const float x0 = r.x + 8, w = r.w - 16;
-	for (int k = 0; k < 2; ++k)
-		if (u.ButtonAt({x0 + float(k) * w * 0.5f, y, w * 0.5f - 3, 24}, std::format("{}##uvmode{}", ui::Tr(k ? "studio.model.uv.mode.face" : "studio.model.uv.mode.box"), k), true, s.uvFaces == (k == 1)))
-			s.uvFaces = k == 1;
-	y += 28;
-	if (!s.uvFaces || !b) {
-		u.PopId();
+	if (!s.uvFaces || !b)
 		return;
-	}
 	const auto layout = voxel::BoxUvLayout(*b);
 	// Face choisie dans la vue 3D : suivie ici.
 	if (s.selMode == Impl::SelMode::Face && !s.selFaces.empty() && s.selFaces.back().box == s.box && !s.uvDrag && !u.MouseIn(r))
@@ -4585,73 +4548,105 @@ void ModelWorkshop::DrawFaceUv(ui::Context &u, const Rect &r, const Rect &pic, f
 		for (const auto &[key, dx, dy] : {std::tuple{SDLK_LEFT, -1.f, 0.f}, {SDLK_RIGHT, 1.f, 0.f}, {SDLK_UP, 0.f, -1.f}, {SDLK_DOWN, 0.f, 1.f}})
 			if (u.KeycodePressed(key))
 				apply(MoveFaceUv(current(), -1, dx, dy, float(m.textureWidth), float(m.textureHeight)));
+}
+
+/// Outils du placement face par face : mode, choix de la face, quart de tour, retournement.
+void ModelWorkshop::FaceUv(ui::Form &f) {
+	Impl &s = *m_impl;
+	const ui::Theme &th = f.Host().GetTheme();
+	voxel::ModelBox *b = s.Box();
+	f.Row({1, 1});
+	for (int k = 0; k < 2; ++k)
+		if (f.Button(ui::Tr(k ? "studio.model.uv.mode.face" : "studio.model.uv.mode.box"), true, s.uvFaces == (k == 1)))
+			s.uvFaces = k == 1;
+	if (!s.uvFaces || !b)
+		return;
+	const auto layout = voxel::BoxUvLayout(*b);
+	const auto current = [&] { return b->faces[size_t(s.uvFace)].value_or(voxel::FaceUv{layout[size_t(s.uvFace)], 0}); };
+	const auto apply = [&](const voxel::FaceUv &next) {
+		if (b->faces[size_t(s.uvFace)] != next) {
+			s.Changed();
+			b->faces[size_t(s.uvFace)] = next;
+		}
+	};
 	static constexpr std::string_view kSides[] = {"studio.model.paint.side.east", "studio.model.paint.side.west",  "studio.model.paint.side.top",
 												  "studio.model.paint.side.bottom", "studio.model.paint.side.south", "studio.model.paint.side.north"};
-	for (int f = 0; f < 6; ++f)
-		if (u.ButtonAt({x0 + float(f % 3) * w / 3.f, y + float(f / 3) * 27.f, w / 3.f - 3, 24}, std::format("{}{}##uvface{}", ui::Tr(kSides[size_t(f)]), b->faces[size_t(f)] ? " •" : "", f), true, s.uvFace == f))
-			s.uvFace = f;
-	y += 55;
-	voxel::FaceUv f = current();
-	float x = x0;
-	const auto tool = [&](MI icon, std::string_view tip, bool enabled = true) {
-		const bool clicked = u.IconButton({x, y, 28, 24}, icons::Codepoint(icon), ui::Tr(tip), enabled);
-		x += 31;
-		return clicked;
-	};
+	for (size_t side = 0; side < 6; ++side) {
+		if (side % 3 == 0)
+			f.Row({1, 1, 1});
+		if (f.Button(std::format("{}{}##uvface{}", ui::Tr(kSides[side]), b->faces[side] ? " •" : "", side), true, s.uvFace == int(side)))
+			s.uvFace = int(side);
+	}
+	f.BeginBar();
+	voxel::FaceUv face = current();
+	const auto tool = [&](MI icon, std::string_view tip, bool enabled = true) { return f.ToolButton(icons::Codepoint(icon), ui::Tr(tip), enabled); };
 	if (tool(MI::ROTATE_RIGHT, "studio.model.uv.rotate")) {
-		f.turns = uint8_t((f.turns + 1) & 3);
-		apply(f);
+		face.turns = uint8_t((face.turns + 1) & 3);
+		apply(face);
 	}
 	if (tool(MI::FLIP, "studio.model.uv.flip_x")) {
-		std::swap(f.rect.u0, f.rect.u1);
-		apply(f);
+		std::swap(face.rect.u0, face.rect.u1);
+		apply(face);
 	}
 	if (tool(MI::SWAP_VERT, "studio.model.uv.flip_y")) {
-		std::swap(f.rect.v0, f.rect.v1);
-		apply(f);
+		std::swap(face.rect.v0, face.rect.v1);
+		apply(face);
 	}
 	if (tool(MI::HIGHLIGHT_ALT, "studio.model.uv.from_selection", s.image && s.selection && !s.selection->Empty())) {
 		const float texel = s.TexelScale(); // pixels de l'image par texel du modèle
 		const Region &sel = *s.selection;
-		f.rect = {float(sel.x0) / texel, float(sel.y0) / texel, float(sel.x1 + 1) / texel, float(sel.y1 + 1) / texel};
-		apply(f);
+		face.rect = {float(sel.x0) / texel, float(sel.y0) / texel, float(sel.x1 + 1) / texel, float(sel.y1 + 1) / texel};
+		apply(face);
 	}
 	if (tool(MI::UNDO, "studio.model.uv.reset", b->faces[size_t(s.uvFace)].has_value())) {
 		s.Changed();
 		b->faces[size_t(s.uvFace)].reset();
 	}
-	const voxel::UvRect &rect = current().rect;
-	c.Text(x + 6, y + 5, i18n::Fmt("studio.model.uv.face_info", int(std::lround(std::min(rect.u0, rect.u1))), int(std::lround(std::min(rect.v0, rect.v1))),
-								   int(std::lround(std::fabs(rect.u1 - rect.u0))), int(std::lround(std::fabs(rect.v1 - rect.v0))), current().turns * 90),
-		   th.textDim, 12);
-	u.PopId();
+	f.EndBar();
+	const voxel::UvRect rect = current().rect;
+	f.Label(i18n::Fmt("studio.model.uv.face_info", int(std::lround(std::min(rect.u0, rect.u1))), int(std::lround(std::min(rect.v0, rect.v1))),
+					  int(std::lround(std::fabs(rect.u1 - rect.u0))), int(std::lround(std::fabs(rect.v1 - rect.v0))), current().turns * 90), th.textDim, 12);
 }
 
-bool ModelWorkshop::DrawUv(ui::Context &u, const Rect &r, sdl3::Renderer &ren) {
+bool ModelWorkshop::Uv(ui::Form &f, sdl3::Renderer &ren) {
+	const Impl &s = *m_impl;
+	if (!s.doc && !s.image)
+		return false;
+	f.Canvas("uv", 0.f, [this, &ren](ui::Context &u) { DrawUv(u, u.Remaining(), ren); });
+	const bool unwrap = s.doc && s.doc->model.boxUv, animate = s.image && !s.image->path.empty() && !unwrap;
+	if (unwrap || animate) {
+		f.BeginBody();
+		if (unwrap)
+			FaceUv(f);
+		else
+			ImageAnimation(f);
+		f.EndBody();
+	}
+	return true;
+}
+
+void ModelWorkshop::DrawUv(ui::Context &u, const Rect &r, sdl3::Renderer &ren) {
 	Impl &s = *m_impl;
 	if (!s.doc && s.image) { // image seule : l'image courante et ses réglages d'animation
 		const float w = float(s.image->pixels.GetWidth()), h = float(s.image->pixels.GetHeight());
 		const float fs = s.imageAnim.frames >= 2 ? float(s.imageAnim.frameHeight) / h : 1.f;
-		const float zoom = std::min((r.w - 16) / w, (r.h - 140) / (h * fs));
-		const Rect pic{r.x + (r.w - w * zoom) * 0.5f, r.y + 122, w * zoom, h * fs * zoom};
+		const float zoom = std::min((r.w - 16) / w, (r.h - 38) / (h * fs));
+		const Rect pic{r.x + (r.w - w * zoom) * 0.5f, r.y + 30, w * zoom, h * fs * zoom};
 		u.Canvas().Text(r.x + 8, r.y + 7, u.Canvas().Ellipsize(s.image->path.filename().string(), r.w - 16, 12), u.Style().textDim, 12);
 		u.Canvas().FillRect(pic, Rgba(36, 40, 48));
 		if (sdl3::Texture *t = s.ImageTexture(ren))
 			u.Canvas().ImageRegion(*t, w, h, Rect{0, std::round(s.FrameOffset() * h), w, h * fs}, pic);
 		u.Canvas().StrokeRect(pic, u.Style().panelBorder);
-		DrawImageAnimation(u, r, r.y + 28.f); // au-dessus : les réglages ne bougent pas avec la hauteur de l'image
-		return true;
+		return;
 	}
 	if (!s.doc)
-		return false;
+		return;
 	sdl3::Canvas &c = u.Canvas();
 	const ui::Theme &th = u.Style();
-	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left))
-		m_focused = true;
 	voxel::Model &m = s.doc->model;
 	const float tw = s.image ? float(s.image->pixels.GetWidth()) : float(m.textureWidth);
 	const float thh = s.image ? float(s.image->pixels.GetHeight()) : float(m.textureHeight);
-	const float below = m.boxUv ? 160.f : 70.f; // outils des faces sous l'image
+	const float below = 60.f;
 	const float zoom = std::max(0.5f, std::min((r.w - 16) / tw, (r.h - below) / thh));
 	const Rect pic{r.x + (r.w - tw * zoom) * 0.5f, r.y + 30, tw * zoom, thh * zoom};
 	c.Text(r.x + 8, r.y + 7, m.boxUv ? i18n::Fmt("studio.model.uv.box_info", int(tw), int(thh), m.textureWidth, m.textureHeight)
@@ -4788,41 +4783,30 @@ bool ModelWorkshop::DrawUv(ui::Context &u, const Rect &r, sdl3::Renderer &ren) {
 		if (movable)
 			c.Text(r.x + 8, pic.Bottom() + 6, ui::Tr("studio.model.uv.drag_face"), th.textDim, 12);
 	}
-	if (s.image && !s.image->path.empty() && !m.boxUv)
-		DrawImageAnimation(u, r, std::min(pic.Bottom() + 28.f, r.Bottom() - 82.f));
-	return true;
 }
 
 // ══════════════════════════════════════════════════════════════════════════
 // Timeline d'animation
 // ══════════════════════════════════════════════════════════════════════════
 
-void ModelWorkshop::DrawAnimation(ui::Context &u, const Rect &r) {
+void ModelWorkshop::Timeline(ui::Form &f) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	if (u.MouseIn(r) && u.MousePressed(sdl3::MouseButton::Left))
-		m_focused = true;
+	const ui::Theme &th = f.Host().GetTheme();
 	if (!s.doc)
-		return Hint(u, r, ui::Tr("studio.model.anim.empty"));
+		return f.Empty(icons::Codepoint(MI::ANIMATION), ui::Tr("ui.animation"), ui::Tr("studio.model.anim.empty"));
 	voxel::Model &m = s.doc->model;
-	u.PushId("anim");
-	// ── Barre : animation, lecture, clés ──
-	const float barH = 34;
-	c.FillRect({r.x, r.y, r.w, barH}, style::kSurface);
-	float x = r.x + 6;
+	f.BeginBar();
 	std::vector<std::string> names;
 	for (const voxel::Animation &a : m.animations)
 		names.push_back(a.name);
 	names.emplace_back(ui::Tr("studio.model.anim.rest"));
 	std::vector<std::string_view> views(names.begin(), names.end());
 	int choice = s.anim < 0 ? int(m.animations.size()) : s.anim;
-	if (u.Choice({x, r.y + 4, 170, 26}, "##anim", choice, views)) {
+	if (f.Choice("##anim", choice, views)) {
 		s.anim = choice >= int(m.animations.size()) ? -1 : choice;
 		s.time = 0;
 	}
-	x += 176;
-	if (u.IconButton({x, r.y + 3, 28, 28}, icons::Codepoint(icons::MaterialIcons::ADD), ui::Tr("studio.model.anim.new"))) {
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ADD), ui::Tr("studio.model.anim.new"))) {
 		s.Changed();
 		std::string name;
 		for (int i = 1;; ++i) {
@@ -4832,55 +4816,43 @@ void ModelWorkshop::DrawAnimation(ui::Context &u, const Rect &r) {
 			if (std::ranges::none_of(m.animations, [&](const voxel::Animation &a) { return a.name == name; }))
 				break;
 		}
-		m.animations.push_back({name, 1.f, true, {}});
+		m.animations.emplace_back().name = name;
 		s.anim = int(m.animations.size()) - 1;
 		s.time = 0;
 		s.mode = Impl::Mode::Animate;
 	}
-	x += 31;
 	voxel::Animation *anim = s.Anim();
-	if (u.IconButton({x, r.y + 3, 28, 28}, icons::Codepoint(icons::MaterialIcons::DELETE_OUTLINE), ui::Tr("studio.model.anim.delete"), anim != nullptr)) {
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::DELETE_OUTLINE), ui::Tr("studio.model.anim.delete"), anim != nullptr)) {
 		s.Changed();
 		m.animations.erase(m.animations.begin() + s.anim);
 		s.anim = -1;
 		anim = nullptr;
 	}
-	x += 34;
-	if (u.IconButton({x, r.y + 3, 28, 28}, s.playing ? icons::Codepoint(icons::MaterialIcons::PAUSE) : icons::Codepoint(icons::MaterialIcons::PLAY_ARROW), ui::Tr(s.playing ? "ui.pause" : "studio.model.play"), anim != nullptr))
+	if (f.ToolButton(s.playing ? icons::Codepoint(icons::MaterialIcons::PAUSE) : icons::Codepoint(icons::MaterialIcons::PLAY_ARROW), ui::Tr(s.playing ? "ui.pause" : "studio.model.play"), anim != nullptr))
 		s.playing = !s.playing;
-	x += 31;
-	if (u.IconButton({x, r.y + 3, 28, 28}, icons::Codepoint(icons::MaterialIcons::REPLAY), ui::Tr("studio.model.anim.rewind"), anim != nullptr))
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::REPLAY), ui::Tr("studio.model.anim.rewind"), anim != nullptr))
 		s.time = 0;
-	x += 34;
 	if (anim) {
 		float len = anim->length;
-		c.Text(x, r.y + 10, ui::Tr("studio.model.anim.length"), th.textDim, 12);
-		if (u.DragNumber({x + 40, r.y + 5, 64, 24}, "##len", len, 0.01f, "{:.2f} s", {}, 0.05f, 120.f)) {
+		f.Label(ui::Tr("studio.model.anim.length"), th.textDim, 12);
+		if (f.Number("##len", len, 0.05f, 2, 0.05f, 120.f, " s")) {
 			s.Changed();
 			anim->length = len;
 		}
-		x += 110;
 		bool loop = anim->loop;
-		if (u.ButtonAt({x, r.y + 5, 70, 24}, std::format("{}##loop", ui::Tr(loop ? "studio.model.anim.loop" : "studio.model.anim.once")), true, loop)) {
+		if (f.Button(std::format("{}##loop", ui::Tr(loop ? "studio.model.anim.loop" : "studio.model.anim.once")), true, loop)) {
 			s.Changed();
 			anim->loop = !loop;
 		}
-		x += 76;
 	}
-	if (u.ButtonAt({x, r.y + 5, 110, 24}, std::format("{}##motion", ui::Tr("studio.model.anim.motions")), true, s.motion))
+	if (f.Button(std::format("{}##motion", ui::Tr("studio.model.anim.motions")), true, s.motion, ui::Tr("studio.model.anim.motions_tip")))
 		s.motion = !s.motion;
-	if (u.MouseIn({x, r.y + 5, 110, 24}))
-		u.Tooltip(ui::Tr("studio.model.anim.motions_tip"));
-	x += 116;
 	// Anime un modèle qui ne l'est pas : seuls les rigs gardent leurs animations.
 	if (m.format != voxel::ModelFormat::Rig) {
-		if (u.ButtonAt({x, r.y + 5, 150, 24}, std::format("{}##torig", ui::Tr("studio.model.anim.make_animatable")), true))
+		if (f.Button(std::format("{}##torig", ui::Tr("studio.model.anim.make_animatable")), true, false, ui::Tr("studio.model.anim.make_animatable_tip")))
 			s.SaveAsRig();
-		if (u.MouseIn({x, r.y + 5, 150, 24}))
-			u.Tooltip(ui::Tr("studio.model.anim.make_animatable_tip"));
-		x += 156;
-	} else if (std::ranges::any_of(m.parts, [](const voxel::ModelPart &q) { return q.walk.axis >= 0 || q.idle.axis >= 0; })) {
-		if (u.ButtonAt({x, r.y + 5, 126, 24}, std::format("{}##bake", ui::Tr("studio.model.anim.bake")), true)) {
+	} else if (std::ranges::any_of(m.parts, [](const voxel::ModelPart &q) { return q.walk.axis >= 0 || q.idle.axis >= 0 || q.walkPos.axis >= 0 || q.idlePos.axis >= 0; })) {
+		if (f.Button(std::format("{}##bake", ui::Tr("studio.model.anim.bake")), true, false, ui::Tr("studio.model.anim.bake_tip"))) {
 			s.Changed();
 			for (bool walk : {true, false}) {
 				voxel::Animation a = voxel::BakeMotion(m, walk);
@@ -4894,31 +4866,39 @@ void ModelWorkshop::DrawAnimation(ui::Context &u, const Rect &r) {
 			s.mode = Impl::Mode::Animate;
 			anim = s.Anim();
 		}
-		if (u.MouseIn({x, r.y + 5, 126, 24}))
-			u.Tooltip(ui::Tr("studio.model.anim.bake_tip"));
-		x += 132;
 	}
 	if (anim) { // le jeu joue « walk » et « idle » d'après leur nom
 		std::string name = anim->name;
-		if (u.TextInputAt({x, r.y + 5, 110, 24}, "##animname", name, nullptr, ui::Tr("studio.model.anim.name_placeholder")) && name != anim->name) {
+		if (f.TextInput("##animname", name, nullptr, ui::Tr("studio.model.anim.name_placeholder")) && name != anim->name) {
 			s.Changed();
 			anim->name = name;
 		}
-		x += 116;
 	}
 	voxel::ModelPart *p = s.Part();
-	if (u.ButtonAt({x, r.y + 5, 92, 24}, std::format("{}##key", ui::Tr("studio.model.anim.add_key")), p != nullptr)) {
+	if (f.Button(std::format("{}##key", ui::Tr("studio.model.anim.add_key")), p != nullptr)) {
 		KeyCurrent(s, CurrentOffset(s, s.part), true, true);
 		s.mode = Impl::Mode::Animate;
 		anim = s.Anim();
 	}
-	x += 98;
 	const std::string tl = anim ? std::format("{:.2f} / {:.2f} s", s.time, anim->length) : std::string(ui::Tr("studio.model.anim.rest_pose"));
-	c.Text(r.Right() - c.MeasureText(tl, 13) - 10, r.y + 9, tl, th.text, 13);
+	f.Fill();
+	f.Label(tl, th.text, 13);
+	f.EndBar();
+	f.Canvas("tracks", 0.f, [this](ui::Context &u) { DrawTracks(u, u.Remaining()); });
+}
 
+void ModelWorkshop::DrawTracks(ui::Context &u, const Rect &r) {
+	Impl &s = *m_impl;
+	if (!s.doc)
+		return;
+	sdl3::Canvas &c = u.Canvas();
+	const ui::Theme &th = u.Style();
+	voxel::Model &m = s.doc->model;
+	voxel::Animation *anim = s.Anim();
+	u.PushId("anim");
 	// ── Pistes ──
 	const float nameW = 150, rulerH = 22, rowH = 22;
-	const Rect tracks{r.x, r.y + barH, r.w, r.h - barH};
+	const Rect tracks = r;
 	const Rect lane{tracks.x + nameW, tracks.y, tracks.w - nameW - 12, tracks.h};
 	c.FillRect(tracks, style::kCanvas);
 	const float length = anim ? anim->length : 1.f;

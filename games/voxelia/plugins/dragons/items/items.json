@@ -1,0 +1,190 @@
+[
+	{
+		"type": "item",
+		"id": "fire_scales",
+		"displayName": "item.dragons.fire_scales.name",
+		"icon": "dragons:items/fire_scales",
+		"tags": [
+			"material"
+		]
+	},
+	{
+		"type": "item",
+		"id": "fire_steel_ingot",
+		"displayName": "item.dragons.fire_steel_ingot.name",
+		"icon": "dragons:items/fire_steel_ingot",
+		"tags": [
+			"material",
+			"ingots"
+		]
+	},
+	{
+		"type": "tool",
+		"id": "fire_sword",
+		"displayName": "item.dragons.fire_sword.name",
+		"icon": "dragons:items/fire_sword",
+		"tags": [
+			"weapons",
+			"swords"
+		],
+		"tool": {
+			"kind": "sword",
+			"speed": 1.5,
+			"durability": 3200,
+			"damage": 11,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "fire_pickaxe",
+		"displayName": "item.dragons.fire_pickaxe.name",
+		"icon": "dragons:items/fire_pickaxe",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "pickaxe",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 7,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "fire_axe",
+		"displayName": "item.dragons.fire_axe.name",
+		"icon": "dragons:items/fire_axe",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "axe",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 10,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "fire_shovel",
+		"displayName": "item.dragons.fire_shovel.name",
+		"icon": "dragons:items/fire_shovel",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "shovel",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 6,
+			"level": 4
+		}
+	},
+	{
+		"type": "item",
+		"id": "ice_scales",
+		"displayName": "item.dragons.ice_scales.name",
+		"icon": "dragons:items/ice_scales",
+		"tags": [
+			"material"
+		]
+	},
+	{
+		"type": "item",
+		"id": "ice_steel_ingot",
+		"displayName": "item.dragons.ice_steel_ingot.name",
+		"icon": "dragons:items/ice_steel_ingot",
+		"tags": [
+			"material",
+			"ingots"
+		]
+	},
+	{
+		"type": "tool",
+		"id": "ice_sword",
+		"displayName": "item.dragons.ice_sword.name",
+		"icon": "dragons:items/ice_sword",
+		"tags": [
+			"weapons",
+			"swords"
+		],
+		"tool": {
+			"kind": "sword",
+			"speed": 1.5,
+			"durability": 3200,
+			"damage": 11,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "ice_pickaxe",
+		"displayName": "item.dragons.ice_pickaxe.name",
+		"icon": "dragons:items/ice_pickaxe",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "pickaxe",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 7,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "ice_axe",
+		"displayName": "item.dragons.ice_axe.name",
+		"icon": "dragons:items/ice_axe",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "axe",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 10,
+			"level": 4
+		}
+	},
+	{
+		"type": "tool",
+		"id": "ice_shovel",
+		"displayName": "item.dragons.ice_shovel.name",
+		"icon": "dragons:items/ice_shovel",
+		"tags": [
+			"tools"
+		],
+		"tool": {
+			"kind": "shovel",
+			"speed": 10,
+			"durability": 3200,
+			"damage": 6,
+			"level": 4
+		}
+	},
+	{
+		"type": "item",
+		"id": "dragon_bone",
+		"displayName": "item.dragons.dragon_bone.name",
+		"icon": "dragons:items/dragon_bone",
+		"tags": [
+			"material"
+		]
+	},
+	{
+		"type": "item",
+		"id": "dragonbinder",
+		"displayName": "item.dragons.dragonbinder.name",
+		"icon": "dragons:items/dragonbinder",
+		"tags": [
+			"tools"
+		],
+		"onUse": "dragons:call",
+		"description": "item.dragons.dragonbinder.description"
+	}
+]

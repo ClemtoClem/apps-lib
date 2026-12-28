@@ -1,9 +1,13 @@
 #include "ui/window_frame.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 
 #include <SDL3/SDL.h>
+
+#include "ui/i18n.hpp"
+#include "ui/retained.hpp"
 
 namespace ui {
 
@@ -215,6 +219,51 @@ WindowFrameResult WindowFrame(Context &u, const Rect &window, const WindowFrameO
 	control(l.maximize, "##frame-maximize", FrameAction::ToggleMaximize, false);
 	control(l.close, "##frame-close", FrameAction::Close, true);
 	return result;
+}
+
+WidgetBuilder WindowControls(bool maximized, std::function<void(FrameAction)> onAction) {
+	const auto notify = std::make_shared<std::function<void(FrameAction)>>(std::move(onAction));
+	const auto control = [&](std::string id, FrameAction action) {
+		// Pictogrammes tracés : aucune police requise.
+		return Box().Id(std::move(id)).Class("window-control").Class(action == FrameAction::Close ? "close" : "plain").Width(44.f).Height(Length::Pct(100.f))
+			.Tooltip(action == FrameAction::Close ? TrOr("ui.window.close", "Fermer") : action == FrameAction::Minimize ? TrOr("ui.window.minimize", "Réduire")
+					 : maximized ? TrOr("ui.window.restore", "Restaurer") : TrOr("ui.window.maximize", "Agrandir"))
+			.OnClick([notify, action] { (*notify)(action); })
+			.Child(Custom([action, maximized](sdl3::Canvas &c, const sdl3::FRect &r) {
+				const Color fg{225, 230, 238, 255};
+				const float cx = std::round(r.x + r.w * 0.5f), cy = std::round(r.y + r.h * 0.5f), s = 5.f;
+				if (action == FrameAction::Minimize) {
+					c.Line(cx - s, cy, cx + s, cy, fg, 1.2f);
+				} else if (action == FrameAction::Close) {
+					c.Line(cx - s, cy - s, cx + s, cy + s, fg, 1.2f);
+					c.Line(cx + s, cy - s, cx - s, cy + s, fg, 1.2f);
+				} else if (maximized) { // restaurer : deux carrés décalés
+					c.StrokeRect({cx - s, cy - s + 3, 2 * s - 3, 2 * s - 3}, fg, 1.2f);
+					c.Line(cx - s + 3, cy - s, cx + s, cy - s, fg, 1.2f);
+					c.Line(cx + s, cy - s, cx + s, cy + s - 3, fg, 1.2f);
+				} else {
+					c.StrokeRect({cx - s, cy - s, 2 * s, 2 * s}, fg, 1.2f);
+				}
+			}).Width(Length::Pct(100.f)).Height(Length::Pct(100.f)).PassThrough());
+	};
+	return Row().Height(Length::Pct(100.f)).Shrink(0.f).Children({control("window.minimize", FrameAction::Minimize), control("window.maximize", FrameAction::ToggleMaximize), control("window.close", FrameAction::Close)});
+}
+
+FrameLayout FrameLayoutOf(const Ui &ui, const Rect &window, std::string_view bar, std::span<const std::string_view> interactive) {
+	const auto boundsOf = [&ui](std::string_view id) -> Rect {
+		const Widget w = ui.Find(id);
+		return w ? Rect(w.Bounds()) : Rect{};
+	};
+	FrameLayout l;
+	l.window = window;
+	l.bar = boundsOf(bar);
+	l.content = {window.x, l.bar.Bottom(), window.w, std::max(0.f, window.Bottom() - l.bar.Bottom())};
+	for (const std::string_view id : interactive)
+		l.left.push_back(boundsOf(id));
+	l.minimize = boundsOf("window.minimize");
+	l.maximize = boundsOf("window.maximize");
+	l.close = boundsOf("window.close");
+	return l;
 }
 
 // ── WindowChrome ────────────────────────────────────────────────────────────

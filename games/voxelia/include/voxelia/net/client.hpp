@@ -1,5 +1,6 @@
 #pragma once
 // Joueur connecté à un serveur Voxelia : connexion, réception du monde, envoi de ses gestes.
+#include <voxelia/plugins/value.hpp>
 #include <deque>
 #include <map>
 #include <memory>
@@ -52,16 +53,16 @@ public:
 	[[nodiscard]] const WorldSettings &World() const noexcept { return m_world; }
 	[[nodiscard]] int ViewDistance() const noexcept { return m_viewDistance; }
 	[[nodiscard]] const std::vector<std::pair<std::string, Role>> &Players() const noexcept { return m_players; }
-	[[nodiscard]] const std::vector<std::string> &MissingMods() const noexcept { return m_missing; }
+	[[nodiscard]] const std::vector<std::string> &MissingPlugins() const noexcept { return m_missing; }
 	[[nodiscard]] const JoinRequest &Request() const noexcept { return m_request; }
 	[[nodiscard]] float Ping() const noexcept { return m_ping; }
 
 	// ── ClientLink ──
 	void Craft(std::string_view recipe) override;
 	void InventoryChanged() override;
-	void SlotsChanged(const script::Value &items) override;
+	void SlotsChanged(const Value &items) override;
 	void SlotsClosed() override;
-	void FormSubmit(std::string_view form, const script::Value &values) override;
+	void FormSubmit(std::string_view form, const Value &values) override;
 	void FormClosed(std::string_view form) override;
 	void Command(std::string_view line) override;
 	void DropItem(uint32_t item, int count) override;
@@ -77,6 +78,7 @@ private:
 	void HandleAccepted(Reader &r);
 	void HandleEntities(Reader &r);
 	void HandleState(Reader &r);
+	void FollowRide();
 	void HandleAssembly(Reader &r);
 	void HandleBlocks(Reader &r);
 	void SendInventory(const std::vector<ItemStack> *window);
@@ -104,7 +106,7 @@ private:
 	float m_yaw = 0;
 	int m_hotbar = 0;
 	std::vector<std::string> m_blockNames, m_itemNames, m_missing, m_commands;
-	std::vector<std::pair<std::string, std::string>> m_mods;
+	std::vector<std::pair<std::string, std::string>> m_plugins;
 	std::string m_features;
 	std::vector<voxel::BlockId> m_blocks; // numéro du serveur → numéro local
 	std::vector<ItemId> m_items;
@@ -121,6 +123,8 @@ private:
 	std::vector<PendingBlock> m_pendingBlocks; // chunk reçu mais pas encore en place
 	std::unordered_map<uint64_t, ecs::Entity> m_assemblies;
 	uint32_t m_teleport = 0, m_inventoryRevision = 0;
+	std::optional<uint64_t> m_vehicle; // entité (du serveur) qui porte le joueur
+	math::FVector3 m_vehicleSeat{};
 	std::array<ItemStack, 41> m_inventory{};
 	ItemStack m_cursor;
 	// Appuis depuis le dernier envoi.

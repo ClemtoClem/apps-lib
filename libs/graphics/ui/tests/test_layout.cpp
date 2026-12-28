@@ -203,6 +203,23 @@ TEST(Layout_FlexShrinkKeepsLabels) {
 	CHECK(c.w >= f.canvas.MeasureText("Trois", 14.f));
 }
 
+// Répartition : l'écart demandé est un minimum, l'espace libre s'y ajoute.
+TEST(Layout_JustifyKeepsTheGap) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	const auto pair = [](const char *left, const char *right) {
+		return ui::Row().Gap(18.f).Justify(ui::Justify::SpaceBetween).Children({ui::Text("Blocs").Id(left), ui::Text("0/60").Id(right)});
+	};
+	f.Present(ui, ui::Box().Children({
+					  ui::Column().Position(ui::Position::Absolute).Left(0.f).Top(0.f).Child(pair("a", "b")), // au plus juste
+					  ui::Box().Position(ui::Position::Absolute).Left(0.f).Top(100.f).Width(400.f).Child(pair("c", "d").Width(400.f)),
+				  }));
+	CHECK(Near(ui.Find("b").Bounds().x, ui.Find("a").Bounds().Right() + 18.f));
+	CHECK(Near(ui.Find("d").Bounds().Right(), 400.f)); // le dernier touche le bord
+}
+
 TEST(Layout_SeparatorOrientation) {
 	Fixture f;
 	if (!f.ok)
@@ -1319,6 +1336,58 @@ TEST(Text_CodeEditors) {
 	immediate();
 	REQUIRE(u.EditState("imm") != nullptr);
 	CHECK(u.EditState("imm")->Selected(text) == "bb\n");
+}
+
+// Barres et molette de l'éditeur de code : la vue reste où on l'a mise, et ne suit que le curseur qui bouge.
+TEST(Text_CodeEditorScrolls) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	std::string code = "{ \"long\": \"" + std::string(200, 'x') + "\",\n";
+	for (int i = 0; i < 60; ++i)
+		code += std::format("\"k{}\": {},\n", i, i);
+	const std::string original = code;
+	ui.Root(ui::Column().Children({ui::CodeEditor().Id("code").Bind(code).Syntax(ui::JsonSyntax()).Width(400.f).Height(200.f)}));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+	};
+	frame();
+	frame();
+	const auto scroll = [&] { return ui.Find("code").Peek()->scroll; };
+	CHECK(scroll().contentH > 200.f && scroll().contentW > 400.f);
+	const sdl3::FRect box = ui.Find("code").Bounds();
+	const auto click = [&](float x, float y) {
+		for (const bool down : {true, false}) {
+			Mouse(f, x, y, SDL_BUTTON_LEFT, down);
+			frame();
+		}
+	};
+	click(box.x + 80.f, box.y + 30.f); // curseur dans le texte
+	const size_t cursor = ui.Find("code").Peek()->textEdit.cursor;
+	click(box.Right() - 8.f, box.Bottom() - 40.f); // piste de la barre verticale : une page
+	const float down = scroll().y;
+	CHECK(down > 50.f);
+	frame();
+	frame();
+	CHECK_EQ(scroll().y, down); // la vue ne revient pas au curseur
+	CHECK_EQ(ui.Find("code").Peek()->textEdit.cursor, cursor);
+	click(box.Right() - 60.f, box.Bottom() - 8.f); // barre horizontale
+	CHECK(scroll().x > 50.f);
+	Type(f, "z"); // la frappe ramène au curseur
+	frame();
+	CHECK(scroll().y < down);
+	CHECK(code != original);
+	Type(f, "y");
+	frame();
+	Key(f, SDLK_Z, SDL_KMOD_CTRL); // les deux lettres en une étape
+	frame();
+	CHECK(code == original);
+	Key(f, SDLK_Y, SDL_KMOD_CTRL);
+	frame();
+	CHECK(code.find("zy") != std::string::npos);
 }
 
 TEST(Immediate_WidgetsOverAClickableRow) {

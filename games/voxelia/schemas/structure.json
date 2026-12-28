@@ -1,0 +1,14 @@
+{
+	"kind": "structure",
+	"order": 74,
+	"icon": "HOUSE",
+	"folder": "world",
+	"types": ["structure"],
+	"editor": "grid",
+	"newFile": "world/structures/structures.json",
+	"sample": {"type": "structure", "anchor": [1, 0, 1], "palette": {"S": "vanilla:stone"}, "layers": [["   ", " S ", "   "], ["SSS", "SSS", "SSS"]]},
+	"groups": {
+		"general": {"type": "choice structure", "id": "text", "replaceSolid": "bool =false", "anchor": "ivec3"},
+		"blocks": {"palette": {"*": "ref block"}, "layers": ["any"]}
+	}
+}

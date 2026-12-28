@@ -1,0 +1,85 @@
+{
+	"type": "creature",
+	"id": "wolf",
+	"displayName": "entity.menagerie.wolf.name",
+	"description": "entity.menagerie.wolf.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:wolf",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/wolf/coat_1",
+			"menagerie:entities/wolf/coat_2",
+			"menagerie:entities/wolf/coat_3",
+			"menagerie:entities/wolf/coat_4"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.7,
+			"y": 0.85,
+			"z": 0.7
+		},
+		"collider": [
+			0.7,
+			0.85,
+			0.7
+		]
+	},
+	"physics": {
+		"mass": 124.9,
+		"maxSpeed": 2.0,
+		"jumpSpeed": 7
+	},
+	"health": 20,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "menagerie:hunt",
+			"targets": [
+				"menagerie:sheep",
+				"menagerie:chicken",
+				"menagerie:turkey",
+				"vanilla:sheep",
+				"vanilla:chicken"
+			],
+			"range": 16,
+			"speed": 4.4,
+			"damage": 4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"husbandry": {
+		"food": [
+			"vanilla:beef",
+			"vanilla:mutton",
+			"vanilla:porkchop",
+			"vanilla:chicken"
+		],
+		"tame": 0.25,
+		"breed": true,
+		"sit": true,
+		"guard": true
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:taiga",
+			"vanilla:redwood_forest",
+			"vanilla:mountains"
+		],
+		"chance": 0.004,
+		"max": 4,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:wolf"
+	}
+}

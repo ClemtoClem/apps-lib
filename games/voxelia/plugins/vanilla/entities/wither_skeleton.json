@@ -1,0 +1,76 @@
+{
+ "type": "creature",
+ "id": "wither_skeleton",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.wither_skeleton.name",
+ "description": "entity.vanilla.wither_skeleton.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:skeleton",
+  "scale": 1.2,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/skeleton/wither_skeleton"
+  ],
+  "sounds": {
+   "idle": "vanilla:skeleton_idle",
+   "hurt": "vanilla:skeleton_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.7,
+   "y": 2.4,
+   "z": 0.7
+  },
+  "collider": [
+   0.7,
+   2.4,
+   0.7
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 24,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 18,
+   "speed": 2.4,
+   "damage": 5,
+   "effect": "poison"
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:bone",
+   3
+  ],
+  [
+   "vanilla:coal",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:volcanic"
+  ],
+  "chance": 0.01,
+  "max": 3
+ },
+ "xp": 8
+}

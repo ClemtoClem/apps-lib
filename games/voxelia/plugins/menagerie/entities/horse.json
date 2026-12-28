@@ -1,0 +1,100 @@
+{
+	"type": "creature",
+	"id": "horse",
+	"displayName": "entity.menagerie.horse.name",
+	"description": "entity.menagerie.horse.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:horse",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/horse/coat_1",
+			"menagerie:entities/horse/coat_2",
+			"menagerie:entities/horse/coat_3",
+			"menagerie:entities/horse/coat_4",
+			"menagerie:entities/horse/coat_5",
+			"menagerie:entities/horse/coat_6",
+			"menagerie:entities/horse/painted_1",
+			"menagerie:entities/horse/painted_2",
+			"menagerie:entities/horse/painted_3"
+		],
+		"sounds": {
+			"idle": "menagerie:horse_idle",
+			"hurt": "menagerie:horse_hurt",
+			"death": "menagerie:horse_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 1.3,
+			"y": 1.95,
+			"z": 1.3
+		},
+		"collider": [
+			1.3,
+			1.95,
+			1.3
+		]
+	},
+	"physics": {
+		"mass": 988.6,
+		"maxSpeed": 2.2,
+		"jumpSpeed": 7
+	},
+	"health": 40,
+	"behaviors": [
+		"menagerie:ride",
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:leather",
+			2
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:wheat",
+			"vanilla:apple",
+			"vanilla:golden_apple"
+		],
+		"tame": 0.3,
+		"breed": true,
+		"ride": {
+			"speed": 6,
+			"gallop": 11,
+			"jump": 10.5,
+			"seat": [
+				0,
+				0.75,
+				0.1
+			]
+		}
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:plains",
+			"vanilla:meadow",
+			"vanilla:flower_forest",
+			"vanilla:savanna"
+		],
+		"chance": 0.004,
+		"max": 4,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

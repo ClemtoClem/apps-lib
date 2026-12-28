@@ -1,0 +1,70 @@
+{
+ "type": "creature",
+ "id": "mole",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.mole.name",
+ "description": "entity.vanilla.mole.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:mole",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/mole/mole"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.4,
+   "z": 0.7
+  },
+  "collider": [
+   0.5,
+   0.4,
+   0.7
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 4,
+ "behaviors": [
+  "wander",
+  {
+   "id": "hop",
+   "interval": 0.8
+  },
+  {
+   "id": "flee",
+   "range": 4,
+   "speed": 3
+  },
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:meadow"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:dirt"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

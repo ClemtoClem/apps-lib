@@ -1,0 +1,38 @@
+{
+ "type": "rig_template",
+ "id": "arrow",
+ "format": "rig",
+ "textureSize": [
+  32,
+  32
+ ],
+ "animationTemplate": "vanilla:projectile",
+ "parts": [
+  {
+   "name": "shaft",
+   "pivot": [
+    0,
+    1,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -0.5,
+      0.5,
+      -8
+     ],
+     "size": [
+      1,
+      1,
+      16
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

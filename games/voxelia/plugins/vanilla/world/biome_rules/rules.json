@@ -1,0 +1,23 @@
+// Quel biome pour quel climat : la première règle qui convient gagne.
+// « on » : milieu du générateur ; temperature et humidity : [au-dessus de, au-dessous de] ;
+// Pas de biome enneigé : la neige vient avec l'hiver (src/game/seasons.cpp), plus épaisse au froid.
+// height : [minimum, maximum] en blocs au-dessus de la mer.
+[
+	{"type": "biome_rule", "id": "ocean_ocean", "on": "ocean", "biome": "vanilla:ocean"},
+	{"type": "biome_rule", "id": "beach_beach", "on": "beach", "biome": "vanilla:beach"},
+	{"type": "biome_rule", "id": "snow_taiga", "on": "snow", "biome": "vanilla:taiga"},
+	{"type": "biome_rule", "id": "taiga_taiga", "on": "taiga", "biome": "vanilla:taiga"},
+	{"type": "biome_rule", "id": "mountains_mountains", "on": "mountains", "biome": "vanilla:mountains"},
+	{"type": "biome_rule", "id": "desert_badlands", "on": "desert", "biome": "vanilla:badlands", "temperature": [0.6, null], "humidity": [null, -0.4]},
+	{"type": "biome_rule", "id": "desert_desert", "on": "desert", "biome": "vanilla:desert"},
+	{"type": "biome_rule", "id": "forest_mangrove_swamp", "on": "forest", "biome": "vanilla:mangrove_swamp", "height": [null, 4], "humidity": [0.35, null], "temperature": [0.3, null]},
+	{"type": "biome_rule", "id": "forest_swamp", "on": "forest", "biome": "vanilla:swamp", "height": [null, 4], "humidity": [0.35, null]},
+	{"type": "biome_rule", "id": "forest_jungle", "on": "forest", "biome": "vanilla:jungle", "temperature": [0.35, null], "humidity": [0.45, null]},
+	{"type": "biome_rule", "id": "forest_birch_forest", "on": "forest", "biome": "vanilla:birch_forest", "temperature": [null, -0.1]},
+	{"type": "biome_rule", "id": "forest_dark_forest", "on": "forest", "biome": "vanilla:dark_forest", "humidity": [0.4, null]},
+	{"type": "biome_rule", "id": "forest_forest", "on": "forest", "biome": "vanilla:forest"},
+	{"type": "biome_rule", "id": "plains_swamp", "on": "plains", "biome": "vanilla:swamp", "height": [null, 3], "humidity": [0.25, null]},
+	{"type": "biome_rule", "id": "plains_savanna", "on": "plains", "biome": "vanilla:savanna", "temperature": [0.35, null], "humidity": [null, 0.1]},
+	{"type": "biome_rule", "id": "plains_meadow", "on": "plains", "biome": "vanilla:meadow", "height": [91, null]},
+	{"type": "biome_rule", "id": "plains_plains", "on": "plains", "biome": "vanilla:plains"}
+]

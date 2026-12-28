@@ -1,0 +1,147 @@
+{
+	"type": "interactive",
+	"id": "buggy",
+	"displayName": "entity.cars.buggy.name",
+	"description": "entity.cars.buggy.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:buggy",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/buggy/red",
+			"cars:entities/buggy/blue",
+			"cars:entities/buggy/green",
+			"cars:entities/buggy/yellow",
+			"cars:entities/buggy/white",
+			"cars:entities/buggy/black",
+			"cars:entities/buggy/orange",
+			"cars:entities/buggy/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/buggy_fuel",
+			"cars:entities/parts/buggy_windshield",
+			"cars:entities/parts/buggy_wheel",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 2.0,
+			"y": 1.8,
+			"z": 2.0
+		},
+		"collider": [
+			2.0,
+			1.8,
+			2.0
+		]
+	},
+	"physics": {
+		"mass": 500,
+		"maxSpeed": 48
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 24,
+			"reverseSpeed": 6,
+			"acceleration": 11,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 15,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.2,
+			"damping": 0.5,
+			"travel": 0.35
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				2.12,
+				1.89,
+				3.4
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.75,
+			"engine": "cars:buggy_engine",
+			"loop": 1.5,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.425,
+				-0.01,
+				0.2
+			],
+			[
+				0.425,
+				-0.01,
+				0.2
+			]
+		]
+	}
+}

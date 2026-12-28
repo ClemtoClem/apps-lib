@@ -1,0 +1,4 @@
+{
+	"kind": "config",
+	"groups": {"warden": {"values": {"warden": {"words": ["text"]}}}}
+}

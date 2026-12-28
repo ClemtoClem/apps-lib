@@ -1,0 +1,76 @@
+{
+ "type": "interactive",
+ "id": "iron_golem",
+ "template": "vanilla:npc_base",
+ "displayName": "entity.vanilla.iron_golem.name",
+ "description": "entity.vanilla.iron_golem.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "guard"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:iron_golem",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/iron_golem"
+  ],
+  "sounds": {
+   "idle": "vanilla:golem_idle",
+   "hurt": "vanilla:golem_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 1.4,
+   "y": 2.7,
+   "z": 1.4
+  },
+  "collider": [
+   1.4,
+   2.7,
+   1.4
+  ]
+ },
+ "physics": {
+  "mass": 300,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 100,
+ "behaviors": [
+  {
+   "id": "vanilla:defend",
+   "range": 16,
+   "speed": 2.2,
+   "damage": 10
+  },
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:iron_ingot",
+   4
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains"
+  ],
+  "chance": 0.0003,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "xp": 10
+}

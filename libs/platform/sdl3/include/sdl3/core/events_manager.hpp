@@ -178,6 +178,9 @@ public:
 
 	/// Vrai si l'utilisateur a demandé la fermeture (QUIT / fermeture de fenêtre).
 	[[nodiscard]] bool IsQuitRequested() const noexcept { return m_quit; }
+	/// Seule la fermeture de cette fenêtre vaut demande d'arrêt ; 0 (défaut) : celle de n'importe laquelle.
+	/// Les autres fenêtres suivent leur propre `WINDOW_CLOSE_REQUESTED` (`Bind`).
+	void SetMainWindow(WindowID id) noexcept { m_mainWindow = id; }
 
 	// ── Lecture d'état (operator[]) ──────────────────────────────────────────
 	[[nodiscard]] Trigger Key(SDL_Keycode key) const noexcept;
@@ -405,6 +408,7 @@ private:
 	float m_pinchScale = 1.f;
 
 	bool m_quit = false;
+	WindowID m_mainWindow = 0;
 
 	std::unordered_map<size_t, KeyBinding> m_keyBindings;
 	std::unordered_map<size_t, DeviceBinding> m_deviceBindings;

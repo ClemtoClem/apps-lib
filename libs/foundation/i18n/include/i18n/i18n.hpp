@@ -122,6 +122,14 @@ struct LanguageInfo {
 	std::string name; ///< nom dans la langue elle-même (« Français », « English »…)
 };
 
+struct KnownLanguage {
+	std::string_view code, name;
+};
+/// Langues courantes et leur nom dans la langue elle-même, à proposer pour une nouvelle traduction.
+[[nodiscard]] std::span<const KnownLanguage> KnownLanguages() noexcept;
+/// Code de langue acceptable comme nom de fichier (lettres, chiffres, « - » et « _ »).
+[[nodiscard]] bool ValidLanguageCode(std::string_view code) noexcept;
+
 /// Nom natif usuel d'un code de langue (repli si le fichier JSON ne fournit pas `language`).
 [[nodiscard]] std::string LanguageName(std::string_view code);
 
@@ -151,9 +159,9 @@ struct LanguageInfo {
 /// Liste les fichiers `<code>.json` d'un répertoire de traductions (ordre alphabétique).
 [[nodiscard]] std::vector<std::filesystem::path> LanguageFiles(const std::filesystem::path &directory);
 /// Découvre les langues disponibles dans `directory` à partir des fichiers `<code>.json` et
-/// de leur champ `language`. La langue source est placée en tête, les autres par code.
+/// de leur champ `language` ; `overlays` : langues apportées par d'autres dossiers (plugins). La langue source est placée en tête, les autres par code.
 [[nodiscard]] std::vector<LanguageInfo> DiscoverLanguages(const std::filesystem::path &directory,
-														  std::string_view source = "fr");
+														  std::string_view source = "fr", std::span<const std::filesystem::path> overlays = {});
 
 /// Langue d'essai : textes de la langue de repli allongés d'environ 40 %, accentués et semés
 /// d'idéogrammes, pour révéler les débordements et les textes oubliés.
@@ -167,7 +175,7 @@ struct CatalogRequest {
 	std::string source = "fr";
 	std::string fallback = "en";
 	std::filesystem::path directory;
-	/// Dossiers de catalogues complémentaires (mods), de même format ; l'application est prioritaire.
+	/// Dossiers de catalogues complémentaires (plugins), de même format ; l'application est prioritaire.
 	std::vector<std::filesystem::path> overlays;
 };
 struct Catalog {
@@ -230,6 +238,10 @@ struct SetupResult {
 /// une traduction est formatable comme son motif source (le projet est compilé sans
 /// exceptions : un motif faux arrêterait tout).
 [[nodiscard]] bool SamePlaceholders(std::string_view source, std::string_view translated);
+
+/// Le texte a la forme d'une clé (« block.vanilla.stone.name ») : segments sans espace séparés par des points,
+/// le premier commençant par une minuscule. Sert à reconnaître une clé dans une donnée, connue ou pas.
+[[nodiscard]] bool LooksLikeKey(std::string_view text) noexcept;
 
 /// Traduit `key` puis formate le résultat avec `args` (mêmes règles que `std::format`).
 template <typename... Args> [[nodiscard]] std::string Fmt(std::string_view key, Args &&...args) {

@@ -166,7 +166,8 @@ struct WorldgenWorkshop::Impl {
 	math::FVector3 testOrigin{};
 	std::vector<ecs::Entity> before; // entités présentes avant l'action (pour le bilan)
 	std::optional<math::FVector3> focus;
-	std::string status;
+	std::string status, info; // info : ligne d'état de la carte
+	sdl3::Renderer *renderer = nullptr;
 	struct Report {
 		bool valid = false;
 		size_t placed = 0, entities = 0, joints = 0, active = 0, overlapping = 0, errors = 0;
@@ -191,43 +192,41 @@ std::string WorldgenWorkshop::TakeStatus() { return std::exchange(m_impl->status
 // Générateur
 // ══════════════════════════════════════════════════════════════════════════
 
-void WorldgenWorkshop::DrawSettings(ui::Context &u, const Rect &r) {
+void WorldgenWorkshop::Settings(ui::Form &f) {
 	Impl &s = *m_impl;
-	const ui::Theme &th = u.Style();
 	voxel::TerrainSettings &t = s.settings;
 	voxel::TerrainShape &sh = t.shape;
-	u.PushId("worldgen");
-	u.BeginScroll("worldgen", r.Inset(10, 8));
-	u.Section(icons::Codepoint(icons::MaterialIcons::TERRAIN), ui::Tr("studio.worldgen.presets"));
+	f.PushId("worldgen");
+	f.BeginScroll("body");
+	f.Section(icons::Codepoint(icons::MaterialIcons::TERRAIN), ui::Tr("studio.worldgen.presets"));
 	static constexpr std::string_view kPresets[] = {"studio.worldgen.type.normal", "studio.worldgen.type.flat", "studio.worldgen.type.amplified", "studio.worldgen.type.archipelago",
 													 "studio.worldgen.preset.hills"};
-	u.Row({1, 1, 1}, 26);
 	for (int p = 0; p < 5; ++p) {
-		if (p == 3)
-			u.Row({1, 1, 1}, 26);
-		if (u.Button(Labelled(kPresets[p]))) {
+		if (p % 3 == 0)
+			f.Row({1, 1, 1});
+		if (f.Button(Labelled(kPresets[p]))) {
 			auto rules = t.structures;
 			t = Preset(p);
 			t.structures = std::move(rules);
 			s.Changed();
 		}
 	}
-	if (u.Button(Labelled("studio.worldgen.from_game"), s.app.game != nullptr)) { // reprendre les réglages de la partie
+	if (f.Button(Labelled("studio.worldgen.from_game"), s.app.game != nullptr)) { // reprendre les réglages de la partie
 		t = s.app.game->World().Config().terrain;
 		s.seed = s.app.game->World().Config().seed;
 		s.seedText = std::to_string(s.seed);
 		s.Changed();
 	}
-	u.Section(icons::Codepoint(icons::MaterialIcons::PUBLIC), ui::Tr("studio.worldgen.seed_type"));
-	u.Row({3, 1}, 28);
-	if (u.TextInput("##seed", s.seedText, nullptr, ui::Tr("world.seed"))) {
+	f.Section(icons::Codepoint(icons::MaterialIcons::PUBLIC), ui::Tr("studio.worldgen.seed_type"));
+	f.Row({3, 1});
+	if (f.TextInput("##seed", s.seedText, nullptr, ui::Tr("world.seed"))) {
 		const uint64_t v = std::strtoull(s.seedText.c_str(), nullptr, 10);
 		if (v != s.seed) {
 			s.seed = v;
 			s.Changed();
 		}
 	}
-	if (u.Button(Labelled("studio.worldgen.random"))) {
+	if (f.Button(Labelled("studio.worldgen.random"))) {
 		s.seed = core::Mix64(sdl3::GetTicksMS() + s.seed) % 1'000'000'000;
 		s.seedText = std::to_string(s.seed);
 		s.Changed();
@@ -235,95 +234,92 @@ void WorldgenWorkshop::DrawSettings(ui::Context &u, const Rect &r) {
 	static constexpr std::string_view kTypes[] = {"studio.worldgen.type.normal", "studio.worldgen.type.flat", "studio.worldgen.type.amplified", "studio.worldgen.type.archipelago"};
 	const ui::TrList types(kTypes);
 	int type = int(t.type);
-	if (u.Choice(u.Next(26), "##type", type, types.views)) {
+	if (f.Choice("##type", type, types.views)) {
 		t.type = voxel::GeneratorType(type);
 		s.Changed();
 	}
-	auto slider = [&](const std::string &label, float &v, float lo, float hi, std::string_view fmt = "{:.0f}") {
-		if (u.SliderFloat(label, v, lo, hi, fmt))
+	auto slider = [&](const std::string &label, float &v, float lo, float hi, int decimals = 0) {
+		if (f.SliderFloat(label, v, lo, hi, decimals))
 			s.Changed();
 	};
-	slider(Labelled("studio.worldgen.relief"), t.relief, 0.f, 3.f, "{:.2f}");
-	u.Section(icons::Codepoint(icons::MaterialIcons::TERRAIN), ui::Tr("studio.worldgen.relief.section"));
+	slider(Labelled("studio.worldgen.relief"), t.relief, 0.f, 3.f, 2);
+	f.Section(icons::Codepoint(icons::MaterialIcons::TERRAIN), ui::Tr("studio.worldgen.relief.section"));
 	slider(Labelled("studio.worldgen.continents"), sh.continentScale, 150.f, 4000.f);
-	slider("  " + Labelled("studio.worldgen.amplitude", "continents.amplitude"), sh.continentAmplitude, 0.f, 120.f);
+	slider(Labelled("studio.worldgen.amplitude", "continents.amplitude"), sh.continentAmplitude, 0.f, 120.f);
 	slider(Labelled("studio.worldgen.hills"), sh.hillsScale, 30.f, 800.f);
-	slider("  " + Labelled("studio.worldgen.amplitude", "hills.amplitude"), sh.hillsAmplitude, 0.f, 80.f);
+	slider(Labelled("studio.worldgen.amplitude", "hills.amplitude"), sh.hillsAmplitude, 0.f, 80.f);
 	slider(Labelled("studio.worldgen.mountains"), sh.mountainScale, 60.f, 1500.f);
-	slider("  " + Labelled("studio.worldgen.amplitude", "mountains.amplitude"), sh.mountainAmplitude, 0.f, 400.f);
+	slider(Labelled("studio.worldgen.amplitude", "mountains.amplitude"), sh.mountainAmplitude, 0.f, 400.f);
 	slider(Labelled("studio.worldgen.massifs"), sh.mountainMaskScale, 200.f, 5000.f);
-	slider(Labelled("studio.worldgen.detail"), sh.detailAmplitude, 0.f, 8.f, "{:.1f}");
-	float oct = float(sh.octaves);
-	if (u.SliderFloat(Labelled("studio.worldgen.octaves"), oct, 1.f, 8.f, "{:.0f}") && int(std::round(oct)) != sh.octaves) {
-		sh.octaves = int(std::round(oct));
+	slider(Labelled("studio.worldgen.detail"), sh.detailAmplitude, 0.f, 8.f, 1);
+	if (f.SliderInt(Labelled("studio.worldgen.octaves"), sh.octaves, 1, 8))
 		s.Changed();
-	}
-	u.Section(icons::Codepoint(icons::MaterialIcons::WB_SUNNY), ui::Tr("studio.worldgen.climate.section"));
+	f.Section(icons::Codepoint(icons::MaterialIcons::WB_SUNNY), ui::Tr("studio.worldgen.climate.section"));
 	slider(Labelled("studio.worldgen.climate_scale"), sh.climateScale, 200.f, 5000.f);
-	slider(Labelled("studio.worldgen.temperature"), sh.temperatureBias, -1.f, 1.f, "{:.2f}");
-	slider(Labelled("studio.worldgen.humidity"), sh.humidityBias, -1.f, 1.f, "{:.2f}");
-	slider(Labelled("studio.worldgen.tree_density"), sh.treeDensity, 0.f, 4.f, "{:.2f}");
-	if (u.Checkbox(Labelled("studio.worldgen.caves"), sh.caves) || u.Checkbox(Labelled("studio.worldgen.trenches"), sh.trenches) || u.Checkbox(Labelled("studio.worldgen.trees"), t.trees) ||
-		u.Checkbox(Labelled("studio.worldgen.creatures"), t.creatures))
+	slider(Labelled("studio.worldgen.temperature"), sh.temperatureBias, -1.f, 1.f, 2);
+	slider(Labelled("studio.worldgen.humidity"), sh.humidityBias, -1.f, 1.f, 2);
+	slider(Labelled("studio.worldgen.tree_density"), sh.treeDensity, 0.f, 4.f, 2);
+	// Chaque case est énoncée à toutes les images : pas de « || », qui sauterait les suivantes.
+	const bool caves = f.Checkbox(Labelled("studio.worldgen.caves"), sh.caves), trenches = f.Checkbox(Labelled("studio.worldgen.trenches"), sh.trenches),
+			   trees = f.Checkbox(Labelled("studio.worldgen.trees"), t.trees), creatures = f.Checkbox(Labelled("studio.worldgen.creatures"), t.creatures);
+	if (caves || trenches || trees || creatures)
 		s.Changed();
 
 	// ── Structures placées par le générateur ──
-	u.Section(icons::Codepoint(icons::MaterialIcons::CATEGORY), i18n::Fmt("studio.worldgen.structures", t.structures.size()));
-	const auto &structs = s.app.content.mods.Structures();
+	f.Section(icons::Codepoint(icons::MaterialIcons::CATEGORY), i18n::Fmt("studio.worldgen.structures", t.structures.size()) + "##structures");
+	const auto &structs = s.app.content.plugins.Structures();
 	std::vector<std::string_view> names;
 	for (const voxel::Structure &st : structs)
 		names.push_back(st.id);
+	std::optional<size_t> removed;
 	for (size_t i = 0; i < t.structures.size(); ++i) {
 		voxel::StructureRule &rule = t.structures[i];
-		u.PushId(uint64_t(i) + 400);
+		f.PushId(uint64_t(i) + 400);
 		int pick = 0;
 		for (size_t k = 0; k < names.size(); ++k)
 			if (names[k] == rule.structure)
 				pick = int(k);
-		u.Row({4, 1}, 26);
-		if (!names.empty() && u.Choice(u.Next(), "##st", pick, names)) {
-			rule.structure = std::string(names[size_t(pick)]);
-			s.Changed();
+		if (!names.empty()) {
+			f.Row({3, 1});
+			if (f.Choice("##structure", pick, names)) {
+				rule.structure = std::string(names[size_t(pick)]);
+				s.Changed();
+			}
 		}
-		const bool remove = u.Button(Labelled("studio.worldgen.rule.remove"));
+		if (f.Button(Labelled("studio.worldgen.rule.remove")))
+			removed = i;
 		float chance = rule.chance * 100.f;
-		if (u.SliderFloat(Labelled("studio.worldgen.rule.chance"), chance, 0.f, 100.f, "{:.0f}")) {
+		if (f.SliderFloat(Labelled("studio.worldgen.rule.chance"), chance, 0.f, 100.f, 0, " %")) {
 			rule.chance = chance / 100.f;
 			s.Changed();
 		}
-		float spacing = float(rule.spacing);
-		if (u.SliderFloat(Labelled("studio.worldgen.rule.spacing"), spacing, 16.f, 512.f, "{:.0f}")) {
-			rule.spacing = int(spacing);
+		if (f.SliderInt(Labelled("studio.worldgen.rule.spacing"), rule.spacing, 16, 512))
 			s.Changed();
-		}
-		// Biomes autorisés (cases compactes).
-		const Rect line = u.Next(48);
-		for (int b = 0; b < int(voxel::TerrainBiome::Count); ++b) {
-			const float cw = line.w / 4.f;
-			const Rect cell{line.x + float(b % 4) * cw, line.y + float(b / 4) * 24, cw - 4, 22};
-			const bool on = (rule.biomes >> b) & 1u;
-			if (u.ButtonAt(cell, std::format("{}##b{}", BiomeName(voxel::TerrainBiome(b)), b), true, on)) {
+		for (int b = 0; b < int(voxel::TerrainBiome::Count); ++b) { // biomes autorisés
+			if (b % 2 == 0)
+				f.Row({1, 1});
+			bool on = (rule.biomes >> b) & 1u;
+			if (f.Checkbox(std::format("{}##b{}", BiomeName(voxel::TerrainBiome(b)), b), on)) {
 				rule.biomes ^= 1u << uint32_t(b);
 				s.Changed();
 			}
 		}
-		u.Space(4);
-		u.PopId();
-		if (remove) {
-			t.structures.erase(t.structures.begin() + std::ptrdiff_t(i));
-			s.Changed();
-			break;
-		}
+		f.Separator();
+		f.PopId();
 	}
-	if (u.Button(Labelled("studio.worldgen.rule.add"), !structs.empty())) {
+	if (removed) {
+		t.structures.erase(t.structures.begin() + std::ptrdiff_t(*removed));
+		s.Changed();
+	}
+	if (f.Button(Labelled("studio.worldgen.rule.add"), !structs.empty())) {
 		t.structures.push_back({structs.front().id, 0.25f, 96, 0xFFu & ~(1u << uint32_t(voxel::TerrainBiome::Ocean))});
 		s.Changed();
 	}
 
 	// ── Créer un monde ──
-	u.Section(icons::Codepoint(icons::MaterialIcons::ADD), ui::Tr("ui.menu.new_world"));
-	u.TextInput("##name", s.worldName, nullptr, ui::Tr("studio.worldgen.world.name"));
-	if (u.Button(Labelled("studio.worldgen.world.create"))) {
+	f.Section(icons::Codepoint(icons::MaterialIcons::ADD), ui::Tr("ui.menu.new_world"));
+	f.TextInput("##name", s.worldName, nullptr, ui::Tr("studio.worldgen.world.name"));
+	if (f.Button(Labelled("studio.worldgen.world.create"), true, true)) {
 		WorldSettings ws;
 		ws.name = s.worldName;
 		ws.seed = s.seed;
@@ -337,34 +333,65 @@ void WorldgenWorkshop::DrawSettings(ui::Context &u, const Rect &r) {
 			folder = std::format("{}_{}", WorldFolderName(ws.name), k);
 		s.status = s.app.StartGame(folder, ws) ? i18n::Msg("studio.worldgen.world.created", ws.name, folder) : i18n::Msg("studio.worldgen.world.create_failed");
 	}
-	u.Label(ui::Tr("studio.worldgen.world.hint"), th.textDim, 12);
-	u.EndScroll();
-	u.PopId();
+	f.Wrapped(ui::Tr("studio.worldgen.world.hint"), f.Host().GetTheme().textDim, 12);
+	f.EndScroll();
+	f.PopId();
 }
 
 // ══════════════════════════════════════════════════════════════════════════
 // Carte
 // ══════════════════════════════════════════════════════════════════════════
 
-void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r, sdl3::Renderer &ren, jobs::ThreadPool &worker) {
+void WorldgenWorkshop::Map(ui::Form &f, sdl3::Renderer &ren, jobs::ThreadPool &worker) {
 	Impl &s = *m_impl;
-	sdl3::Canvas &c = u.Canvas();
-	const ui::Theme &th = u.Style();
-	u.PushId("worldmap");
+	s.renderer = &ren;
+	f.PushId("worldmap");
+	f.BeginBar();
+	float zoom = 0;
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ZOOM_IN), ui::Tr("studio.worldgen.map.zoom_in")))
+		zoom = 0.5f;
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ZOOM_OUT), ui::Tr("studio.worldgen.map.zoom_out")))
+		zoom = 2.f;
+	if (zoom > 0) {
+		s.scale = std::clamp(s.scale * zoom, 0.25f, 64.f);
+		++s.version;
+	}
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::HOME), ui::Tr("studio.worldgen.map.origin"))) {
+		s.viewX = s.viewZ = 0;
+		++s.version;
+	}
+	const auto *player = s.app.game ? s.app.game->Ecs().Get<voxel::Transform>(s.app.game->Player()) : nullptr;
+	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::MY_LOCATION), ui::Tr("studio.worldgen.map.player"), player != nullptr)) {
+		s.viewX = player->position.x;
+		s.viewZ = player->position.z;
+		++s.version;
+	}
+	f.Fill();
+	f.Label(s.info, f.Host().GetTheme().textDim, 12);
+	f.EndBar();
+	f.PopId();
 	// Demande de rendu : après 0,3 s sans changement (curseurs), ou au déplacement.
 	if (s.mapVersion != s.version && sdl3::GetTicksMS() - s.lastChange > 300) {
 		s.mapVersion = s.version;
 		voxel::BlockRegistry &reg = s.app.content.blocks;
-		const auto *mods = &s.app.content.mods;
-		auto gen = std::make_shared<const voxel::TerrainGenerator>(s.seed, voxel::TerrainPalette::Resolve(reg, mods->Config()->Get("terrain")), s.settings, &reg,
-																   [mods](std::string_view id) { return mods->FindStructure(id); });
+		const auto *plugins = &s.app.content.plugins;
+		auto gen = std::make_shared<const voxel::TerrainGenerator>(s.seed, voxel::TerrainPalette::Resolve(reg, plugins->Config()->Get("terrain")), s.settings, &reg,
+																   [plugins](std::string_view id) { return plugins->FindStructure(id); });
 		s.map.Request(worker, [gen, cx = s.viewX, cz = s.viewZ, sc = s.scale](std::stop_token stop) { return RenderMap(gen, cx, cz, sc, stop); });
 	}
 	if (s.map.Poll())
 		s.textureStale = true;
+	f.Canvas("worldmap.view", 0, [this](ui::Context &u) { DrawMap(u, u.Remaining()); });
+}
+
+void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r) {
+	Impl &s = *m_impl;
+	sdl3::Canvas &c = u.Canvas();
+	const ui::Theme &th = u.Style();
+	u.PushId("worldmap");
 	const MapImage *m = s.map.Get();
 	c.FillRect(r, style::kCanvas);
-	const float side = std::min(r.w, r.h - 120);
+	const float side = std::min(r.w, r.h - 104);
 	const Rect pic{r.x + (r.w - side) * 0.5f, r.y + 8, side, side};
 	if (!m) {
 		u.BeginColumn({r.x, r.y + r.h * 0.3f, r.w, 120});
@@ -375,7 +402,7 @@ void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r, sdl3::Renderer &re
 	}
 	if (s.textureStale || !s.texture) {
 		if (!s.texture) {
-			if (auto t = sdl3::Texture::Create(ren, m->size, m->size, sdl3::PixelFormat::RGBA32)) {
+			if (auto t = sdl3::Texture::Create(*s.renderer, m->size, m->size, sdl3::PixelFormat::RGBA32)) {
 				s.texture.emplace(std::move(t.Value()));
 				s.texture->SetScaleMode(sdl3::ScaleMode::NEAREST);
 			}
@@ -446,13 +473,13 @@ void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r, sdl3::Renderer &re
 		info = i18n::Fmt("studio.worldgen.map.point", wx, wz, m->heights[i], BiomeName(voxel::TerrainBiome(m->biomes[i])));
 		u.Tooltip(info);
 	}
-	c.Text(r.x + 10, pic.Bottom() + 6, c.Ellipsize(info, r.w - 20, 12), th.textDim, 12);
+	s.info = std::move(info);
 	// Profil d'altitude de la ligne centrale.
 	std::vector<float> profile(size_t(m->size));
 	for (int col = 0; col < m->size; ++col)
 		profile[size_t(col)] = float(m->heights[size_t((m->size / 2) * m->size + col)]);
-	u.BeginColumn({r.x + 10, pic.Bottom() + 24, r.w - 20, r.Bottom() - pic.Bottom() - 26});
-	u.Plot(ui::Tr("studio.worldgen.map.profile"), profile, -60.f, 220.f, std::max(40.f, r.Bottom() - pic.Bottom() - 50), th.accent);
+	u.BeginColumn({r.x + 10, pic.Bottom() + 8, r.w - 20, r.Bottom() - pic.Bottom() - 10});
+	u.Plot(ui::Tr("studio.worldgen.map.profile"), profile, -60.f, 220.f, std::max(40.f, r.Bottom() - pic.Bottom() - 34), th.accent);
 	u.EndColumn();
 	// Légende des biomes.
 	float lx = pic.Right() + 10;
@@ -469,48 +496,48 @@ void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r, sdl3::Renderer &re
 // Banc d'essai
 // ══════════════════════════════════════════════════════════════════════════
 
-void WorldgenWorkshop::DrawSandbox(ui::Context &u, const Rect &r) {
+void WorldgenWorkshop::Sandbox(ui::Form &f) {
 	Impl &s = *m_impl;
-	const ui::Theme &th = u.Style();
-	u.PushId("sandbox");
-	u.BeginScroll("sandbox", r.Inset(10, 8));
-	u.Section(icons::Codepoint(icons::MaterialIcons::PLAY_ARROW), ui::Tr("ui.test.bench"));
-	u.Wrapped(ui::Tr("studio.worldgen.bench.intro"), th.textDim, 12);
+	const ui::Theme &th = f.Host().GetTheme();
+	f.PushId("sandbox");
+	f.BeginScroll("body");
+	f.Section(icons::Codepoint(icons::MaterialIcons::PLAY_ARROW), ui::Tr("ui.test.bench"));
+	f.Wrapped(ui::Tr("studio.worldgen.bench.intro"), th.textDim, 12);
 	static constexpr std::string_view kKinds[] = {"studio.worldgen.bench.kind.structure", "studio.worldgen.bench.kind.block", "studio.worldgen.bench.kind.elevator",
 												   "studio.worldgen.bench.kind.door", "studio.worldgen.bench.kind.command"};
 	const ui::TrList kinds(kKinds);
-	u.Choice(u.Next(26), "##kind", s.testKind, kinds.views);
+	(void)f.Choice("##kind", s.testKind, kinds.views);
 	std::string id;
 	if (s.testKind == 0) {
-		const auto &structs = s.app.content.mods.Structures();
+		const auto &structs = s.app.content.plugins.Structures();
 		std::vector<std::string_view> names;
 		for (const voxel::Structure &st : structs)
 			names.push_back(st.id);
 		if (!names.empty()) {
 			s.structure = std::clamp(s.structure, 0, int(names.size()) - 1);
-			u.Choice(u.Next(26), "##structure", s.structure, names);
+			(void)f.Choice("##structure", s.structure, names);
 			id = std::string(names[size_t(s.structure)]);
 		}
 	} else if (s.testKind == 1) {
-		u.TextInput("##blockfilter", s.blockFilter, nullptr, ui::Tr("studio.right.blocks.filter"));
+		f.TextInput("##blockfilter", s.blockFilter, nullptr, ui::Tr("studio.right.blocks.filter"), ui::icons::Codepoint(ui::icons::MaterialIcons::SEARCH));
 		std::vector<std::string_view> names;
-		const std::string f = String(s.blockFilter).ToLower();
+		const std::string filter = String(s.blockFilter).ToLower();
 		for (const voxel::BlockDef &d : s.app.content.blocks.All())
-			if (d.material != voxel::Material::Air && (f.empty() || String(d.name).ToLower().find(f) != std::string::npos) && names.size() < 400)
+			if (d.material != voxel::Material::Air && (filter.empty() || String(d.name).ToLower().find(filter) != std::string::npos) && names.size() < 400)
 				names.push_back(d.name);
 		if (!names.empty()) {
 			s.block = std::clamp(s.block, 0, int(names.size()) - 1);
-			u.Choice(u.Next(26), "##block", s.block, names);
+			(void)f.Choice("##block", s.block, names);
 			id = std::string(names[size_t(s.block)]);
 		}
 	} else if (s.testKind == 4) {
-		u.TextInput("##command", s.command, nullptr, "/elevator build 4");
+		f.TextInput("##command", s.command, nullptr, "/elevator build 4");
 		id = s.command;
 	}
 	static constexpr std::string_view kEnv[] = {"studio.worldgen.bench.env.flat", "studio.worldgen.bench.env.generator"};
 	const ui::TrList environments(kEnv);
-	u.Choice(u.Next(26), "##env", s.environment, environments.views);
-	bool launch = u.Button(Labelled(s.pending ? "studio.worldgen.bench.loading" : "studio.worldgen.bench.launch", "launch"), !s.pending);
+	(void)f.Choice("##env", s.environment, environments.views);
+	bool launch = f.Button(Labelled(s.pending ? "studio.worldgen.bench.loading" : "studio.worldgen.bench.launch", "launch"), !s.pending, true);
 	if (launch) {
 		WorldSettings ws;
 		ws.name = std::string(ui::Tr("ui.test.bench"));
@@ -542,12 +569,10 @@ void WorldgenWorkshop::DrawSandbox(ui::Context &u, const Rect &r) {
 	}
 	// Bilan de la dernière simulation.
 	if (s.report.valid) {
-		u.Section(icons::Codepoint(icons::MaterialIcons::CHECK), ui::Tr("studio.worldgen.bench.checks"));
-		u.Label(i18n::Localize(s.report.what), th.text, 13);
+		f.Section(icons::Codepoint(icons::MaterialIcons::CHECK), ui::Tr("studio.worldgen.bench.checks"));
+		f.Label(i18n::Localize(s.report.what), th.text, 13);
 		auto line = [&](bool ok, std::string text) {
-			const Rect row = u.Next(22);
-			u.Icon({row.x, row.y, 20, row.h}, ok ? icons::Codepoint(icons::MaterialIcons::CHECK) : icons::Codepoint(icons::MaterialIcons::CLOSE), ok ? th.success : th.danger, 16);
-			u.Canvas().Text(row.x + 24, row.y + 3, text, ok ? th.text : th.danger, 13);
+			f.Item(text, {.icon = icons::Codepoint(ok ? icons::MaterialIcons::CHECK : icons::MaterialIcons::CLOSE), .iconColor = ok ? th.success : th.danger});
 		};
 		if (s.report.placed)
 			line(true, i18n::TrN("studio.worldgen.bench.placed", int64_t(s.report.placed)));
@@ -556,12 +581,12 @@ void WorldgenWorkshop::DrawSandbox(ui::Context &u, const Rect &r) {
 		line(s.report.overlapping == 0, i18n::Fmt("studio.worldgen.bench.overlapping", s.report.overlapping));
 		line(s.report.errors == 0, i18n::Fmt("studio.worldgen.bench.errors", s.report.errors));
 		if (Game *g = s.app.game.get())
-			u.Label(i18n::Fmt(g->Paused() ? "studio.worldgen.bench.tick_paused" : "studio.worldgen.bench.tick", g->Tick()), th.textDim, 12);
-		if (u.Button(Labelled("studio.worldgen.bench.again", "again")))
+			f.Label(i18n::Fmt(g->Paused() ? "studio.worldgen.bench.tick_paused" : "studio.worldgen.bench.tick", g->Tick()), th.textDim, 12);
+		if (f.Button(Labelled("studio.worldgen.bench.again", "again")))
 			s.report.valid = false, s.pending = false;
 	}
-	u.EndScroll();
-	u.PopId();
+	f.EndScroll();
+	f.PopId();
 }
 
 void WorldgenWorkshop::Update(Game *game) {
@@ -585,7 +610,7 @@ void WorldgenWorkshop::Update(Game *game) {
 	std::string what;
 	switch (s.pendingKind) {
 	case 0:
-		if (const voxel::Structure *st = s.app.content.mods.FindStructure(s.pendingId)) {
+		if (const voxel::Structure *st = s.app.content.plugins.FindStructure(s.pendingId)) {
 			placed = game->World().PlaceStructure(*st, fx, ground + 1, fz);
 			what = i18n::Msg("studio.worldgen.bench.what.structure", s.pendingId);
 		}
@@ -626,7 +651,7 @@ void WorldgenWorkshop::Update(Game *game) {
 	const auto &lines = game->ConsoleLines();
 	for (size_t i = consoleBefore; i < lines.size(); ++i) {
 		const std::string low = String(lines[i]).ToLower();
-		if (IsErrorMessage(lines[i]) || low.find("erreur") != std::string::npos || low.find("échec") != std::string::npos || low.find(".script:") != std::string::npos)  // i18n: mot cherché, jamais affiché
+		if (IsErrorMessage(lines[i]) || low.find("erreur") != std::string::npos || low.find("échec") != std::string::npos)  // i18n: mot cherché, jamais affiché
 			++rep.errors;
 	}
 	s.report = rep;

@@ -1,0 +1,5221 @@
+[
+	{
+		"id": "marble_polished",
+		"displayName": "block.decor.marble_polished.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_polished"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_polished_block",
+		"displayName": "block.decor.marble_polished_block.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_polished_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_cobble",
+		"displayName": "block.decor.marble_cobble.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar",
+		"displayName": "block.decor.marble_pillar.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_top",
+				"bottom": "decor:blocks/marble_pillar_top",
+				"east": "decor:blocks/marble_pillar_east",
+				"west": "decor:blocks/marble_pillar_east",
+				"south": "decor:blocks/marble_pillar_east",
+				"north": "decor:blocks/marble_pillar_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gilded_gold",
+		"displayName": "block.decor.gilded_gold.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/gilded_gold"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "render",
+		"displayName": "block.decor.render.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/render"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_clay_fired",
+		"displayName": "block.decor.red_clay_fired.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/red_clay_fired"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "triglyph",
+		"displayName": "block.decor.triglyph.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/triglyph_top",
+				"bottom": "decor:blocks/triglyph_top",
+				"east": "decor:blocks/triglyph_east",
+				"west": "decor:blocks/triglyph_east",
+				"south": "decor:blocks/triglyph_east",
+				"north": "decor:blocks/triglyph_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "triglyph_blue",
+		"displayName": "block.decor.triglyph_blue.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/triglyph_blue_top",
+				"bottom": "decor:blocks/triglyph_blue_top",
+				"east": "decor:blocks/triglyph_blue_east",
+				"west": "decor:blocks/triglyph_blue_east",
+				"south": "decor:blocks/triglyph_blue_east",
+				"north": "decor:blocks/triglyph_blue_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "blue_wood",
+		"displayName": "block.decor.blue_wood.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/blue_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "marble_pillar_base_doric",
+		"displayName": "block.decor.marble_pillar_base_doric.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_base_doric_top",
+				"bottom": "decor:blocks/marble_pillar_base_doric_top",
+				"east": "decor:blocks/marble_pillar_base_doric_east",
+				"west": "decor:blocks/marble_pillar_base_doric_east",
+				"south": "decor:blocks/marble_pillar_base_doric_east",
+				"north": "decor:blocks/marble_pillar_base_doric_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar_head_doric",
+		"displayName": "block.decor.marble_pillar_head_doric.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_head_doric_top",
+				"bottom": "decor:blocks/marble_pillar_head_doric_top",
+				"east": "decor:blocks/marble_pillar_head_doric_east",
+				"west": "decor:blocks/marble_pillar_head_doric_east",
+				"south": "decor:blocks/marble_pillar_head_doric_east",
+				"north": "decor:blocks/marble_pillar_head_doric_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar_base_ionic",
+		"displayName": "block.decor.marble_pillar_base_ionic.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_base_ionic_top",
+				"bottom": "decor:blocks/marble_pillar_base_ionic_top",
+				"east": "decor:blocks/marble_pillar_base_ionic_east",
+				"west": "decor:blocks/marble_pillar_base_ionic_east",
+				"south": "decor:blocks/marble_pillar_base_ionic_east",
+				"north": "decor:blocks/marble_pillar_base_ionic_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar_head_ionic",
+		"displayName": "block.decor.marble_pillar_head_ionic.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_head_ionic_top",
+				"bottom": "decor:blocks/marble_pillar_head_ionic_top",
+				"east": "decor:blocks/marble_pillar_head_ionic_east",
+				"west": "decor:blocks/marble_pillar_head_ionic_east",
+				"south": "decor:blocks/marble_pillar_head_ionic_south",
+				"north": "decor:blocks/marble_pillar_head_ionic_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar_base_corinthian",
+		"displayName": "block.decor.marble_pillar_base_corinthian.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_base_corinthian_top",
+				"bottom": "decor:blocks/marble_pillar_base_corinthian_top",
+				"east": "decor:blocks/marble_pillar_base_corinthian_east",
+				"west": "decor:blocks/marble_pillar_base_corinthian_east",
+				"south": "decor:blocks/marble_pillar_base_corinthian_east",
+				"north": "decor:blocks/marble_pillar_base_corinthian_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_pillar_head_corinthian",
+		"displayName": "block.decor.marble_pillar_head_corinthian.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/marble_pillar_head_corinthian_top",
+				"bottom": "decor:blocks/marble_pillar_head_corinthian_top",
+				"east": "decor:blocks/marble_pillar_head_corinthian_east",
+				"west": "decor:blocks/marble_pillar_head_corinthian_east",
+				"south": "decor:blocks/marble_pillar_head_corinthian_east",
+				"north": "decor:blocks/marble_pillar_head_corinthian_east"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_1",
+		"displayName": "block.decor.marble_tile_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_1"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_2",
+		"displayName": "block.decor.marble_tile_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_2"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_3",
+		"displayName": "block.decor.marble_tile_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_3"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_4",
+		"displayName": "block.decor.marble_tile_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_4"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_5",
+		"displayName": "block.decor.marble_tile_5.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_5"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_tile_6",
+		"displayName": "block.decor.marble_tile_6.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_tile_6"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_1",
+		"displayName": "block.decor.marble_painted_center_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_1"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_2",
+		"displayName": "block.decor.marble_painted_center_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_2"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_3",
+		"displayName": "block.decor.marble_painted_center_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_3"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_4",
+		"displayName": "block.decor.marble_painted_center_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_4"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_5",
+		"displayName": "block.decor.marble_painted_center_5.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_5"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_6",
+		"displayName": "block.decor.marble_painted_center_6.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_6"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_7",
+		"displayName": "block.decor.marble_painted_center_7.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_7"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_8",
+		"displayName": "block.decor.marble_painted_center_8.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_8"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_9",
+		"displayName": "block.decor.marble_painted_center_9.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_9"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_10",
+		"displayName": "block.decor.marble_painted_center_10.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_10"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_11",
+		"displayName": "block.decor.marble_painted_center_11.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_11"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_center_12",
+		"displayName": "block.decor.marble_painted_center_12.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_center_12"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_1",
+		"displayName": "block.decor.marble_painted_edge_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_1"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_2",
+		"displayName": "block.decor.marble_painted_edge_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_2"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_3",
+		"displayName": "block.decor.marble_painted_edge_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_3"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_4",
+		"displayName": "block.decor.marble_painted_edge_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_4"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_5",
+		"displayName": "block.decor.marble_painted_edge_5.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_5"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_6",
+		"displayName": "block.decor.marble_painted_edge_6.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_6"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_7",
+		"displayName": "block.decor.marble_painted_edge_7.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_7"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_8",
+		"displayName": "block.decor.marble_painted_edge_8.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_8"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_9",
+		"displayName": "block.decor.marble_painted_edge_9.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_9"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_10",
+		"displayName": "block.decor.marble_painted_edge_10.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_10"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_11",
+		"displayName": "block.decor.marble_painted_edge_11.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_11"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_edge_12",
+		"displayName": "block.decor.marble_painted_edge_12.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_edge_12"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_1",
+		"displayName": "block.decor.marble_painted_corner_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_1"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_2",
+		"displayName": "block.decor.marble_painted_corner_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_2"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_3",
+		"displayName": "block.decor.marble_painted_corner_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_3"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_4",
+		"displayName": "block.decor.marble_painted_corner_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_4"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_5",
+		"displayName": "block.decor.marble_painted_corner_5.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_5"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_6",
+		"displayName": "block.decor.marble_painted_corner_6.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_6"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_7",
+		"displayName": "block.decor.marble_painted_corner_7.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_7"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_8",
+		"displayName": "block.decor.marble_painted_corner_8.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_8"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_9",
+		"displayName": "block.decor.marble_painted_corner_9.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_9"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_10",
+		"displayName": "block.decor.marble_painted_corner_10.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_10"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_11",
+		"displayName": "block.decor.marble_painted_corner_11.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_11"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "marble_painted_corner_12",
+		"displayName": "block.decor.marble_painted_corner_12.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/marble_painted_corner_12"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_horse",
+		"displayName": "block.decor.metope_horse.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_horse_top",
+				"bottom": "decor:blocks/metope_horse_top",
+				"east": "decor:blocks/metope_horse_east",
+				"west": "decor:blocks/metope_horse_east",
+				"south": "decor:blocks/metope_horse_south",
+				"north": "decor:blocks/metope_horse_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_horses",
+		"displayName": "block.decor.metope_horses.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_horses_top",
+				"bottom": "decor:blocks/metope_horses_top",
+				"east": "decor:blocks/metope_horses_east",
+				"west": "decor:blocks/metope_horses_east",
+				"south": "decor:blocks/metope_horses_south",
+				"north": "decor:blocks/metope_horses_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_rider",
+		"displayName": "block.decor.metope_rider.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_rider_top",
+				"bottom": "decor:blocks/metope_rider_top",
+				"east": "decor:blocks/metope_rider_east",
+				"west": "decor:blocks/metope_rider_east",
+				"south": "decor:blocks/metope_rider_south",
+				"north": "decor:blocks/metope_rider_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_chariot",
+		"displayName": "block.decor.metope_chariot.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_chariot_top",
+				"bottom": "decor:blocks/metope_chariot_top",
+				"east": "decor:blocks/metope_chariot_east",
+				"west": "decor:blocks/metope_chariot_east",
+				"south": "decor:blocks/metope_chariot_south",
+				"north": "decor:blocks/metope_chariot_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_centaur_and_man",
+		"displayName": "block.decor.metope_centaur_and_man.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_centaur_and_man_top",
+				"bottom": "decor:blocks/metope_centaur_and_man_top",
+				"east": "decor:blocks/metope_centaur_and_man_east",
+				"west": "decor:blocks/metope_centaur_and_man_east",
+				"south": "decor:blocks/metope_centaur_and_man_south",
+				"north": "decor:blocks/metope_centaur_and_man_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_guard",
+		"displayName": "block.decor.metope_guard.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_guard_top",
+				"bottom": "decor:blocks/metope_guard_top",
+				"east": "decor:blocks/metope_guard_east",
+				"west": "decor:blocks/metope_guard_east",
+				"south": "decor:blocks/metope_guard_south",
+				"north": "decor:blocks/metope_guard_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_crowd",
+		"displayName": "block.decor.metope_crowd.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_crowd_top",
+				"bottom": "decor:blocks/metope_crowd_top",
+				"east": "decor:blocks/metope_crowd_east",
+				"west": "decor:blocks/metope_crowd_east",
+				"south": "decor:blocks/metope_crowd_south",
+				"north": "decor:blocks/metope_crowd_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_man_standing",
+		"displayName": "block.decor.metope_man_standing.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_man_standing_top",
+				"bottom": "decor:blocks/metope_man_standing_top",
+				"east": "decor:blocks/metope_man_standing_east",
+				"west": "decor:blocks/metope_man_standing_east",
+				"south": "decor:blocks/metope_man_standing_south",
+				"north": "decor:blocks/metope_man_standing_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_man_kneeling",
+		"displayName": "block.decor.metope_man_kneeling.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_man_kneeling_top",
+				"bottom": "decor:blocks/metope_man_kneeling_top",
+				"east": "decor:blocks/metope_man_kneeling_east",
+				"west": "decor:blocks/metope_man_kneeling_east",
+				"south": "decor:blocks/metope_man_kneeling_south",
+				"north": "decor:blocks/metope_man_kneeling_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_man_laying",
+		"displayName": "block.decor.metope_man_laying.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_man_laying_top",
+				"bottom": "decor:blocks/metope_man_laying_top",
+				"east": "decor:blocks/metope_man_laying_east",
+				"west": "decor:blocks/metope_man_laying_east",
+				"south": "decor:blocks/metope_man_laying_south",
+				"north": "decor:blocks/metope_man_laying_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_two_men",
+		"displayName": "block.decor.metope_two_men.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_two_men_top",
+				"bottom": "decor:blocks/metope_two_men_top",
+				"east": "decor:blocks/metope_two_men_east",
+				"west": "decor:blocks/metope_two_men_east",
+				"south": "decor:blocks/metope_two_men_south",
+				"north": "decor:blocks/metope_two_men_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "metope_three_men",
+		"displayName": "block.decor.metope_three_men.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/metope_three_men_top",
+				"bottom": "decor:blocks/metope_three_men_top",
+				"east": "decor:blocks/metope_three_men_east",
+				"west": "decor:blocks/metope_three_men_east",
+				"south": "decor:blocks/metope_three_men_south",
+				"north": "decor:blocks/metope_three_men_south"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "vase_amphora_1",
+		"displayName": "block.decor.vase_amphora_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_amphora_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_amphora.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_amphora_2",
+		"displayName": "block.decor.vase_amphora_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_amphora_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_amphora.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_amphora_3",
+		"displayName": "block.decor.vase_amphora_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_amphora_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_amphora.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_amphora_4",
+		"displayName": "block.decor.vase_amphora_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_amphora_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_amphora.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_stamnos_1",
+		"displayName": "block.decor.vase_stamnos_1.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_stamnos_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_stamnos.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_stamnos_2",
+		"displayName": "block.decor.vase_stamnos_2.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_stamnos_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_stamnos.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_stamnos_3",
+		"displayName": "block.decor.vase_stamnos_3.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_stamnos_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_stamnos.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "vase_stamnos_4",
+		"displayName": "block.decor.vase_stamnos_4.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/vase_stamnos_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_vase_stamnos.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.3125,
+						-0.5,
+						-0.3125,
+						0.3125,
+						0.5,
+						0.3125
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "shutters_1",
+		"displayName": "block.decor.shutters_1.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/shutters_1",
+				"decor:blocks/none"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "shutters_1_open",
+			"sound": "vanilla:door_wood_open"
+		}
+	},
+	{
+		"id": "shutters_1_open",
+		"displayName": "block.decor.shutters_1_open.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/none",
+				"decor:blocks/shutters_1"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"item": false,
+		"interact": {
+			"toggle": "shutters_1",
+			"sound": "vanilla:door_wood_close"
+		}
+	},
+	{
+		"id": "shutters_2",
+		"displayName": "block.decor.shutters_2.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/shutters_2",
+				"decor:blocks/none"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "shutters_2_open",
+			"sound": "vanilla:door_wood_open"
+		}
+	},
+	{
+		"id": "shutters_2_open",
+		"displayName": "block.decor.shutters_2_open.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/none",
+				"decor:blocks/shutters_2"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"item": false,
+		"interact": {
+			"toggle": "shutters_2",
+			"sound": "vanilla:door_wood_close"
+		}
+	},
+	{
+		"id": "shutters_3",
+		"displayName": "block.decor.shutters_3.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/shutters_3",
+				"decor:blocks/none"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "shutters_3_open",
+			"sound": "vanilla:door_wood_open"
+		}
+	},
+	{
+		"id": "shutters_3_open",
+		"displayName": "block.decor.shutters_3_open.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/none",
+				"decor:blocks/shutters_3"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_shutters.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.375,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		},
+		"item": false,
+		"interact": {
+			"toggle": "shutters_3",
+			"sound": "vanilla:door_wood_close"
+		}
+	},
+	{
+		"id": "fire_bowl",
+		"displayName": "block.decor.fire_bowl.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/fire_bowl",
+				"decor:blocks/none"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_fire_bowl.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						-0.5,
+						0.5,
+						-0.25,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "fire_bowl_lit",
+			"sound": "vanilla:fuse"
+		},
+		"icon": "decor:items/fire_bowl"
+	},
+	{
+		"id": "fire_bowl_lit",
+		"displayName": "block.decor.fire_bowl_lit.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/fire_bowl",
+				"decor:blocks/bowl_fire_animated"
+			],
+			"material": "CUTOUT",
+			"light": 12
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_fire_bowl.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						-0.5,
+						0.5,
+						-0.25,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "fire_bowl",
+			"sound": "vanilla:extinguish"
+		},
+		"icon": "decor:items/fire_bowl_lit"
+	},
+	{
+		"id": "fire_bowl_hanging",
+		"displayName": "block.decor.fire_bowl_hanging.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/fire_bowl",
+				"decor:blocks/none",
+				"decor:blocks/chain"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_fire_bowl_hanging.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						-0.5,
+						0.5,
+						-0.25,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "fire_bowl_hanging_lit",
+			"sound": "vanilla:fuse"
+		},
+		"icon": "decor:items/fire_bowl_hanging"
+	},
+	{
+		"id": "fire_bowl_hanging_lit",
+		"displayName": "block.decor.fire_bowl_hanging_lit.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/fire_bowl",
+				"decor:blocks/bowl_fire_animated",
+				"decor:blocks/chain"
+			],
+			"material": "CUTOUT",
+			"light": 12
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_fire_bowl_hanging.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						-0.5,
+						0.5,
+						-0.25,
+						0.5
+					]
+				]
+			}
+		},
+		"interact": {
+			"toggle": "fire_bowl_hanging",
+			"sound": "vanilla:extinguish"
+		},
+		"icon": "decor:items/fire_bowl_hanging_lit"
+	},
+	{
+		"id": "oil_lamp",
+		"displayName": "block.decor.oil_lamp.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/lamp",
+				"decor:blocks/lamp_flame_animated"
+			],
+			"material": "CUTOUT",
+			"light": 8
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe"
+		},
+		"type": "obj",
+		"path": "models/greek_lamp.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.375,
+						-0.5,
+						-0.375,
+						0.375,
+						-0.25,
+						0.375
+					]
+				]
+			}
+		},
+		"icon": "decor:items/oil_lamp"
+	},
+	{
+		"id": "gilded_chain",
+		"displayName": "block.decor.gilded_chain.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/chain",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_chain.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.1,
+						-0.5,
+						-0.1,
+						0.1,
+						0.5,
+						0.1
+					]
+				]
+			}
+		},
+		"icon": "decor:items/gilded_chain"
+	},
+	{
+		"id": "acroterion",
+		"displayName": "block.decor.acroterion.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"textures": [
+				"decor:blocks/acroterion",
+				"decor:blocks/none"
+			],
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/greek_acroterion.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.5,
+						-0.5,
+						0.3,
+						0.5,
+						0.5,
+						0.5
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "wood_tile",
+		"displayName": "block.decor.wood_tile.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/wood_tile"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "stone_tile",
+		"displayName": "block.decor.stone_tile.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/stone_tile"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "coalstone_tile",
+		"displayName": "block.decor.coalstone_tile.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/coalstone_tile"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "desertstone_tile",
+		"displayName": "block.decor.desertstone_tile.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/desertstone_tile"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "moonbrick",
+		"displayName": "block.decor.moonbrick.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/moonbrick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "stone_rune",
+		"displayName": "block.decor.stone_rune.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/stone_rune"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cactusbrick",
+		"displayName": "block.decor.cactusbrick.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/cactusbrick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cushion_block",
+		"displayName": "block.decor.cushion_block.name",
+		"tags": [
+			"wool",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/cushion_block"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "radio",
+		"displayName": "block.decor.radio.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/radio_top",
+				"bottom": "decor:blocks/radio_bottom",
+				"east": "decor:blocks/radio_bottom",
+				"west": "decor:blocks/radio_bottom",
+				"south": "decor:blocks/radio_south",
+				"north": "decor:blocks/radio_north"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "speaker",
+		"displayName": "block.decor.speaker.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/speaker_top",
+				"bottom": "decor:blocks/speaker_bottom",
+				"east": "decor:blocks/speaker_bottom",
+				"west": "decor:blocks/speaker_bottom",
+				"south": "decor:blocks/speaker_south",
+				"north": "decor:blocks/speaker_north"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "tv",
+		"displayName": "block.decor.tv.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/tv_top",
+				"bottom": "decor:blocks/tv_bottom",
+				"east": "decor:blocks/tv_east",
+				"west": "decor:blocks/tv_west",
+				"south": "decor:blocks/tv_south",
+				"north": "decor:blocks/tv_north"
+			},
+			"light": 11
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "mailbox",
+		"displayName": "block.decor.mailbox.name",
+		"tags": [
+			"metal",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/mailbox_top",
+				"bottom": "decor:blocks/mailbox_bottom",
+				"east": "decor:blocks/mailbox_east",
+				"west": "decor:blocks/mailbox_east",
+				"south": "decor:blocks/mailbox_south",
+				"north": "decor:blocks/mailbox_south"
+			}
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "wooden_lightbox",
+		"displayName": "block.decor.wooden_lightbox.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/wooden_lightbox",
+			"light": 13
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "wooden2_lightbox",
+		"displayName": "block.decor.wooden2_lightbox.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/wooden2_lightbox",
+			"light": 13
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "iron_lightbox",
+		"displayName": "block.decor.iron_lightbox.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/iron_lightbox",
+			"light": 13
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "tatami",
+		"displayName": "block.decor.tatami.name",
+		"tags": [
+			"wool",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/tatami"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shears"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "cushion",
+		"displayName": "block.decor.cushion.name",
+		"tags": [
+			"wool",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/cushion"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shears"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "stonepath",
+		"displayName": "block.decor.stonepath.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				0,
+				-0.5,
+				0,
+				0.375,
+				-0.46875,
+				0.375
+			],
+			[
+				-0.4375,
+				-0.5,
+				-0.4375,
+				-0.0625,
+				-0.46875,
+				-0.0625
+			],
+			[
+				-0.4375,
+				-0.5,
+				0.125,
+				-0.125,
+				-0.46875,
+				0.4375
+			],
+			[
+				0.125,
+				-0.5,
+				-0.375,
+				0.375,
+				-0.46875,
+				-0.125
+			]
+		]
+	},
+	{
+		"id": "barricade",
+		"displayName": "block.decor.barricade.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/barricade",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "axe",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "cobweb",
+		"displayName": "block.decor.cobweb.name",
+		"tags": [
+			"wool",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/cobweb",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shears",
+			"solid": false
+		},
+		"physics": {
+			"solid": false,
+			"sinking": 0.8
+		},
+		"shape": "cross"
+	},
+	{
+		"id": "lantern",
+		"displayName": "block.decor.lantern.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/lantern",
+			"light": 13,
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "candle",
+		"displayName": "block.decor.candle.name",
+		"tags": [
+			"light",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/candle_top",
+				"bottom": "decor:blocks/candle_bottom",
+				"east": "decor:blocks/candle_east",
+				"west": "decor:blocks/candle_east",
+				"south": "decor:blocks/candle_east",
+				"north": "decor:blocks/candle_east"
+			},
+			"light": 12,
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "axe",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "ivy",
+		"displayName": "block.decor.ivy.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/ivy",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		},
+		"shape": "cross"
+	},
+	{
+		"id": "rope",
+		"displayName": "block.decor.rope.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/rope",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		},
+		"shape": "cross"
+	},
+	{
+		"id": "trampoline",
+		"displayName": "block.decor.trampoline.name",
+		"tags": [
+			"wool",
+			"decor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "decor:blocks/trampoline_top",
+				"bottom": "decor:blocks/trampoline_bottom",
+				"east": "decor:blocks/trampoline_east",
+				"west": "decor:blocks/trampoline_east",
+				"south": "decor:blocks/trampoline_east",
+				"north": "decor:blocks/trampoline_east"
+			}
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shears"
+		},
+		"physics": {
+			"bounciness": 0.9
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.0625,
+				-0.5,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.1875,
+				0,
+				-0.1875
+			],
+			[
+				0.1875,
+				-0.5,
+				-0.5,
+				0.5,
+				0,
+				-0.1875
+			],
+			[
+				-0.5,
+				-0.5,
+				0.1875,
+				-0.1875,
+				0,
+				0.5
+			],
+			[
+				0.1875,
+				-0.5,
+				0.1875,
+				0.5,
+				0,
+				0.5
+			],
+			[
+				-0.1875,
+				-0.3125,
+				-0.5,
+				0.1875,
+				-0.0625,
+				-0.4375
+			],
+			[
+				-0.5,
+				-0.3125,
+				-0.1875,
+				-0.4375,
+				-0.0625,
+				0.1875
+			],
+			[
+				-0.1875,
+				-0.3125,
+				0.4375,
+				0.1875,
+				-0.0625,
+				0.5
+			],
+			[
+				0.4375,
+				-0.3125,
+				-0.1875,
+				0.5,
+				-0.0625,
+				0.1875
+			]
+		]
+	},
+	{
+		"id": "woodframed_glass",
+		"displayName": "block.decor.woodframed_glass.name",
+		"tags": [
+			"glass",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/woodframed_glass",
+			"material": "CUTOUT",
+			"connected": true
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "potted_rose",
+		"displayName": "block.decor.potted_rose.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_rose",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_tulip",
+		"displayName": "block.decor.potted_tulip.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_tulip",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_tulip_black",
+		"displayName": "block.decor.potted_tulip_black.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_tulip_black",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_geranium",
+		"displayName": "block.decor.potted_geranium.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_geranium",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_viola",
+		"displayName": "block.decor.potted_viola.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_viola",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_dandelion_white",
+		"displayName": "block.decor.potted_dandelion_white.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_dandelion_white",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_dandelion_yellow",
+		"displayName": "block.decor.potted_dandelion_yellow.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_dandelion_yellow",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "potted_chrysanthemum_green",
+		"displayName": "block.decor.potted_chrysanthemum_green.name",
+		"tags": [
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/potted_chrysanthemum_green",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0.1,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "painting_1",
+		"displayName": "block.decor.painting_1.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/painting_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "axe",
+			"solid": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "painting_2",
+		"displayName": "block.decor.painting_2.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/painting_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "axe",
+			"solid": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "painting_3",
+		"displayName": "block.decor.painting_3.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/painting_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "axe",
+			"solid": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "painting_4",
+		"displayName": "block.decor.painting_4.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "decor:blocks/painting_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "axe",
+			"solid": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "cobble_arc",
+		"displayName": "block.decor.cobble_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "cobble_outer_arc",
+		"displayName": "block.decor.cobble_outer_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "cobble_inner_arc",
+		"displayName": "block.decor.cobble_inner_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "stone_bricks_arc",
+		"displayName": "block.decor.stone_bricks_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "stone_bricks_outer_arc",
+		"displayName": "block.decor.stone_bricks_outer_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "stone_bricks_inner_arc",
+		"displayName": "block.decor.stone_bricks_inner_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "bricks_arc",
+		"displayName": "block.decor.bricks_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "bricks_outer_arc",
+		"displayName": "block.decor.bricks_outer_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "bricks_inner_arc",
+		"displayName": "block.decor.bricks_inner_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "marble_arc",
+		"displayName": "block.decor.marble_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:marble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "marble_outer_arc",
+		"displayName": "block.decor.marble_outer_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:marble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "marble_inner_arc",
+		"displayName": "block.decor.marble_inner_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:marble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "oak_planks_arc",
+		"displayName": "block.decor.oak_planks_arc.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "oak_planks_outer_arc",
+		"displayName": "block.decor.oak_planks_outer_arc.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "oak_planks_inner_arc",
+		"displayName": "block.decor.oak_planks_inner_arc.name",
+		"tags": [
+			"wood",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "quartzite_arc",
+		"displayName": "block.decor.quartzite_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:quartzite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.5
+			],
+			[
+				-0.4375,
+				-0.25,
+				-0.5,
+				-0.375,
+				0.5,
+				0.5
+			],
+			[
+				-0.375,
+				-0.0625,
+				-0.5,
+				-0.3125,
+				0.5,
+				0.5
+			],
+			[
+				-0.3125,
+				0,
+				-0.5,
+				-0.25,
+				0.5,
+				0.5
+			],
+			[
+				-0.25,
+				0.125,
+				-0.5,
+				-0.1875,
+				0.5,
+				0.5
+			],
+			[
+				-0.1875,
+				0.1875,
+				-0.5,
+				-0.125,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				0.25,
+				-0.5,
+				0,
+				0.5,
+				0.5
+			],
+			[
+				0,
+				0.3125,
+				-0.5,
+				0.0625,
+				0.5,
+				0.5
+			],
+			[
+				0.0625,
+				0.375,
+				-0.5,
+				0.25,
+				0.5,
+				0.5
+			],
+			[
+				0.25,
+				0.4375,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		]
+	},
+	{
+		"id": "quartzite_outer_arc",
+		"displayName": "block.decor.quartzite_outer_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:quartzite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	},
+	{
+		"id": "quartzite_inner_arc",
+		"displayName": "block.decor.quartzite_inner_arc.name",
+		"tags": [
+			"stone",
+			"decor"
+		],
+		"graphics": {
+			"texture": "vanilla:quartzite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5,
+				0.4375
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				-0.375,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.25,
+				0.5,
+				0.5,
+				0.5,
+				0.375
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				-0.3125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				-0.0625,
+				0.5,
+				0.5,
+				0.5,
+				0.3125
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				-0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0,
+				0.5,
+				0.5,
+				0.5,
+				0.25
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				-0.1875,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.125,
+				0.5,
+				0.5,
+				0.5,
+				0.1875
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				-0.125,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.1875,
+				0.5,
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.25,
+				0.5,
+				0.5,
+				0.5,
+				0
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.0625,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5,
+				-0.0625
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.25,
+				0.5,
+				-0.5
+			],
+			[
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5,
+				-0.25
+			],
+			[
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5,
+				-0.5
+			]
+		]
+	}
+]

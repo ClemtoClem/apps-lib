@@ -1,0 +1,67 @@
+{
+ "type": "creature",
+ "id": "magma_crawler",
+ "template": "vanilla:animal_hostile",
+ "displayName": "entity.vanilla.magma_crawler.name",
+ "description": "entity.vanilla.magma_crawler.description",
+ "tags": [
+  "hostile",
+  "core"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:slime",
+  "scale": 1.5,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:slime"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/slime/magmacube"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 1.0,
+   "z": 1.0
+  },
+  "collider": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.0,
+  "jumpSpeed": 7
+ },
+ "health": 14,
+ "behaviors": [
+  "hop",
+  {
+   "id": "vanilla:chase",
+   "range": 16,
+   "speed": 2.2,
+   "damage": 3
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:ember_shard",
+   1
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:core"
+  ],
+  "chance": 0.015,
+  "max": 6,
+  "underground": true
+ },
+ "xp": 5
+}

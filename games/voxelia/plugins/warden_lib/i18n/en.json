@@ -1,0 +1,9 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.warden_lib.category": "library",
+		"plugin.warden_lib.description": "Moderation library for servers: an event log and warnings shared between plugins.",
+		"plugin.warden_lib.name": "Warden (shared)"
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"id": "dragons",
+	"name": "plugin.dragons.name",
+	"author": "voxelia, ElCeejo",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "plugin.dragons.description",
+	"dependencies": ["vanilla"],
+	"category": "plugin.dragons.category",
+	"tags": ["creatures", "bosses", "flight"],
+	"settings": [
+		{"id": "growth_time", "type": "int", "default": 1200, "min": 10, "max": 20000, "label": "plugin.dragons.setting.growth_time.label"},
+		{"id": "scars", "type": "bool", "default": true, "label": "plugin.dragons.setting.scars.label"},
+		{"id": "nests", "type": "bool", "default": true, "label": "plugin.dragons.setting.nests.label"}
+	]
+}

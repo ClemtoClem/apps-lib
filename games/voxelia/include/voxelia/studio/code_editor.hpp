@@ -1,5 +1,5 @@
 #pragma once
-// Voxelia Studio — éditeur de code (phase 4) : scripts des mods et JSON.
+// Voxelia Studio — éditeur de code (phase 4) : scripts des plugins et JSON.
 //
 //  - Sélection (souris, Maj + flèches, double-clic : mot, Ctrl+A), presse-papiers (Ctrl+C/X/V),
 //    annuler / rétablir (Ctrl+Z / Ctrl+Y, frappe regroupée par mot).
@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include <ui/form.hpp>
 #include <ui/ui.hpp>
 
 #include "voxelia/app/app.hpp"
@@ -23,13 +24,13 @@
 
 namespace voxelia::studio {
 
-[[nodiscard]] size_t ColumnToByte(const std::string &line, size_t col);
-[[nodiscard]] size_t ByteToColumn(const std::string &line, size_t byte);
+[[nodiscard]] size_t ColumnToByte(const std::string &line, size_t col, size_t tab = 1);
+[[nodiscard]] size_t ByteToColumn(const std::string &line, size_t byte, size_t tab = 1);
 
 /// Fichier ouvert dans l'éditeur.
 struct CodeDocument {
 	fs::path path;
-	std::string mod;
+	std::string plugin;
 	std::vector<std::string> lines{""};
 	size_t cx = 0, cy = 0;			  // curseur : octet dans la ligne, ligne
 	size_t ax = 0, ay = 0;			  // ancre de la sélection
@@ -64,9 +65,7 @@ struct CodeDocument {
 struct EditorEnv {
 	bool tabMode = false; // tabulation réelle, sinon espaces
 	int tabSize = 4;
-	/// Noms complétables pour un préfixe (« voxel.o » → membres du module voxel).
-	std::function<std::vector<std::string>(std::string_view prefix)> complete;
-	std::span<const Symbol> symbols;						// fonctions des autres fichiers des mods
+	std::span<const Symbol> symbols;						// fonctions du SDK et des autres fichiers des plugins
 	std::function<void(const fs::path &, int line)> open; // ouvre une définition (ligne à partir de 1)
 };
 
@@ -79,10 +78,14 @@ public:
 	/// Vérifie le document ; `compile` : aussi avec le compilateur de shaders (à l'enregistrement).
 	static void Check(CodeDocument &doc, bool compile = false);
 
-private:
-	void Edit(CodeDocument &doc, int kind);
 	void Undo(CodeDocument &doc);
 	void Redo(CodeDocument &doc);
+	/// Barre de recherche, de remplacement ou « aller à la ligne », quand elle est ouverte.
+	void Bar(ui::Form &f, CodeDocument &doc, bool &focus);
+	void OpenFind(bool replace = false);
+
+private:
+	void Edit(CodeDocument &doc, int kind);
 	void DeleteSelection(CodeDocument &doc);
 	void Insert(CodeDocument &doc, std::string_view text);
 	[[nodiscard]] std::string SelectedText(const CodeDocument &doc) const;

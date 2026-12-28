@@ -1,5 +1,6 @@
-// Voxelia — formulaires déclaratifs des mods (`game.open_ui(p, "form", spec)`) : fenêtre
+// Voxelia — formulaires déclaratifs des plugins (`game.open_ui(p, "form", spec)`) : fenêtre
 // modale dessinée en interface immédiate ; la validation émet `form_submit(p, form, v)`.
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -13,7 +14,7 @@ namespace voxelia {
 
 namespace {
 
-std::string Text(const script::Value &v) {
+std::string Text(const Value &v) {
 	if (v.IsNil())
 		return {};
 	if (v.IsString())
@@ -25,19 +26,19 @@ std::string Text(const script::Value &v) {
 	return v.ToString();
 }
 
-std::string Raw(const script::Value &v) { return v.IsString() ? std::string(v.AsString()) : Text(v); }
+std::string Raw(const Value &v) { return v.IsString() ? std::string(v.AsString()) : Text(v); }
 
-std::vector<std::string> Strings(const script::Value &v) {
+std::vector<std::string> Strings(const Value &v) {
 	std::vector<std::string> out;
 	if (v.IsList())
-		for (const script::Value &x : *v.AsList())
+		for (const Value &x : *v.AsList())
 			out.push_back(Text(x));
 	return out;
 }
 
 } // namespace
 
-void Game::OpenForm(const script::Value &spec) {
+void Game::OpenForm(const Value &spec) {
 	if (!spec.IsMap())
 		return;
 	if (m_options.sink)
@@ -49,8 +50,8 @@ void Game::OpenForm(const script::Value &spec) {
 	f.submit = spec.Get("submit").IsNil() ? std::string(ui::Tr("ui.form.submit")) : Text(spec.Get("submit"));
 	f.cancel = spec.Get("cancel").IsNil() ? std::string(ui::Tr("ui.form.cancel")) : Text(spec.Get("cancel"));
 	f.width = std::clamp(float(spec.Get("width").AsNumber(620)), 320.f, 1400.f);
-	if (const script::Value fields = spec.Get("fields"); fields.IsList())
-		for (const script::Value &d : *fields.AsList()) {
+	if (const Value fields = spec.Get("fields"); fields.IsList())
+		for (const Value &d : *fields.AsList()) {
 			if (!d.IsMap())
 				continue;
 			FormField ff;
@@ -63,7 +64,7 @@ void Game::OpenForm(const script::Value &spec) {
 			ff.min = d.Get("min").AsNumber(0);
 			ff.max = d.Get("max").AsNumber(100);
 			ff.step = d.Get("step").AsNumber(0);
-			const script::Value def = d.Get("default");
+			const Value def = d.Get("default");
 			if (ff.type == "label")
 				ff.text = Text(d.Get("text").IsNil() ? d.Get("label") : d.Get("text"));
 			else if (ff.type == "bool")
@@ -75,16 +76,19 @@ void Game::OpenForm(const script::Value &spec) {
 				ff.choice = it == ff.options.end() ? 0 : int(it - ff.options.begin());
 			} else
 				ff.text = Text(def);
-			if (const script::Value vis = d.Get("visible_if"); vis.IsMap()) {
+			if (const Value vis = d.Get("visible_if"); vis.IsMap()) {
 				ff.visibleField = Text(vis.Get("field"));
 				ff.visibleIn = Strings(vis.Get("in"));
 			}
 			f.fields.push_back(std::move(ff));
 		}
-	if (const script::Value buttons = spec.Get("buttons"); buttons.IsList())
-		for (const script::Value &b : *buttons.AsList())
+	if (const Value buttons = spec.Get("buttons"); buttons.IsList())
+		for (const Value &b : *buttons.AsList())
 			if (b.IsMap())
 				f.buttons.emplace_back(Text(b.Get("id")), Text(b.Get("label")));
+	// Rien à saisir, des boutons pour choisir : « Valider » n'aurait pas de sens, sauf demande expresse.
+	if (spec.Get("submit").IsNil() && !f.buttons.empty() && std::ranges::all_of(f.fields, [](const FormField &x) { return x.type == "label"; }))
+		f.submit.clear();
 	if (m_formBlocks.empty())
 		for (size_t i = 1; i < m_content.blocks.Count(); ++i)
 			if (const std::string &n = m_content.blocks.Get(voxel::BlockId(i)).name; !n.empty())
@@ -96,7 +100,7 @@ void Game::OpenForm(const script::Value &spec) {
 }
 
 // ── Fenêtre de cases ─────────────────────────────────────────────────────
-void Game::OpenSlots(const script::Value &spec) {
+void Game::OpenSlots(const Value &spec) {
 	if (!spec.IsMap())
 		return;
 	if (m_options.sink)
@@ -107,16 +111,16 @@ void Game::OpenSlots(const script::Value &spec) {
 	w.columns = std::clamp(int(spec.Get("columns").AsNumber(9)), 1, 12);
 	w.slots.assign(size_t(std::clamp(int(spec.Get("slots").AsNumber(27)), 1, 108)), ItemStack{});
 	// items : [[case, objet, nombre], …]
-	if (const script::Value items = spec.Get("items"); items.IsList())
-		for (const script::Value &it : *items.AsList())
-			if (const script::List *l = it.AsList(); l && l->size() >= 3) {
+	if (const Value items = spec.Get("items"); items.IsList())
+		for (const Value &it : *items.AsList())
+			if (const List *l = it.AsList(); l && l->size() >= 3) {
 				const int at = int((*l)[0].AsNumber(-1)), count = int((*l)[2].AsNumber(0));
 				const ItemId id = m_content.FindItem((*l)[1].AsString());
 				if (at >= 0 && size_t(at) < w.slots.size() && id && count > 0)
 					w.slots[size_t(at)] = {id, count};
 			}
-	if (const script::Value labels = spec.Get("labels"); labels.IsList())
-		for (const script::Value &l : *labels.AsList())
+	if (const Value labels = spec.Get("labels"); labels.IsList())
+		for (const Value &l : *labels.AsList())
 			w.labels.push_back(Raw(l));
 	if (m_inventoryOpen)
 		ToggleInventory();
@@ -129,21 +133,21 @@ void Game::OpenSlots(const script::Value &spec) {
 void Game::ResendSlots() {
 	if (!m_slotsWindow || !m_options.sink)
 		return;
-	script::List labels;
+	List labels;
 	for (const std::string &l : m_slotsWindow->labels)
 		labels.emplace_back(l);
 	m_options.sink->OpenUi(m_player, "slots",
-						   script::Value(script::Map{{"id", script::Value(m_slotsWindow->id)}, {"title", script::Value(m_slotsWindow->title)}, {"columns", script::Value(double(m_slotsWindow->columns))},
-													 {"slots", script::Value(double(m_slotsWindow->slots.size()))}, {"items", SlotsValue()}, {"labels", script::Value(std::move(labels))}}));
+						   Value(Map{{"id", Value(m_slotsWindow->id)}, {"title", Value(m_slotsWindow->title)}, {"columns", Value(double(m_slotsWindow->columns))},
+													 {"slots", Value(double(m_slotsWindow->slots.size()))}, {"items", SlotsValue()}, {"labels", Value(std::move(labels))}}));
 }
 
-script::Value Game::SlotsValue() const {
-	script::List items;
+Value Game::SlotsValue() const {
+	List items;
 	if (m_slotsWindow)
 		for (size_t i = 0; i < m_slotsWindow->slots.size(); ++i)
 			if (const ItemStack &st = m_slotsWindow->slots[i]; !st.Empty())
-				items.emplace_back(script::List{script::Value(double(i)), script::Value(m_content.ItemName(st.id)), script::Value(double(st.count))});
-	return script::Value(std::move(items));
+				items.emplace_back(List{Value(double(i)), Value(m_content.ItemName(st.id)), Value(double(st.count))});
+	return Value(std::move(items));
 }
 
 void Game::CloseSlots() {
@@ -156,7 +160,7 @@ void Game::CloseSlots() {
 				DropItem(m_cursor.id, rest, t->position);
 		m_cursor = {};
 	}
-	const script::Value p(double(m_player.Bits())), id(m_slotsWindow->id), items = SlotsValue();
+	const Value p(double(m_player.Bits())), id(m_slotsWindow->id), items = SlotsValue();
 	m_slotsWindow.reset();
 	m_invUi.reset();
 	if (Remote()) {
@@ -165,7 +169,7 @@ void Game::CloseSlots() {
 	}
 	if (m_options.sink)
 		m_options.sink->CloseUi(m_player);
-	Emit("slots_closed", script::Value(script::Map{{"player", p}, {"id", id}, {"items", items}}));
+	Emit("slots_closed", Value(Map{{"player", p}, {"id", id}, {"items", items}}));
 }
 
 void Game::CloseForm(bool notify) {
@@ -177,39 +181,39 @@ void Game::CloseForm(bool notify) {
 		return;
 	if (Remote())
 		m_options.link->FormClosed(id);
-	Emit("form_closed", script::Value(script::Map{{"p", script::Value(double(m_player.Bits()))}, {"form", script::Value(id)}}));
+	Emit("form_closed", Value(Map{{"p", Value(double(m_player.Bits()))}, {"form", Value(id)}}));
 }
 
 void Game::SubmitForm(std::string_view button) {
 	if (!m_form)
 		return;
-	script::Map v;
+	Map v;
 	for (const FormField &f : m_form->fields) {
 		if (f.type == "label" || f.id.empty())
 			continue;
 		if (f.type == "bool")
-			v.emplace(f.id, script::Value(f.flag));
+			v.emplace(f.id, Value(f.flag));
 		else if (f.type == "slider")
-			v.emplace(f.id, script::Value(double(f.number)));
+			v.emplace(f.id, Value(double(f.number)));
 		else if (f.type == "choice")
-			v.emplace(f.id, f.options.empty() ? script::Value() : script::Value(f.options[size_t(std::clamp(f.choice, 0, int(f.options.size()) - 1))]));
+			v.emplace(f.id, f.options.empty() ? Value() : Value(f.options[size_t(std::clamp(f.choice, 0, int(f.options.size()) - 1))]));
 		else if (f.type == "number") {
 			char *end = nullptr;
 			const double d = std::strtod(f.text.c_str(), &end);
-			v.emplace(f.id, !f.text.empty() && end && *end == '\0' ? script::Value(d) : script::Value(f.text)); // expression : texte
+			v.emplace(f.id, !f.text.empty() && end && *end == '\0' ? Value(d) : Value(f.text)); // expression : texte
 		} else
-			v.emplace(f.id, script::Value(f.text));
+			v.emplace(f.id, Value(f.text));
 	}
 	if (!button.empty())
-		v.emplace("_button", script::Value(std::string(button)));
+		v.emplace("_button", Value(std::string(button)));
 	const std::string id = m_form->id;
 	m_form.reset(); // fermé avant l'évènement : le gestionnaire peut en rouvrir un
 	if (Remote()) {
-		m_options.link->FormSubmit(id, script::Value(std::move(v)));
+		m_options.link->FormSubmit(id, Value(std::move(v)));
 		return;
 	}
-	const script::Value p(double(m_player.Bits()));
-	Emit("form_submit", script::Value(script::Map{{"p", p}, {"player", p}, {"form", script::Value(id)}, {"v", script::Value(std::move(v))}}));
+	const Value p(double(m_player.Bits()));
+	Emit("form_submit", Value(Map{{"p", p}, {"player", p}, {"form", Value(id)}, {"v", Value(std::move(v))}}));
 }
 
 namespace {

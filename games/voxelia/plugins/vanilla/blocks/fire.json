@@ -1,0 +1,30 @@
+// Feu : posé par le briquet, la lave ou la foudre ; propagation et extinction écrites dans
+// scripts/fire.script (fonctionnalité vanilla:fire_spread). L'âge du feu est rangé dans le
+// paramètre du bloc (world.param), comme une orientation.
+[
+	{
+		"id": "fire",
+		"displayName": "block.vanilla.fire.name",
+		"description": "block.vanilla.fire.description",
+		"tags": [
+			"fire",
+			"hot",
+			"no_drop",
+			"replaceable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:fire_0",
+			"material": "CUTOUT",
+			"light": 14
+		},
+		"sounds": "vanilla:lava",
+		"physics": {
+			"solid": false
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		}
+	}
+]

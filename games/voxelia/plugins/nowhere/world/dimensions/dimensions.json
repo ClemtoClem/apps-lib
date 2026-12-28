@@ -1,0 +1,14 @@
+[
+	{
+		"type": "dimension",
+		"id": "nowhere",
+		"displayName": "dimension.nowhere.nowhere.name",
+		"description": "dimension.nowhere.nowhere.description",
+		"generator": "nowhere",
+		"color": [214, 218, 226],
+		"sky": {"color": [206, 210, 220], "fog": [214, 218, 226], "sun": false, "clouds": false, "stars": false, "fogDistance": 56},
+		"time": {"cycle": false, "fixed": 0.5},
+		"light": {"ambient": 0.7},
+		"spawn": {"top": 90, "bottom": 50}
+	}
+]

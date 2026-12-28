@@ -1,5 +1,5 @@
 #version 450
-// Ciel procédural + nuages de la texture-tableau (couche `cloudParams.x`).
+// Ciel procédural : dégradé, astres et nuages.
 layout(location = 0) in vec2 vNdc;
 layout(set = 2, binding = 0) uniform sampler2DArray blockTextures;
 layout(set = 3, binding = 0) uniform Sky {
@@ -9,7 +9,7 @@ layout(set = 3, binding = 0) uniform Sky {
     vec4 sunDirTime;   // xyz = direction du soleil, w = temps (s)
     vec4 sunColor;     // rgb, a = intensité
     vec4 moonColor;    // rgb, a = intensité
-    vec4 cloudParams;  // x = couche (-1 : aucun nuage), y = couverture, z = échelle, w = vitesse
+    vec4 cloudParams;  // x = -1 : aucun nuage, y = couverture, z = échelle, w = vitesse
     vec4 camInfo;      // x = tan(fovY/2), y = aspect, z = étoiles, w = lumière du jour
     vec4 camForward;
     vec4 camRight;
@@ -18,6 +18,23 @@ layout(set = 3, binding = 0) uniform Sky {
 layout(location = 0) out vec4 outColor;
 
 float hash31(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123); }
+
+float noise2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash31(vec3(i, 3.0)), b = hash31(vec3(i + vec2(1, 0), 3.0)), c = hash31(vec3(i + vec2(0, 1), 3.0)), d = hash31(vec3(i + vec2(1, 1), 3.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// Relief des nuages, de 0 à 1 (quatre octaves).
+float cloudField(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 4; ++k) {
+        v += a * noise2(p);
+        p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3;
+        a *= 0.5;
+    }
+    return v / 0.9375;
+}
 
 void main() {
     // SDL_GPU : Y vers le haut sur tous les pilotes (il compense lui-même sous Vulkan).
@@ -53,20 +70,22 @@ void main() {
     float moonHalo = pow(md, 220.0) * 0.12;
     col += moonColor.rgb * (moonDisc * 1.15 + moonHalo) * moonColor.a;
 
-    // Nuages : texture de nuages projetée sur un plan, défilant avec le temps.
-    float layer = cloudParams.x;
+    // Nuages : relief calculé sur un plan au-dessus du monde (aucune image, donc ni couture ni traînée).
     float cover = clamp(cloudParams.y, 0.0, 1.0);
-    if (layer >= 0.5 && cover > 0.001 && dir.y > 0.012) {
-        vec2 uv = dir.xz / max(dir.y, 0.10) * cloudParams.z;
-        uv = uv * 0.25 + vec2(sunDirTime.w * cloudParams.w, sunDirTime.w * cloudParams.w * 0.35);
-        vec4 c = texture(blockTextures, vec3(uv, layer));
-        float a = clamp(c.a * mix(1.25, 2.2, cover), 0.0, 1.0) * smoothstep(0.012, 0.2, dir.y) * cover;
+    if (cloudParams.x >= 0.5 && cover > 0.001 && dir.y > 0.01) {
+        vec2 uv = dir.xz / (dir.y + 0.09) * cloudParams.z * 0.55 + sunDirTime.w * cloudParams.w * vec2(0.6, 0.2);
+        float limit = mix(0.74, 0.34, cover);
+        float d = cloudField(uv);
+        float a = smoothstep(limit, limit + 0.15, d);
         float day = clamp(camInfo.w, 0.0, 1.0);
-        vec3 lit = mix(vec3(0.13, 0.16, 0.24), vec3(0.96, 0.97, 1.0), day);
-        lit *= 0.70 + 0.30 * c.rgb; // texture de nuages (gris/blanc)
-        lit = mix(lit, horizonColor.rgb, 0.35);
-        lit = mix(lit, horizonColor.rgb * 0.8, cover * 0.45);
-        col = mix(col, lit, a);
+        // Ombre propre : la face tournée vers le soleil est plus claire.
+        float toward = cloudField(uv + normalize(sunDir.xz + 1e-4) * 0.16);
+        float shade = clamp(0.72 + (d - toward) * 1.6, 0.45, 1.0) - 0.22 * smoothstep(limit + 0.15, limit + 0.5, d);
+        vec3 lit = mix(vec3(0.10, 0.12, 0.19), vec3(1.0, 0.99, 0.97), day) * shade;
+        lit += sunColor.rgb * sunColor.a * pow(sd, 8.0) * 0.35 * (1.0 - a * 0.6); // liseré près du soleil
+        lit = mix(lit, horizonColor.rgb, 0.18 + 0.35 * smoothstep(0.75, 1.0, cover));
+        col = mix(col, lit, a * smoothstep(0.01, 0.22, dir.y) * 0.94);
     }
+    col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // tramage : pas de bandes
     outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

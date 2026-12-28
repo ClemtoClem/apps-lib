@@ -1,0 +1,37 @@
+{
+	"type": "model",
+	"id": "tree_frog",
+	"format": "b3d",
+	"path": "models/tree_frog.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 40,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 50,
+			"to": 80,
+			"fps": 50,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 50,
+			"to": 80,
+			"fps": 60,
+			"loop": true
+		},
+		{
+			"name": "swim",
+			"from": 90,
+			"to": 110,
+			"fps": 50,
+			"loop": true
+		}
+	]
+}

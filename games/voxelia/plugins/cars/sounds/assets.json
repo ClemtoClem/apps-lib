@@ -1,0 +1,72 @@
+[
+	{
+		"type": "sound",
+		"id": "automobiles_engine",
+		"path": "sounds/automobiles_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "automobiles_horn",
+		"path": "sounds/automobiles_horn.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "beetle_engine",
+		"path": "sounds/beetle_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "beetle_horn",
+		"path": "sounds/beetle_horn.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "buggy_engine",
+		"path": "sounds/buggy_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "collision",
+		"path": "sounds/collision.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "coupe_engine",
+		"path": "sounds/coupe_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "delorean_engine",
+		"path": "sounds/delorean_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "drifting",
+		"path": "sounds/drifting.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "motorcycle_engine",
+		"path": "sounds/motorcycle_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "roadster_engine",
+		"path": "sounds/roadster_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "roadster_horn",
+		"path": "sounds/roadster_horn.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "trans_am_engine",
+		"path": "sounds/trans_am_engine.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "vespa_engine",
+		"path": "sounds/vespa_engine.ogg"
+	}
+]

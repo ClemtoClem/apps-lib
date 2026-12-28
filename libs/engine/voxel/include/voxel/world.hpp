@@ -46,7 +46,7 @@
 #include "entities.hpp"
 #include "palette.hpp"
 #include "mesher.hpp"
-#include "mods.hpp"
+#include "plugins.hpp"
 #include "storage.hpp"
 #include "terrain.hpp"
 
@@ -56,9 +56,9 @@ struct WorldConfig {
 	std::filesystem::path directory = core::AppDataDir("voxelia") / "worlds" / "default";
 	uint64_t seed = 1337;
 	TerrainSettings terrain;	// lu dans la base si le monde existe déjà
-	StructureLookup structures; // structures des règles de génération (mods)
-	dataio::NodePtr terrainContent; // blocs et créatures du terrain (config.json des mods, clé « terrain »)
-	/// Blocs ajoutés aux mods après la première version du jeu (« addedBlocks » des mod.json) :
+	StructureLookup structures; // structures des règles de génération (plugins)
+	dataio::NodePtr terrainContent; // blocs et créatures du terrain (config.json des plugins, clé « terrain »)
+	/// Blocs ajoutés aux plugins après la première version du jeu (« addedBlocks » des plugin.json) :
 	/// absents de la numérotation des mondes enregistrés sans liste de noms.
 	std::vector<std::string> lateBlocks;
 	int viewDistance = 8;		 // rayon horizontal de chargement (chunks)
@@ -117,7 +117,7 @@ public:
 	void SaveAll();
 	/// Boîtes solides hors de la grille (plateformes, cabines) : prises en compte par `MoveBody`.
 	/// À remplir entre deux images, jamais pendant la simulation.
-	std::vector<math::FAABB> obstacles;
+	std::vector<SolidBox> obstacles;
 	/// Retire un bloc de l'image sans l'enlever du monde (il est dessiné à part : porte en mouvement).
 	void SetHidden(const IVec3 &p, bool hidden);
 	/// Enregistre tout et vide le monde (chunks et entités, sauf celles marquées `Transient`).
@@ -150,6 +150,14 @@ public:
 	[[nodiscard]] uint8_t GetOrient(int x, int y, int z) const noexcept;
 	/// Modifie un voxel (chunk chargé requis) ; remaille le chunk et ses voisins touchés.
 	bool SetBlock(int x, int y, int z, BlockId id, uint8_t orient = 0);
+	/// Cellule d'une édition groupée (position locale au chunk).
+	struct CellEdit {
+		uint8_t x, y, z;
+		BlockId id;
+	};
+	/// Écrit des cellules d'un chunk d'un coup, pour un état qui se recalcule (neige, feuilles mortes) : ni
+	/// évènement, ni physique, et un chunk intact le reste (il ne sera pas enregistré). Un seul remaillage.
+	bool EditCells(const IVec3 &coord, std::span<const CellEdit> cells);
 	/// Place une structure préfabriquée, origine (ancre) en (x, y, z), orientée par `orient`.
 	/// Retourne le nombre de blocs posés.
 	size_t PlaceStructure(const Structure &st, int x, int y, int z, uint8_t orient = 0);
@@ -203,8 +211,12 @@ public:
 	/// plein s'il n'y en a pas. Permet de distinguer « devant une porte » de « dans la porte ».
 	[[nodiscard]] bool PointInSolid(const math::FVector3 &p) const;
 	/// Collision avec les boîtes des blocs solides (cube plein, ou `BlockDef::collision`) ;
-	/// `axis` ≥ 0 : `contact` reçoit le plan de contact le plus proche dans le sens `dir`.
-	[[nodiscard]] bool Collide(const math::FAABB &box, int axis, float dir, float &contact, const math::FAABB *from = nullptr) const;
+	/// `axis` ≥ 0 : `contact` reçoit le plan de contact le plus proche dans le sens `dir`, et `sloped` s'il
+	/// appartient à une face inclinée.
+	[[nodiscard]] bool Collide(const math::FAABB &box, int axis, float dir, float &contact, const math::FAABB *from = nullptr, bool *sloped = nullptr) const;
+	/// Hauteur du sol sous un point : la plus haute surface entre `p.y - reach` et `p.y` (au-dessus de `p.y`
+	/// si le point est dans la matière). Vide : rien à portée.
+	[[nodiscard]] std::optional<float> GroundHeight(const math::FVector3 &p, float reach) const;
 
 	// ── Résultats pour le rendu ──────────────────────────────────────────
 	void DrainMeshes(std::vector<MeshResult> &out);
@@ -227,12 +239,12 @@ public:
 	void RemeshAll();
 
 	/// Complète chaque chunk **neuf** (jamais un chunk relu du disque) sur le fil principal, avant
-	/// son maillage : générateurs écrits en script. `voxels` : kChunkVolume blocs (`VoxelIndex`).
+	/// son maillage : générateurs des applications. `voxels` : kChunkVolume blocs (`VoxelIndex`).
 	/// Le résultat doit être déterministe (graine) : un chunk non modifié n'est pas enregistré.
 	using GenerationHook = std::function<void(const IVec3 &coord, std::span<BlockId> voxels)>;
 	void SetGenerationHook(GenerationHook hook) { m_generationHook = std::move(hook); }
 
-	/// Notifié à chaque modification de bloc (journal, événements de mods).
+	/// Notifié à chaque modification de bloc (journal, événements de plugins).
 	std::function<void(const IVec3 &pos, BlockId oldId, BlockId newId)> onBlockChanged;
 
 private:

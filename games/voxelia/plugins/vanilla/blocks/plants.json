@@ -1,0 +1,1779 @@
+// Végétation : fleurs, herbes, champignons, coraux, lianes.
+[
+	{
+		"id": "dandelion",
+		"displayName": "block.vanilla.dandelion.name",
+		"description": "block.vanilla.dandelion.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dandelion",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "poppy",
+		"displayName": "block.vanilla.poppy.name",
+		"description": "block.vanilla.poppy.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:poppy",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "allium",
+		"displayName": "block.vanilla.allium.name",
+		"description": "block.vanilla.allium.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:allium",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "azure_bluet",
+		"displayName": "block.vanilla.azure_bluet.name",
+		"description": "block.vanilla.azure_bluet.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:azure_bluet",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "blue_orchid",
+		"displayName": "block.vanilla.blue_orchid.name",
+		"description": "block.vanilla.blue_orchid.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:blue_orchid",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "oxeye_daisy",
+		"displayName": "block.vanilla.oxeye_daisy.name",
+		"description": "block.vanilla.oxeye_daisy.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:oxeye_daisy",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "orange_tulip",
+		"displayName": "block.vanilla.orange_tulip.name",
+		"description": "block.vanilla.orange_tulip.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:orange_tulip",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "pink_tulip",
+		"displayName": "block.vanilla.pink_tulip.name",
+		"description": "block.vanilla.pink_tulip.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:pink_tulip",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "red_tulip",
+		"displayName": "block.vanilla.red_tulip.name",
+		"description": "block.vanilla.red_tulip.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:red_tulip",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "white_tulip",
+		"displayName": "block.vanilla.white_tulip.name",
+		"description": "block.vanilla.white_tulip.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:white_tulip",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "lily_of_the_valley",
+		"displayName": "block.vanilla.lily_of_the_valley.name",
+		"description": "block.vanilla.lily_of_the_valley.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:lily_of_the_valley",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "rose",
+		"displayName": "block.vanilla.rose.name",
+		"description": "block.vanilla.rose.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:rose",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "violet",
+		"displayName": "block.vanilla.violet.name",
+		"description": "block.vanilla.violet.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:violet",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "lavender",
+		"displayName": "block.vanilla.lavender.name",
+		"description": "block.vanilla.lavender.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:lavender",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "wildflower",
+		"displayName": "block.vanilla.wildflower.name",
+		"description": "block.vanilla.wildflower.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wildflower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "goldenrod",
+		"displayName": "block.vanilla.goldenrod.name",
+		"description": "block.vanilla.goldenrod.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:goldenrod",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bluebells",
+		"displayName": "block.vanilla.bluebells.name",
+		"description": "block.vanilla.bluebells.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bluebells",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "white_anemone",
+		"displayName": "block.vanilla.white_anemone.name",
+		"description": "block.vanilla.white_anemone.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:white_anemone",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "pink_daffodil",
+		"displayName": "block.vanilla.pink_daffodil.name",
+		"description": "block.vanilla.pink_daffodil.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:pink_daffodil",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "pink_hibiscus",
+		"displayName": "block.vanilla.pink_hibiscus.name",
+		"description": "block.vanilla.pink_hibiscus.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:pink_hibiscus",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "orange_cosmos",
+		"displayName": "block.vanilla.orange_cosmos.name",
+		"description": "block.vanilla.orange_cosmos.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:orange_cosmos",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "icy_iris",
+		"displayName": "block.vanilla.icy_iris.name",
+		"description": "block.vanilla.icy_iris.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:icy_iris",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "swampflower",
+		"displayName": "block.vanilla.swampflower.name",
+		"description": "block.vanilla.swampflower.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:swampflower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "deathbloom",
+		"displayName": "block.vanilla.deathbloom.name",
+		"description": "block.vanilla.deathbloom.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:deathbloom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "blue_hydrangea",
+		"displayName": "block.vanilla.blue_hydrangea.name",
+		"description": "block.vanilla.blue_hydrangea.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:blue_hydrangea",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bromeliad",
+		"displayName": "block.vanilla.bromeliad.name",
+		"description": "block.vanilla.bromeliad.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bromeliad",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "burning_blossom",
+		"displayName": "block.vanilla.burning_blossom.name",
+		"description": "block.vanilla.burning_blossom.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:burning_blossom",
+			"material": "CUTOUT",
+			"light": 6
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "enderlotus",
+		"displayName": "block.vanilla.enderlotus.name",
+		"description": "block.vanilla.enderlotus.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:enderlotus",
+			"material": "CUTOUT",
+			"light": 6
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "flower_red",
+		"displayName": "block.vanilla.flower_red.name",
+		"description": "block.vanilla.flower_red.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:poppy",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "flower_yellow",
+		"displayName": "block.vanilla.flower_yellow.name",
+		"description": "block.vanilla.flower_yellow.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dandelion",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "glowflower",
+		"displayName": "block.vanilla.glowflower.name",
+		"description": "block.vanilla.glowflower.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:glowflower",
+			"material": "CUTOUT",
+			"light": 10
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "tall_grass",
+		"displayName": "block.vanilla.tall_grass.name",
+		"description": "block.vanilla.tall_grass.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:tall_grass_bottom",
+			"material": "CUTOUT",
+			"biomeTint": "grass"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1,
+				"chance": 0.12
+			}
+		},
+		"physics": {
+			"solid": false,
+			"replaceable": true
+		}
+	},
+	{
+		"id": "medium_grass",
+		"displayName": "block.vanilla.medium_grass.name",
+		"description": "block.vanilla.medium_grass.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:grass",
+			"material": "CUTOUT",
+			"biomeTint": "grass"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1,
+				"chance": 0.12
+			}
+		},
+		"physics": {
+			"solid": false,
+			"replaceable": true
+		}
+	},
+	{
+		"id": "fern",
+		"displayName": "block.vanilla.fern.name",
+		"description": "block.vanilla.fern.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:fern",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false,
+			"replaceable": true
+		}
+	},
+	{
+		"id": "dead_bush",
+		"displayName": "block.vanilla.dead_bush.name",
+		"description": "block.vanilla.dead_bush.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dead_bush",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:stick",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "dune_grass",
+		"displayName": "block.vanilla.dune_grass.name",
+		"description": "block.vanilla.dune_grass.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:dunegrass",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "desert_grass",
+		"displayName": "block.vanilla.desert_grass.name",
+		"description": "block.vanilla.desert_grass.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:desertgrass",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "desert_sprouts",
+		"displayName": "block.vanilla.desert_sprouts.name",
+		"description": "block.vanilla.desert_sprouts.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:desertsprouts",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "wheatgrass",
+		"displayName": "block.vanilla.wheatgrass.name",
+		"description": "block.vanilla.wheatgrass.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheatgrass",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "clover",
+		"displayName": "block.vanilla.clover.name",
+		"description": "block.vanilla.clover.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:clover",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "sprout",
+		"displayName": "block.vanilla.sprout.name",
+		"description": "block.vanilla.sprout.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sprout",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bush",
+		"displayName": "block.vanilla.bush.name",
+		"description": "block.vanilla.bush.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bush",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "shrub",
+		"displayName": "block.vanilla.shrub.name",
+		"description": "block.vanilla.shrub.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:shrub",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "thorn",
+		"displayName": "block.vanilla.thorn.name",
+		"description": "block.vanilla.thorn.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:thorn",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"damagePerSecond": 0.5
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "cattail",
+		"displayName": "block.vanilla.cattail.name",
+		"description": "block.vanilla.cattail.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:cattail",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "reed",
+		"displayName": "block.vanilla.reed.name",
+		"description": "block.vanilla.reed.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:reed",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "rivercane",
+		"displayName": "block.vanilla.rivercane.name",
+		"description": "block.vanilla.rivercane.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:rivercane",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "sugar_cane",
+		"displayName": "block.vanilla.sugar_cane.name",
+		"description": "block.vanilla.sugar_cane.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sugar_cane",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:sugar_cane_item",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bamboo",
+		"displayName": "block.vanilla.bamboo.name",
+		"description": "block.vanilla.bamboo.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bamboo",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "berry_bush",
+		"displayName": "block.vanilla.berry_bush.name",
+		"description": "block.vanilla.berry_bush.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:berrybush_berry",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:berries",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "poison_ivy",
+		"displayName": "block.vanilla.poison_ivy.name",
+		"description": "block.vanilla.poison_ivy.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:poisonivy",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "devilweed",
+		"displayName": "block.vanilla.devilweed.name",
+		"description": "block.vanilla.devilweed.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:devilweed",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "miners_delight",
+		"displayName": "block.vanilla.miners_delight.name",
+		"description": "block.vanilla.miners_delight.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:miners_delight",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "koru",
+		"displayName": "block.vanilla.koru.name",
+		"description": "block.vanilla.koru.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:koru",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "spectral_fern",
+		"displayName": "block.vanilla.spectral_fern.name",
+		"description": "block.vanilla.spectral_fern.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:spectralfern",
+			"material": "CUTOUT",
+			"light": 5
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "red_mushroom",
+		"displayName": "block.vanilla.red_mushroom.name",
+		"description": "block.vanilla.red_mushroom.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:red_mushroom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "brown_mushroom",
+		"displayName": "block.vanilla.brown_mushroom.name",
+		"description": "block.vanilla.brown_mushroom.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:brown_mushroom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "toadstool",
+		"displayName": "block.vanilla.toadstool.name",
+		"description": "block.vanilla.toadstool.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:toadstool",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "portobello",
+		"displayName": "block.vanilla.portobello.name",
+		"description": "block.vanilla.portobello.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:portobello",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "blue_milk_cap",
+		"displayName": "block.vanilla.blue_milk_cap.name",
+		"description": "block.vanilla.blue_milk_cap.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:blue_milk_cap",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "glowshroom",
+		"displayName": "block.vanilla.glowshroom.name",
+		"description": "block.vanilla.glowshroom.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:glowshroom",
+			"material": "CUTOUT",
+			"light": 10
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "shadow_shroom",
+		"displayName": "block.vanilla.shadow_shroom.name",
+		"description": "block.vanilla.shadow_shroom.description",
+		"tags": [
+			"plant",
+			"mushroom"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:shadow_shroom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "seagrass",
+		"displayName": "block.vanilla.seagrass.name",
+		"description": "block.vanilla.seagrass.description",
+		"tags": [
+			"plant",
+			"aquatic"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:seagrass",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "kelp",
+		"displayName": "block.vanilla.kelp.name",
+		"description": "block.vanilla.kelp.description",
+		"tags": [
+			"plant",
+			"aquatic"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:kelp_plant",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "sea_pickle",
+		"displayName": "block.vanilla.sea_pickle.name",
+		"description": "block.vanilla.sea_pickle.description",
+		"tags": [
+			"plant",
+			"aquatic"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sea_pickle",
+			"material": "CUTOUT",
+			"light": 6
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "sunflower",
+		"displayName": "block.vanilla.sunflower.name",
+		"description": "block.vanilla.sunflower.description",
+		"tags": [
+			"plant",
+			"flower"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:sunflower_front",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "vine",
+		"displayName": "block.vanilla.vine.name",
+		"description": "block.vanilla.vine.description",
+		"tags": [
+			"plant",
+			"climbable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:vine",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "willow_vine",
+		"displayName": "block.vanilla.willow_vine.name",
+		"description": "block.vanilla.willow_vine.description",
+		"tags": [
+			"plant",
+			"climbable"
+		],
+		"shape": "cross",
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:willow_vine",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "lily_pad",
+		"displayName": "block.vanilla.lily_pad.name",
+		"description": "block.vanilla.lily_pad.description",
+		"tags": [
+			"plant",
+			"water"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"season": "evergreen",
+			"texture": "vanilla:lily_pad",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.2
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "leaf_pile",
+		"displayName": "block.vanilla.leaf_pile.name",
+		"description": "block.vanilla.leaf_pile.description",
+		"tags": [
+			"plant"
+		],
+		"shape": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.4375,
+				0.5
+			]
+		],
+		"graphics": {
+			"season": "fallen",
+			"texture": "vanilla:leafpile",
+			"material": "CUTOUT",
+			"biomeTint": "foliage"
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.1
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "tube_coral",
+		"displayName": "block.vanilla.tube_coral.name",
+		"description": "block.vanilla.tube_coral.description",
+		"tags": [
+			"plant",
+			"aquatic",
+			"coral"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:tube_coral",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "tube_coral_block",
+		"displayName": "block.vanilla.tube_coral_block.name",
+		"description": "block.vanilla.tube_coral_block.description",
+		"tags": [
+			"coral"
+		],
+		"graphics": {
+			"texture": "vanilla:tube_coral_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "brain_coral",
+		"displayName": "block.vanilla.brain_coral.name",
+		"description": "block.vanilla.brain_coral.description",
+		"tags": [
+			"plant",
+			"aquatic",
+			"coral"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:brain_coral",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "brain_coral_block",
+		"displayName": "block.vanilla.brain_coral_block.name",
+		"description": "block.vanilla.brain_coral_block.description",
+		"tags": [
+			"coral"
+		],
+		"graphics": {
+			"texture": "vanilla:brain_coral_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bubble_coral",
+		"displayName": "block.vanilla.bubble_coral.name",
+		"description": "block.vanilla.bubble_coral.description",
+		"tags": [
+			"plant",
+			"aquatic",
+			"coral"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:bubble_coral",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bubble_coral_block",
+		"displayName": "block.vanilla.bubble_coral_block.name",
+		"description": "block.vanilla.bubble_coral_block.description",
+		"tags": [
+			"coral"
+		],
+		"graphics": {
+			"texture": "vanilla:bubble_coral_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "fire_coral",
+		"displayName": "block.vanilla.fire_coral.name",
+		"description": "block.vanilla.fire_coral.description",
+		"tags": [
+			"plant",
+			"aquatic",
+			"coral"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:fire_coral",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "fire_coral_block",
+		"displayName": "block.vanilla.fire_coral_block.name",
+		"description": "block.vanilla.fire_coral_block.description",
+		"tags": [
+			"coral"
+		],
+		"graphics": {
+			"texture": "vanilla:fire_coral_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "horn_coral",
+		"displayName": "block.vanilla.horn_coral.name",
+		"description": "block.vanilla.horn_coral.description",
+		"tags": [
+			"plant",
+			"aquatic",
+			"coral"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:horn_coral",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "horn_coral_block",
+		"displayName": "block.vanilla.horn_coral_block.name",
+		"description": "block.vanilla.horn_coral_block.description",
+		"tags": [
+			"coral"
+		],
+		"graphics": {
+			"texture": "vanilla:horn_coral_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	}
+]

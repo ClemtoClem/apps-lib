@@ -1,0 +1,70 @@
+{
+	"type": "model",
+	"id": "vespa",
+	"format": "assembly",
+	"unitsPerBlock": 10,
+	"pieces": [
+		{
+			"name": "body",
+			"path": "models/automobiles_vespa_body.b3d",
+			"materials": [
+				1,
+				1,
+				2,
+				1,
+				0,
+				1,
+				2,
+				0,
+				2
+			],
+			"bones": [
+				{
+					"bone": "bwheel",
+					"part": "wheel_rear"
+				},
+				{
+					"bone": "fwheel",
+					"part": "wheel_front"
+				},
+				{
+					"bone": "eixo_direcao",
+					"part": "steering"
+				},
+				{
+					"bone": "descanso",
+					"part": ""
+				}
+			],
+			"position": [
+				0,
+				2.446,
+				-7.25
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_vespa_lights.b3d",
+			"materials": [
+				3
+			],
+			"position": [
+				0,
+				2.446,
+				-7.25
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_vespa_r_lights.b3d",
+			"materials": [
+				4
+			],
+			"position": [
+				0,
+				2.446,
+				-7.25
+			]
+		}
+	]
+}

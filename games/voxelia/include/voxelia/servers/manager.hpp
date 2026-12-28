@@ -13,6 +13,7 @@
 #include <sdl3/io/net.hpp>
 #include <sdl3/io/process.hpp>
 
+#include "voxelia/content/content.hpp"
 #include "voxelia/core/features.hpp"
 #include "voxelia/net/protocol.hpp"
 #include "voxelia/net/server_files.hpp"
@@ -54,7 +55,7 @@ struct Rule {
 	std::vector<RuleParam> params;
 };
 
-/// Lignes des commandes connues sans serveur en marche (celles des mods manquent).
+/// Lignes des commandes connues sans serveur en marche (celles des plugins manquent).
 [[nodiscard]] std::vector<CommandRow> CommandRows(const Permissions &permissions);
 /// Ce que le serveur en marche envoie à la fenêtre (JSON), et sa lecture.
 [[nodiscard]] std::string EncodeInfo(const std::vector<CommandRow> &commands, const FeatureRegistry &features);
@@ -91,7 +92,7 @@ struct NewServer {
 	bool creatures = true, trees = true, cheats = true, announce = true;
 	bool open[kRoleCount] = {true, true, false, false, false};
 	std::string seed;			 // vide : au hasard
-	std::string scriptGenerator; // générateur d'un mod
+	std::string scriptGenerator; // générateur d'un plugin
 	std::string terrain;
 	std::filesystem::path copyWorld; // monde solo copié ; vide : monde neuf
 	std::string adminPassword;		 // facultatif
@@ -99,7 +100,7 @@ struct NewServer {
 
 class Manager {
 public:
-	Manager(std::filesystem::path root, std::filesystem::path mods);
+	Manager(std::filesystem::path root, std::filesystem::path plugins);
 	/// Relit les dossiers, les connexions et les statistiques.
 	void Update(double now);
 	[[nodiscard]] const std::vector<std::unique_ptr<Server>> &All() const noexcept { return m_servers; }
@@ -125,7 +126,9 @@ public:
 	void SetCommandRoles(Server &s, std::string_view id, RoleMask roles);
 	void SetCommandEnabled(Server &s, std::string_view id, bool on);
 	void ResetCommand(Server &s, std::string_view id); // « all » : toutes
-	void SetMod(Server &s, std::string_view mod, bool on); // au prochain démarrage
+	/// Plugins voulus par ce serveur (voir `voxel::ResolvePlugins`).
+	[[nodiscard]] static voxel::PluginSelection PluginChoice(const Server &s);
+	void SetPlugin(Server &s, const std::vector<voxel::PluginInfo> &plugins, std::string_view plugin, bool on); // au prochain démarrage
 	void SetAutoStart(Server &s, bool on);
 	/// Modifie un compte (rôle, interdiction, liste blanche, mot de passe) d'un serveur arrêté.
 	void SaveAccounts(Server &s);
@@ -142,7 +145,7 @@ private:
 	[[nodiscard]] Permissions LoadPermissions(const Server &s) const;
 	void Changed(Server &s) { ++s.revision, ++m_revision; }
 
-	std::filesystem::path m_root, m_mods;
+	std::filesystem::path m_root, m_plugins;
 	sdl3::NetContext m_net;
 	std::vector<std::unique_ptr<Server>> m_servers;
 	double m_nextScan = 0, m_nextFiles = 0;

@@ -1,0 +1,21 @@
+{
+	"kind": "entity",
+	"groups": {
+		"husbandry": {
+			"husbandry": {
+				"food": ["ref item,block"],
+				"tame": "float 0 1",
+				"breed": "bool =false",
+				"milk": "bool =false",
+				"sit": "bool =false",
+				"guard": "bool =false",
+				"shear": {"bare": "texture", "regrow": "float 1 7200 =240"},
+				"lays": {"item": "ref item", "every": "float 1 7200 =300", "only": "text"},
+				"ride": {"speed": "float 0 40 =6", "gallop": "float 0 60 =11", "jump": "float 0 40 =10", "seat": "vec3"}
+			}
+		},
+		"behaviors": {
+			"behaviors": [{"oneOf": [{"flock": "bool =false", "night": "bool =false"}]}]
+		}
+	}
+}

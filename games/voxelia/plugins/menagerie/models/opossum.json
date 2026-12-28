@@ -1,0 +1,44 @@
+{
+	"type": "model",
+	"id": "opossum",
+	"format": "b3d",
+	"path": "models/opossum.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 70,
+			"to": 89,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 100,
+			"to": 119,
+			"fps": 45,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"from": 171,
+			"to": 200,
+			"fps": 15,
+			"loop": true
+		},
+		{
+			"name": "feint",
+			"from": 130,
+			"to": 130,
+			"fps": 45,
+			"loop": true
+		}
+	]
+}

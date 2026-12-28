@@ -46,6 +46,13 @@ public:
 	[[nodiscard]] const voxel::Camera &Camera() const noexcept { return m_camera; }
 	void SetTarget(const math::FVector3 &t) noexcept { m_target = t; }
 	[[nodiscard]] const math::FVector3 &Target() const noexcept { return m_target; }
+	void SetDistance(float d) noexcept { m_distance = std::clamp(d, 2.f, 400.f); }
+	[[nodiscard]] float Distance() const noexcept { return m_distance; }
+	void SetOrbit(float yaw, float pitch) noexcept {
+		m_camera.yaw = yaw;
+		m_camera.pitch = std::clamp(pitch, -1.55f, 1.55f);
+	}
+	void SetFov(float fovRadians) noexcept { m_camera.fovY = std::clamp(fovRadians, 0.2f, 2.8f); }
 	[[nodiscard]] bool Ready() const noexcept { return m_color && m_view.has_value(); }
 
 	// ── Sélection & gizmo ─────────────────────────────────────────────────

@@ -57,7 +57,7 @@ selectable { border-radius: 8px; }
 /* Page défilante : un peu d'air avant la barre de défilement */
 .page { padding: 2px 14px 12px 2px; }
 
-/* Grandes entrées (listes des mondes et des mods, pause) */
+/* Grandes entrées (listes des mondes et des plugins, pause) */
 menubutton {
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px rgba(255, 255, 255, 0.06);
@@ -87,7 +87,7 @@ button.danger:hover { background-color: @danger-hover@; }
 /* Pied de formulaire */
 .footer { padding: 4px 0px 0px 0px; }
 
-/* Tuiles de statistiques (Studio : mods, performances) */
+/* Tuiles de statistiques (Studio : plugins, performances) */
 .stat-tile {
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px rgba(255, 255, 255, 0.06);
@@ -106,7 +106,7 @@ button.danger:hover { background-color: @danger-hover@; }
 /* État vide d'un panneau */
 .empty-state { color: #aab3c2; }
 
-/* Petits boutons (fichiers d'un mod) */
+/* Petits boutons (fichiers d'un plugin) */
 button.small { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
 
 /* Tableaux (World Outliner) */
@@ -158,6 +158,47 @@ tabbar { gap: 4px; }
 .srv-card.selected { background-color: rgba(38, 92, 170, 0.45); border: 1px rgba(74, 144, 255, 1); }
 .srv-stat { background-color: rgba(30, 35, 45, 1); border: 1px rgba(64, 72, 90, 1); border-radius: 10px; padding: 8px 12px; }
 .srv-console { background-color: rgba(11, 13, 18, 1); border: 1px rgba(52, 58, 72, 1); border-radius: 10px; }
+
+/* ── Studio : coquille (src/studio/shell.cpp) ── */
+.titlebar { background-color: @backdrop@; border-bottom: 1px @border@; }
+.titlebar .title { color: #aab3c2; }
+.toolbar { background-color: @surface@; border-bottom: 1px @border@; }
+.window-control { background-color: transparent; }
+.window-control:hover { background-color: rgba(255, 255, 255, 0.09); }
+.window-control.close:hover { background-color: @danger@; }
+.activities { background-color: @backdrop@; border-right: 1px @border@; }
+.activity { border-radius: 9px; color: #8a93a5; }
+.activity:hover { background-color: rgba(255, 255, 255, 0.06); color: #e8ecf3; }
+.activity.selected { background-color: @selection@; color: #ffffff; }
+.dock-region { background-color: transparent; }
+.dock-tabs { background-color: @backdrop@; }
+.dock-tab { background-color: transparent; border-radius: 7px 7px 0px 0px; color: #8a93a5; }
+.dock-tab:hover { background-color: rgba(255, 255, 255, 0.06); color: #e8ecf3; }
+.dock-tab.selected { background-color: @surface@; color: #ffffff; border-top: 2px @accent@; }
+.dirty-dot { background-color: @warning@; border-radius: 4px; }
+.studio-status { background-color: @backdrop@; border-top: 1px @border@; }
+.status-item { border-radius: 5px; }
+.status-item:hover { background-color: rgba(255, 255, 255, 0.08); }
+.scrim { background-color: rgba(0, 0, 0, 0.45); }
+.palette { background-color: @surface@; border: 1px @border@; border-radius: 12px; }
+
+/* Formulaires des panneaux (ui::Form) */
+.form { background-color: @surface@; }
+.form-bar { background-color: @raised@; border-bottom: 1px @border@; }
+.form-side { background-color: @surface@; border-left: 1px @border@; border-right: 1px @border@; }
+.form-section { border-radius: 8px; }
+.form-group { border-left: 1px rgba(255, 255, 255, 0.12); }
+.form-item { border-radius: 6px; }
+.form-item:hover { background-color: rgba(255, 255, 255, 0.06); }
+.form-item.selected { background-color: @selection@; }
+.bar-separator { background-color: rgba(255, 255, 255, 0.14); }
+.picker { background-color: @backdrop@; border: 1px @border@; border-radius: 8px; padding: 3px; }
+
+/* Onglets de fichiers */
+.file-tabs { background-color: @backdrop@; }
+.file-tab { color: #8a93a5; background-color: transparent; }
+.file-tab:hover { background-color: rgba(255, 255, 255, 0.05); }
+.file-tab.selected { background-color: @raised@; color: #ffffff; border-top: 2px @accent@; }
 )css";
 
 [[nodiscard]] std::string Hex(sdl3::Color c) { return std::format("#{:02x}{:02x}{:02x}", c.r, c.g, c.b); }
@@ -195,6 +236,9 @@ std::string Css(const ui::Theme &t) {
 		{"@border@", Hex(t.panelBorder)},
 		{"@backdrop-glass@", Rgba(t.background, 0.86f)},
 		{"@backdrop@", Hex(t.background)},
+		{"@surface@", Hex(kSurface)},
+		{"@raised@", Hex(kSurfaceRaised)},
+		{"@warning@", Hex(t.warning)},
 		{"@surface-glass@", Rgba(kSurface, 0.88f)},
 		{"@selection@", Rgba(kSelection, 0.55f)},
 		{"@brand@", Hex(kBrand)},
@@ -219,6 +263,20 @@ std::unique_ptr<ui::Ui> MakeUi(ui::Context &immediate, sdl3::WindowID window) {
 	made->SetTranslator(&ui::I18n());
 	made->SetWindow(window);
 	Apply(*made, immediate.Style());
+	return made;
+}
+
+std::unique_ptr<ui::Ui> MakeToolUi(ui::Context &immediate, sdl3::WindowID window) {
+	auto made = MakeUi(immediate, window);
+	made->Sheet(ui::StyleSheet::Parse(R"css(
+:root { font-size: 13px; }
+lineedit { padding: 3px 7px; border-radius: 6px; }
+combobox { padding: 3px 6px; border-radius: 6px; }
+spinbox { border-radius: 6px; }
+textarea { border-radius: 6px; }
+button { padding: 6px 12px; border-radius: 7px; }
+.activity { padding: 0px 2px; }
+)css", "voxelia-tools"));
 	return made;
 }
 

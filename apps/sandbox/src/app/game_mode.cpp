@@ -863,16 +863,9 @@ ui::WidgetBuilder SandboxApp::BuildScriptWorkspacePanel() {
 	head.Child(ui::Button(ui::Tr("sandbox.check")).Height(28.f).Disabled(FileActive() && !std::string_view(label).ends_with(".script")).OnClick([this] { CheckScript(); }));
 	right.Child(std::move(head));
 	static const std::shared_ptr<const ui::SyntaxRules> kScriptRules = std::make_shared<ui::SyntaxRules>(ScriptSyntax());
-	static const std::shared_ptr<const ui::SyntaxRules> kJsonRules = [] {
-		auto rules = std::make_shared<ui::SyntaxRules>();
-		rules->keywords = {"true", "false", "null"};
-		rules->lineComments.clear();
-		rules->blockOpen.clear();
-		return std::static_pointer_cast<const ui::SyntaxRules>(rules);
-	}();
 	const std::string ext = FileActive() ? std::filesystem::path(m_files[size_t(m_activeFile)].path).extension().string() : std::string(".script");
 	const float fontSize = m_codeFontSize > 0.f ? m_codeFontSize : Theme().fontSize - 1.f;
-	right.Child(ui::CodeEditor().Id("script.code").Grow().Bind(m_codeBuffer).Syntax(ext == ".script" ? kScriptRules : kJsonRules)
+	right.Child(ui::CodeEditor().Id("script.code").Grow().Bind(m_codeBuffer).Syntax(ext == ".script" ? kScriptRules : ui::JsonSyntax())
 					.ErrorLine(m_scriptCheckFor == label ? m_scriptErrorLine : 0).Placeholder(ui::Tr("sandbox.script.placeholder")).FontSize(fontSize));
 	if (!m_scriptCheck.empty())
 		right.Child(ui::Label(m_scriptCheck).Color(m_scriptCheck == "Script valide" ? th.success : th.danger).FontSize(12.f).Ellipsis());

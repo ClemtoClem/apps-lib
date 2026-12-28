@@ -61,7 +61,7 @@ bool World::Open() {
 	}
 	m_surfaces.Clear();
 	m_terrain = std::make_unique<TerrainGenerator>(m_config.seed, TerrainPalette::Resolve(m_blocks, m_config.terrainContent), t, &m_blocks, m_config.structures);
-	// Numérotation des blocs : propre à ce monde, indépendante de l'ordre des mods.
+	// Numérotation des blocs : propre à ce monde, indépendante de l'ordre des plugins.
 	const std::filesystem::path names = m_config.directory / "blocks.txt";
 	if (!m_palette.Load(names, m_blocks)) {
 		m_palette.Reset(m_blocks);
@@ -110,7 +110,7 @@ bool World::DeliverChunk(const IVec3 &coord, std::span<const uint8_t> blob, std:
 		for (size_t i = 0; i < size_t(kChunkVolume); ++i)
 			r.data.voxels[i] = local(r.data.voxels[i]);
 	r.data.entities.clear();
-	r.fromDisk = true; // déjà complet : pas de générateur de mod par-dessus
+	r.fromDisk = true; // déjà complet : pas de générateur de plugin par-dessus
 	m_loaded.Push(std::move(r));
 	m_pendingLoads.fetch_sub(1);
 	return true;
@@ -189,7 +189,7 @@ void World::RepairNumbering() {
 
 void World::RepairLiquids() {
 	std::vector<IVec3> saved = m_storage->SavedChunks();
-	if (saved.empty() || !m_config.terrain.script.empty()) { // monde neuf, ou terrain écrit en script
+	if (saved.empty() || !m_config.terrain.script.empty()) { // monde neuf, ou terrain écrit par un générateur externe
 		m_storage->SetMeta("liquids", "1");
 		return;
 	}
@@ -336,6 +336,46 @@ bool World::SetBlock(int x, int y, int z, BlockId id, uint8_t orient) {
 	// Un changement peut faire tomber un bloc au-dessus ou couler un liquide voisin.
 	if (!m_config.remote)
 		ScheduleBlockPhysics({x, y, z});
+	return true;
+}
+
+bool World::EditCells(const IVec3 &coord, std::span<const CellEdit> cells) {
+	Chunk *chunk = ReadyChunk(MakeChunkKey(coord));
+	if (!chunk)
+		return false;
+	if (cells.empty())
+		return true;
+	const bool modified = chunk->Modified();
+	IVec3 lo{0, 0, 0}, hi{0, 0, 0}; // voisins dont la face commune change
+	bool lightChanged = false;
+	const std::vector<uint8_t> *cost = m_meshContext ? &m_meshContext->lightCost : nullptr;
+	for (const CellEdit &c : cells) {
+		const BlockId old = chunk->Get(c.x, c.y, c.z);
+		if (old == c.id)
+			continue;
+		chunk->Set(c.x, c.y, c.z, c.id);
+		if (cost && ((old < cost->size() ? (*cost)[old] : 0) != (c.id < cost->size() ? (*cost)[c.id] : 0)))
+			lightChanged = true;
+		const int p[3] = {c.x, c.y, c.z};
+		for (int k = 0; k < 3; ++k) {
+			if (p[k] == 0)
+				lo[k] = -1;
+			if (p[k] == kChunkMask)
+				hi[k] = 1;
+		}
+	}
+	chunk->SetModified(modified);
+	// La lumière du ciel se diffuse sur `kLightPad` blocs : les chunks à cette portée sont remaillés aussi.
+	const int pad = lightChanged ? kLightPad : 0;
+	for (int dy = -pad; dy <= (lo.y || hi.y ? 1 : 0) + pad; ++dy)
+		for (int dz = -pad; dz <= (lo.z || hi.z ? 1 : 0) + pad; ++dz)
+			for (int dx = -pad; dx <= (lo.x || hi.x ? 1 : 0) + pad; ++dx) {
+				const bool x = dx < 0 || dx > 0 || lo.x || hi.x, y = dy < 0 || dy > 0 || lo.y || hi.y, z = dz < 0 || dz > 0 || lo.z || hi.z;
+				if (dx * dx + dy * dy + dz * dz > (pad + 1) * (pad + 1) + 2) // sphère un peu élargie
+					continue;
+				if (x || y || z || pad) // au cœur de la marge, seuls les axes modifiés comptent
+					MarkDirty(coord + IVec3{dx, dy, dz});
+			}
 	return true;
 }
 
@@ -984,9 +1024,9 @@ void World::SimulateEntities(std::span<const math::FVector3> foci, float dt) {
 		}
 		const math::FVector3 wanted = v.value;
 		MoveBody(t.position, v.value, b, dt);
-		// Bloquée contre une marche d'un bloc : petit saut.
-		if (b.onGround && ((wanted.x != 0.f && v.value.x == 0.f) || (wanted.z != 0.f && v.value.z == 0.f))) {
-			v.value = {wanted.x, 7.5f, wanted.z};
+		// Bloquée contre une marche d'un bloc : saut automatique (assez haut pour franchir 1 bloc).
+		if (b.jumpSpeed > 0.f && b.onGround && ((wanted.x != 0.f && v.value.x == 0.f) || (wanted.z != 0.f && v.value.z == 0.f))) {
+			v.value = {wanted.x, b.jumpSpeed, wanted.z};
 		}
 	});
 }
@@ -1308,41 +1348,41 @@ bool World::PointInSolid(const math::FVector3 &p) const {
 	const BlockId id = GetBlock(x, y, z);
 	if (!m_blocks.IsSolid(id))
 		return false;
-	const std::vector<BlockBox> &col = m_blocks.Get(id).collision;
+	const std::vector<SolidBox> &col = m_blocks.Get(id).collision;
 	if (col.empty())
 		return true; // cube plein
 	const math::FVector3 c{float(x) + 0.5f, float(y) + 0.5f, float(z) + 0.5f};
 	const uint8_t orient = GetOrient(x, y, z);
-	for (const BlockBox &local : col) {
-		const BlockBox b = RotateBox(local, orient);
-		const float x0 = c.x + std::min(b[0], b[3]), x1 = c.x + std::max(b[0], b[3]);
-		const float y0 = c.y + std::min(b[1], b[4]), y1 = c.y + std::max(b[1], b[4]);
-		const float z0 = c.z + std::min(b[2], b[5]), z1 = c.z + std::max(b[2], b[5]);
-		if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p.z >= z0 && p.z <= z1)
+	for (const SolidBox &local : col)
+		if (local.Rotated(orient).Contains(p - c))
 			return true;
-	}
 	return false;
 }
 
-bool World::Collide(const math::FAABB &box, int axis, float dir, float &contact, const math::FAABB *from) const {
+bool World::Collide(const math::FAABB &box, int axis, float dir, float &contact, const math::FAABB *from, bool *sloped) const {
 	const int x0 = math::FastFloor(box.min.x), x1 = math::FastFloor(box.max.x - 1e-4f);
 	const int y0 = math::FastFloor(box.min.y), y1 = math::FastFloor(box.max.y - 1e-4f);
 	const int z0 = math::FastFloor(box.min.z), z1 = math::FastFloor(box.max.z - 1e-4f);
 	bool hit = false;
 	contact = dir > 0 ? 1e30f : -1e30f;
-	auto test = [&](const math::FVector3 &lo, const math::FVector3 &hi) {
-		if (box.min.x >= hi.x || box.max.x <= lo.x || box.min.y >= hi.y || box.max.y <= lo.y || box.min.z >= hi.z || box.max.z <= lo.z)
+	auto test = [&](const SolidBox &shape) {
+		if (!shape.Overlaps(box))
 			return;
 		hit = true;
-		if (axis >= 0)
-			contact = dir > 0 ? std::min(contact, lo[axis]) : std::max(contact, hi[axis]);
+		if (axis < 0)
+			return;
+		const SolidBox::Contact face = shape.Face(box, axis, dir);
+		const float nearer = dir > 0 ? contact - face.at : face.at - contact; // > 0 : rencontrée avant les autres
+		if (nearer > -1e-4f && sloped)
+			*sloped = face.sloped || (nearer < 1e-4f && *sloped);
+		if (nearer > 0.f)
+			contact = face.at;
 	};
 	// Forme partielle déjà traversée au départ (porte fermée sur le joueur) : elle ne retient pas, on
 	// peut en sortir.
-	auto inside = [&](const math::FVector3 &lo, const math::FVector3 &hi) {
+	auto inside = [&](const SolidBox &shape) {
 		constexpr float kDeep = 0.02f;
-		return from && from->min.x < hi.x - kDeep && from->max.x > lo.x + kDeep && from->min.y < hi.y - kDeep && from->max.y > lo.y + kDeep &&
-			   from->min.z < hi.z - kDeep && from->max.z > lo.z + kDeep;
+		return from && shape.Overlaps({from->min + math::FVector3(kDeep), from->max - math::FVector3(kDeep)});
 	};
 	// Une rangée de plus en Y : les boîtes d'un bloc peuvent déborder (barrière haute de
 	// 1,5 bloc, étagère accrochée sous le bloc).
@@ -1352,26 +1392,31 @@ bool World::Collide(const math::FAABB &box, int axis, float dir, float &contact,
 				const BlockId id = GetBlock(x, y, z);
 				if (!m_blocks.IsSolid(id))
 					continue;
-				const std::vector<BlockBox> &col = m_blocks.Get(id).collision;
+				const std::vector<SolidBox> &col = m_blocks.Get(id).collision;
 				const math::FVector3 c{float(x) + 0.5f, float(y) + 0.5f, float(z) + 0.5f};
 				if (col.empty()) {
 					if (y >= y0 && y <= y1)
-						test(c - math::FVector3(0.5f), c + math::FVector3(0.5f));
+						test({c - math::FVector3(0.5f), c + math::FVector3(0.5f)});
 				} else {
 					const uint8_t orient = GetOrient(x, y, z);
-					for (const BlockBox &local : col) {
-						const BlockBox b = RotateBox(local, orient);
-						const math::FVector3 lo = c + math::FVector3{b[0], b[1], b[2]}, hi = c + math::FVector3{b[3], b[4], b[5]};
-						if (!inside(lo, hi))
-							test(lo, hi);
-					}
+					for (const SolidBox &local : col)
+						if (const SolidBox shape = local.Rotated(orient).Moved(c); !inside(shape))
+							test(shape);
 				}
 				if (hit && axis < 0)
 					return true;
 			}
-	for (const math::FAABB &o : obstacles)
-		test(o.min, o.max);
+	for (const SolidBox &o : obstacles)
+		test(o);
 	return hit;
+}
+
+std::optional<float> World::GroundHeight(const math::FVector3 &p, float reach) const {
+	constexpr float kThin = 1e-3f;
+	float top = 0.f;
+	if (!Collide({{p.x - kThin, p.y - reach, p.z - kThin}, {p.x + kThin, p.y, p.z + kThin}}, 1, -1.f, top))
+		return std::nullopt;
+	return top;
 }
 
 void World::MoveBody(math::FVector3 &position, math::FVector3 &velocity, Body &body, float dt) const {
@@ -1379,13 +1424,87 @@ void World::MoveBody(math::FVector3 &position, math::FVector3 &velocity, Body &b
 		position += velocity * dt;
 		return;
 	}
+	bool grounded = body.onGround; // sol au pas précédent : le corps suit une pente qui descend
 	body.onGround = false;
 	const math::FVector3 delta = velocity * dt;
 	// Sous-pas : jamais plus de 0,45 bloc par axe (pas de tunnel à travers un mur).
 	const float maxStep = std::max({std::fabs(delta.x), std::fabs(delta.y), std::fabs(delta.z)});
 	const int steps = std::max(1, static_cast<int>(std::ceil(maxStep / 0.45f)));
 	const math::FVector3 stepDelta = delta / static_cast<float>(steps);
+	auto blocked = [&](const math::FVector3 &p) {
+		const math::FAABB box{p - body.halfExtents, p + body.halfExtents};
+		float ignored = 0.f;
+		return Collide(box, -1, 0.f, ignored, nullptr);
+	};
+	// Franchissement automatique d'une marche (bloc de 1, escalier, bord de berge en nage) :
+	// monte de `stepHeight`, avance, puis se repose sur le premier appui rencontré.
+	auto stepUp = [&](int axis, float d) -> bool {
+		if (body.stepHeight <= 0.f || body.gravity < 0.f || !(body.onGround || body.gravity == 0.f))
+			return false;
+		const float rise = body.stepHeight;
+		math::FVector3 raised = position;
+		raised.y += rise;
+		if (blocked(raised))
+			return false;
+		math::FVector3 target = raised;
+		target[axis] += d;
+		if (blocked(target))
+			return false;
+		float contact = 0.f;
+		for (float h = 0.f; h <= rise + 0.06f; h += 0.025f) {
+			math::FVector3 probe = target;
+			probe.y = target.y - h;
+			const math::FAABB pbox{probe - body.halfExtents, probe + body.halfExtents};
+			if (!Collide(pbox, 1, -1.f, contact, nullptr))
+				continue;
+			const float snapped = contact + body.halfExtents.y + 1e-3f;
+			if (snapped > position.y + rise + 0.02f || snapped < position.y - 0.02f)
+				return false;
+			position = {target.x, snapped, target.z};
+			body.onGround = true;
+			return true;
+		}
+		return false;
+	};
+	// Pente praticable : jusqu'à 2 de haut pour 1 de long (63°).
+	constexpr float kSteepest = 2.f;
+	auto slopeUp = [&](const math::FVector3 &next, float d) -> bool {
+		if (body.gravity < 0.f)
+			return false;
+		const math::FAABB box{next - body.halfExtents, next + body.halfExtents};
+		float top = 0.f;
+		bool sloped = false;
+		if (!Collide(box, 1, -1.f, top, nullptr, &sloped) || !sloped)
+			return false;
+		const float y = top + body.halfExtents.y + 1e-3f;
+		if (y - position.y > std::fabs(d) * kSteepest + 5e-3f || blocked({next.x, y, next.z}))
+			return false;
+		position = {next.x, std::max(y, position.y), next.z};
+		body.onGround = true;
+		return true;
+	};
+	auto slopeDown = [&](const math::FVector3 &start, float moved) {
+		math::FVector3 low = position;
+		low.y -= moved * kSteepest + 0.02f;
+		float top = 0.f;
+		bool sloped = false;
+		if (!Collide({low - body.halfExtents, low + body.halfExtents}, 1, -1.f, top, nullptr, &sloped))
+			return;
+		if (!sloped) { // sol plat : le pied d'une pente que le corps vient de quitter, pas une marche
+			const math::FVector3 below = start - math::FVector3{0.f, 0.02f, 0.f};
+			float before = 0.f;
+			if (!Collide({below - body.halfExtents, below + body.halfExtents}, 1, -1.f, before, nullptr, &sloped) || !sloped)
+				return;
+		}
+		const float y = top + body.halfExtents.y + 1e-3f;
+		if (y > position.y + 1e-3f)
+			return;
+		position.y = y;
+		velocity.y = 0.f;
+		body.onGround = true;
+	};
 	for (int s = 0; s < steps; ++s) {
+		const math::FVector3 start = position;
 		for (const int a : {1, 0, 2}) { // Y d'abord : appui stable au sol
 			const float d = stepDelta[a];
 			if (d == 0.f)
@@ -1399,6 +1518,8 @@ void World::MoveBody(math::FVector3 &position, math::FVector3 &velocity, Body &b
 				position = next;
 				continue;
 			}
+			if (a != 1 && (slopeUp(next, d) || stepUp(a, d))) // pente montée, marche franchie sans sauter
+				continue;
 			// Contact : se coller à la face de la boîte touchée (cube plein ou forme du bloc).
 			const float snapped = d > 0.f ? contact - body.halfExtents[a] - 1e-3f : contact + body.halfExtents[a] + 1e-3f;
 			// Jamais en arrière (déjà en contact) ni au-delà du pas demandé.
@@ -1407,6 +1528,9 @@ void World::MoveBody(math::FVector3 &position, math::FVector3 &velocity, Body &b
 				body.onGround = true;
 			velocity[a] = 0.f;
 		}
+		grounded = grounded || body.onGround;
+		if (const float moved = std::hypot(position.x - start.x, position.z - start.z); grounded && moved > 0.f && body.gravity > 0.f && velocity.y <= 0.f)
+			slopeDown(start, moved);
 	}
 }
 
@@ -1425,41 +1549,24 @@ std::optional<RayHit> World::Raycast(const math::FVector3 &origin, const math::F
 	float t = 0.f;
 	std::optional<RayHit> best; // forme touchée la plus proche
 	// Formes en boîtes (porte, dalle, volet) : on ne touche que la matière, pas toute la cellule.
+	auto testShape = [&](const IVec3 &cell, BlockId id, const SolidBox &shape) {
+		const auto hit = shape.Rotated(GetOrient(cell.x, cell.y, cell.z)).Raycast(origin - (cell.ToFloat() + math::FVector3(0.5f)), dir);
+		if (hit && !(best && best->distance <= hit->distance))
+			best = RayHit{cell, hit->normal, id, hit->distance};
+	};
 	auto testBoxes = [&](const IVec3 &cell, BlockId id, const std::vector<BlockBox> &boxes) {
-		const uint8_t orient = GetOrient(cell.x, cell.y, cell.z);
-		const math::FVector3 local = origin - (cell.ToFloat() + math::FVector3(0.5f));
-		for (const BlockBox &raw : boxes) {
-			const BlockBox b = RotateBox(raw, orient);
-			float enter = -1e30f, leave = 1e30f;
-			int enterAxis = 0;
-			for (int a = 0; a < 3; ++a) {
-				const float lo = b[size_t(a)], hi = b[size_t(a) + 3];
-				if (std::fabs(dir[a]) < 1e-9f) {
-					if (local[a] < lo || local[a] > hi)
-						leave = -1e30f; // parallèle et à côté
-					continue;
-				}
-				const float k = 1.f / dir[a];
-				const float tIn = ((dir[a] > 0.f ? lo : hi) - local[a]) * k, tOut = ((dir[a] > 0.f ? hi : lo) - local[a]) * k;
-				if (tIn > enter) {
-					enter = tIn;
-					enterAxis = a;
-				}
-				leave = std::min(leave, tOut);
-			}
-			if (enter < 0.f || enter > leave || (best && best->distance <= enter))
-				continue; // manquée, ou l'œil est dedans
-			IVec3 n{};
-			(enterAxis == 0 ? n.x : enterAxis == 1 ? n.y : n.z) = enterAxis == 0 ? -step.x : enterAxis == 1 ? -step.y : -step.z;
-			best = RayHit{cell, n, id, enter};
-		}
+		for (const BlockBox &b : boxes)
+			testShape(cell, id, {{b[0], b[1], b[2]}, {b[3], b[4], b[5]}});
 	};
 	while (t <= maxDistance) {
 		const BlockId b = GetBlock(p.x, p.y, p.z);
 		if (b != kAir && m_blocks.MaterialOf(b) != Material::Liquid) {
 			const BlockDef &def = m_blocks.Get(b);
 			const bool connected = std::ranges::any_of(def.connect.faces, [](const std::vector<BlockBox> &f) { return !f.empty(); });
-			if (!def.boxes.empty() && def.mesh.empty() && !connected)
+			if (def.slanted) // pente : on vise sa surface
+				for (const SolidBox &shape : def.collision)
+					testShape(p, b, shape);
+			else if (!def.boxes.empty() && def.mesh.empty() && !connected)
 				testBoxes(p, b, def.boxes);
 			else if (!best || best->distance > t)
 				return RayHit{p, normal, b, t};

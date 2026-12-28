@@ -1,0 +1,81 @@
+{
+ "type": "creature",
+ "id": "wolf",
+ "template": "vanilla:animal_neutral",
+ "displayName": "entity.vanilla.wolf.name",
+ "description": "entity.vanilla.wolf.description",
+ "tags": [
+  "animal",
+  "neutral"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:wolf",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/wolf/wolf"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 0.85,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   0.85,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 8,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 10,
+   "speed": 3.2,
+   "damage": 2,
+   "targets": [
+    "vanilla:sheep",
+    "vanilla:rabbit_mob"
+   ],
+   "onlyProvoked": true
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:bone",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:forest"
+  ],
+  "chance": 0.006,
+  "max": 4,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:podzol",
+   "vanilla:snowy_grass"
+  ]
+ },
+ "xp": 3,
+ "properties": {
+  "tameable": true
+ }
+}

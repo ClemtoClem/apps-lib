@@ -76,6 +76,27 @@ ui::WidgetBuilder HudView::Build(float s, float top) {
 	root.Child(pinned(Plate(110, 6.f * s, pad(10.f, 5.f)).BindVisible(m.showInfo), ui::Anchor::TopLeft).Left(10.f * s).Top(10.f * s)
 				   .Child(ui::Label("").Bind(m.info).FontSize(12.f * s).Color(th.text)));
 
+	// Plugins : cadrans (vitesse, carburant…) en bas à gauche, hors de la barre d'outils.
+	root.Child(pinned(ui::Custom(m_painters.gauges).Width(412.f * s).Height(132.f * s).BindVisible(m.showGauges), ui::Anchor::BottomLeft).Left(10.f * s).Bottom(10.f * s));
+
+	// Plugins : panneau (score, chrono…) au milieu du bord droit, grand titre au-dessus du viseur.
+	root.Child(pinned(Plate(140, 6.f * s, pad(12.f, 8.f)).Gap(4.f * s).BindVisible(m.showBoard), ui::Anchor::Right).Right(10.f * s)
+				   .Children({
+					   ui::Label("").Bind(m.boardTitle).BindVisible(m.showBoardTitle).Bold().FontSize(14.f * s).Color(th.accent),
+					   ui::Row().Gap(18.f * s).Justify(ui::Justify::SpaceBetween).Children({
+						   ui::Label("").Bind(m.boardLeft).FontSize(13.f * s).Color(th.text),
+						   ui::Label("").Bind(m.boardRight).FontSize(13.f * s).Color(th.text),
+					   }),
+				   }));
+	root.Child(pinned(ui::Column().Id("hud.title").Gap(2.f * s).AlignItems(ui::Align::Center).BindVisible(m.showTitle), ui::Anchor::Top)
+				   .Top(ui::Length(24.f, ui::Unit::Pct, 0.f))
+				   .Children({
+					   ui::Label("").Id("hud.title.text").Bind(m.title).Bold().FontSize(40.f * s).Padding(pad(16.f, 4.f))
+						   .BorderRadius(math::Corners{8.f * s, 8.f * s, 8.f * s, 8.f * s}),
+					   ui::Label("").Id("hud.title.sub").Bind(m.subtitle).BindVisible(m.showSubtitle).FontSize(18.f * s).Padding(pad(12.f, 3.f))
+						   .BorderRadius(math::Corners{6.f * s, 6.f * s, 6.f * s, 6.f * s}),
+				   }));
+
 	std::string help;
 	for (const std::string_view key : kHelpKeys)
 		help += (help.empty() ? "" : "\n") + std::string(ui::Tr(key));
@@ -112,6 +133,9 @@ void HudView::Present(const HudModel &model, const sdl3::FRect &area, float s, f
 		m_ui->Find("hud.help").SetBackground(sdl3::Rgba(0, 0, 0, Fade(model.helpAlpha, 128.f)));
 		m_ui->Find("hud.help.text").SetColor(sdl3::WithAlpha(th.text, Fade(model.helpAlpha)));
 	}
+	if (model.showTitle)
+		for (const std::string_view id : {"hud.title.text", "hud.title.sub"})
+			m_ui->Find(id).SetColor(sdl3::WithAlpha(th.text, Fade(model.titleAlpha))).SetBackground(sdl3::Rgba(0, 0, 0, Fade(model.titleAlpha, 110.f)));
 	m_ui->Present(dt, area);
 }
 

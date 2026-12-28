@@ -1,0 +1,51 @@
+{
+	"type": "model",
+	"id": "chicken",
+	"format": "b3d",
+	"path": "models/chicken.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 39,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 41,
+			"to": 59,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 41,
+			"to": 59,
+			"fps": 45,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"from": 61,
+			"to": 89,
+			"fps": 45,
+			"loop": true
+		},
+		{
+			"name": "fall",
+			"from": 91,
+			"to": 99,
+			"fps": 70,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 91,
+			"to": 99,
+			"fps": 70,
+			"loop": true
+		}
+	]
+}

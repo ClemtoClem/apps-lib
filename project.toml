@@ -13,6 +13,7 @@ c_standard = "c17"
 layers = "libs"             # libs/<layer>/<module>/
 applications = ["apps", "games", "examples"]  # apps/, games/, examples/ et game/<application>/
 out = "build/out"
+plugins = ["games/voxelia/plugins"]  # games/voxelia/plugins/<plugin>/plugin.toml
 
 [layers]
 # Couches de la plus basse à la plus haute : un module ne peut dépendre que

@@ -1,7 +1,7 @@
 #pragma once
 // Fenêtre « Serveurs » : gère les serveurs locaux dans une fenêtre à part, à côté du jeu et
 // du Studio. On y crée, démarre, arrête et configure des serveurs Voxelia, on lit leur
-// console et on gère leurs joueurs, commandes, réglages, mods et sauvegardes.
+// console et on gère leurs joueurs, commandes, réglages, plugins et sauvegardes.
 #include <memory>
 #include <string>
 

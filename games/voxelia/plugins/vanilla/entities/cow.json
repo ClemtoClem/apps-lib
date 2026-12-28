@@ -1,0 +1,85 @@
+{
+ "type": "creature",
+ "id": "cow",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.cow.name",
+ "description": "entity.vanilla.cow.description",
+ "tags": [
+  "animal",
+  "passive",
+  "farm"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:cow",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/cow/cow",
+   "vanilla:mobs/cow/cow2",
+   "vanilla:mobs/cow/cow3"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 1.4,
+   "z": 0.9
+  },
+  "collider": [
+   0.9,
+   1.4,
+   0.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  {
+   "id": "follow",
+   "item": "vanilla:wheat",
+   "range": 8,
+   "speed": 2.0
+  },
+  {
+   "id": "flee",
+   "range": 2,
+   "speed": 2.4
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:beef",
+   2
+  ],
+  [
+   "vanilla:leather",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:forest",
+   "vanilla:mountains",
+   "vanilla:savanna"
+  ],
+  "chance": 0.015,
+  "max": 4,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "xp": 2
+}

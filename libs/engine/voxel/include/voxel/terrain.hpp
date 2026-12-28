@@ -61,12 +61,12 @@ struct TerrainPalette {
 		zirconium, tantalum, osmium, cadmium, iridium, rutile, sulfur, nitrate, phosphorous;
 	/// Créature des chunks neufs, par biome (`TerrainBiome`) ; vide : aucune.
 	std::array<std::string, 8> creatures;
-	/// Blocs de chaque rôle (« stone », « coal_ore »…) et créatures, décrits par les mods
+	/// Blocs de chaque rôle (« stone », « coal_ore »…) et créatures, décrits par les plugins
 	/// (`config.json`, clé « terrain »). Un rôle absent prend le bloc du même nom.
 	static TerrainPalette Resolve(BlockRegistry &reg, const dataio::NodePtr &content = nullptr);
 };
 
-/// `Empty` : ciel seulement, pour un générateur de mod qui construit tout le terrain.
+/// `Empty` : ciel seulement, pour un générateur de plugin qui construit tout le terrain.
 enum class GeneratorType : uint8_t { Normal = 0, Flat = 1, Amplified = 2, Archipelago = 3, Empty = 4 };
 
 enum class TerrainBiome : uint8_t { Plains, Forest, Desert, Snow, Taiga, Beach, Ocean, Mountains, Count };
@@ -90,7 +90,7 @@ struct TerrainShape {
 
 /// Structure préfabriquée placée automatiquement par le générateur.
 struct StructureRule {
-	std::string structure;	 // identifiant qualifié (« core:house »)
+	std::string structure;	 // identifiant qualifié (« vanilla:house »)
 	float chance = 0.25f;	 // probabilité par cellule de la grille
 	int spacing = 96;		 // côté de la cellule (blocs) : au plus une structure par cellule
 	uint32_t biomes = 0xFF; // masque de `TerrainBiome` (bit i : biome i autorisé)
@@ -104,7 +104,7 @@ struct TerrainSettings {
 	bool trees = true;
 	TerrainShape shape;
 	std::vector<StructureRule> structures;
-	/// Générateur de mod (« core:islands ») appliqué à chaque chunk neuf, après la génération de
+	/// Générateur de plugin (« vanilla:islands ») appliqué à chaque chunk neuf, après la génération de
 	/// base, par l'hôte (`World::SetGenerationHook`) ; vide : aucun.
 	std::string script;
 };
@@ -112,7 +112,7 @@ struct TerrainSettings {
 [[nodiscard]] dataio::NodePtr TerrainToJson(const TerrainSettings &t);
 [[nodiscard]] TerrainSettings TerrainFromJson(const dataio::NodePtr &j);
 
-/// Résolution d'une structure par identifiant (fournie par les mods).
+/// Résolution d'une structure par identifiant (fournie par les plugins).
 struct Structure;
 using StructureLookup = std::function<const Structure *(std::string_view id)>;
 
@@ -175,7 +175,7 @@ private:
 	[[nodiscard]] BlockId OreAt(int x, int y, int z, int depth) const;
 	/// Faille / crevasse verticale.
 	[[nodiscard]] bool IsFault(int x, int z, int y) const;
-	/// Lac de lave souterrain (poche de `core:lava` liquide) à (x, y, z) pour une
+	/// Lac de lave souterrain (poche de `vanilla:lava` liquide) à (x, y, z) pour une
 	/// profondeur donnée ; `kAir` sinon. Scellé : les failles ne le percent pas.
 	[[nodiscard]] BlockId LavaLakeAt(int x, int y, int z, int depth) const;
 

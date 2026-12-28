@@ -26,8 +26,6 @@ struct TerminalRow {
 /// Coupe `line` (sans '\n') en rangées de `columns` colonnes, aux espaces si possible. La suite d'une
 /// ligne reprend son indentation ; `hang` : indentation imposée (-1 : déduite du texte).
 [[nodiscard]] std::vector<TerminalRow> WrapTerminalLine(std::string_view line, int columns, int hang = -1);
-/// Script incomplet (accolade, parenthèse ou texte non fermé) : Entrée ajoute une ligne.
-[[nodiscard]] bool NeedsMoreInput(std::string_view source);
 /// Clé du premier message `i18n::Msg` contenu dans `text` (vide : aucun).
 [[nodiscard]] std::string_view MessageKey(std::string_view text) noexcept;
 /// Vrai si `text` porte un message d'erreur, d'après sa clé (« …error… », « …unknown… »).

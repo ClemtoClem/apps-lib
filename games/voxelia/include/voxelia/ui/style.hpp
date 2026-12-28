@@ -31,5 +31,7 @@ void Apply(ui::Ui &ui, const ui::Theme &theme);
 /// Interface retenue au style Voxelia, traduite, sur le canvas et les entrées de `immediate` ;
 /// `window` : fenêtre dont elle reçoit les entrées (0 : toutes).
 [[nodiscard]] std::unique_ptr<ui::Ui> MakeUi(ui::Context &immediate, sdl3::WindowID window = 0);
+/// Variante dense des outils (Studio) : textes et champs plus petits, beaucoup de réglages à la fois.
+[[nodiscard]] std::unique_ptr<ui::Ui> MakeToolUi(ui::Context &immediate, sdl3::WindowID window = 0);
 
 } // namespace voxelia::style

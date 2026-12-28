@@ -392,33 +392,57 @@ bool SetDeclaration(StyleProps &props, std::string_view name, std::string_view v
 		props.SetPadding(s);
 		return true;
 	}
-	if (name == "border") {
-		// "border: <largeur> <color>" (ou "solid" ignoré).
+	if (name == "border" || name == "border-top" || name == "border-right" || name == "border-bottom" || name == "border-left") {
+		// "border: <largeur> <color>" (ou "solid" ignoré) ; "border-<côté>" n'en règle
+		// qu'un. La couleur, elle, est commune aux quatre côtés.
 		float width = 1.f;
 		sdl3::Color color{0, 0, 0, 255};
 		for (std::string_view tok : Split(value, ' ')) {
-			if (tok.empty() || tok == "solid" || tok == "none")
+			if (tok.empty() || tok == "solid")
 				continue;
-			if (auto w = ParseFloat(tok))
+			if (tok == "none")
+				width = 0.f;
+			else if (auto w = ParseFloat(tok))
 				width = *w;
 			else if (auto c = ParseColor(tok))
 				color = *c;
 			else
 				return false;
 		}
-		props.borderTopWidth = props.borderRightWidth = props.borderBottomWidth = props.borderLeftWidth = width;
+		const bool all = name == "border";
+		if (all || name == "border-top")
+			props.borderTopWidth = width;
+		if (all || name == "border-right")
+			props.borderRightWidth = width;
+		if (all || name == "border-bottom")
+			props.borderBottomWidth = width;
+		if (all || name == "border-left")
+			props.borderLeftWidth = width;
 		props.borderColor = color;
 		return true;
 	}
 	if (name == "border-radius") {
-		const auto parts = Split(value, ' ');
-		if (parts.size() == 1) {
-			if (auto r = ParseFloat(parts[0])) {
-				props.SetBorderRadius(math::Corners(*r));
-				return true;
-			}
+		// Une valeur, ou quatre : haut gauche, haut droit, bas droit, bas gauche.
+		std::vector<float> radii;
+		for (std::string_view tok : Split(value, ' ')) {
+			if (tok.empty())
+				continue;
+			const auto r = ParseFloat(tok);
+			if (!r)
+				return false;
+			radii.push_back(*r);
 		}
-		return false;
+		if (radii.size() == 1) {
+			props.SetBorderRadius(math::Corners(radii[0]));
+			return true;
+		}
+		if (radii.size() != 4)
+			return false;
+		props.borderTopLeftRadius = radii[0];
+		props.borderTopRightRadius = radii[1];
+		props.borderBottomRightRadius = radii[2];
+		props.borderBottomLeftRadius = radii[3];
+		return true;
 	}
 	if (name == "background" || name == "background-color") {
 		if (auto c = ParseColor(value)) {

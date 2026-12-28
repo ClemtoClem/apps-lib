@@ -1,0 +1,147 @@
+[
+	{
+		"type": "sound",
+		"id": "bat_idle",
+		"path": "sounds/bat_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "bull_frog_idle",
+		"path": "sounds/bull_frog_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cat_death",
+		"path": "sounds/cat_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cat_hurt",
+		"path": "sounds/cat_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cat_idle",
+		"path": "sounds/cat_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "chicken_death",
+		"path": "sounds/chicken_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "chicken_hurt",
+		"path": "sounds/chicken_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "chicken_idle",
+		"path": "sounds/chicken_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cow_death",
+		"path": "sounds/cow_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cow_hurt",
+		"path": "sounds/cow_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "cow_idle",
+		"path": "sounds/cow_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "dart_frog_idle",
+		"path": "sounds/dart_frog_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "horse_death",
+		"path": "sounds/horse_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "horse_hurt",
+		"path": "sounds/horse_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "horse_idle",
+		"path": "sounds/horse_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "pig_death",
+		"path": "sounds/pig_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "pig_hurt",
+		"path": "sounds/pig_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "pig_idle",
+		"path": "sounds/pig_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "reindeer_death",
+		"path": "sounds/reindeer_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "reindeer_hurt",
+		"path": "sounds/reindeer_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "reindeer_idle",
+		"path": "sounds/reindeer_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "sheep_death",
+		"path": "sounds/sheep_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "sheep_hurt",
+		"path": "sounds/sheep_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "sheep_idle",
+		"path": "sounds/sheep_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "song_bird_idle",
+		"path": "sounds/song_bird_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "tree_frog_idle",
+		"path": "sounds/tree_frog_idle.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "turkey_death",
+		"path": "sounds/turkey_death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "turkey_hurt",
+		"path": "sounds/turkey_hurt.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "turkey_idle",
+		"path": "sounds/turkey_idle.ogg"
+	}
+]

@@ -1,0 +1,439 @@
+// Configuration du plugin « vanilla » : valeurs lues par le moteur et les scripts
+// (content.config("…") côté script). Un autre plugin peut remplacer une clé de
+// premier niveau en déclarant sa propre configuration.
+{
+	"type": "config",
+	"values": {
+		"world": {
+			"generator": "vanilla:overworld",
+			// Dimension du monde ordinaire (les autres : world/dimensions.json).
+			"dimension": "vanilla:overworld",
+			"startTime": 0.3
+		},
+		"player": {
+			"speed": 4.3,
+			"jumpSpeed": 8.4,
+			"model": "vanilla:biped",
+			"skin": "vanilla:entities/steve",
+			// Barre d'objets de départ : les neuf premiers blocs connus.
+			"hotbar": ["vanilla:grass", "vanilla:dirt", "vanilla:stone", "vanilla:cobble", "vanilla:oak_planks", "vanilla:oak_log", "vanilla:glass", "vanilla:bricks", "vanilla:glowstone", "vanilla:sand", "vanilla:water", "vanilla:oak_leaves"],
+			"starterKit": [
+				[
+					"vanilla:wooden_pickaxe",
+					1
+				],
+				[
+					"vanilla:wooden_axe",
+					1
+				],
+				[
+					"vanilla:wooden_sword",
+					1
+				],
+				[
+					"vanilla:oak_planks",
+					32
+				],
+				[
+					"vanilla:torch",
+					16
+				],
+				[
+					"vanilla:crafting_table",
+					1
+				],
+				[
+					"vanilla:bread",
+					6
+				],
+				[
+					"vanilla:apple",
+					4
+				],
+				[
+					"vanilla:wheat_seeds",
+					8
+				],
+				[
+					"vanilla:wooden_hoe",
+					1
+				],
+				[
+					"vanilla:shelf",
+					2
+				],
+				[
+					"vanilla:table",
+					1
+				],
+				[
+					"vanilla:chair",
+					2
+				],
+				[
+					"vanilla:lamp",
+					2
+				]
+			]
+		},
+		// Skins proposés à l'écran de personnalisation : tout le dossier
+		// textures/skins (et quelques skins mis en avant).
+		"skins": {
+			"folder": "vanilla:skins/",
+			"featured": [
+				"vanilla:entities/steve",
+				"vanilla:entities/alex",
+				"vanilla:skins/skin_prince",
+				"vanilla:skins/skin_princess",
+				"vanilla:skins/skin_rogue_male",
+				"vanilla:skins/skin_rogue_female",
+				"vanilla:skins/skin_farmer_male",
+				"vanilla:skins/skin_farmer_female",
+				"vanilla:skins/skin_castaway_male",
+				"vanilla:skins/skin_castaway_female"
+			]
+		},
+		// Palettes de couleurs (herbe, feuillage, eau) selon température et humidité.
+		"colormaps": {
+			"grass": "vanilla:colormap/grass",
+			"foliage": "vanilla:colormap/foliage",
+			"water": "vanilla:colormap/water"
+		},
+		"crafting": {
+			"tableStation": "vanilla:crafting_table",
+			"cookingStation": "vanilla:furnace",
+			"categories": [
+				{
+					"id": "all",
+					"name": "recipe.category.all"
+				},
+				{
+					"id": "tools",
+					"name": "recipe.category.tools"
+				},
+				{
+					"id": "combat",
+					"name": "recipe.category.combat"
+				},
+				{
+					"id": "building",
+					"name": "recipe.category.building"
+				},
+				{
+					"id": "decoration",
+					"name": "recipe.category.decoration"
+				},
+				{
+					"id": "furniture",
+					"name": "recipe.category.furniture"
+				},
+				{
+					"id": "food",
+					"name": "recipe.category.food"
+				},
+				{
+					"id": "materials",
+					"name": "recipe.category.materials"
+				},
+				{
+					"id": "dyes",
+					"name": "recipe.category.dyes"
+				},
+				{
+					"id": "magic",
+					"name": "recipe.category.magic"
+				},
+				{
+					"id": "stations",
+					"name": "recipe.category.stations"
+				}
+			]
+		},
+		"sounds": {
+			"step": "vanilla:step",
+			"place": "vanilla:place",
+			"break": "vanilla:break",
+			"pickup": "vanilla:pickup",
+			"hurt": "vanilla:hurt",
+			"hit": "vanilla:dirt_hit",
+			"eat": "vanilla:eat",
+			"xp": "vanilla:xp",
+			"levelUp": "vanilla:level_up",
+			"equip": "vanilla:equip",
+			"trade": "vanilla:trade",
+			"craft": "vanilla:craft",
+			"cook": "vanilla:cook",
+			"toolBreak": "vanilla:tool_breaks",
+			"death": "vanilla:death"
+		},
+		// Effets de statut : nom, couleur et sens (bénéfique ou non) pour l'interface.
+		"effects": {
+			"regeneration": {
+				"name": "effect.regeneration.name",
+				"color": [
+					205,
+					92,
+					171
+				],
+				"good": true
+			},
+			"poison": {
+				"name": "effect.poison.name",
+				"color": [
+					78,
+					147,
+					49
+				],
+				"good": false
+			},
+			"speed": {
+				"name": "effect.speed.name",
+				"color": [
+					124,
+					175,
+					198
+				],
+				"good": true
+			},
+			"slowness": {
+				"name": "effect.slowness.name",
+				"color": [
+					90,
+					108,
+					129
+				],
+				"good": false
+			},
+			"hunger": {
+				"name": "effect.hunger.name",
+				"color": [
+					88,
+					118,
+					83
+				],
+				"good": false
+			},
+			"strength": {
+				"name": "effect.strength.name",
+				"color": [
+					147,
+					36,
+					35
+				],
+				"good": true
+			},
+			"resistance": {
+				"name": "effect.resistance.name",
+				"color": [
+					153,
+					69,
+					58
+				],
+				"good": true
+			},
+			"jump_boost": {
+				"name": "effect.jump_boost.name",
+				"color": [
+					34,
+					255,
+					76
+				],
+				"good": true
+			},
+			"night_vision": {
+				"name": "effect.night_vision.name",
+				"color": [
+					31,
+					31,
+					161
+				],
+				"good": true
+			},
+			"absorption": {
+				"name": "effect.absorption.name",
+				"color": [
+					37,
+					82,
+					165
+				],
+				"good": true
+			},
+			"darkness": {
+				"name": "effect.darkness.name",
+				"color": [
+					30,
+					25,
+					35
+				],
+				"good": false
+			},
+			"mining_fatigue": {
+				"name": "effect.mining_fatigue.name",
+				"color": [
+					140,
+					140,
+					150
+				],
+				"good": false
+			},
+			"haste": {
+				"name": "effect.haste.name",
+				"color": [
+					217,
+					192,
+					67
+				],
+				"good": true
+			}
+		},
+		// Ciel : carte de nuages (textures/environment/clouds.png) et leur altitude.
+		"sky": {
+			"clouds": "vanilla:environment/clouds",
+			"rain": "vanilla:environment/rain",
+			"snow": "vanilla:environment/snow",
+			"cloudHeight": 128,
+			"cloudSize": 384
+		},
+		"ambience": {
+			"interval": [
+				8,
+				20
+			],
+			"musicInterval": [
+				200,
+				420
+			]
+		},
+		"physics": {
+			"fallDamageSpeed": 14
+		},
+		"items": {
+			"lifetime": 300
+		},
+		"spawning": {
+			"maxCreatures": 28,
+			"maxHostile": 12,
+			"radius": 40
+		},
+		// Terrain : bloc de chaque rôle du générateur, et animaux des zones neuves par biome.
+		"terrain": {
+			"blocks": {
+				"stone": "vanilla:stone",
+				"dirt": "vanilla:dirt",
+				"grass": "vanilla:grass",
+				"sand": "vanilla:sand",
+				"water": "vanilla:water",
+				"snow": "vanilla:snow",
+				"gravel": "vanilla:gravel",
+				"bedrock": "vanilla:bedrock",
+				"coal_ore": "vanilla:coal_ore",
+				"iron_ore": "vanilla:iron_ore",
+				"ice": "vanilla:ice",
+				"inverted_soil": "vanilla:dirt",
+				"snowy_grass": "vanilla:snowy_grass",
+				"oak_log": "vanilla:oak_log",
+				"oak_leaves": "vanilla:oak_leaves",
+				"spruce_log": "vanilla:spruce_log",
+				"spruce_leaves": "vanilla:spruce_leaves",
+				"cactus": "vanilla:cactus",
+				"poppy": "vanilla:poppy",
+				"dandelion": "vanilla:dandelion",
+				"tall_grass": "vanilla:tall_grass",
+				"inverted_grass": "vanilla:inverted_grass",
+				"inverted_stone": "vanilla:inverted_stone",
+				"limestone": "vanilla:limestone",
+				"sandstone": "vanilla:sandstone",
+				"shale": "vanilla:shale",
+				"chalk": "vanilla:chalk",
+				"chert": "vanilla:chert",
+				"conglomerate": "vanilla:conglomerate",
+				"dolomite": "vanilla:dolomite",
+				"siltstone": "vanilla:siltstone",
+				"gypsum": "vanilla:gypsum",
+				"gneiss": "vanilla:gneiss",
+				"marble": "vanilla:marble",
+				"slate": "vanilla:slate",
+				"schist": "vanilla:schist",
+				"phyllite": "vanilla:phyllite",
+				"hornfels": "vanilla:hornfels",
+				"quartzite": "vanilla:quartzite",
+				"novaculite": "vanilla:novaculite",
+				"amphibolite": "vanilla:amphibolite",
+				"granite": "vanilla:granite",
+				"diorite": "vanilla:diorite",
+				"andesite": "vanilla:andesite",
+				"basalt": "vanilla:basalt",
+				"gabbro": "vanilla:gabbro",
+				"peridotite": "vanilla:peridotite",
+				"diabase": "vanilla:diabase",
+				"dolerite": "vanilla:dolerite",
+				"rhyolite": "vanilla:rhyolite",
+				"scoria": "vanilla:scoria",
+				"tuff": "vanilla:tuff",
+				"pumice": "vanilla:pumice",
+				"pegmatite": "vanilla:pegmatite",
+				"basaltic_glass": "vanilla:basaltic_glass",
+				"magma": "vanilla:magma",
+				"lava": "vanilla:magma",
+				"obsidian": "vanilla:obsidian",
+				"copper_ore": "vanilla:copper_ore",
+				"tin_ore": "vanilla:tin_ore",
+				"gold_ore": "vanilla:gold_ore",
+				"diamond_ore": "vanilla:diamond_ore",
+				"redstone_ore": "vanilla:redstone_ore",
+				"salt": "vanilla:salt",
+				"amethyst": "vanilla:amethyst",
+				"quartz": "vanilla:quartz",
+				"lead_ore": "vanilla:lead_ore",
+				"silver_ore": "vanilla:silver_ore",
+				"nickel_ore": "vanilla:nickel_ore",
+				"zinc_ore": "vanilla:zinc_ore",
+				"platinum_ore": "vanilla:platinum_ore",
+				"mercury_ore": "vanilla:mercury_ore",
+				"aluminum_ore": "vanilla:aluminum_ore",
+				"titanium_ore": "vanilla:titanium_ore",
+				"tungsten_ore": "vanilla:tungsten_ore",
+				"chromium_ore": "vanilla:chromium_ore",
+				"uranium_ore": "vanilla:uranium_ore",
+				"manganese_ore": "vanilla:manganese_ore",
+				"magnesium_ore": "vanilla:magnesium_ore",
+				"zirconium_ore": "vanilla:zirconium_ore",
+				"tantalum_ore": "vanilla:tantalum_ore",
+				"osmium_ore": "vanilla:osmium_ore",
+				"cadmium_ore": "vanilla:cadmium_ore",
+				"iridium_ore": "vanilla:iridium_ore",
+				"rutile_ore": "vanilla:rutile_ore",
+				"sulfur_ore": "vanilla:sulfur_ore",
+				"nitrate_ore": "vanilla:nitrate_ore",
+				"phosphorous_ore": "vanilla:phosphorous_ore"
+			},
+			"creatures": {
+				"plains": "vanilla:sheep",
+				"forest": "vanilla:sheep",
+				"beach": "vanilla:sheep",
+				"mountains": "vanilla:sheep",
+				"snow": "vanilla:fox",
+				"taiga": "vanilla:fox",
+				"desert": "vanilla:llama"
+			}
+		},
+		// Son de chaque évènement du jeu.
+		"sounds": {
+			"break": "vanilla:break",
+			"place": "vanilla:place",
+			"step": "vanilla:step",
+			"hurt": "vanilla:hurt",
+			"death": "vanilla:death",
+			"xp": "vanilla:xp",
+			"level_up": "vanilla:level_up",
+			"pickup": "vanilla:pickup",
+			"equip": "vanilla:equip",
+			"ui_click": "vanilla:ui_click",
+			"swim": "vanilla:water"
+		},
+		// Fissures d'un bloc qu'on casse : dix images, numérotées de 0 à 9.
+		"mining": {
+			"crackTexture": "vanilla:destroy_stage_"
+		}
+	}
+}

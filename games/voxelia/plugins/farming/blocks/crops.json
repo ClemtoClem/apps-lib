@@ -1,0 +1,8091 @@
+[
+	{
+		"id": "artichoke_0",
+		"displayName": "block.farming.artichoke.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/artichoke_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:artichoke",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:artichoke_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "artichoke_1",
+		"displayName": "block.farming.artichoke.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/artichoke_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:artichoke",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:artichoke_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "artichoke_2",
+		"displayName": "block.farming.artichoke.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/artichoke_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:artichoke",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:artichoke_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "artichoke_3",
+		"displayName": "block.farming.artichoke.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/artichoke_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:artichoke",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:artichoke_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "artichoke_4",
+		"displayName": "block.farming.artichoke.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/artichoke_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:artichoke",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:artichoke_0",
+			"seed": "farming:artichoke"
+		}
+	},
+	{
+		"id": "asparagus_0",
+		"displayName": "block.farming.asparagus.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/asparagus_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:asparagus",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:asparagus_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "asparagus_1",
+		"displayName": "block.farming.asparagus.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/asparagus_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:asparagus",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:asparagus_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "asparagus_2",
+		"displayName": "block.farming.asparagus.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/asparagus_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:asparagus",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:asparagus_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "asparagus_3",
+		"displayName": "block.farming.asparagus.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/asparagus_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:asparagus",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:asparagus_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "asparagus_4",
+		"displayName": "block.farming.asparagus.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/asparagus_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:asparagus",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:asparagus_0",
+			"seed": "farming:asparagus"
+		}
+	},
+	{
+		"id": "barley_0",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_1",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_2",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_3",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_4",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_5",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_6",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:barley_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "barley_7",
+		"displayName": "block.farming.barley.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/barley_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:barley",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:barley_0",
+			"seed": "farming:barley_seeds"
+		}
+	},
+	{
+		"id": "beans_0",
+		"displayName": "block.farming.beans.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/beans_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:beans",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:beans_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beans_1",
+		"displayName": "block.farming.beans.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/beans_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:beans",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:beans_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beans_2",
+		"displayName": "block.farming.beans.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/beans_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:beans",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:beans_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beans_3",
+		"displayName": "block.farming.beans.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/beans_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:beans",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:beans_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beans_4",
+		"displayName": "block.farming.beans.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/beans_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:beans",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:beans_0",
+			"seed": "farming:beans"
+		}
+	},
+	{
+		"id": "blackberry_0",
+		"displayName": "block.farming.blackberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blackberry_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blackberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blackberry_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blackberry_1",
+		"displayName": "block.farming.blackberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blackberry_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blackberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blackberry_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blackberry_2",
+		"displayName": "block.farming.blackberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blackberry_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blackberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blackberry_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blackberry_3",
+		"displayName": "block.farming.blackberry.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blackberry_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blackberry",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:blackberry_0",
+			"seed": "farming:blackberry"
+		}
+	},
+	{
+		"id": "blueberry_0",
+		"displayName": "block.farming.blueberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blueberry_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blueberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blueberry_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blueberry_1",
+		"displayName": "block.farming.blueberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blueberry_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blueberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blueberry_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blueberry_2",
+		"displayName": "block.farming.blueberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blueberry_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blueberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:blueberry_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "blueberry_3",
+		"displayName": "block.farming.blueberry.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/blueberry_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:blueberry",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:blueberry_0",
+			"seed": "farming:blueberry"
+		}
+	},
+	{
+		"id": "cabbage_0",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.3,
+				"replaceWith": "farming:cabbage_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cabbage_1",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.3,
+				"replaceWith": "farming:cabbage_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cabbage_2",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.3,
+				"replaceWith": "farming:cabbage_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cabbage_3",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.3,
+				"replaceWith": "farming:cabbage_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cabbage_4",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.3,
+				"replaceWith": "farming:cabbage_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cabbage_5",
+		"displayName": "block.farming.cabbage.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cabbage_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cabbage",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:cabbage_0",
+			"seed": "farming:cabbage"
+		}
+	},
+	{
+		"id": "chili_0",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_1",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_2",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_3",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_4",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_5",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_6",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:chili_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "chili_7",
+		"displayName": "block.farming.chili.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/chili_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:chili",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:chili_0",
+			"seed": "farming:chili"
+		}
+	},
+	{
+		"id": "coffee_0",
+		"displayName": "block.farming.coffee.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/coffee_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:coffee",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:coffee_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "coffee_1",
+		"displayName": "block.farming.coffee.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/coffee_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:coffee",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:coffee_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "coffee_2",
+		"displayName": "block.farming.coffee.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/coffee_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:coffee",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:coffee_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "coffee_3",
+		"displayName": "block.farming.coffee.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/coffee_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:coffee",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:coffee_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "coffee_4",
+		"displayName": "block.farming.coffee.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/coffee_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:coffee",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:coffee_0",
+			"seed": "farming:coffee"
+		}
+	},
+	{
+		"id": "corn_0",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_1",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_2",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_3",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_4",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_5",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_6",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:corn_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "corn_7",
+		"displayName": "block.farming.corn.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/corn_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:corn",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:corn_0",
+			"seed": "farming:corn"
+		}
+	},
+	{
+		"id": "cotton_0",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_1",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_2",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_3",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_4",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_5",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_6",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:cotton_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cotton_7",
+		"displayName": "block.farming.cotton.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cotton_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cotton",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:cotton_0",
+			"seed": "farming:cotton_seeds"
+		}
+	},
+	{
+		"id": "cucumber_0",
+		"displayName": "block.farming.cucumber.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cucumber_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cucumber",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:cucumber_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cucumber_1",
+		"displayName": "block.farming.cucumber.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cucumber_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cucumber",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:cucumber_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cucumber_2",
+		"displayName": "block.farming.cucumber.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cucumber_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cucumber",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:cucumber_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "cucumber_3",
+		"displayName": "block.farming.cucumber.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/cucumber_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:cucumber",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:cucumber_0",
+			"seed": "farming:cucumber"
+		}
+	},
+	{
+		"id": "eggplant_0",
+		"displayName": "block.farming.eggplant.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/eggplant_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:eggplant",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:eggplant_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "eggplant_1",
+		"displayName": "block.farming.eggplant.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/eggplant_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:eggplant",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:eggplant_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "eggplant_2",
+		"displayName": "block.farming.eggplant.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/eggplant_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:eggplant",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:eggplant_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "eggplant_3",
+		"displayName": "block.farming.eggplant.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/eggplant_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:eggplant",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:eggplant_0",
+			"seed": "farming:eggplant"
+		}
+	},
+	{
+		"id": "garlic_0",
+		"displayName": "block.farming.garlic.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/garlic_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:garlic",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:garlic_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "garlic_1",
+		"displayName": "block.farming.garlic.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/garlic_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:garlic",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:garlic_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "garlic_2",
+		"displayName": "block.farming.garlic.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/garlic_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:garlic",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:garlic_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "garlic_3",
+		"displayName": "block.farming.garlic.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/garlic_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:garlic",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:garlic_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "garlic_4",
+		"displayName": "block.farming.garlic.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/garlic_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:garlic",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:garlic_0",
+			"seed": "farming:garlic"
+		}
+	},
+	{
+		"id": "ginger_0",
+		"displayName": "block.farming.ginger.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/ginger_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:ginger",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:ginger_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "ginger_1",
+		"displayName": "block.farming.ginger.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/ginger_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:ginger",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:ginger_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "ginger_2",
+		"displayName": "block.farming.ginger.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/ginger_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:ginger",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:ginger_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "ginger_3",
+		"displayName": "block.farming.ginger.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/ginger_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:ginger",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:ginger_0",
+			"seed": "farming:ginger"
+		}
+	},
+	{
+		"id": "grapes_0",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_1",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_2",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_3",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_4",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_5",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_6",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:grapes_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "grapes_7",
+		"displayName": "block.farming.grapes.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/grapes_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:grapes",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:grapes_0",
+			"seed": "farming:grapes"
+		}
+	},
+	{
+		"id": "hemp_0",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_1",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_2",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_3",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_4",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_5",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_6",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:hemp_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "hemp_7",
+		"displayName": "block.farming.hemp.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/hemp_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:hemp",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:hemp_0",
+			"seed": "farming:hemp_seeds"
+		}
+	},
+	{
+		"id": "lettuce_0",
+		"displayName": "block.farming.lettuce.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/lettuce_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:lettuce",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:lettuce_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "lettuce_1",
+		"displayName": "block.farming.lettuce.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/lettuce_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:lettuce",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:lettuce_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "lettuce_2",
+		"displayName": "block.farming.lettuce.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/lettuce_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:lettuce",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:lettuce_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "lettuce_3",
+		"displayName": "block.farming.lettuce.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/lettuce_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:lettuce",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:lettuce_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "lettuce_4",
+		"displayName": "block.farming.lettuce.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/lettuce_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:lettuce",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:lettuce_0",
+			"seed": "farming:lettuce"
+		}
+	},
+	{
+		"id": "mint_0",
+		"displayName": "block.farming.mint.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/mint_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:mint_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:mint_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "mint_1",
+		"displayName": "block.farming.mint.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/mint_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:mint_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:mint_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "mint_2",
+		"displayName": "block.farming.mint.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/mint_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:mint_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:mint_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "mint_3",
+		"displayName": "block.farming.mint.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/mint_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:mint",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:mint_0",
+			"seed": "farming:mint_seeds"
+		}
+	},
+	{
+		"id": "oat_0",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_1",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_2",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_3",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_4",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_5",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_6",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:oat_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "oat_7",
+		"displayName": "block.farming.oat.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/oat_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:oat",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:oat_0",
+			"seed": "farming:oat_seeds"
+		}
+	},
+	{
+		"id": "onion_0",
+		"displayName": "block.farming.onion.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/onion_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:onion",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:onion_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "onion_1",
+		"displayName": "block.farming.onion.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/onion_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:onion",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:onion_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "onion_2",
+		"displayName": "block.farming.onion.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/onion_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:onion",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:onion_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "onion_3",
+		"displayName": "block.farming.onion.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/onion_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:onion",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:onion_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "onion_4",
+		"displayName": "block.farming.onion.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/onion_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:onion",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:onion_0",
+			"seed": "farming:onion"
+		}
+	},
+	{
+		"id": "parsley_0",
+		"displayName": "block.farming.parsley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/parsley_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:parsley",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.15,
+				"replaceWith": "farming:parsley_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "parsley_1",
+		"displayName": "block.farming.parsley.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/parsley_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:parsley",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.15,
+				"replaceWith": "farming:parsley_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "parsley_2",
+		"displayName": "block.farming.parsley.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/parsley_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:parsley",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:parsley_0",
+			"seed": "farming:parsley"
+		}
+	},
+	{
+		"id": "peas_0",
+		"displayName": "block.farming.peas.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/peas_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:peas",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:peas_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "peas_1",
+		"displayName": "block.farming.peas.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/peas_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:peas",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:peas_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "peas_2",
+		"displayName": "block.farming.peas.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/peas_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:peas",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:peas_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "peas_3",
+		"displayName": "block.farming.peas.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/peas_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:peas",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "farming:peas_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "peas_4",
+		"displayName": "block.farming.peas.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/peas_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:peas",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:peas_0",
+			"seed": "farming:peas"
+		}
+	},
+	{
+		"id": "pepper_0",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_1",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_2",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_3",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_4",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_5",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:pepper_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pepper_6",
+		"displayName": "block.farming.pepper.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pepper_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pepper",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:pepper_0",
+			"seed": "farming:pepper"
+		}
+	},
+	{
+		"id": "pineapple_0",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_1",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_2",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_3",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_4",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_5",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_6",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:pineapple_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "pineapple_7",
+		"displayName": "block.farming.pineapple.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/pineapple_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:pineapple",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:pineapple_0",
+			"seed": "farming:pineapple"
+		}
+	},
+	{
+		"id": "raspberry_0",
+		"displayName": "block.farming.raspberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/raspberry_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:raspberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:raspberry_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "raspberry_1",
+		"displayName": "block.farming.raspberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/raspberry_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:raspberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:raspberry_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "raspberry_2",
+		"displayName": "block.farming.raspberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/raspberry_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:raspberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:raspberry_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "raspberry_3",
+		"displayName": "block.farming.raspberry.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/raspberry_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:raspberry",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:raspberry_0",
+			"seed": "farming:raspberry"
+		}
+	},
+	{
+		"id": "rhubarb_0",
+		"displayName": "block.farming.rhubarb.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rhubarb_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rhubarb",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:rhubarb_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rhubarb_1",
+		"displayName": "block.farming.rhubarb.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rhubarb_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rhubarb",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:rhubarb_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rhubarb_2",
+		"displayName": "block.farming.rhubarb.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rhubarb_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rhubarb",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:rhubarb_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rhubarb_3",
+		"displayName": "block.farming.rhubarb.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rhubarb_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rhubarb",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:rhubarb_0",
+			"seed": "farming:rhubarb"
+		}
+	},
+	{
+		"id": "rice_0",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_1",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_2",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_3",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_4",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_5",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_6",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rice_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rice_7",
+		"displayName": "block.farming.rice.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rice_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rice",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:rice_0",
+			"seed": "farming:rice_seeds"
+		}
+	},
+	{
+		"id": "rye_0",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_1",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_2",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_3",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_4",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_5",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_6",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:rye_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "rye_7",
+		"displayName": "block.farming.rye.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/rye_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:rye",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:rye_0",
+			"seed": "farming:rye_seeds"
+		}
+	},
+	{
+		"id": "soy_0",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_1",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_2",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_3",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_4",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_5",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.35,
+				"replaceWith": "farming:soy_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "soy_6",
+		"displayName": "block.farming.soy.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/soy_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:soy",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:soy_0",
+			"seed": "farming:soy"
+		}
+	},
+	{
+		"id": "spinach_0",
+		"displayName": "block.farming.spinach.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/spinach_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:spinach",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:spinach_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "spinach_1",
+		"displayName": "block.farming.spinach.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/spinach_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:spinach",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:spinach_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "spinach_2",
+		"displayName": "block.farming.spinach.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/spinach_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:spinach",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.2,
+				"replaceWith": "farming:spinach_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "spinach_3",
+		"displayName": "block.farming.spinach.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/spinach_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:spinach",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:spinach_0",
+			"seed": "farming:spinach"
+		}
+	},
+	{
+		"id": "strawberry_0",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_1",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_2",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_3",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_4",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_5",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_6",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:strawberry_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "strawberry_7",
+		"displayName": "block.farming.strawberry.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/strawberry_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:strawberry",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:strawberry_0",
+			"seed": "farming:strawberry"
+		}
+	},
+	{
+		"id": "sunflower_0",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_1",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_2",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_3",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_4",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_5",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_6",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower_seeds",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:sunflower_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "sunflower_7",
+		"displayName": "block.farming.sunflower.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/sunflower_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:sunflower",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:sunflower_0",
+			"seed": "farming:sunflower_seeds"
+		}
+	},
+	{
+		"id": "tomato_0",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_1",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_2",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_3",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_4",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_5",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_6",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:tomato_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "tomato_7",
+		"displayName": "block.farming.tomato.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/tomato_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:tomato",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:tomato_0",
+			"seed": "farming:tomato"
+		}
+	},
+	{
+		"id": "vanilla_pod_0",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_1",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_2",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_3",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_4",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_5",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_6",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 1
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.4,
+				"replaceWith": "farming:vanilla_pod_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "vanilla_pod_7",
+		"displayName": "block.farming.vanilla_pod.name",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"graphics": {
+			"texture": "farming:blocks/vanilla_pod_7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"solid": false,
+			"drops": {
+				"item": "farming:vanilla_pod",
+				"count": 3
+			}
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"crop": {
+			"again": "farming:vanilla_pod_0",
+			"seed": "farming:vanilla_pod"
+		}
+	}
+]

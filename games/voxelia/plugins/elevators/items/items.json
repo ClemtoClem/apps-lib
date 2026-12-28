@@ -1,0 +1,136 @@
+// Plugin « elevators » : blocs (cabine, paliers, machinerie), objets (kits) et recettes.
+// Généré par docs : voir README.md (« Ajouter un style ») ; complété par tools/gen_content.py.
+[
+	{
+		"type": "item",
+		"id": "modern_cabin_kit",
+		"displayName": "item.elevators.modern_cabin_kit.name",
+		"icon": "elevators:elevator_modern_panel",
+		"maxStack": 4,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.modern_cabin_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "modern_landing_kit",
+		"displayName": "item.elevators.modern_landing_kit.name",
+		"icon": "elevators:elevator_modern_door",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.modern_landing_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "modern_landing_kit_glass",
+		"displayName": "item.elevators.modern_landing_kit_glass.name",
+		"icon": "elevators:elevator_modern_door_glass",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.modern_landing_kit_glass.description"
+	},
+	{
+		"type": "item",
+		"id": "industrial_cabin_kit",
+		"displayName": "item.elevators.industrial_cabin_kit.name",
+		"icon": "elevators:elevator_industrial_panel",
+		"maxStack": 4,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.industrial_cabin_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "industrial_landing_kit",
+		"displayName": "item.elevators.industrial_landing_kit.name",
+		"icon": "elevators:elevator_industrial_door",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.industrial_landing_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "industrial_landing_kit_glass",
+		"displayName": "item.elevators.industrial_landing_kit_glass.name",
+		"icon": "elevators:elevator_industrial_door_glass",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.industrial_landing_kit_glass.description"
+	},
+	{
+		"type": "item",
+		"id": "backrooms_cabin_kit",
+		"displayName": "item.elevators.backrooms_cabin_kit.name",
+		"icon": "elevators:elevator_backrooms_panel",
+		"maxStack": 4,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.backrooms_cabin_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "backrooms_landing_kit",
+		"displayName": "item.elevators.backrooms_landing_kit.name",
+		"icon": "elevators:elevator_backrooms_door",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.backrooms_landing_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "backrooms_landing_kit_glass",
+		"displayName": "item.elevators.backrooms_landing_kit_glass.name",
+		"icon": "elevators:elevator_backrooms_door_glass",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.backrooms_landing_kit_glass.description"
+	},
+	{
+		"type": "item",
+		"id": "glass_cabin_kit",
+		"displayName": "item.elevators.glass_cabin_kit.name",
+		"icon": "elevators:elevator_glass_panel",
+		"maxStack": 4,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.glass_cabin_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "glass_landing_kit",
+		"displayName": "item.elevators.glass_landing_kit.name",
+		"icon": "elevators:elevator_glass_door",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.glass_landing_kit.description"
+	},
+	{
+		"type": "item",
+		"id": "glass_landing_kit_glass",
+		"displayName": "item.elevators.glass_landing_kit_glass.name",
+		"icon": "elevators:elevator_glass_door_glass",
+		"maxStack": 16,
+		"tags": [
+			"elevator_kit"
+		],
+		"description": "item.elevators.glass_landing_kit_glass.description"
+	}
+]

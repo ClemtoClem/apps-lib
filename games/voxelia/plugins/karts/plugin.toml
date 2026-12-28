@@ -1,0 +1,18 @@
+[plugin]
+name = "karts"
+version = "1.0.0"
+language = "c++"
+cxx_standard = "c++23"
+out = "games/voxelia/plugins_bin"
+
+[sources]
+dirs = ["src"]
+
+[include]
+private = ["src", "include", "../../include"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.math"]
+
+[flags]
+cxxflags = ["-fexceptions", "-O2", "-g1", "-fno-gnu-unique"]

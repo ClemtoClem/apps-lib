@@ -1,0 +1,151 @@
+{
+	"type": "interactive",
+	"id": "trans_am",
+	"displayName": "entity.cars.trans_am.name",
+	"description": "entity.cars.trans_am.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:trans_am",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/trans_am/red",
+			"cars:entities/trans_am/blue",
+			"cars:entities/trans_am/green",
+			"cars:entities/trans_am/yellow",
+			"cars:entities/trans_am/white",
+			"cars:entities/trans_am/black",
+			"cars:entities/trans_am/orange",
+			"cars:entities/trans_am/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/painting2",
+			"cars:entities/parts/trans_am_glasses",
+			"cars:entities/parts/flat_3a3a3a",
+			"cars:entities/parts/trans_am_fuel",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/red",
+			"cars:entities/parts/trans_am_wheel",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights",
+			"cars:entities/parts/grey"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 2.0,
+			"y": 1.57,
+			"z": 2.0
+		},
+		"collider": [
+			2.0,
+			1.57,
+			2.0
+		]
+	},
+	"physics": {
+		"mass": 1500,
+		"maxSpeed": 80
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 40,
+			"reverseSpeed": 6,
+			"acceleration": 13,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 15,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.2
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				2.35,
+				1.57,
+				4.6
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.5,
+			"engine": "cars:trans_am_engine",
+			"loop": 1.21,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.4,
+				-0.235,
+				0.45
+			],
+			[
+				0.4,
+				-0.235,
+				0.45
+			]
+		]
+	}
+}

@@ -1,0 +1,159 @@
+{
+	"type": "interactive",
+	"id": "beetle",
+	"displayName": "entity.cars.beetle.name",
+	"description": "entity.cars.beetle.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:beetle",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/beetle/red",
+			"cars:entities/beetle/blue",
+			"cars:entities/beetle/green",
+			"cars:entities/beetle/yellow",
+			"cars:entities/beetle/white",
+			"cars:entities/beetle/black",
+			"cars:entities/beetle/orange",
+			"cars:entities/beetle/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/beetle_glasses",
+			"cars:entities/parts/beetle_interior",
+			"cars:entities/parts/flat_cfc8b4",
+			"cars:entities/parts/beetle_wheel",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights",
+			"cars:entities/parts/grey"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 1.98,
+			"y": 1.8,
+			"z": 1.98
+		},
+		"collider": [
+			1.98,
+			1.8,
+			1.98
+		]
+	},
+	"physics": {
+		"mass": 800,
+		"maxSpeed": 44
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 22,
+			"reverseSpeed": 6,
+			"acceleration": 7,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 12,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				1.98,
+				1.91,
+				4.43
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.5,
+			"engine": "cars:beetle_engine",
+			"loop": 4.64,
+			"horn": "cars:beetle_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.4,
+				-0.087,
+				-0.0
+			],
+			[
+				0.4,
+				-0.087,
+				-0.0
+			],
+			[
+				-0.35,
+				-0.087,
+				0.88
+			],
+			[
+				0.35,
+				-0.087,
+				0.88
+			]
+		]
+	}
+}

@@ -29,6 +29,7 @@ struct Particle {
 	uint8_t light = 0;	  // lumière propre 0..15
 	uint8_t sky = 15;	  // lumière du ciel 0..15
 	bool collide = true;
+	float sway = 0.f;	  // balancement latéral (feuille qui tombe), en blocs/s²
 };
 
 class ParticleSystem {

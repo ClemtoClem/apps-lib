@@ -17,7 +17,7 @@
 
 namespace voxelia::net {
 
-inline constexpr uint16_t kProtocol = 1;
+inline constexpr uint16_t kProtocol = 2;
 inline constexpr uint16_t kDefaultPort = 25650;
 inline constexpr uint16_t kDiscoveryPort = 25651;
 inline constexpr size_t kMaxToClient = 8u << 20, kMaxToServer = 256u << 10;

@@ -3,6 +3,7 @@
 // Tout est placé dynamiquement (ui/layout.hpp) à partir de la taille de la fenêtre :
 // échelle d'interface `FitScale` (1 à 1280×720), barre d'outils ancrée en bas, statut
 // empilé au-dessus, indications sous le viseur, boîtes de dialogue centrées et bornées.
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -67,7 +68,7 @@ void SampleLayer(const uint8_t *px, float u, float v, float shade, uint8_t out[4
 /// isométrique aux dimensions de sa forme (dalle, lit, bouton…).
 void RenderBlockIcon(const Content &ct, const voxel::BlockDef &def, uint8_t *dst, int pitch) {
 	if (!def.icon.empty())
-		if (auto src = ct.mods.ResolveTexture(def.icon); src && !src->path.empty())
+		if (auto src = ct.plugins.ResolveTexture(def.icon); src && !src->path.empty())
 			if (auto img = sdl3::LoadImageRgba(src->path)) {
 				const sdl3::Surface t = sdl3::SquareThumbnail(img.Value(), kAtlasCell).UnwrapOr(sdl3::Surface{});
 				for (int y = 0; y < kAtlasCell; ++y)
@@ -215,9 +216,9 @@ TargetInfo Game::DescribeTarget() const {
 		const auto it = m_content.contentDefs.find(std::string(category) + ":" + std::string(id));
 		return it == m_content.contentDefs.end() ? nullptr : it->second;
 	};
-	auto modName = [this](std::string_view id) -> std::string {
-		const voxel::ModInfo *mod = m_content.mods.Find(id.substr(0, id.find(':')));
-		return mod ? mod->name : std::string();
+	auto pluginName = [this](std::string_view id) -> std::string {
+		const voxel::PluginInfo *plugin = m_content.plugins.Find(id.substr(0, id.find(':')));
+		return plugin ? plugin->name : std::string();
 	};
 	auto fact = [&out](std::string text) {
 		if (!text.empty())
@@ -247,7 +248,7 @@ TargetInfo Game::DescribeTarget() const {
 			const std::string id = m_content.ItemName(out.item);
 			if (const auto def = definition(IsBlockItem(out.item) ? "block" : "item", id))
 				out.description = std::string((*def)["description"]->AsString());
-			fact(modName(id));
+			fact(pluginName(id));
 			return out;
 		}
 		out.name = k->id;
@@ -257,7 +258,7 @@ TargetInfo Game::DescribeTarget() const {
 		}
 		if (const auto *h = m_ecs.Get<voxel::Health>(e))
 			fact(std::format("{} {:.0f}/{:.0f}", ui::Tr("ui.health.2"), std::ceil(std::max(0.f, h->current)), h->max));
-		fact(modName(k->id));
+		fact(pluginName(k->id));
 		return out;
 	}
 	if (!m_target)
@@ -288,7 +289,7 @@ TargetInfo Game::DescribeTarget() const {
 		fact(std::string(ui::Tr("ui.liquid")));
 	if (b.falling)
 		fact(std::string(ui::Tr("ui.falls")));
-	fact(modName(b.name));
+	fact(pluginName(b.name));
 	return out;
 }
 
@@ -307,13 +308,16 @@ void Game::DrawHud(sdl3::Canvas &c, float dt, const sdl3::FRect &area) {
 						   26 * s, sdl3::CanvasFont::Bold);
 	}
 
+	// Le monde est rendu dans toute la fenêtre, barre de titre comprise : ses repères aussi.
+	const sdl3::FRect scene{area.x, 0.f, area.w, area.Bottom()};
 	if (Remote())
-		DrawNameTags(c, area);
-	// Surbrillances des mods, effets, coups reçus, écran de mort.
+		DrawNameTags(c, scene);
+	DrawAimedControl(c, scene);
+	// Surbrillances des plugins, effets, coups reçus, écran de mort.
 	DrawSurvivalOverlay(c, s);
 	if (Dead())
 		return;
-	if (m_form) { // formulaire d'un mod : au premier plan
+	if (m_form) { // formulaire d'un plugin : au premier plan
 		DrawForm(area, s, dt);
 		return;
 	}
@@ -338,7 +342,7 @@ HudModel Game::DescribeHud(float dt) {
 	m.crosshair = m_cameraMode == CameraMode::FirstPerson || m_cameraMode == CameraMode::ThirdBack; // vues qui visent
 	m.hint = m_actionHint;
 	m.showHint = !m.hint.empty();
-	if (FeatureOn("core:target_info")) {
+	if (FeatureOn("vanilla:target_info")) {
 		TargetInfo target = DescribeTarget();
 		m_hudTargetItem = target.item;
 		m.showTarget = !target.name.empty();
@@ -350,7 +354,7 @@ HudModel Game::DescribeHud(float dt) {
 		m.targetFacts = std::move(target.facts);
 	}
 	m.showOffhand = !m_offhand.Empty();
-	m.showXp = survival && FeatureOn("core:experience");
+	m.showXp = survival && FeatureOn("vanilla:experience");
 	m.showVitals = survival;
 	m.showArmorAir = ArmorPoints() > 0 || m_air < 10.f - 0.01f;
 
@@ -369,6 +373,7 @@ HudModel Game::DescribeHud(float dt) {
 
 	switch (m_avatarState) {
 	case voxel::AvatarState::Crouch: m.state = ui::Tr("hud.state.crouch"); break;
+	case voxel::AvatarState::Ride:
 	case voxel::AvatarState::Sit: m.state = ui::Tr("hud.state.sit"); break;
 	case voxel::AvatarState::Sleep: m.state = ui::Tr("hud.state.sleep"); break;
 	case voxel::AvatarState::Swim: {
@@ -379,6 +384,7 @@ HudModel Game::DescribeHud(float dt) {
 		break;
 	}
 	case voxel::AvatarState::FreeFall: m.state = ui::Tr("hud.state.freefall"); break;
+	case voxel::AvatarState::Climb: m.state = ui::Tr("hud.state.climb"); break;
 	default: break;
 	}
 	if (m_gesture != voxel::AvatarGesture::None) {
@@ -398,20 +404,102 @@ HudModel Game::DescribeHud(float dt) {
 
 	// Encart d'informations : heure, biome, mode, position.
 	const auto *t = m_ecs.Get<voxel::Transform>(m_player);
-	m.showInfo = t && FeatureOn("core:hud_info") && !m_settings.showDebug;
+	m.showInfo = t && FeatureOn("vanilla:hud_info") && !m_settings.showDebug;
 	if (m.showInfo) {
 		const int minutes = int(m_timeOfDay * 24.f * 60.f) % 1440;
 		const math::IVec3 at = math::FloorToInt(t->position);
-		m.info = std::format("{} {:02}:{:02}\n{} · {}\nX {}  Y {}  Z {}", ui::Tr(m_timeOfDay > 0.23f && m_timeOfDay < 0.77f ? "hud.time.day" : "hud.time.night"), minutes / 60, minutes % 60,
+		const std::string season = SeasonsOn() ? std::format(" · {}", ui::Tr(std::format("game.season.{}", SeasonId(Season())))) : std::string();
+		m.info = std::format("{} {:02}:{:02}{}\n{} · {}\nX {}  Y {}  Z {}", ui::Tr(m_timeOfDay > 0.23f && m_timeOfDay < 0.77f ? "hud.time.day" : "hud.time.night"), minutes / 60, minutes % 60, season,
 							 ui::Tr(m_content.biomes.Label(BiomeAt(at.x, at.z))),
 							 m_playerMode == 2 ? ui::Tr("net.role.visitor") : ui::Tr(kGameModes[size_t(std::clamp(m_playerMode, 0, 1))]), at.x, at.y, at.z);
 	}
 	m.showHelp = m_animTime < 14.f; // aide des commandes pendant les premières secondes
 	m.helpAlpha = (14.f - m_animTime) / 2.f;
+	for (const auto &[id, board] : m_boards) { // plusieurs plugins : l'un sous l'autre
+		m.showBoard = true;
+		if (m.boardTitle.empty() && m.boardLeft.empty()) {
+			m.boardTitle = board.title;
+		} else {
+			m.boardLeft += "\n\n" + board.title + (board.title.empty() ? "" : "\n");
+			m.boardRight += board.title.empty() ? "\n\n" : "\n\n\n";
+		}
+		m.boardLeft += board.left;
+		m.boardRight += board.right;
+	}
+	m.showBoardTitle = !m.boardTitle.empty();
+	m.showGauges = !m_gauges.empty();
+	for (auto &[id, gauge] : m_gauges)
+		gauge.shown += (gauge.value - gauge.shown) * std::min(1.f, dt * 9.f);
+	m_titleTime = std::max(0.f, m_titleTime - dt);
+	m.showTitle = m_titleTime > 0.f;
+	m.showSubtitle = !m_subtitle.empty();
+	m.title = m_title;
+	m.subtitle = m_subtitle;
+	m.titleAlpha = std::min(m_titleTime / 0.5f, (m_titleLength - m_titleTime) / 0.15f + 0.2f);
 	m.showDebug = m_settings.showDebug && t;
 	if (m.showDebug)
 		m.debug = DebugText(dt);
 	return m;
+}
+
+bool Game::SendPanel(std::string_view kind, std::string_view id, const Value &spec) {
+	if (!m_options.sink)
+		return false;
+	std::string json = spec.IsMap() ? std::string(dataio::WriteJson(ValueToJson(spec), -1)) : std::string();
+	std::string &sent = m_sentPanels[{m_player.Bits(), std::string(kind), std::string(id)}];
+	if (sent != json) { // un plugin peut redonner son panneau à chaque pas : seul un changement part
+		sent = std::move(json);
+		m_options.sink->OpenUi(m_player, kind, Value(Map{{"id", Value(std::string(id))}, {"spec", spec}}));
+	}
+	return true;
+}
+
+void Game::SetGauge(std::string_view id, const Value &spec) {
+	if (SendPanel("gauge", id, spec))
+		return;
+	const auto it = m_gauges.find(id);
+	if (!spec.IsMap()) {
+		if (it != m_gauges.end())
+			m_gauges.erase(it);
+		return;
+	}
+	Gauge &g = it != m_gauges.end() ? it->second : m_gauges[std::string(id)];
+	const auto text = [&](std::string_view key) { return spec.Get(key).IsNil() ? std::string() : i18n::Localize(spec.Get(key).ToString()); };
+	g.label = text("label");
+	g.unit = text("unit");
+	g.value = float(spec.Get("value").AsNumber());
+	g.max = std::max(1e-3f, float(spec.Get("max").AsNumber(100.0)));
+}
+
+void Game::SetBoard(std::string_view id, const Value &spec) {
+	if (SendPanel("board", id, spec))
+		return;
+	if (!spec.IsMap()) {
+		if (const auto it = m_boards.find(id); it != m_boards.end())
+			m_boards.erase(it);
+		return;
+	}
+	Board b;
+	b.title = i18n::Localize(spec.Get("title").ToString());
+	if (const Value lines = spec.Get("lines"); lines.IsList())
+		for (const Value &line : *lines.AsList()) {
+			const List *pair = line.AsList();
+			const std::string left = pair ? pair->empty() ? "" : (*pair)[0].ToString() : line.ToString(), right = pair && pair->size() > 1 ? (*pair)[1].ToString() : "";
+			b.left += (&line == &lines.AsList()->front() ? "" : "\n") + i18n::Localize(left);
+			b.right += (&line == &lines.AsList()->front() ? "" : "\n") + i18n::Localize(right);
+		}
+	m_boards.insert_or_assign(std::string(id), std::move(b));
+}
+
+void Game::ShowTitle(const Value &spec) {
+	if (m_options.sink) {
+		m_options.sink->OpenUi(m_player, "title", spec);
+		return;
+	}
+	const auto text = [&](std::string_view key) { return spec.Get(key).IsNil() ? std::string() : i18n::Localize(spec.Get(key).ToString()); };
+	m_title = text("text");
+	m_subtitle = text("subtitle");
+	m_titleTime = m_titleLength = m_title.empty() ? 0.f : std::clamp(float(spec.Get("seconds").AsNumber(2.0)), 0.3f, 20.f);
 }
 
 HudPainters Game::MakeHudPainters() {
@@ -448,6 +536,43 @@ HudPainters Game::MakeHudPainters() {
 		DrawItemIcon(c, r.Inset(11.f * s), m_offhand.id);
 		DrawStackCount(c, r, m_offhand, s);
 		c.Text(r.x + 4.f * s, r.y + 2.f * s, ui::Tr("hud.offhand.badge"), m_ui.Style().textDim, 10.f * s);
+	};
+	p.gauges = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // cadrans côte à côte : arc, aiguille, valeur
+		const ui::Theme &th = m_ui.Style();
+		const float s = r.h / 132.f, radius = 50.f * s;
+		constexpr int kSteps = 48;
+		constexpr float kStart = math::PI * 0.75f, kSweep = math::PI * 1.5f; // ouvert vers le bas
+		float left = r.x;
+		for (const auto &[id, g] : m_gauges) {
+			const sdl3::FRect box{left, r.y, 132.f * s, r.h};
+			left += box.w + 8.f * s;
+			if (box.Right() > r.Right() + 1.f)
+				break;
+			const float cx = box.x + box.w * 0.5f, cy = box.y + 60.f * s, k = std::clamp(g.shown / g.max, 0.f, 1.f);
+			const auto arc = [&](float to, sdl3::Color color, float thickness) {
+				std::array<float, size_t(kSteps + 1) * 2> xy{};
+				const int n = std::max(1, int(std::ceil(to * float(kSteps))));
+				for (int i = 0; i <= n; ++i) {
+					const float a = kStart + kSweep * to * float(i) / float(n);
+					xy[size_t(i) * 2] = cx + std::cos(a) * radius;
+					xy[size_t(i) * 2 + 1] = cy + std::sin(a) * radius;
+				}
+				c.Polyline(xy.data(), size_t(n + 1), color, thickness);
+			};
+			c.FillRoundRect(box, 8.f * s, sdl3::Rgba(10, 12, 18, 180));
+			arc(1.f, sdl3::Rgba(64, 70, 86), 5.f * s);
+			if (k > 0.004f)
+				arc(k, k > 0.8f ? sdl3::Rgba(236, 92, 64) : th.accent, 5.f * s);
+			for (int i = 0; i <= 6; ++i) { // graduations
+				const float a = kStart + kSweep * float(i) / 6.f, x = std::cos(a), y = std::sin(a);
+				c.Line(cx + x * (radius - 9.f * s), cy + y * (radius - 9.f * s), cx + x * (radius - 5.f * s), cy + y * (radius - 5.f * s), th.textDim, 1.5f * s);
+			}
+			const float a = kStart + kSweep * k;
+			c.Line(cx + std::cos(a) * 24.f * s, cy + std::sin(a) * 24.f * s, cx + std::cos(a) * (radius - 11.f * s), cy + std::sin(a) * (radius - 11.f * s), th.text, 2.5f * s);
+			c.TextCentered({box.x, cy - 17.f * s, box.w, 28.f * s}, std::to_string(int(std::lround(g.shown))), th.text, 26.f * s, sdl3::CanvasFont::Bold);
+			c.TextCentered({box.x, cy + 13.f * s, box.w, 14.f * s}, g.unit, th.textDim, 11.f * s);
+			c.TextCentered({box.x, box.Bottom() - 24.f * s, box.w, 18.f * s}, g.label, th.text, 12.f * s);
+		}
 	};
 	p.xp = [this](sdl3::Canvas &c, const sdl3::FRect &r) { // niveau, puis barre d'expérience
 		const float s = r.h / 18.f;
@@ -519,8 +644,8 @@ std::string Game::DebugText(float dt) const {
 					m_world->GetChunk(key) ? m_world->GetChunk(key)->entities.size() : 0),
 		i18n::Fmt("hud.debug.render", rs.chunksDrawn, rs.chunksResident, rs.drawCalls,
 					double(rs.verticesDrawn) / 1e6, double(rs.gpuBytes + rs.textureBytes + rs.bufferBytes) / 1048576.0),
-		i18n::Fmt("hud.debug.scripts", m_scripts ? m_scripts->HookCount() : 0,
-					m_scripts ? m_scripts->InteractionCount() : 0, m_scripts ? m_scripts->SystemCount() : 0, m_scripts ? m_scripts->CommandCount() : 0,
+		i18n::Fmt("hud.debug.scripts", m_pluginHost ? m_pluginHost->HookCount() : 0,
+					m_pluginHost ? m_pluginHost->InteractionCount() : 0, m_pluginHost ? m_pluginHost->SystemCount() : 0, m_pluginHost ? m_pluginHost->CommandCount() : 0,
 					m_timeOfDay),
 	};
 	for (const auto &st : m_schedule.Stats())
@@ -1056,7 +1181,7 @@ ui::WidgetBuilder Game::BuildSurvivalInventory(float s, float width) {
 	}
 	bottom.Child(std::move(bagCol));
 
-	if (FeatureOn("core:inventory_smelting")) {
+	if (FeatureOn("vanilla:inventory_smelting")) {
 		ui::WidgetBuilder furnace = ui::Column().Grow().Gap(4.f * s);
 		furnace.Child(ui::Label(ui::Tr("ui.inventory.furnace")).FontSize(13.f * s).Color(th.textDim));
 		ui::CellGridOptions o = Grid(m_smeltRows.size(), 1, 0.f, slot * 0.8f, 4.f * s);
@@ -1200,7 +1325,7 @@ void Game::DrawInventoryMenu(sdl3::Canvas &c, float dt) {
 							 .Add(ui::I18n().Version())
 							 .Add(m_content.revision)
 							 .Add(m_content.recipes.size())
-							 .Add(FeatureOn("core:inventory_smelting"))
+							 .Add(FeatureOn("vanilla:inventory_smelting"))
 							 .Add(m_smeltRows.size())
 							 .Add(creative ? m_creativeTab : 0)
 							 .Add(creative ? m_creativeSearch : std::string())
@@ -1250,7 +1375,7 @@ ui::WidgetBuilder Game::BuildSlotsWindow(float s, float screenW, float screenH) 
 			from = {};
 	};
 	ui::WidgetBuilder col = ui::Column().Grow().Gap(6.f * s).Padding(2.f * s);
-	// Cases du mod.
+	// Cases du plugin.
 	{
 		ui::CellGridOptions o = Grid(win.slots.size(), cols, slot, slot, gap);
 		o.paint = [this, labels, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
@@ -1360,14 +1485,14 @@ void Game::DrawSlotsWindow(sdl3::Canvas &c, float dt) {
 		action();
 	if (!m_slotsWindow)
 		return;
-	// Contenu modifié : le mod l'enregistre tout de suite.
-	const script::Value items = SlotsValue();
+	// Contenu modifié : le plugin l'enregistre tout de suite.
+	const Value items = SlotsValue();
 	if (std::string now = items.ToString(); now != m_slotsWindow->saved) {
 		SlotsWindow &cur = *m_slotsWindow;
 		cur.saved = std::move(now);
 		if (Remote())
 			m_options.link->SlotsChanged(items);
-		Emit("slots_changed", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}, {"id", script::Value(cur.id)}, {"items", items}}));
+		Emit("slots_changed", Value(Map{{"player", Value(double(m_player.Bits()))}, {"id", Value(cur.id)}, {"items", items}}));
 	}
 }
 

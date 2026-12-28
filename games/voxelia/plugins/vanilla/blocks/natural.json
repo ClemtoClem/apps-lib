@@ -1,0 +1,916 @@
+// Terrain naturel : terres, pierres, sables, terres cuites (généré par gen/content.py).
+[
+	{
+		"id": "coarse_dirt",
+		"displayName": "block.vanilla.coarse_dirt.name",
+		"description": "block.vanilla.coarse_dirt.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:coarse_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "podzol",
+		"displayName": "block.vanilla.podzol.name",
+		"description": "block.vanilla.podzol.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:podzol_top",
+				"side": "vanilla:podzol_side",
+				"bottom": "vanilla:dirt"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "mycelium",
+		"displayName": "block.vanilla.mycelium.name",
+		"description": "block.vanilla.mycelium.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:mycelium_top",
+				"side": "vanilla:mycelium_side",
+				"bottom": "vanilla:dirt"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "snowy_grass",
+		"displayName": "block.vanilla.snowy_grass.name",
+		"description": "block.vanilla.snowy_grass.description",
+		"tags": [
+			"terrain",
+			"cold"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:snow",
+				"side": "vanilla:grass_block_snow",
+				"bottom": "vanilla:dirt"
+			}
+		},
+		"sounds": "vanilla:snow",
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "grass_path",
+		"displayName": "block.vanilla.grass_path.name",
+		"description": "block.vanilla.grass_path.description",
+		"tags": [
+			"terrain"
+		],
+		"size": {
+			"x": 1,
+			"y": 0.9375,
+			"z": 1
+		},
+		"graphics": {
+			"textures": {
+				"top": "vanilla:grass_path_top",
+				"side": "vanilla:grass_path_side",
+				"bottom": "vanilla:dirt"
+			}
+		},
+		"sounds": "vanilla:gravel",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "farmland",
+		"displayName": "block.vanilla.farmland.name",
+		"description": "block.vanilla.farmland.description",
+		"tags": [
+			"terrain",
+			"farmland"
+		],
+		"size": {
+			"x": 1,
+			"y": 0.9375,
+			"z": 1
+		},
+		"graphics": {
+			"textures": {
+				"top": "vanilla:farmland_moist",
+				"side": "vanilla:dirt",
+				"bottom": "vanilla:dirt"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "mud",
+		"displayName": "block.vanilla.mud.name",
+		"description": "block.vanilla.mud.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:mud"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		},
+		"physics": {
+			"surface": {
+				"slipperiness": 0.2
+			}
+		}
+	},
+	{
+		"id": "clay",
+		"displayName": "block.vanilla.clay.name",
+		"description": "block.vanilla.clay.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:clay"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel",
+			"drops": {
+				"item": "vanilla:clay_ball",
+				"count": 4
+			}
+		}
+	},
+	{
+		"id": "red_sand",
+		"displayName": "block.vanilla.red_sand.name",
+		"description": "block.vanilla.red_sand.description",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "vanilla:red_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "white_sand",
+		"displayName": "block.vanilla.white_sand.name",
+		"description": "block.vanilla.white_sand.description",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "vanilla:white_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		}
+	},
+	{
+		"id": "packed_ice",
+		"displayName": "block.vanilla.packed_ice.name",
+		"description": "block.vanilla.packed_ice.description",
+		"tags": [
+			"cold"
+		],
+		"graphics": {
+			"texture": "vanilla:packed_ice"
+		},
+		"sounds": "vanilla:ice",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"surface": {
+				"slipperiness": 0.95
+			}
+		}
+	},
+	{
+		"id": "blue_ice",
+		"displayName": "block.vanilla.blue_ice.name",
+		"description": "block.vanilla.blue_ice.description",
+		"tags": [
+			"cold"
+		],
+		"graphics": {
+			"texture": "vanilla:blue_ice"
+		},
+		"sounds": "vanilla:ice",
+		"gameplay": {
+			"hardness": 1.2,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"surface": {
+				"slipperiness": 0.98
+			}
+		}
+	},
+	{
+		"id": "obsidian",
+		"displayName": "block.vanilla.obsidian.name",
+		"description": "block.vanilla.obsidian.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:obsidian"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 25,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "netherrack",
+		"displayName": "block.vanilla.netherrack.name",
+		"description": "block.vanilla.netherrack.description",
+		"tags": [
+			"stone",
+			"hot"
+		],
+		"graphics": {
+			"texture": "vanilla:netherrack"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "soul_sand",
+		"displayName": "block.vanilla.soul_sand.name",
+		"description": "block.vanilla.soul_sand.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:soul_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		},
+		"physics": {
+			"viscosity": 0.4
+		}
+	},
+	{
+		"id": "end_stone",
+		"displayName": "block.vanilla.end_stone.name",
+		"description": "block.vanilla.end_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:end_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ash_block",
+		"displayName": "block.vanilla.ash_block.name",
+		"description": "block.vanilla.ash_block.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:ash_block"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "mossy_cobblestone",
+		"displayName": "block.vanilla.mossy_cobblestone.name",
+		"description": "block.vanilla.mossy_cobblestone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:mossy_cobblestone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "overgrown_stone",
+		"displayName": "block.vanilla.overgrown_stone.name",
+		"description": "block.vanilla.overgrown_stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:grass_top",
+				"side": "vanilla:overgrown_stone_side",
+				"bottom": "vanilla:stone"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe",
+			"drops": "vanilla:cobble"
+		}
+	},
+	{
+		"id": "spectral_moss",
+		"displayName": "block.vanilla.spectral_moss.name",
+		"description": "block.vanilla.spectral_moss.description",
+		"tags": [
+			"terrain",
+			"magic"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:spectral_moss_top",
+				"side": "vanilla:spectral_moss_side",
+				"bottom": "vanilla:dirt"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:grass",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		}
+	},
+	{
+		"id": "granite",
+		"displayName": "block.vanilla.granite.name",
+		"description": "block.vanilla.granite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_granite",
+		"displayName": "block.vanilla.polished_granite.name",
+		"description": "block.vanilla.polished_granite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:polished_granite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "diorite",
+		"displayName": "block.vanilla.diorite.name",
+		"description": "block.vanilla.diorite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_diorite",
+		"displayName": "block.vanilla.polished_diorite.name",
+		"description": "block.vanilla.polished_diorite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:polished_diorite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "andesite",
+		"displayName": "block.vanilla.andesite.name",
+		"description": "block.vanilla.andesite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "polished_andesite",
+		"displayName": "block.vanilla.polished_andesite.name",
+		"description": "block.vanilla.polished_andesite.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:polished_andesite"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sandstone",
+		"displayName": "block.vanilla.sandstone.name",
+		"description": "block.vanilla.sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:sandstone_top",
+				"side": "vanilla:sandstone",
+				"bottom": "vanilla:sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chiseled_sandstone",
+		"displayName": "block.vanilla.chiseled_sandstone.name",
+		"description": "block.vanilla.chiseled_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:chiseled_sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cut_sandstone",
+		"displayName": "block.vanilla.cut_sandstone.name",
+		"description": "block.vanilla.cut_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:cut_sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_sandstone",
+		"displayName": "block.vanilla.red_sandstone.name",
+		"description": "block.vanilla.red_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:red_sandstone_top",
+				"side": "vanilla:red_sandstone",
+				"bottom": "vanilla:red_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "chiseled_red_sandstone",
+		"displayName": "block.vanilla.chiseled_red_sandstone.name",
+		"description": "block.vanilla.chiseled_red_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:chiseled_red_sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cut_red_sandstone",
+		"displayName": "block.vanilla.cut_red_sandstone.name",
+		"description": "block.vanilla.cut_red_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:cut_red_sandstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_sandstone",
+		"displayName": "block.vanilla.white_sandstone.name",
+		"description": "block.vanilla.white_sandstone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:white_sandstone_top",
+				"side": "vanilla:white_sandstone_normal",
+				"bottom": "vanilla:white_sandstone_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "terracotta",
+		"displayName": "block.vanilla.terracotta.name",
+		"description": "block.vanilla.terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "white_terracotta",
+		"displayName": "block.vanilla.white_terracotta.name",
+		"description": "block.vanilla.white_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:white_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "orange_terracotta",
+		"displayName": "block.vanilla.orange_terracotta.name",
+		"description": "block.vanilla.orange_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:orange_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "magenta_terracotta",
+		"displayName": "block.vanilla.magenta_terracotta.name",
+		"description": "block.vanilla.magenta_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:magenta_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_blue_terracotta",
+		"displayName": "block.vanilla.light_blue_terracotta.name",
+		"description": "block.vanilla.light_blue_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:light_blue_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "yellow_terracotta",
+		"displayName": "block.vanilla.yellow_terracotta.name",
+		"description": "block.vanilla.yellow_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:yellow_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "lime_terracotta",
+		"displayName": "block.vanilla.lime_terracotta.name",
+		"description": "block.vanilla.lime_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:lime_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pink_terracotta",
+		"displayName": "block.vanilla.pink_terracotta.name",
+		"description": "block.vanilla.pink_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:pink_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "gray_terracotta",
+		"displayName": "block.vanilla.gray_terracotta.name",
+		"description": "block.vanilla.gray_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:gray_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "light_gray_terracotta",
+		"displayName": "block.vanilla.light_gray_terracotta.name",
+		"description": "block.vanilla.light_gray_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:light_gray_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cyan_terracotta",
+		"displayName": "block.vanilla.cyan_terracotta.name",
+		"description": "block.vanilla.cyan_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:cyan_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "purple_terracotta",
+		"displayName": "block.vanilla.purple_terracotta.name",
+		"description": "block.vanilla.purple_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:purple_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "blue_terracotta",
+		"displayName": "block.vanilla.blue_terracotta.name",
+		"description": "block.vanilla.blue_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:blue_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "brown_terracotta",
+		"displayName": "block.vanilla.brown_terracotta.name",
+		"description": "block.vanilla.brown_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:brown_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "green_terracotta",
+		"displayName": "block.vanilla.green_terracotta.name",
+		"description": "block.vanilla.green_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:green_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "red_terracotta",
+		"displayName": "block.vanilla.red_terracotta.name",
+		"description": "block.vanilla.red_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:red_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "black_terracotta",
+		"displayName": "block.vanilla.black_terracotta.name",
+		"description": "block.vanilla.black_terracotta.description",
+		"tags": [
+			"stone",
+			"terracotta"
+		],
+		"graphics": {
+			"texture": "vanilla:black_terracotta"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.8,
+			"tool": "pickaxe"
+		}
+	}
+]

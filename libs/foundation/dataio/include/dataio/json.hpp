@@ -28,6 +28,10 @@ namespace dataio {
 [[nodiscard]] String WriteJson(const NodePtr &value, int indent = 2);
 bool SaveJsonFile(const std::string &path, const NodePtr &value, int indent = 2);
 
+/// Texte `text` amené à valoir `value` en ne réécrivant que ce qui change : commentaires, ordre
+/// des clés et mise en forme du reste sont gardés. `nullopt` si `text` n'est pas du JSON.
+[[nodiscard]] std::optional<String> UpdateJson(StringView text, const NodePtr &value);
+
 /// Positions [début, fin) des éléments du tableau racine d'un texte JSON
 /// (commentaires `//`, `#` et `/* *\/` tolérés) ; vide si la racine n'est pas un tableau.
 [[nodiscard]] std::vector<std::pair<size_t, size_t>> JsonArrayElementSpans(StringView text);

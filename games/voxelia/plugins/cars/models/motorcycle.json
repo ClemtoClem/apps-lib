@@ -1,0 +1,75 @@
+{
+	"type": "model",
+	"id": "motorcycle",
+	"format": "assembly",
+	"unitsPerBlock": 10,
+	"pieces": [
+		{
+			"name": "body",
+			"path": "models/automobiles_motorcycle_body.b3d",
+			"materials": [
+				1,
+				1,
+				1,
+				2,
+				0,
+				1,
+				3,
+				2,
+				1,
+				2,
+				0,
+				0,
+				4,
+				5
+			],
+			"bones": [
+				{
+					"bone": "bwheel",
+					"part": "wheel_rear"
+				},
+				{
+					"bone": "fwheel",
+					"part": "wheel_front"
+				},
+				{
+					"bone": "eixo_direcao",
+					"part": "steering"
+				},
+				{
+					"bone": "descanso",
+					"part": ""
+				}
+			],
+			"position": [
+				0,
+				4.076,
+				-8.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_motorcycle_lights.b3d",
+			"materials": [
+				6
+			],
+			"position": [
+				0,
+				4.076,
+				-8.5
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_motorcycle_r_lights.b3d",
+			"materials": [
+				7
+			],
+			"position": [
+				0,
+				4.076,
+				-8.5
+			]
+		}
+	]
+}

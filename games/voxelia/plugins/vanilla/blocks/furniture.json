@@ -1,0 +1,9886 @@
+// Mobilier (généré par furniture.py) : portes, trappes et volets en bois, en verre et en fer ;
+// échelles ; lits de 16 couleurs ; rangements en bois. Textures et sons tirés des plugins
+// Minetest doors, xdecor, greek, animalia, celevator (textures/blocks/furniture/CREDITS.txt).
+// « parts » / « partOf » : blocs de plusieurs cellules ; « interact » : bascule (toggle) ou
+// action (sleep) ; « container » : rangement (emplacements, titre, sons).
+[
+	{
+		"id": "oak_door",
+		"displayName": "block.vanilla.oak_door.name",
+		"description": "block.vanilla.oak_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/oak_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "oak_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "oak_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "oak_door_top",
+		"displayName": "block.vanilla.oak_door_top.name",
+		"description": "block.vanilla.oak_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "oak_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "oak_door_open",
+		"displayName": "block.vanilla.oak_door_open.name",
+		"description": "block.vanilla.oak_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "oak_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "oak_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "oak_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "oak_door_top_open",
+		"displayName": "block.vanilla.oak_door_top_open.name",
+		"description": "block.vanilla.oak_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "spruce_door",
+		"displayName": "block.vanilla.spruce_door.name",
+		"description": "block.vanilla.spruce_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/spruce_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "spruce_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "spruce_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "spruce_door_top",
+		"displayName": "block.vanilla.spruce_door_top.name",
+		"description": "block.vanilla.spruce_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "spruce_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "spruce_door_open",
+		"displayName": "block.vanilla.spruce_door_open.name",
+		"description": "block.vanilla.spruce_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "spruce_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "spruce_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "spruce_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "spruce_door_top_open",
+		"displayName": "block.vanilla.spruce_door_top_open.name",
+		"description": "block.vanilla.spruce_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "birch_door",
+		"displayName": "block.vanilla.birch_door.name",
+		"description": "block.vanilla.birch_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/birch_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "birch_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "birch_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "birch_door_top",
+		"displayName": "block.vanilla.birch_door_top.name",
+		"description": "block.vanilla.birch_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "birch_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "birch_door_open",
+		"displayName": "block.vanilla.birch_door_open.name",
+		"description": "block.vanilla.birch_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "birch_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "birch_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "birch_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "birch_door_top_open",
+		"displayName": "block.vanilla.birch_door_top_open.name",
+		"description": "block.vanilla.birch_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "jungle_door",
+		"displayName": "block.vanilla.jungle_door.name",
+		"description": "block.vanilla.jungle_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/jungle_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "jungle_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "jungle_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "jungle_door_top",
+		"displayName": "block.vanilla.jungle_door_top.name",
+		"description": "block.vanilla.jungle_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "jungle_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "jungle_door_open",
+		"displayName": "block.vanilla.jungle_door_open.name",
+		"description": "block.vanilla.jungle_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "jungle_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "jungle_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "jungle_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "jungle_door_top_open",
+		"displayName": "block.vanilla.jungle_door_top_open.name",
+		"description": "block.vanilla.jungle_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "acacia_door",
+		"displayName": "block.vanilla.acacia_door.name",
+		"description": "block.vanilla.acacia_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/acacia_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "acacia_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "acacia_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "acacia_door_top",
+		"displayName": "block.vanilla.acacia_door_top.name",
+		"description": "block.vanilla.acacia_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "acacia_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "acacia_door_open",
+		"displayName": "block.vanilla.acacia_door_open.name",
+		"description": "block.vanilla.acacia_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "acacia_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "acacia_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "acacia_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "acacia_door_top_open",
+		"displayName": "block.vanilla.acacia_door_top_open.name",
+		"description": "block.vanilla.acacia_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "dark_oak_door",
+		"displayName": "block.vanilla.dark_oak_door.name",
+		"description": "block.vanilla.dark_oak_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/dark_oak_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "dark_oak_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "dark_oak_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "dark_oak_door_top",
+		"displayName": "block.vanilla.dark_oak_door_top.name",
+		"description": "block.vanilla.dark_oak_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "dark_oak_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "dark_oak_door_open",
+		"displayName": "block.vanilla.dark_oak_door_open.name",
+		"description": "block.vanilla.dark_oak_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "dark_oak_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "dark_oak_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "dark_oak_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "dark_oak_door_top_open",
+		"displayName": "block.vanilla.dark_oak_door_top_open.name",
+		"description": "block.vanilla.dark_oak_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "cherry_door",
+		"displayName": "block.vanilla.cherry_door.name",
+		"description": "block.vanilla.cherry_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_cherry_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_cherry",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "cherry_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "cherry_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "cherry_door_top",
+		"displayName": "block.vanilla.cherry_door_top.name",
+		"description": "block.vanilla.cherry_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_cherry_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "cherry_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "cherry_door_open",
+		"displayName": "block.vanilla.cherry_door_open.name",
+		"description": "block.vanilla.cherry_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_cherry_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "cherry_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "cherry_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "cherry_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "cherry_door_top_open",
+		"displayName": "block.vanilla.cherry_door_top_open.name",
+		"description": "block.vanilla.cherry_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_cherry_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "ebony_door",
+		"displayName": "block.vanilla.ebony_door.name",
+		"description": "block.vanilla.ebony_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ebony_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_ebony",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "ebony_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "ebony_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "ebony_door_top",
+		"displayName": "block.vanilla.ebony_door_top.name",
+		"description": "block.vanilla.ebony_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ebony_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "ebony_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "ebony_door_open",
+		"displayName": "block.vanilla.ebony_door_open.name",
+		"description": "block.vanilla.ebony_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ebony_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "ebony_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "ebony_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "ebony_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "ebony_door_top_open",
+		"displayName": "block.vanilla.ebony_door_top_open.name",
+		"description": "block.vanilla.ebony_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ebony_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "ethereal_door",
+		"displayName": "block.vanilla.ethereal_door.name",
+		"description": "block.vanilla.ethereal_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ethereal_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_ethereal",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "ethereal_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "ethereal_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "ethereal_door_top",
+		"displayName": "block.vanilla.ethereal_door_top.name",
+		"description": "block.vanilla.ethereal_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ethereal_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "ethereal_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "ethereal_door_open",
+		"displayName": "block.vanilla.ethereal_door_open.name",
+		"description": "block.vanilla.ethereal_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ethereal_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "ethereal_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "ethereal_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "ethereal_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "ethereal_door_top_open",
+		"displayName": "block.vanilla.ethereal_door_top_open.name",
+		"description": "block.vanilla.ethereal_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_ethereal_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "eucalyptus_door",
+		"displayName": "block.vanilla.eucalyptus_door.name",
+		"description": "block.vanilla.eucalyptus_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_eucalyptus_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_eucalyptus",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "eucalyptus_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "eucalyptus_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "eucalyptus_door_top",
+		"displayName": "block.vanilla.eucalyptus_door_top.name",
+		"description": "block.vanilla.eucalyptus_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_eucalyptus_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "eucalyptus_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "eucalyptus_door_open",
+		"displayName": "block.vanilla.eucalyptus_door_open.name",
+		"description": "block.vanilla.eucalyptus_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_eucalyptus_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "eucalyptus_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "eucalyptus_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "eucalyptus_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "eucalyptus_door_top_open",
+		"displayName": "block.vanilla.eucalyptus_door_top_open.name",
+		"description": "block.vanilla.eucalyptus_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_eucalyptus_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "fir_door",
+		"displayName": "block.vanilla.fir_door.name",
+		"description": "block.vanilla.fir_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_fir_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_fir",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "fir_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "fir_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "fir_door_top",
+		"displayName": "block.vanilla.fir_door_top.name",
+		"description": "block.vanilla.fir_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_fir_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "fir_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "fir_door_open",
+		"displayName": "block.vanilla.fir_door_open.name",
+		"description": "block.vanilla.fir_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_fir_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "fir_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "fir_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "fir_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "fir_door_top_open",
+		"displayName": "block.vanilla.fir_door_top_open.name",
+		"description": "block.vanilla.fir_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_fir_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "hellbark_door",
+		"displayName": "block.vanilla.hellbark_door.name",
+		"description": "block.vanilla.hellbark_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_hellbark_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_hellbark",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "hellbark_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "hellbark_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "hellbark_door_top",
+		"displayName": "block.vanilla.hellbark_door_top.name",
+		"description": "block.vanilla.hellbark_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_hellbark_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "hellbark_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "hellbark_door_open",
+		"displayName": "block.vanilla.hellbark_door_open.name",
+		"description": "block.vanilla.hellbark_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_hellbark_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "hellbark_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "hellbark_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "hellbark_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "hellbark_door_top_open",
+		"displayName": "block.vanilla.hellbark_door_top_open.name",
+		"description": "block.vanilla.hellbark_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_hellbark_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "jacaranda_door",
+		"displayName": "block.vanilla.jacaranda_door.name",
+		"description": "block.vanilla.jacaranda_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_jacaranda_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_jacaranda",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "jacaranda_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "jacaranda_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "jacaranda_door_top",
+		"displayName": "block.vanilla.jacaranda_door_top.name",
+		"description": "block.vanilla.jacaranda_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_jacaranda_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "jacaranda_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "jacaranda_door_open",
+		"displayName": "block.vanilla.jacaranda_door_open.name",
+		"description": "block.vanilla.jacaranda_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_jacaranda_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "jacaranda_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "jacaranda_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "jacaranda_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "jacaranda_door_top_open",
+		"displayName": "block.vanilla.jacaranda_door_top_open.name",
+		"description": "block.vanilla.jacaranda_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_jacaranda_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "magic_door",
+		"displayName": "block.vanilla.magic_door.name",
+		"description": "block.vanilla.magic_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_magic_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_magic",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "magic_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "magic_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "magic_door_top",
+		"displayName": "block.vanilla.magic_door_top.name",
+		"description": "block.vanilla.magic_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_magic_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "magic_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "magic_door_open",
+		"displayName": "block.vanilla.magic_door_open.name",
+		"description": "block.vanilla.magic_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_magic_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "magic_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "magic_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "magic_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "magic_door_top_open",
+		"displayName": "block.vanilla.magic_door_top_open.name",
+		"description": "block.vanilla.magic_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_magic_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "mahogany_door",
+		"displayName": "block.vanilla.mahogany_door.name",
+		"description": "block.vanilla.mahogany_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mahogany_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_mahogany",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "mahogany_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "mahogany_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "mahogany_door_top",
+		"displayName": "block.vanilla.mahogany_door_top.name",
+		"description": "block.vanilla.mahogany_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mahogany_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "mahogany_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "mahogany_door_open",
+		"displayName": "block.vanilla.mahogany_door_open.name",
+		"description": "block.vanilla.mahogany_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mahogany_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "mahogany_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "mahogany_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "mahogany_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "mahogany_door_top_open",
+		"displayName": "block.vanilla.mahogany_door_top_open.name",
+		"description": "block.vanilla.mahogany_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mahogany_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "mangrove_door",
+		"displayName": "block.vanilla.mangrove_door.name",
+		"description": "block.vanilla.mangrove_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mangrove_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_mangrove",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "mangrove_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "mangrove_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "mangrove_door_top",
+		"displayName": "block.vanilla.mangrove_door_top.name",
+		"description": "block.vanilla.mangrove_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mangrove_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "mangrove_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "mangrove_door_open",
+		"displayName": "block.vanilla.mangrove_door_open.name",
+		"description": "block.vanilla.mangrove_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mangrove_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "mangrove_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "mangrove_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "mangrove_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "mangrove_door_top_open",
+		"displayName": "block.vanilla.mangrove_door_top_open.name",
+		"description": "block.vanilla.mangrove_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_mangrove_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "palm_door",
+		"displayName": "block.vanilla.palm_door.name",
+		"description": "block.vanilla.palm_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_palm_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_palm",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "palm_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "palm_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "palm_door_top",
+		"displayName": "block.vanilla.palm_door_top.name",
+		"description": "block.vanilla.palm_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_palm_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "palm_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "palm_door_open",
+		"displayName": "block.vanilla.palm_door_open.name",
+		"description": "block.vanilla.palm_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_palm_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "palm_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "palm_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "palm_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "palm_door_top_open",
+		"displayName": "block.vanilla.palm_door_top_open.name",
+		"description": "block.vanilla.palm_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_palm_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "pine_door",
+		"displayName": "block.vanilla.pine_door.name",
+		"description": "block.vanilla.pine_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_pine_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_pine",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "pine_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "pine_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "pine_door_top",
+		"displayName": "block.vanilla.pine_door_top.name",
+		"description": "block.vanilla.pine_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_pine_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "pine_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "pine_door_open",
+		"displayName": "block.vanilla.pine_door_open.name",
+		"description": "block.vanilla.pine_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_pine_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "pine_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "pine_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "pine_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "pine_door_top_open",
+		"displayName": "block.vanilla.pine_door_top_open.name",
+		"description": "block.vanilla.pine_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_pine_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "redwood_door",
+		"displayName": "block.vanilla.redwood_door.name",
+		"description": "block.vanilla.redwood_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_redwood_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_redwood",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "redwood_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "redwood_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "redwood_door_top",
+		"displayName": "block.vanilla.redwood_door_top.name",
+		"description": "block.vanilla.redwood_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_redwood_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "redwood_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "redwood_door_open",
+		"displayName": "block.vanilla.redwood_door_open.name",
+		"description": "block.vanilla.redwood_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_redwood_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "redwood_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "redwood_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "redwood_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "redwood_door_top_open",
+		"displayName": "block.vanilla.redwood_door_top_open.name",
+		"description": "block.vanilla.redwood_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_redwood_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "sacred_oak_door",
+		"displayName": "block.vanilla.sacred_oak_door.name",
+		"description": "block.vanilla.sacred_oak_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_sacred_oak_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_sacred_oak",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "sacred_oak_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "sacred_oak_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "sacred_oak_door_top",
+		"displayName": "block.vanilla.sacred_oak_door_top.name",
+		"description": "block.vanilla.sacred_oak_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_sacred_oak_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "sacred_oak_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "sacred_oak_door_open",
+		"displayName": "block.vanilla.sacred_oak_door_open.name",
+		"description": "block.vanilla.sacred_oak_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_sacred_oak_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "sacred_oak_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "sacred_oak_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "sacred_oak_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "sacred_oak_door_top_open",
+		"displayName": "block.vanilla.sacred_oak_door_top_open.name",
+		"description": "block.vanilla.sacred_oak_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_sacred_oak_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "umbran_door",
+		"displayName": "block.vanilla.umbran_door.name",
+		"description": "block.vanilla.umbran_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_umbran_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_umbran",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "umbran_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "umbran_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "umbran_door_top",
+		"displayName": "block.vanilla.umbran_door_top.name",
+		"description": "block.vanilla.umbran_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_umbran_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "umbran_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "umbran_door_open",
+		"displayName": "block.vanilla.umbran_door_open.name",
+		"description": "block.vanilla.umbran_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_umbran_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "umbran_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "umbran_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "umbran_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "umbran_door_top_open",
+		"displayName": "block.vanilla.umbran_door_top_open.name",
+		"description": "block.vanilla.umbran_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_umbran_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "willow_door",
+		"displayName": "block.vanilla.willow_door.name",
+		"description": "block.vanilla.willow_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_willow_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:items/door_willow",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "willow_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "willow_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "willow_door_top",
+		"displayName": "block.vanilla.willow_door_top.name",
+		"description": "block.vanilla.willow_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_willow_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "willow_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "willow_door_open",
+		"displayName": "block.vanilla.willow_door_open.name",
+		"description": "block.vanilla.willow_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_willow_lower",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "willow_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "willow_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "willow_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "willow_door_top_open",
+		"displayName": "block.vanilla.willow_door_top_open.name",
+		"description": "block.vanilla.willow_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:door_willow_upper",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "woodglass_door",
+		"displayName": "block.vanilla.woodglass_door.name",
+		"description": "block.vanilla.woodglass_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/woodglass_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"icon": "vanilla:furniture/woodglass_door_top",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "woodglass_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "woodglass_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		}
+	},
+	{
+		"id": "woodglass_door_top",
+		"displayName": "block.vanilla.woodglass_door_top.name",
+		"description": "block.vanilla.woodglass_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/woodglass_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "woodglass_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "woodglass_door_open",
+		"displayName": "block.vanilla.woodglass_door_open.name",
+		"description": "block.vanilla.woodglass_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/woodglass_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "woodglass_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "woodglass_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "woodglass_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "woodglass_door_top_open",
+		"displayName": "block.vanilla.woodglass_door_top_open.name",
+		"description": "block.vanilla.woodglass_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/woodglass_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "japanese_door",
+		"displayName": "block.vanilla.japanese_door.name",
+		"description": "block.vanilla.japanese_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/japanese_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"icon": "vanilla:furniture/japanese_door_top",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "japanese_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "japanese_door_open",
+			"sound": "vanilla:door_wood_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "japanese_door_top",
+		"displayName": "block.vanilla.japanese_door_top.name",
+		"description": "block.vanilla.japanese_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/japanese_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "japanese_door_open",
+			"sound": "vanilla:door_wood_open"
+		},
+		"item": false
+	},
+	{
+		"id": "japanese_door_open",
+		"displayName": "block.vanilla.japanese_door_open.name",
+		"description": "block.vanilla.japanese_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/japanese_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "japanese_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "japanese_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "japanese_door",
+			"sound": "vanilla:door_wood_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "japanese_door_top_open",
+		"displayName": "block.vanilla.japanese_door_top_open.name",
+		"description": "block.vanilla.japanese_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/japanese_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "glass_door",
+		"displayName": "block.vanilla.glass_door.name",
+		"description": "block.vanilla.glass_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_door_bottom",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5
+		},
+		"icon": "vanilla:furniture/glass_door_top",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "glass_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "glass_door_open",
+			"sound": "vanilla:door_glass_open",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		}
+	},
+	{
+		"id": "glass_door_top",
+		"displayName": "block.vanilla.glass_door_top.name",
+		"description": "block.vanilla.glass_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_door_top",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "glass_door_open",
+			"sound": "vanilla:door_glass_open"
+		},
+		"item": false
+	},
+	{
+		"id": "glass_door_open",
+		"displayName": "block.vanilla.glass_door_open.name",
+		"description": "block.vanilla.glass_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_door_bottom",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"drops": "glass_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "glass_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "glass_door",
+			"sound": "vanilla:door_glass_close",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "glass_door_top_open",
+		"displayName": "block.vanilla.glass_door_top_open.name",
+		"description": "block.vanilla.glass_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_door_top",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "iron_door",
+		"displayName": "block.vanilla.iron_door.name",
+		"description": "block.vanilla.iron_door.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		},
+		"icon": "vanilla:items/iron_door",
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "iron_door_top"
+			}
+		],
+		"interact": {
+			"toggle": "iron_door_open",
+			"sound": "vanilla:door_steel_open",
+			"turn": 1,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						-0.40625
+					],
+					"axis": "y",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "iron_door_top",
+		"displayName": "block.vanilla.iron_door_top.name",
+		"description": "block.vanilla.iron_door_top.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"interact": {
+			"toggle": "iron_door_open",
+			"sound": "vanilla:door_steel_open"
+		},
+		"item": false
+	},
+	{
+		"id": "iron_door_open",
+		"displayName": "block.vanilla.iron_door_open.name",
+		"description": "block.vanilla.iron_door_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_door_bottom",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": "iron_door"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "iron_door_top_open"
+			}
+		],
+		"interact": {
+			"toggle": "iron_door",
+			"sound": "vanilla:door_steel_close",
+			"turn": 3,
+			"swing": [
+				{
+					"pivot": [
+						-0.40625,
+						0,
+						0.40625
+					],
+					"axis": "y",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "iron_door_top_open",
+		"displayName": "block.vanilla.iron_door_top_open.name",
+		"description": "block.vanilla.iron_door_top_open.description",
+		"type": "nodebox",
+		"tags": [
+			"door",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_door_top",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "oak_trapdoor",
+		"displayName": "block.vanilla.oak_trapdoor.name",
+		"description": "block.vanilla.oak_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "oak_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "oak_trapdoor_open",
+		"displayName": "block.vanilla.oak_trapdoor_open.name",
+		"description": "block.vanilla.oak_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:oak_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "oak_trapdoor"
+		},
+		"interact": {
+			"toggle": "oak_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "spruce_trapdoor",
+		"displayName": "block.vanilla.spruce_trapdoor.name",
+		"description": "block.vanilla.spruce_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "spruce_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "spruce_trapdoor_open",
+		"displayName": "block.vanilla.spruce_trapdoor_open.name",
+		"description": "block.vanilla.spruce_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:spruce_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "spruce_trapdoor"
+		},
+		"interact": {
+			"toggle": "spruce_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "birch_trapdoor",
+		"displayName": "block.vanilla.birch_trapdoor.name",
+		"description": "block.vanilla.birch_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "birch_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "birch_trapdoor_open",
+		"displayName": "block.vanilla.birch_trapdoor_open.name",
+		"description": "block.vanilla.birch_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:birch_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "birch_trapdoor"
+		},
+		"interact": {
+			"toggle": "birch_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "jungle_trapdoor",
+		"displayName": "block.vanilla.jungle_trapdoor.name",
+		"description": "block.vanilla.jungle_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "jungle_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "jungle_trapdoor_open",
+		"displayName": "block.vanilla.jungle_trapdoor_open.name",
+		"description": "block.vanilla.jungle_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:jungle_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "jungle_trapdoor"
+		},
+		"interact": {
+			"toggle": "jungle_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "acacia_trapdoor",
+		"displayName": "block.vanilla.acacia_trapdoor.name",
+		"description": "block.vanilla.acacia_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.375,
+				-0.3125,
+				0.3125
+			],
+			[
+				-0.25,
+				-0.5,
+				-0.3125,
+				-0.0625,
+				-0.3125,
+				0.3125
+			],
+			[
+				0.0625,
+				-0.5,
+				-0.3125,
+				0.25,
+				-0.3125,
+				0.3125
+			],
+			[
+				0.375,
+				-0.5,
+				-0.3125,
+				0.5,
+				-0.3125,
+				0.3125
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "acacia_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "acacia_trapdoor_open",
+		"displayName": "block.vanilla.acacia_trapdoor_open.name",
+		"description": "block.vanilla.acacia_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:acacia_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "acacia_trapdoor"
+		},
+		"interact": {
+			"toggle": "acacia_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "dark_oak_trapdoor",
+		"displayName": "block.vanilla.dark_oak_trapdoor.name",
+		"description": "block.vanilla.dark_oak_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "dark_oak_trapdoor_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "dark_oak_trapdoor_open",
+		"displayName": "block.vanilla.dark_oak_trapdoor_open.name",
+		"description": "block.vanilla.dark_oak_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:dark_oak_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe",
+			"drops": "dark_oak_trapdoor"
+		},
+		"interact": {
+			"toggle": "dark_oak_trapdoor",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "glass_trapdoor",
+		"displayName": "block.vanilla.glass_trapdoor.name",
+		"description": "block.vanilla.glass_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_trapdoor",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5
+		},
+		"interact": {
+			"toggle": "glass_trapdoor_open",
+			"sound": "vanilla:door_glass_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "glass_trapdoor_open",
+		"displayName": "block.vanilla.glass_trapdoor_open.name",
+		"description": "block.vanilla.glass_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_trapdoor",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"drops": "glass_trapdoor"
+		},
+		"interact": {
+			"toggle": "glass_trapdoor",
+			"sound": "vanilla:door_glass_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "iron_trapdoor",
+		"displayName": "block.vanilla.iron_trapdoor.name",
+		"description": "block.vanilla.iron_trapdoor.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		},
+		"interact": {
+			"toggle": "iron_trapdoor_open",
+			"sound": "vanilla:door_steel_open",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": 90
+				}
+			]
+		}
+	},
+	{
+		"id": "iron_trapdoor_open",
+		"displayName": "block.vanilla.iron_trapdoor_open.name",
+		"description": "block.vanilla.iron_trapdoor_open.description",
+		"type": "nodebox",
+		"tags": [
+			"trapdoor",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:iron_trapdoor",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": "iron_trapdoor"
+		},
+		"interact": {
+			"toggle": "iron_trapdoor",
+			"sound": "vanilla:door_steel_close",
+			"swing": [
+				{
+					"pivot": [
+						0,
+						-0.40625,
+						0.40625
+					],
+					"axis": "x",
+					"angle": -90
+				}
+			]
+		},
+		"item": false
+	},
+	{
+		"id": "oak_shutter",
+		"displayName": "block.vanilla.oak_shutter.name",
+		"description": "block.vanilla.oak_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/oak_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "oak_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "oak_shutter_open",
+		"displayName": "block.vanilla.oak_shutter_open.name",
+		"description": "block.vanilla.oak_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/oak_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "oak_shutter"
+		},
+		"interact": {
+			"toggle": "oak_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "spruce_shutter",
+		"displayName": "block.vanilla.spruce_shutter.name",
+		"description": "block.vanilla.spruce_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/spruce_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "spruce_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "spruce_shutter_open",
+		"displayName": "block.vanilla.spruce_shutter_open.name",
+		"description": "block.vanilla.spruce_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/spruce_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "spruce_shutter"
+		},
+		"interact": {
+			"toggle": "spruce_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "birch_shutter",
+		"displayName": "block.vanilla.birch_shutter.name",
+		"description": "block.vanilla.birch_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/birch_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "birch_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "birch_shutter_open",
+		"displayName": "block.vanilla.birch_shutter_open.name",
+		"description": "block.vanilla.birch_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/birch_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "birch_shutter"
+		},
+		"interact": {
+			"toggle": "birch_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "jungle_shutter",
+		"displayName": "block.vanilla.jungle_shutter.name",
+		"description": "block.vanilla.jungle_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/jungle_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "jungle_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "jungle_shutter_open",
+		"displayName": "block.vanilla.jungle_shutter_open.name",
+		"description": "block.vanilla.jungle_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/jungle_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "jungle_shutter"
+		},
+		"interact": {
+			"toggle": "jungle_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "acacia_shutter",
+		"displayName": "block.vanilla.acacia_shutter.name",
+		"description": "block.vanilla.acacia_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/acacia_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "acacia_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "acacia_shutter_open",
+		"displayName": "block.vanilla.acacia_shutter_open.name",
+		"description": "block.vanilla.acacia_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/acacia_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "acacia_shutter"
+		},
+		"interact": {
+			"toggle": "acacia_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "dark_oak_shutter",
+		"displayName": "block.vanilla.dark_oak_shutter.name",
+		"description": "block.vanilla.dark_oak_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/dark_oak_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "dark_oak_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "dark_oak_shutter_open",
+		"displayName": "block.vanilla.dark_oak_shutter_open.name",
+		"description": "block.vanilla.dark_oak_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/dark_oak_shutter"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "dark_oak_shutter"
+		},
+		"interact": {
+			"toggle": "dark_oak_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "painted_shutter",
+		"displayName": "block.vanilla.painted_shutter.name",
+		"description": "block.vanilla.painted_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/shutter_painted"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		},
+		"interact": {
+			"toggle": "painted_shutter_open",
+			"sound": "vanilla:hatch_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "painted_shutter_open",
+		"displayName": "block.vanilla.painted_shutter_open.name",
+		"description": "block.vanilla.painted_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/shutter_painted"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe",
+			"drops": "painted_shutter"
+		},
+		"interact": {
+			"toggle": "painted_shutter",
+			"sound": "vanilla:hatch_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "glass_shutter",
+		"displayName": "block.vanilla.glass_shutter.name",
+		"description": "block.vanilla.glass_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_shutter",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5
+		},
+		"interact": {
+			"toggle": "glass_shutter_open",
+			"sound": "vanilla:door_glass_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "glass_shutter_open",
+		"displayName": "block.vanilla.glass_shutter_open.name",
+		"description": "block.vanilla.glass_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"glass"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/glass_shutter",
+			"material": "TRANSLUCENT"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"drops": "glass_shutter"
+		},
+		"interact": {
+			"toggle": "glass_shutter",
+			"sound": "vanilla:door_glass_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "iron_shutter",
+		"displayName": "block.vanilla.iron_shutter.name",
+		"description": "block.vanilla.iron_shutter.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/iron_shutter"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe"
+		},
+		"interact": {
+			"toggle": "iron_shutter_open",
+			"sound": "vanilla:door_steel_open",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							-0.5,
+							-0.5,
+							0.375,
+							0,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							0,
+							-0.5,
+							0.375,
+							0.5,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		}
+	},
+	{
+		"id": "iron_shutter_open",
+		"displayName": "block.vanilla.iron_shutter_open.name",
+		"description": "block.vanilla.iron_shutter_open.description",
+		"type": "nodebox",
+		"tags": [
+			"shutter",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-1.0,
+				-0.5,
+				0.375,
+				-0.5,
+				0.5,
+				0.5
+			],
+			[
+				0.5,
+				-0.5,
+				0.375,
+				1.0,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/iron_shutter"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"hardness": 5,
+			"tool": "pickaxe",
+			"drops": "iron_shutter"
+		},
+		"interact": {
+			"toggle": "iron_shutter",
+			"sound": "vanilla:door_steel_close",
+			"swing": [
+				{
+					"pivot": [
+						-0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": 180,
+					"box": [
+						[
+							-1.0,
+							-0.5,
+							0.375,
+							-0.5,
+							0.5,
+							0.5
+						]
+					]
+				},
+				{
+					"pivot": [
+						0.5,
+						0,
+						0.4375
+					],
+					"axis": "y",
+					"angle": -180,
+					"box": [
+						[
+							0.5,
+							-0.5,
+							0.375,
+							1.0,
+							0.5,
+							0.5
+						]
+					]
+				}
+			],
+			"swingTime": 0.35
+		},
+		"item": false
+	},
+	{
+		"id": "ladder",
+		"displayName": "block.vanilla.ladder.name",
+		"description": "block.vanilla.ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "spruce_ladder",
+		"displayName": "block.vanilla.spruce_ladder.name",
+		"description": "block.vanilla.spruce_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/spruce_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "birch_ladder",
+		"displayName": "block.vanilla.birch_ladder.name",
+		"description": "block.vanilla.birch_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/birch_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "jungle_ladder",
+		"displayName": "block.vanilla.jungle_ladder.name",
+		"description": "block.vanilla.jungle_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/jungle_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "acacia_ladder",
+		"displayName": "block.vanilla.acacia_ladder.name",
+		"description": "block.vanilla.acacia_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/acacia_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "dark_oak_ladder",
+		"displayName": "block.vanilla.dark_oak_ladder.name",
+		"description": "block.vanilla.dark_oak_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/dark_oak_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0.8,
+			"tool": "axe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "iron_ladder",
+		"displayName": "block.vanilla.iron_ladder.name",
+		"description": "block.vanilla.iron_ladder.description",
+		"type": "nodebox",
+		"tags": [
+			"climbable",
+			"ladder",
+			"furniture",
+			"metal"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				0.4375,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"texture": "vanilla:furniture/iron_ladder",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:metal",
+		"gameplay": {
+			"solid": false,
+			"hardness": 3,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"solid": false,
+			"climbable": true
+		}
+	},
+	{
+		"id": "bed_white",
+		"displayName": "block.vanilla.bed_white.name",
+		"description": "block.vanilla.bed_white.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_white_foot_top",
+				"bottom": "vanilla:furniture/bed_white_foot_bottom",
+				"side": "vanilla:furniture/bed_white_foot_side",
+				"north": "vanilla:furniture/bed_white_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_white_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_white_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_white_head",
+		"displayName": "block.vanilla.bed_white_head.name",
+		"description": "block.vanilla.bed_white_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_white_head_top",
+				"bottom": "vanilla:furniture/bed_white_head_bottom",
+				"side": "vanilla:furniture/bed_white_head_side",
+				"south": "vanilla:furniture/bed_white_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_orange",
+		"displayName": "block.vanilla.bed_orange.name",
+		"description": "block.vanilla.bed_orange.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_orange_foot_top",
+				"bottom": "vanilla:furniture/bed_orange_foot_bottom",
+				"side": "vanilla:furniture/bed_orange_foot_side",
+				"north": "vanilla:furniture/bed_orange_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_orange_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_orange_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_orange_head",
+		"displayName": "block.vanilla.bed_orange_head.name",
+		"description": "block.vanilla.bed_orange_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_orange_head_top",
+				"bottom": "vanilla:furniture/bed_orange_head_bottom",
+				"side": "vanilla:furniture/bed_orange_head_side",
+				"south": "vanilla:furniture/bed_orange_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_magenta",
+		"displayName": "block.vanilla.bed_magenta.name",
+		"description": "block.vanilla.bed_magenta.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_magenta_foot_top",
+				"bottom": "vanilla:furniture/bed_magenta_foot_bottom",
+				"side": "vanilla:furniture/bed_magenta_foot_side",
+				"north": "vanilla:furniture/bed_magenta_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_magenta_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_magenta_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_magenta_head",
+		"displayName": "block.vanilla.bed_magenta_head.name",
+		"description": "block.vanilla.bed_magenta_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_magenta_head_top",
+				"bottom": "vanilla:furniture/bed_magenta_head_bottom",
+				"side": "vanilla:furniture/bed_magenta_head_side",
+				"south": "vanilla:furniture/bed_magenta_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_light_blue",
+		"displayName": "block.vanilla.bed_light_blue.name",
+		"description": "block.vanilla.bed_light_blue.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_light_blue_foot_top",
+				"bottom": "vanilla:furniture/bed_light_blue_foot_bottom",
+				"side": "vanilla:furniture/bed_light_blue_foot_side",
+				"north": "vanilla:furniture/bed_light_blue_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_light_blue_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_light_blue_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_light_blue_head",
+		"displayName": "block.vanilla.bed_light_blue_head.name",
+		"description": "block.vanilla.bed_light_blue_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_light_blue_head_top",
+				"bottom": "vanilla:furniture/bed_light_blue_head_bottom",
+				"side": "vanilla:furniture/bed_light_blue_head_side",
+				"south": "vanilla:furniture/bed_light_blue_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_yellow",
+		"displayName": "block.vanilla.bed_yellow.name",
+		"description": "block.vanilla.bed_yellow.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_yellow_foot_top",
+				"bottom": "vanilla:furniture/bed_yellow_foot_bottom",
+				"side": "vanilla:furniture/bed_yellow_foot_side",
+				"north": "vanilla:furniture/bed_yellow_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_yellow_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_yellow_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_yellow_head",
+		"displayName": "block.vanilla.bed_yellow_head.name",
+		"description": "block.vanilla.bed_yellow_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_yellow_head_top",
+				"bottom": "vanilla:furniture/bed_yellow_head_bottom",
+				"side": "vanilla:furniture/bed_yellow_head_side",
+				"south": "vanilla:furniture/bed_yellow_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_lime",
+		"displayName": "block.vanilla.bed_lime.name",
+		"description": "block.vanilla.bed_lime.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_lime_foot_top",
+				"bottom": "vanilla:furniture/bed_lime_foot_bottom",
+				"side": "vanilla:furniture/bed_lime_foot_side",
+				"north": "vanilla:furniture/bed_lime_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_lime_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_lime_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_lime_head",
+		"displayName": "block.vanilla.bed_lime_head.name",
+		"description": "block.vanilla.bed_lime_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_lime_head_top",
+				"bottom": "vanilla:furniture/bed_lime_head_bottom",
+				"side": "vanilla:furniture/bed_lime_head_side",
+				"south": "vanilla:furniture/bed_lime_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_pink",
+		"displayName": "block.vanilla.bed_pink.name",
+		"description": "block.vanilla.bed_pink.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_pink_foot_top",
+				"bottom": "vanilla:furniture/bed_pink_foot_bottom",
+				"side": "vanilla:furniture/bed_pink_foot_side",
+				"north": "vanilla:furniture/bed_pink_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_pink_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_pink_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_pink_head",
+		"displayName": "block.vanilla.bed_pink_head.name",
+		"description": "block.vanilla.bed_pink_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_pink_head_top",
+				"bottom": "vanilla:furniture/bed_pink_head_bottom",
+				"side": "vanilla:furniture/bed_pink_head_side",
+				"south": "vanilla:furniture/bed_pink_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_gray",
+		"displayName": "block.vanilla.bed_gray.name",
+		"description": "block.vanilla.bed_gray.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_gray_foot_top",
+				"bottom": "vanilla:furniture/bed_gray_foot_bottom",
+				"side": "vanilla:furniture/bed_gray_foot_side",
+				"north": "vanilla:furniture/bed_gray_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_gray_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_gray_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_gray_head",
+		"displayName": "block.vanilla.bed_gray_head.name",
+		"description": "block.vanilla.bed_gray_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_gray_head_top",
+				"bottom": "vanilla:furniture/bed_gray_head_bottom",
+				"side": "vanilla:furniture/bed_gray_head_side",
+				"south": "vanilla:furniture/bed_gray_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_light_gray",
+		"displayName": "block.vanilla.bed_light_gray.name",
+		"description": "block.vanilla.bed_light_gray.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_light_gray_foot_top",
+				"bottom": "vanilla:furniture/bed_light_gray_foot_bottom",
+				"side": "vanilla:furniture/bed_light_gray_foot_side",
+				"north": "vanilla:furniture/bed_light_gray_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_light_gray_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_light_gray_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_light_gray_head",
+		"displayName": "block.vanilla.bed_light_gray_head.name",
+		"description": "block.vanilla.bed_light_gray_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_light_gray_head_top",
+				"bottom": "vanilla:furniture/bed_light_gray_head_bottom",
+				"side": "vanilla:furniture/bed_light_gray_head_side",
+				"south": "vanilla:furniture/bed_light_gray_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_cyan",
+		"displayName": "block.vanilla.bed_cyan.name",
+		"description": "block.vanilla.bed_cyan.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_cyan_foot_top",
+				"bottom": "vanilla:furniture/bed_cyan_foot_bottom",
+				"side": "vanilla:furniture/bed_cyan_foot_side",
+				"north": "vanilla:furniture/bed_cyan_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_cyan_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_cyan_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_cyan_head",
+		"displayName": "block.vanilla.bed_cyan_head.name",
+		"description": "block.vanilla.bed_cyan_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_cyan_head_top",
+				"bottom": "vanilla:furniture/bed_cyan_head_bottom",
+				"side": "vanilla:furniture/bed_cyan_head_side",
+				"south": "vanilla:furniture/bed_cyan_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_purple",
+		"displayName": "block.vanilla.bed_purple.name",
+		"description": "block.vanilla.bed_purple.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_purple_foot_top",
+				"bottom": "vanilla:furniture/bed_purple_foot_bottom",
+				"side": "vanilla:furniture/bed_purple_foot_side",
+				"north": "vanilla:furniture/bed_purple_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_purple_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_purple_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_purple_head",
+		"displayName": "block.vanilla.bed_purple_head.name",
+		"description": "block.vanilla.bed_purple_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_purple_head_top",
+				"bottom": "vanilla:furniture/bed_purple_head_bottom",
+				"side": "vanilla:furniture/bed_purple_head_side",
+				"south": "vanilla:furniture/bed_purple_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_blue",
+		"displayName": "block.vanilla.bed_blue.name",
+		"description": "block.vanilla.bed_blue.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_blue_foot_top",
+				"bottom": "vanilla:furniture/bed_blue_foot_bottom",
+				"side": "vanilla:furniture/bed_blue_foot_side",
+				"north": "vanilla:furniture/bed_blue_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_blue_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_blue_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_blue_head",
+		"displayName": "block.vanilla.bed_blue_head.name",
+		"description": "block.vanilla.bed_blue_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_blue_head_top",
+				"bottom": "vanilla:furniture/bed_blue_head_bottom",
+				"side": "vanilla:furniture/bed_blue_head_side",
+				"south": "vanilla:furniture/bed_blue_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_brown",
+		"displayName": "block.vanilla.bed_brown.name",
+		"description": "block.vanilla.bed_brown.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_brown_foot_top",
+				"bottom": "vanilla:furniture/bed_brown_foot_bottom",
+				"side": "vanilla:furniture/bed_brown_foot_side",
+				"north": "vanilla:furniture/bed_brown_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_brown_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_brown_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_brown_head",
+		"displayName": "block.vanilla.bed_brown_head.name",
+		"description": "block.vanilla.bed_brown_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_brown_head_top",
+				"bottom": "vanilla:furniture/bed_brown_head_bottom",
+				"side": "vanilla:furniture/bed_brown_head_side",
+				"south": "vanilla:furniture/bed_brown_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_green",
+		"displayName": "block.vanilla.bed_green.name",
+		"description": "block.vanilla.bed_green.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_green_foot_top",
+				"bottom": "vanilla:furniture/bed_green_foot_bottom",
+				"side": "vanilla:furniture/bed_green_foot_side",
+				"north": "vanilla:furniture/bed_green_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_green_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_green_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_green_head",
+		"displayName": "block.vanilla.bed_green_head.name",
+		"description": "block.vanilla.bed_green_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_green_head_top",
+				"bottom": "vanilla:furniture/bed_green_head_bottom",
+				"side": "vanilla:furniture/bed_green_head_side",
+				"south": "vanilla:furniture/bed_green_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_red",
+		"displayName": "block.vanilla.bed_red.name",
+		"description": "block.vanilla.bed_red.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_red_foot_top",
+				"bottom": "vanilla:furniture/bed_red_foot_bottom",
+				"side": "vanilla:furniture/bed_red_foot_side",
+				"north": "vanilla:furniture/bed_red_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_red_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_red_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_red_head",
+		"displayName": "block.vanilla.bed_red_head.name",
+		"description": "block.vanilla.bed_red_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_red_head_top",
+				"bottom": "vanilla:furniture/bed_red_head_bottom",
+				"side": "vanilla:furniture/bed_red_head_side",
+				"south": "vanilla:furniture/bed_red_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "bed_black",
+		"displayName": "block.vanilla.bed_black.name",
+		"description": "block.vanilla.bed_black.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				-0.3125,
+				-0.3125,
+				-0.3125
+			],
+			[
+				0.3125,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.3125,
+				-0.3125
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_black_foot_top",
+				"bottom": "vanilla:furniture/bed_black_foot_bottom",
+				"side": "vanilla:furniture/bed_black_foot_side",
+				"north": "vanilla:furniture/bed_black_foot_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"maxStack": 1
+		},
+		"icon": "vanilla:furniture/bed_black_icon",
+		"parts": [
+			{
+				"offset": [
+					0,
+					0,
+					1
+				],
+				"block": "bed_black_head"
+			}
+		],
+		"interact": {
+			"action": "sleep"
+		}
+	},
+	{
+		"id": "bed_black_head",
+		"displayName": "block.vanilla.bed_black_head.name",
+		"description": "block.vanilla.bed_black_head.description",
+		"type": "nodebox",
+		"tags": [
+			"bed",
+			"furniture"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.3125,
+				-0.5,
+				0.5,
+				0.0625,
+				0.5
+			],
+			[
+				-0.5,
+				-0.5,
+				0.3125,
+				-0.3125,
+				-0.3125,
+				0.5
+			],
+			[
+				0.3125,
+				-0.5,
+				0.3125,
+				0.5,
+				-0.3125,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/bed_black_head_top",
+				"bottom": "vanilla:furniture/bed_black_head_bottom",
+				"side": "vanilla:furniture/bed_black_head_side",
+				"south": "vanilla:furniture/bed_black_head_end"
+			},
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			0,
+			-1
+		],
+		"interact": {
+			"action": "sleep"
+		},
+		"item": false
+	},
+	{
+		"id": "chest",
+		"displayName": "block.vanilla.chest.name",
+		"description": "block.vanilla.chest.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.4375,
+				-0.5,
+				-0.4375,
+				0.4375,
+				0.375,
+				0.4375
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_side",
+				"north": "vanilla:chest_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 27,
+			"title": "block.vanilla.chest.name",
+			"columns": 9,
+			"openSound": "vanilla:chest_open",
+			"closeSound": "vanilla:chest_close"
+		}
+	},
+	{
+		"id": "large_chest",
+		"displayName": "block.vanilla.large_chest.name",
+		"description": "block.vanilla.large_chest.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.4375,
+				0.4375,
+				0.375,
+				0.4375
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_side",
+				"north": "vanilla:chest_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 54,
+			"title": "block.vanilla.large_chest.name",
+			"columns": 9,
+			"openSound": "vanilla:chest_open",
+			"closeSound": "vanilla:chest_close"
+		},
+		"parts": [
+			{
+				"offset": [
+					-1,
+					0,
+					0
+				],
+				"block": "large_chest_right"
+			}
+		]
+	},
+	{
+		"id": "large_chest_right",
+		"displayName": "block.vanilla.large_chest_right.name",
+		"description": "block.vanilla.large_chest_right.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.4375,
+				-0.5,
+				-0.4375,
+				0.5,
+				0.375,
+				0.4375
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:chest_top",
+				"bottom": "vanilla:chest_top",
+				"side": "vanilla:chest_side",
+				"north": "vanilla:chest_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			1,
+			0,
+			0
+		],
+		"item": false
+	},
+	{
+		"id": "barrel",
+		"displayName": "block.vanilla.barrel.name",
+		"description": "block.vanilla.barrel.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:furniture/barrel_top",
+				"bottom": "vanilla:furniture/barrel_top",
+				"side": "vanilla:furniture/barrel_sides"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 27,
+			"title": "block.vanilla.barrel.name",
+			"columns": 9,
+			"openSound": "vanilla:chest_open",
+			"closeSound": "vanilla:chest_close"
+		}
+	},
+	{
+		"id": "crate",
+		"displayName": "block.vanilla.crate.name",
+		"description": "block.vanilla.crate.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/crate_side",
+				"north": "vanilla:furniture/crate_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 18,
+			"title": "block.vanilla.crate.name",
+			"columns": 9,
+			"openSound": "vanilla:chest_open",
+			"closeSound": "vanilla:chest_close"
+		}
+	},
+	{
+		"id": "cabinet",
+		"displayName": "block.vanilla.cabinet.name",
+		"description": "block.vanilla.cabinet.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/cabinet_sides",
+				"north": "vanilla:furniture/cabinet_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 18,
+			"title": "block.vanilla.cabinet.name",
+			"columns": 9,
+			"openSound": "vanilla:door_wood_open",
+			"closeSound": "vanilla:door_wood_close"
+		}
+	},
+	{
+		"id": "drawers",
+		"displayName": "block.vanilla.drawers.name",
+		"description": "block.vanilla.drawers.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/cabinet_sides",
+				"north": "vanilla:furniture/drawers_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 18,
+			"title": "block.vanilla.drawers.name",
+			"columns": 9,
+			"openSound": "vanilla:cabinet_open",
+			"closeSound": "vanilla:cabinet_close"
+		}
+	},
+	{
+		"id": "storage_shelf",
+		"displayName": "block.vanilla.storage_shelf.name",
+		"description": "block.vanilla.storage_shelf.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/cabinet_sides",
+				"north": "vanilla:furniture/storage_shelf_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 9,
+			"title": "block.vanilla.storage_shelf.name",
+			"columns": 9,
+			"openSound": "vanilla:chest_open",
+			"closeSound": "vanilla:chest_close"
+		}
+	},
+	{
+		"id": "wardrobe",
+		"displayName": "block.vanilla.wardrobe.name",
+		"description": "block.vanilla.wardrobe.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/cabinet_sides",
+				"north": "vanilla:furniture/wardrobe_front_bottom"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe"
+		},
+		"container": {
+			"slots": 36,
+			"title": "block.vanilla.wardrobe.name",
+			"columns": 9,
+			"openSound": "vanilla:door_wood_open",
+			"closeSound": "vanilla:door_wood_close"
+		},
+		"parts": [
+			{
+				"offset": [
+					0,
+					1,
+					0
+				],
+				"block": "wardrobe_top"
+			}
+		]
+	},
+	{
+		"id": "wardrobe_top",
+		"displayName": "block.vanilla.wardrobe_top.name",
+		"description": "block.vanilla.wardrobe_top.description",
+		"type": "nodebox",
+		"tags": [
+			"storage",
+			"furniture",
+			"wood"
+		],
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			]
+		],
+		"graphics": {
+			"textures": {
+				"side": "vanilla:furniture/cabinet_sides",
+				"north": "vanilla:furniture/wardrobe_front_top"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "axe",
+			"drops": ""
+		},
+		"partOf": [
+			0,
+			-1,
+			0
+		],
+		"item": false
+	}
+]

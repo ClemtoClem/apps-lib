@@ -1,0 +1,368 @@
+[
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:grass",
+		"type": "block",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"displayName": "block.vanilla.grass.name",
+		"description": "block.vanilla.grass.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"season": "grass",
+			"textures": {
+				"top": "vanilla:grass_top",
+				"bottom": "vanilla:dirt",
+				"side": "vanilla:grass_side"
+			},
+			"material": "OPAQUE"
+		},
+		"physics": {
+			"solid": true,
+			"collision": {
+				"shape": "FULL_CUBE"
+			},
+			"surface": {
+				"slipperiness": 0,
+				"grip": 0.55
+			}
+		},
+		"gameplay": {
+			"solid": true,
+			"hardness": 1.5,
+			"tool": "shovel",
+			"drops": "vanilla:dirt"
+		},
+		"sounds": {
+			"step": "vanilla:step",
+			"break": "vanilla:break",
+			"place": "vanilla:place"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:water",
+		"type": "block",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"displayName": "block.vanilla.water.name",
+		"description": "block.vanilla.water.description",
+		"tags": [
+			"fluid"
+		],
+		"graphics": {
+			"texture": "vanilla:water",
+			"material": "TRANSPARENT",
+			"backfaceCulling": false,
+			"tint": [
+				255,
+				255,
+				255,
+				175
+			]
+		},
+		"physics": {
+			"solid": false,
+			"collision": {
+				"shape": "FULL_CUBE"
+			},
+			"surface": {
+				"slipperiness": 0.05
+			}
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 100
+		},
+		"liquid": {
+			"range": 7,
+			"tick": 0.25,
+			"renewable": true,
+			"current": 2.2,
+			"flowingTexture": "vanilla:water_flow"
+		},
+		"sounds": {
+			"step": "vanilla:water"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:sand",
+		"type": "block",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"displayName": "block.vanilla.sand.name",
+		"description": "block.vanilla.sand.description",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "vanilla:sand",
+			"material": "OPAQUE"
+		},
+		"physics": {
+			"solid": true,
+			"collision": {
+				"shape": "FULL_CUBE"
+			},
+			"surface": {
+				"slipperiness": 0.05,
+				"walkable": true
+			},
+			"structural": {
+				"requiresSupport": false,
+				"supportStrength": 0
+			}
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true,
+				"behavior": "FALL_AS_BLOCK"
+			}
+		},
+		"gameplay": {
+			"solid": true,
+			"hardness": 0.6,
+			"tool": "shovel"
+		},
+		"sounds": {
+			"step": "vanilla:step_sand",
+			"break": "vanilla:break",
+			"place": "vanilla:place"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:ice",
+		"type": "block",
+		"size": {
+			"x": 1,
+			"y": 1,
+			"z": 1
+		},
+		"displayName": "block.vanilla.ice.name",
+		"description": "block.vanilla.ice.description",
+		"tags": [
+			"terrain",
+			"cold"
+		],
+		"graphics": {
+			"texture": "vanilla:ice",
+			"material": "TRANSLUCENT",
+			"backfaceCulling": false
+		},
+		"physics": {
+			"solid": true,
+			"collision": {
+				"shape": "FULL_CUBE"
+			},
+			"surface": {
+				"slipperiness": 0.95,
+				"walkable": true
+			}
+		},
+		"gameplay": {
+			"solid": true,
+			"hardness": 0.5,
+			"tool": "pickaxe"
+		},
+		"sounds": {
+			"break": "vanilla:glass_break"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:dirt",
+		"sounds": "vanilla:dirt",
+		"displayName": "block.vanilla.dirt.name",
+		"description": "block.vanilla.dirt.description",
+		"tags": [
+			"terrain"
+		],
+		"graphics": {
+			"texture": "vanilla:dirt"
+		},
+		"gameplay": {
+			"hardness": 0.9,
+			"tool": "shovel"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:stone",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.stone.name",
+		"description": "block.vanilla.stone.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "vanilla:cobble"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:cobble",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.cobble.name",
+		"description": "block.vanilla.cobble.description",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:cobble"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:gravel",
+		"sounds": "vanilla:gravel",
+		"displayName": "block.vanilla.gravel.name",
+		"description": "block.vanilla.gravel.description",
+		"tags": [
+			"terrain",
+			"granular"
+		],
+		"graphics": {
+			"texture": "vanilla:gravel"
+		},
+		"simulation": {
+			"falling": {
+				"enabled": true
+			}
+		},
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:snow",
+		"sounds": "vanilla:snow",
+		"displayName": "block.vanilla.snow.name",
+		"description": "block.vanilla.snow.description",
+		"tags": [
+			"terrain",
+			"cold"
+		],
+		"graphics": {
+			"texture": "vanilla:snow"
+		},
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "shovel"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:bedrock",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.bedrock.name",
+		"description": "block.vanilla.bedrock.description",
+		"graphics": {
+			"texture": "vanilla:bedrock"
+		},
+		"gameplay": {
+			"hardness": -1
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:coal_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.coal_ore.name",
+		"description": "block.vanilla.coal_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:coal_ore"
+		},
+		"gameplay": {
+			"hardness": 3,
+			"tool": "pickaxe",
+			"drops": "vanilla:coal"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:iron_ore",
+		"sounds": "vanilla:stone",
+		"displayName": "block.vanilla.iron_ore.name",
+		"description": "block.vanilla.iron_ore.description",
+		"tags": [
+			"ore"
+		],
+		"graphics": {
+			"texture": "vanilla:iron_ore"
+		},
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"schemaVersion": 1,
+		"id": "vanilla:lava",
+		"sounds": "vanilla:lava",
+		"displayName": "block.vanilla.lava.name",
+		"description": "block.vanilla.lava.description",
+		"tags": [
+			"fluid",
+			"hot"
+		],
+		"graphics": {
+			"texture": "vanilla:lava",
+			"light": 15
+		},
+		"physics": {
+			"solid": false,
+			"viscosity": 0.85
+		},
+		"gameplay": {
+			"solid": false,
+			"hardness": 100,
+			"damagePerSecond": 6
+		},
+		"liquid": {
+			"range": 3,
+			"tick": 1.5,
+			"current": 0.8,
+			"flowingTexture": "vanilla:lava_flow",
+			"mix": [
+				{
+					"with": "vanilla:water",
+					"source": "vanilla:obsidian",
+					"flowing": "vanilla:stone"
+				},
+				{
+					"with": "vanilla:hot_spring_water",
+					"source": "vanilla:obsidian",
+					"flowing": "vanilla:stone"
+				}
+			]
+		}
+	}
+]

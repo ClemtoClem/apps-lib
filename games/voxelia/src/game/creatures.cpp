@@ -3,9 +3,10 @@
 //
 // Le moteur ne code que deux comportements de base, des mécanismes : « wander » (errance,
 // simulée en parallèle par voxel::World) et « float » (flottabilité, dans la physique).
-// Tous les autres (poursuite, fuite, tir, explosion…) sont écrits par les mods avec
+// Tous les autres (poursuite, fuite, tir, explosion…) sont écrits par les plugins avec
 // `voxel.behavior(nom, fn(e, params, dt))` et appelés ici, dans l'ordre de la définition :
 // un comportement qui rend `true` prend la main (les suivants attendent ce tick).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -22,29 +23,34 @@ constexpr std::string_view kItemKind = "voxel:item";
 
 bool NativeBehavior(std::string_view id) noexcept { return id == "wander" || id == "float" || id == "voxel:wander" || id == "voxel:float"; }
 
-std::string_view ModOfKind(std::string_view kind) noexcept {
+std::string_view PluginOfKind(std::string_view kind) noexcept {
 	const size_t colon = kind.find(':');
-	return colon == std::string_view::npos ? std::string_view("core") : kind.substr(0, colon);
+	return colon == std::string_view::npos ? std::string_view("vanilla") : kind.substr(0, colon);
 }
 
 } // namespace
 
-const Game::CreaturePlan &Game::PlanOf(std::string_view kind) {
+const Game::CreaturePlan &Game::PlanOf(std::string_view kind) const {
 	if (const auto it = m_creaturePlans.find(kind); it != m_creaturePlans.end())
 		return it->second;
 	CreaturePlan plan;
 	if (const auto it = m_content.contentDefs.find(std::format("entity:{}", kind)); it != m_content.contentDefs.end() && it->second) {
 		const dataio::NodePtr &def = it->second;
 		plan.known = true;
-		const std::string_view mod = ModOfKind(kind);
+		const std::string_view plugin = PluginOfKind(kind);
 		if (const auto tags = def->Get("tags"); tags && tags->IsArray())
 			for (const auto &t : tags->AsArray())
 				if (t && t->IsString())
 					plan.tags.emplace_back(t->AsString());
 		if (const auto ph = def->Get("physics"); ph && ph->IsObject()) {
 			plan.flies = (*ph)["flies"]->AsBool(false);
+			plan.swims = (*ph)["swims"]->AsBool(false);
 			plan.speed = float((*ph)["maxSpeed"]->AsNumber(1.5));
+			plan.jumpSpeed = float((*ph)["jumpSpeed"]->AsNumber(7));
 		}
+		plan.bird = std::ranges::find(plan.tags, "bird") != plan.tags.end() || std::ranges::find(plan.tags, "flying") != plan.tags.end() ||
+					std::string_view(kind).find(":parrot") != std::string_view::npos || std::string_view(kind).find(":chicken") != std::string_view::npos ||
+					std::string_view(kind).find(":owl") != std::string_view::npos;
 		if (const auto bs = def->Get("behaviors"); bs && bs->IsArray())
 			for (const auto &b : bs->AsArray()) {
 				BehaviorStep step;
@@ -53,17 +59,31 @@ const Game::CreaturePlan &Game::PlanOf(std::string_view kind) {
 					id = b->AsString();
 				else if (b && b->IsObject()) {
 					id = (*b)["id"]->AsString();
-					step.params = ScriptValueFromJson(b);
+					step.params = ValueFromJson(b);
 				}
 				if (id.empty())
 					continue;
-				step.id = NativeBehavior(id) ? std::string(id) : voxel::BlockRegistry::Qualify(std::string(id), std::string(mod));
+				step.id = NativeBehavior(id) ? std::string(id) : voxel::BlockRegistry::Qualify(std::string(id), std::string(plugin));
 				if (step.params.IsNil())
-					step.params = script::Value(script::Map{});
+					step.params = Value(Map{});
 				plan.steps.push_back(std::move(step));
 			}
 	}
 	return m_creaturePlans.emplace(std::string(kind), std::move(plan)).first->second;
+}
+
+std::optional<math::FVector3> Game::HalfExtentsOf(std::string_view kind) const {
+	const auto it = m_content.contentDefs.find(std::format("entity:{}", kind));
+	if (it == m_content.contentDefs.end() || !it->second)
+		return std::nullopt;
+	const dataio::NodePtr &def = it->second;
+	const dataio::NodePtr colNode = (*def)["collision"];
+	const dataio::NodePtr colSize = colNode && colNode->IsObject() ? (*colNode)["size"] : nullptr;
+	const dataio::NodePtr size = colSize && colSize->IsObject() ? colSize : (*def)["size"];
+	if (!size || !size->IsObject())
+		return std::nullopt;
+	return math::FVector3{std::max(0.05f, (*size)["x"]->AsFloat(0.6f) * 0.5f), std::max(0.05f, (*size)["y"]->AsFloat(1.8f) * 0.5f),
+						  std::max(0.05f, (*size)["z"]->AsFloat(0.6f) * 0.5f)};
 }
 
 ecs::Entity Game::SpawnCreature(std::string_view kind, const math::FVector3 &at, bool wander) {
@@ -72,16 +92,19 @@ ecs::Entity Game::SpawnCreature(std::string_view kind, const math::FVector3 &at,
 	r.position = at;
 	const CreaturePlan &plan = PlanOf(kind);
 	bool projectile = false;
+	const dataio::NodePtr *defPtr = nullptr;
 	if (const auto it = m_content.contentDefs.find(std::format("entity:{}", kind)); it != m_content.contentDefs.end() && it->second) {
 		const dataio::NodePtr &def = it->second;
-		if (const auto size = def->Get("size"); size && size->IsObject())
-			r.halfExtents = {std::max(0.05f, (*size)["x"]->AsFloat(0.6f) * 0.5f), std::max(0.05f, (*size)["y"]->AsFloat(1.8f) * 0.5f),
-							 std::max(0.05f, (*size)["z"]->AsFloat(0.6f) * 0.5f)};
+		defPtr = &def;
+		if (const auto half = HalfExtentsOf(kind))
+			r.halfExtents = *half;
 		const bool hostile = std::ranges::find(plan.tags, "hostile") != plan.tags.end();
 		projectile = std::ranges::find(plan.tags, "projectile") != plan.tags.end();
 		r.maxHealth = std::max(1.f, (*def)["health"]->AsFloat(20.f) * (hostile ? DifficultyHealthScale() : 1.f));
 		r.health = r.maxHealth;
 		r.wander = wander && std::ranges::any_of(plan.steps, [](const BehaviorStep &s) { return s.id == "wander"; });
+		if (const dataio::NodePtr props = (*def)["properties"]; props && props->IsObject() && props->Size() > 0)
+			r.props = std::string(dataio::WriteJson(props, -1));
 	} else {
 		r.wander = wander;
 	}
@@ -89,12 +112,40 @@ ecs::Entity Game::SpawnCreature(std::string_view kind, const math::FVector3 &at,
 	if (!projectile)
 		r.position.y += r.halfExtents.y;
 	const ecs::Entity e = m_world->SpawnEntity(r);
+	if (const EntityRig *rig = m_content.FindEntityRig(kind); rig && rig->skins.size() > 1) {
+		const uint64_t draw = (e.Bits() ^ uint64_t(std::llround(at.x * 16.f + at.z * 256.f))) * 0x9E3779B97F4A7C15ull;
+		m_ecs.Add(e, voxel::Skin{rig->skins[size_t(draw >> 32) % rig->skins.size()]});
+	}
 	if (auto *w = m_ecs.Get<voxel::Wander>(e))
 		w->speed = std::clamp(plan.speed * 0.6f, 0.4f, 3.f);
-	if (plan.flies)
-		if (auto *b = m_ecs.Get<voxel::Body>(e))
+	if (auto *b = m_ecs.Get<voxel::Body>(e)) {
+		if (plan.flies)
 			b->gravity = 0.f;
-	Emit("entity_spawned", script::Value(script::Map{{"entity", script::Value(double(e.Bits()))}, {"kind", script::Value(std::string(kind))}}));
+		else if (!projectile)
+			b->jumpSpeed = std::max(8.8f, plan.jumpSpeed); // franchise fiable d'une marche d'un bloc
+	}
+	if (defPtr) {
+		const dataio::NodePtr def = *defPtr;
+		if (const dataio::NodePtr light = (*def)["light"]; light && light->IsObject()) {
+			voxel::LightEmitter le;
+			auto vec = [](const dataio::NodePtr &n, math::FVector3 defv) {
+				if (n && n->IsArray() && n->Size() >= 3)
+					return math::FVector3{(*n)[size_t(0)]->AsFloat(defv.x), (*n)[size_t(1)]->AsFloat(defv.y), (*n)[size_t(2)]->AsFloat(defv.z)};
+				return defv;
+			};
+			le.color = vec((*light)["color"], le.color);
+			le.intensity = (*light)["intensity"]->AsFloat(1.f);
+			le.range = (*light)["range"]->AsFloat(8.f);
+			le.offset = vec((*light)["offset"], {});
+			le.enabled = (*light)["enabled"]->AsBool(true);
+			const std::string_view type = (*light)["type"]->AsString("point");
+			le.type = type == "spot" ? 1 : (type == "directional" || type == "direction") ? 2 : 0;
+			le.direction = vec((*light)["direction"], le.direction);
+			le.coneAngle = (*light)["coneAngle"]->AsFloat(30.f);
+			m_ecs.Add(e, le);
+		}
+	}
+	Emit("entity_spawned", Value(Map{{"entity", Value(double(e.Bits()))}, {"kind", Value(std::string(kind))}}));
 	return e;
 }
 
@@ -133,8 +184,8 @@ bool Game::EntityMatches(ecs::Entity e, std::string_view filter) {
 }
 
 std::string Game::BiomeAt(int x, int z) const {
-	if (const std::string &gen = m_world->Terrain().Settings().script; !gen.empty() && m_scripts)
-		if (std::string b = m_scripts->GeneratorBiome(gen, x, z, m_world->Config().seed); !b.empty())
+	if (const std::string &gen = m_world->Terrain().Settings().script; !gen.empty() && m_pluginHost)
+		if (std::string b = m_pluginHost->GeneratorBiome(gen, x, z, m_world->Config().seed); !b.empty())
 			return b;
 	return m_content.biomes.Find(m_world->Terrain().Sample(x, z), m_world->Terrain().SeaLevel());
 }
@@ -142,14 +193,14 @@ std::string Game::BiomeAt(int x, int z) const {
 // ── Comportements (20 Hz) ─────────────────────────────────────────────────
 void Game::TickCreatures(float dt) {
 	DIAG_ZONE("Game::TickCreatures");
-	if (!m_scripts || !FeatureOn("core:creature_ai"))
+	if (!m_pluginHost || !FeatureOn("vanilla:creature_ai"))
 		return;
 	const std::vector<math::FVector3> foci = FocusPoints();
 	if (foci.empty())
 		return;
 	static thread_local std::vector<ecs::Entity> near;
 	near.clear();
-	const int radius = std::clamp(int(m_content.features.Number("core:creature_ai", "radius", 3)), 1, 8);
+	const int radius = std::clamp(int(m_content.features.Number("vanilla:creature_ai", "radius", 3)), 1, 8);
 	for (const math::FVector3 &f : foci)
 		m_world->ForEachEntityNear(f, radius, [&](ecs::Entity e) {
 			if (!IsPlayer(e))
@@ -159,7 +210,7 @@ void Game::TickCreatures(float dt) {
 		std::ranges::sort(near, {}, [](ecs::Entity e) { return e.Bits(); });
 		near.erase(std::unique(near.begin(), near.end()), near.end());
 	}
-	const size_t budget = size_t(std::max(1.0, m_content.features.Number("core:creature_ai", "maxPerTick", 256)));
+	const size_t budget = size_t(std::max(1.0, m_content.features.Number("vanilla:creature_ai", "maxPerTick", 256)));
 	size_t done = 0;
 	for (ecs::Entity e : near) {
 		if (done >= budget)
@@ -177,7 +228,7 @@ void Game::TickCreatures(float dt) {
 		for (const BehaviorStep &step : plan.steps) {
 			if (NativeBehavior(step.id))
 				continue; // errance et flottabilité : simulées par voxel::World
-			const std::optional<bool> r = m_scripts->RunBehavior(step.id, e, step.params, dt);
+			const std::optional<bool> r = m_pluginHost->RunBehavior(step.id, e, step.params, dt);
 			if (!m_ecs.IsAlive(e))
 				break;
 			if (r && *r) {
@@ -201,9 +252,9 @@ void Game::TickCreatures(float dt) {
 // celles dont le bloc a un gestionnaire `voxel.block_tick` l'appellent. Le coût ne dépend
 // que du nombre de tirages, pas de la quantité de blocs concernés.
 bool Game::EnsureBlockTickTable() {
-	if (!m_scripts || m_scripts->BlockTicks().empty())
+	if (!m_pluginHost || m_pluginHost->BlockTicks().empty())
 		return false;
-	const auto &handlers = m_scripts->BlockTicks();
+	const auto &handlers = m_pluginHost->BlockTicks();
 	// Table bloc → gestionnaires, refaite quand les gestionnaires ou les blocs changent.
 	if (m_blockTickHandlers != handlers.size() || m_blockTickBlocks != m_content.blocks.Count()) {
 		m_blockTickHandlers = handlers.size();
@@ -230,7 +281,7 @@ void Game::ScheduleBlockTick(const math::IVec3 &pos, float seconds) {
 }
 
 void Game::RunScheduledTicks() {
-	if (m_scheduledTicks.empty() || !FeatureOn("core:block_ticks") || !EnsureBlockTickTable())
+	if (m_scheduledTicks.empty() || !FeatureOn("vanilla:block_ticks") || !EnsureBlockTickTable())
 		return;
 	for (int budget = 1024; budget > 0 && !m_scheduledTicks.empty() && m_scheduledTicks.front().due <= m_tickCount; --budget) {
 		std::ranges::pop_heap(m_scheduledTicks, std::greater<>{});
@@ -243,20 +294,20 @@ void Game::RunScheduledTicks() {
 			continue;
 		const std::string &name = m_content.blocks.Get(id).name;
 		for (uint16_t handler : m_blockTickTable[id])
-			m_scripts->RunBlockTick(handler, p.x, p.y, p.z, name);
+			m_pluginHost->RunBlockTick(handler, p.x, p.y, p.z, name);
 	}
 }
 
 void Game::RandomBlockTicks() {
-	if (!FeatureOn("core:block_ticks") || !EnsureBlockTickTable())
+	if (!FeatureOn("vanilla:block_ticks") || !EnsureBlockTickTable())
 		return;
 	for (const math::FVector3 &f : FocusPoints())
 		RandomBlockTicksAt(f);
 }
 
 void Game::RandomBlockTicksAt(const math::FVector3 &center) {
-	const int radius = std::clamp(int(m_content.features.Number("core:block_ticks", "radius", 2)), 0, 6);
-	const int perChunk = std::clamp(int(m_content.features.Number("core:block_ticks", "perChunk", 24)), 1, 512);
+	const int radius = std::clamp(int(m_content.features.Number("vanilla:block_ticks", "radius", 2)), 0, 6);
+	const int perChunk = std::clamp(int(m_content.features.Number("vanilla:block_ticks", "perChunk", 24)), 1, 512);
 	const int span = (2 * radius + 1) * voxel::kChunkSize;
 	const int vertical = std::min(span, 3 * voxel::kChunkSize);
 	const int samples = (2 * radius + 1) * (2 * radius + 1) * 3 * perChunk;
@@ -286,7 +337,7 @@ void Game::RandomBlockTicksAt(const math::FVector3 &center) {
 			continue; // déjà changé par un gestionnaire précédent
 		const std::string &name = m_content.blocks.Get(h.id).name;
 		for (uint16_t handler : m_blockTickTable[h.id])
-			m_scripts->RunBlockTick(handler, h.x, h.y, h.z, name);
+			m_pluginHost->RunBlockTick(handler, h.x, h.y, h.z, name);
 	}
 }
 
@@ -302,15 +353,19 @@ void Game::DamageEntity(ecs::Entity e, float amount, ecs::Entity source, std::st
 		return;
 	}
 	if (e == m_player) {
-		// Cause par défaut : le genre de l'agresseur (« core:zombie »), affiché à la mort.
+		// Cause par défaut : le genre de l'agresseur (« vanilla:zombie »), affiché à la mort.
 		std::string why(cause);
 		if (why.empty())
 			if (const auto *k = m_ecs.Get<voxel::Kind>(source))
 				why = k->id;
-		DamagePlayer(amount, why.empty() ? std::string_view("generic") : std::string_view(why));
+		m_damageSource = source;
+		const bool hurt = DamagePlayer(amount, why.empty() ? std::string_view("generic") : std::string_view(why));
+		m_damageSource = {};
+		if (!hurt)
+			return;
 	} else {
 		auto *h = m_ecs.Get<voxel::Health>(e);
-		if (!h)
+		if (!h || DamageRefused(e, amount, source, cause) || !(h = m_ecs.Get<voxel::Health>(e))) // relu : un gestionnaire a pu créer des entités
 			return;
 		h->current -= amount;
 		m_hurtTimes[e.Bits()] = m_entityAnimTime; // clignote en rouge
@@ -330,10 +385,10 @@ void Game::DamageEntity(ecs::Entity e, float amount, ecs::Entity source, std::st
 				if (len > 1e-3f)
 					v->value += math::FVector3{d.x / len * 5.f, 4.f, d.z / len * 5.f};
 			}
-	const script::Value target(double(e.Bits()));
-	Emit("entity_damaged", script::Value(script::Map{{"entity", target}, {"target", target}, {"amount", script::Value(amount)},
-													 {"source", source ? script::Value(double(source.Bits())) : script::Value()},
-													 {"cause", script::Value(std::string(cause))}}));
+	const Value target(double(e.Bits()));
+	Emit("entity_damaged", Value(Map{{"entity", target}, {"target", target}, {"amount", Value(amount)},
+													 {"source", source ? Value(double(source.Bits())) : Value()},
+													 {"cause", Value(std::string(cause))}}));
 	if (!IsPlayer(e))
 		if (const auto *h = m_ecs.Get<voxel::Health>(e); h && h->current <= 0.f)
 			KillEntity(e, source);
@@ -346,17 +401,17 @@ void Game::KillEntity(ecs::Entity e, ecs::Entity killer) {
 	const std::string kind = k ? k->id : std::string();
 	const auto *t = m_ecs.Get<voxel::Transform>(e);
 	const math::FVector3 at = t ? t->position : math::FVector3{};
-	const script::Value entity(double(e.Bits()));
+	const Value entity(double(e.Bits()));
 	// L'évènement peut annuler le butin (`return false`), pas la mort.
-	const bool cancelled = Emit("entity_died", script::Value(script::Map{{"entity", entity}, {"e", entity}, {"kind", script::Value(kind)},
-																		 {"killer", killer ? script::Value(double(killer.Bits())) : script::Value()},
-																		 {"x", script::Value(at.x)}, {"y", script::Value(at.y)}, {"z", script::Value(at.z)}}));
+	const bool cancelled = Emit("entity_died", Value(Map{{"entity", entity}, {"e", entity}, {"kind", Value(kind)},
+																		 {"killer", killer ? Value(double(killer.Bits())) : Value()},
+																		 {"x", Value(at.x)}, {"y", Value(at.y)}, {"z", Value(at.z)}}));
 	if (const auto it = m_content.contentDefs.find(std::format("entity:{}", kind)); it != m_content.contentDefs.end() && it->second) {
 		const dataio::NodePtr &def = it->second;
 		if (const auto death = (*(*def)["sounds"])["death"]; death && death->IsString())
 			PlaySound(std::string(death->AsString()), at, 0.9f);
-		if (!cancelled && FeatureOn("core:loot")) {
-			// « drops » : [["core:item", n], …] ou [{"item": …, "count": n, "chance": p}, …].
+		if (!cancelled && FeatureOn("vanilla:loot")) {
+			// « drops » : [["vanilla:item", n], …] ou [{"item": …, "count": n, "chance": p}, …].
 			if (const auto drops = def->Get("drops"); drops && drops->IsArray()) {
 				math::Rng rng(e.Bits() ^ uint64_t(m_tickCount));
 				for (const auto &d : drops->AsArray()) {
@@ -382,6 +437,11 @@ void Game::KillEntity(ecs::Entity e, ecs::Entity killer) {
 				WithPlayer(killer, [&] { AddXp(int(xp->AsNumber())); });
 		}
 	}
+	// Le cadavre reste affiché le temps de l'animation de mort (l'entité, elle, disparaît tout de suite).
+	const auto *skin = m_ecs.Get<voxel::Skin>(e);
+	if (t)
+		if (const auto *body = m_ecs.Get<voxel::Body>(e))
+			m_corpseAnims.push_back({kind, skin ? skin->id : std::string(), t->position, body->halfExtents, t->yaw, m_entityAnimTime});
 	m_entityEffects.erase(e.Bits());
 	m_world->DespawnEntity(e);
 }
@@ -402,15 +462,15 @@ ecs::Entity Game::DropItem(ItemId item, int count, const math::FVector3 &at) {
 }
 
 void Game::TickItems() {
-	if (!FeatureOn("core:item_pickup"))
+	if (!FeatureOn("vanilla:item_pickup"))
 		return;
 	const auto *pt = m_ecs.Get<voxel::Transform>(m_player);
 	if (!pt || Dead() || Visitor() || !AllowedAction("action.pickup"))
 		return;
-	const float radius = float(m_content.features.Number("core:item_pickup", "radius", 1.6));
-	const float lifetime = float(m_content.features.Number("core:item_pickup", "lifetime", 300));
-	const float delay = float(m_content.features.Number("core:item_pickup", "pickupDelay", 0.6));
-	const float magnet = float(m_content.features.Number("core:item_pickup", "magnet", 2.6));
+	const float radius = float(m_content.features.Number("vanilla:item_pickup", "radius", 1.6));
+	const float lifetime = float(m_content.features.Number("vanilla:item_pickup", "lifetime", 300));
+	const float delay = float(m_content.features.Number("vanilla:item_pickup", "pickupDelay", 0.6));
+	const float magnet = float(m_content.features.Number("vanilla:item_pickup", "magnet", 2.6));
 	std::vector<ecs::Entity> items;
 	m_world->ForEachEntityNear(pt->position, 1, [&](ecs::Entity e) {
 		if (const auto *k = m_ecs.Get<voxel::Kind>(e); k && k->id == kItemKind)
@@ -448,9 +508,9 @@ void Game::TickItems() {
 		if (left == count)
 			continue; // inventaire plein
 		PlaySound(m_content.SoundFor("pickup"), m_camera.position, 0.6f);
-		Emit("item_picked", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))},
-													  {"item", script::Value(m_content.ItemName(id))},
-													  {"count", script::Value(double(count - left))}}));
+		Emit("item_picked", Value(Map{{"player", Value(double(m_player.Bits()))},
+													  {"item", Value(m_content.ItemName(id))},
+													  {"count", Value(double(count - left))}}));
 		if (left <= 0) {
 			m_itemAges.erase(e.Bits());
 			m_world->DespawnEntity(e);

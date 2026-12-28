@@ -1,0 +1,10 @@
+{
+ "type": "entity_template",
+ "id": "npc_trader",
+ "template": "vanilla:npc_base",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ]
+}

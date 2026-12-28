@@ -1,0 +1,171 @@
+{
+	"type": "interactive",
+	"id": "motorcycle",
+	"displayName": "entity.cars.motorcycle.name",
+	"description": "entity.cars.motorcycle.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:motorcycle",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/motorcycle/red",
+			"cars:entities/motorcycle/blue",
+			"cars:entities/motorcycle/green",
+			"cars:entities/motorcycle/yellow",
+			"cars:entities/motorcycle/white",
+			"cars:entities/motorcycle/black",
+			"cars:entities/motorcycle/orange",
+			"cars:entities/motorcycle/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/motorcycle_wheel",
+			"cars:entities/parts/flat_0063b0",
+			"cars:entities/parts/red",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.9,
+			"y": 1.48,
+			"z": 0.9
+		},
+		"collider": [
+			0.9,
+			1.48,
+			0.9
+		]
+	},
+	"physics": {
+		"mass": 200,
+		"maxSpeed": 60
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_rear",
+				"position": [
+					-0.3,
+					0.408,
+					0.85
+				],
+				"radius": 0.408,
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "",
+				"position": [
+					0.3,
+					0.408,
+					0.85
+				],
+				"radius": 0.408,
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_front",
+				"position": [
+					-0.3,
+					0.408,
+					-0.85
+				],
+				"radius": 0.408,
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "",
+				"position": [
+					0.3,
+					0.408,
+					-0.85
+				],
+				"radius": 0.408,
+				"steered": true,
+				"driven": false
+			}
+		],
+		"engine": {
+			"topSpeed": 30,
+			"reverseSpeed": 6,
+			"acceleration": 13,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 90,
+			"ratio": 1.0
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				0.84,
+				1.48,
+				2.55
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.6,
+			"engine": "cars:motorcycle_engine",
+			"loop": 0.21,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				0.0,
+				0.078,
+				0.3
+			],
+			[
+				0.0,
+				0.158,
+				0.841
+			]
+		]
+	}
+}

@@ -30,9 +30,9 @@ struct SoundSource {
 // ── Audio : musique (lecture en continu, fondu enchaîné) et sons d'interface ──
 class AudioSystem {
 public:
-	/// Index des sons des mods (`sounds/assets.json` : `{type: sound, id, path|paths}`).
-	void IndexSounds(const voxel::ModManager &mods);
-	/// Fichier d'un son : identifiant qualifié (« core:step ») ou chemin « mod:sounds/x.ogg ».
+	/// Index des sons des plugins (`sounds/` : `{type: sound, id, path|paths}`).
+	void IndexSounds(const voxel::PluginManager &plugins);
+	/// Fichier d'un son : identifiant qualifié (« vanilla:step ») ou chemin « plugin:sounds/x.ogg ».
 	[[nodiscard]] std::optional<fs::path> ResolveSound(std::string_view id) const;
 	[[nodiscard]] const std::vector<std::string> &SoundIds() const noexcept { return m_soundIds; }
 	/// Émetteurs des entités : pistes en boucle démarrées/arrêtées, gain selon la distance,
@@ -45,7 +45,7 @@ public:
 	void PlayMenu();
 	void PlayGame();
 	void Stop();
-	/// Fait taire la playlist (en fondu, puis en pause) tant qu'un mod joue sa propre musique.
+	/// Fait taire la playlist (en fondu, puis en pause) tant qu'un plugin joue sa propre musique.
 	void HoldPlaylist(bool hold) noexcept { m_held = hold; }
 	/// Sons ponctuels arrivés au bout à la dernière mise à jour.
 	[[nodiscard]] const std::vector<uint64_t> &Finished() const noexcept { return m_finished; }

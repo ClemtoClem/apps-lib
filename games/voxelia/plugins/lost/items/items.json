@@ -1,0 +1,12 @@
+[
+	{
+		"type": "item",
+		"id": "needle",
+		"displayName": "item.lost.needle.name",
+		"description": "item.lost.needle.description",
+		"icon": "lost:needle",
+		"tags": ["tools"],
+		"maxStack": 1,
+		"onUse": "lost:needle"
+	}
+]

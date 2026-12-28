@@ -1,5 +1,5 @@
 #pragma once
-// Voxelia — Voxelia Studio : IDE des mods dans une seconde fenêtre.
+// Voxelia — Voxelia Studio : IDE des plugins dans une seconde fenêtre.
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -31,8 +31,10 @@ public:
 	void SimulateDrag(float x0, float y0, float x1, float y1, int delayFrames, uint16_t mods = 0, std::string typed = {}); ///< touches maintenues, texte tapé après
 	/// Ouvre un fichier dans un onglet (à la prochaine image).
 	void QueueOpen(fs::path path);
-	/// Des fichiers des mods ont été rechargés à chaud (caches, catalogue, documents ouverts).
+	/// Des fichiers des plugins ont été rechargés à chaud (caches, catalogue, documents ouverts).
 	void FilesChanged(const FileChanges &changes);
+	/// Une compilation de plugins vient de finir : erreurs reportées dans les documents ouverts.
+	void BuildFinished();
 	/// Active l'onglet `id` du dock, quelle que soit sa région (« 3d » : vue 3D plein écran).
 	void ActivateTab(std::string_view id);
 	/// Active (ou coupe) l'édition des blocs dans la vue 3D (pinceau).

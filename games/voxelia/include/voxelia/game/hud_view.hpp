@@ -14,16 +14,18 @@ namespace voxelia {
 struct HudModel {
 	std::string hint, itemName, state, info, debug;
 	std::string targetName, targetText, targetFacts;
+	std::string boardTitle, boardLeft, boardRight, title, subtitle; ///< panneau et grand titre des plugins
+	bool showBoard = false, showBoardTitle = false, showTitle = false, showSubtitle = false;
 	bool crosshair = false, showHint = false, showItemName = false, showState = false, showInfo = false, showDebug = false, showHelp = false;
 	bool showTarget = false, showTargetIcon = false, showTargetText = false, showTargetFacts = false;
-	bool showXp = false, showVitals = false, showArmorAir = false, showOffhand = false;
-	float itemNameAlpha = 1.f, helpAlpha = 1.f; ///< fondus de disparition (0..1)
+	bool showGauges = false, showXp = false, showVitals = false, showArmorAir = false, showOffhand = false;
+	float itemNameAlpha = 1.f, helpAlpha = 1.f, titleAlpha = 1.f; ///< fondus de disparition (0..1)
 };
 
 /// Dessins propres au jeu, dans la boîte calculée par la mise en page.
 struct HudPainters {
 	using Paint = std::function<void(sdl3::Canvas &, const sdl3::FRect &)>;
-	Paint crosshair, targetIcon, hotbar, offhand, xp, vitals, armorAir;
+	Paint crosshair, targetIcon, hotbar, offhand, gauges, xp, vitals, armorAir;
 };
 
 class HudView {

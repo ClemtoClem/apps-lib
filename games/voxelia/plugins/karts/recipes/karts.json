@@ -1,0 +1,82 @@
+[
+	{
+		"type": "recipe",
+		"id": "kart_red",
+		"category": "tools",
+		"result": {
+			"item": "kart_red",
+			"count": 1
+		},
+		"pattern": [
+			"D S",
+			"III",
+			"C C"
+		],
+		"key": {
+			"D": "vanilla:red_dye",
+			"S": "vanilla:leather",
+			"I": "vanilla:iron_ingot",
+			"C": "vanilla:coal_block"
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "kart_blue",
+		"category": "tools",
+		"result": {
+			"item": "kart_blue",
+			"count": 1
+		},
+		"pattern": [
+			"D S",
+			"III",
+			"C C"
+		],
+		"key": {
+			"D": "vanilla:blue_dye",
+			"S": "vanilla:leather",
+			"I": "vanilla:iron_ingot",
+			"C": "vanilla:coal_block"
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "kart_yellow",
+		"category": "tools",
+		"result": {
+			"item": "kart_yellow",
+			"count": 1
+		},
+		"pattern": [
+			"D S",
+			"III",
+			"C C"
+		],
+		"key": {
+			"D": "vanilla:yellow_dye",
+			"S": "vanilla:leather",
+			"I": "vanilla:iron_ingot",
+			"C": "vanilla:coal_block"
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "kart_green",
+		"category": "tools",
+		"result": {
+			"item": "kart_green",
+			"count": 1
+		},
+		"pattern": [
+			"D S",
+			"III",
+			"C C"
+		],
+		"key": {
+			"D": "vanilla:green_dye",
+			"S": "vanilla:leather",
+			"I": "vanilla:iron_ingot",
+			"C": "vanilla:coal_block"
+		}
+	}
+]

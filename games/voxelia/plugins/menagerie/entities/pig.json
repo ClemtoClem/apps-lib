@@ -1,0 +1,84 @@
+{
+	"type": "creature",
+	"id": "pig",
+	"displayName": "entity.menagerie.pig.name",
+	"description": "entity.menagerie.pig.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:pig",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/pig/pink",
+			"menagerie:entities/pig/spotted",
+			"menagerie:entities/pig/dark",
+			"menagerie:entities/pig/boar"
+		],
+		"sounds": {
+			"idle": "menagerie:pig_idle",
+			"hurt": "menagerie:pig_hurt",
+			"death": "menagerie:pig_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.75,
+			"y": 0.95,
+			"z": 0.75
+		},
+		"collider": [
+			0.75,
+			0.95,
+			0.75
+		]
+	},
+	"physics": {
+		"mass": 160.3,
+		"maxSpeed": 1.7,
+		"jumpSpeed": 7
+	},
+	"health": 20,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"drops": [
+		[
+			"vanilla:porkchop",
+			3
+		]
+	],
+	"husbandry": {
+		"food": [
+			"vanilla:carrot",
+			"vanilla:apple"
+		],
+		"breed": true
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:forest",
+			"vanilla:birch_forest",
+			"vanilla:autumn_forest",
+			"vanilla:dark_forest",
+			"vanilla:plains"
+		],
+		"chance": 0.006,
+		"max": 3,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:pig"
+	}
+}

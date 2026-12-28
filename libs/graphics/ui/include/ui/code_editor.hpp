@@ -27,9 +27,13 @@ struct SyntaxRules {
 	std::vector<std::string> lineComments{"#", "//"};
 	std::string blockOpen = "/*", blockClose = "*/";
 	std::string quotes = "\"'";
+	bool keys = false; ///< une chaîne suivie de « : » est un nom de propriété (JSON)
 };
 
-enum class TokenKind : uint8_t { Text, Keyword, Builtin, Number, String, Comment, Function, Operator };
+/// Règles du JSON, commentaires tolérés compris.
+[[nodiscard]] std::shared_ptr<const SyntaxRules> JsonSyntax();
+
+enum class TokenKind : uint8_t { Text, Keyword, Builtin, Number, String, Comment, Function, Operator, Property };
 
 struct Token {
 	size_t start = 0, length = 0;
@@ -69,6 +73,8 @@ struct CodeLayout {
 
 [[nodiscard]] CodeLayout LayoutCode(sdl3::Canvas &canvas, const sdl3::FRect &box, std::string_view text, const TextEdit &edit, const CodeEditorOptions &options,
 									float size);
+/// Étendue (w, h) du texte et de sa marge : de quoi dimensionner des barres de défilement.
+[[nodiscard]] sdl3::FRect CodeExtent(sdl3::Canvas &canvas, std::string_view text, const CodeEditorOptions &options, float size);
 /// Garde le curseur visible (défilement de `edit`).
 void ScrollCodeToCaret(sdl3::Canvas &canvas, const CodeLayout &layout, std::string_view text, TextEdit &edit);
 void DrawCode(sdl3::Canvas &canvas, const CodeLayout &layout, std::string_view text, const TextEdit &edit, const CodeEditorOptions &options,

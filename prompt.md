@@ -1,4 +1,4 @@
-Continue d'améliorer au maximum les applications Sandbox et Voxelia, afin que l'interface soit la plus esthétique, robuste et facile d'utilisation, qu'elles proposent le plus d'outils possible pour développer une jeux 2D et/ou 3D pour sandbox et des mods avec dépendance entre mods, objets 3D statique et animé, texture UV, physique et que le jeux voxelia fonctionne correctement (affichage du skin du joueur, des entités, fonctionnement des mods, physique des blocs du liquide et du feu, propagation de la lumière, calcul des ombres, ia des entités, génération procédurale ...)
+Continue d'améliorer au maximum les applications Sandbox et Voxelia, afin que l'interface soit la plus esthétique, robuste et facile d'utilisation, qu'elles proposent le plus d'outils possible pour développer une jeux 2D et/ou 3D pour sandbox et des plugins avec dépendance entre plugins, objets 3D statique et animé, texture UV, physique et que le jeux voxelia fonctionne correctement (affichage du skin du joueur, des entités, fonctionnement des plugins, physique des blocs du liquide et du feu, propagation de la lumière, calcul des ombres, ia des entités, génération procédurale ...)
 1. Conception, métriques et organisation de projet
 
     Éditeur de schémas / Top view / Layout : outil de tracé 2D rapide (plan de dessus) pour définir les placements, lignes de vue, distances et métriques avant d'entrer dans la scène.
@@ -109,11 +109,11 @@ Continue d'améliorer au maximum les applications Sandbox et Voxelia, afin que l
 
     Outils de test et de stress : spawn massif d'objets (ex. 50 ou 100 tonneaux), inspection des collisions, états de destruction, boucles d'effets/sons et non-régression à chaque nouveau build.
 
-L'api de voxelia doit proposer le maximum de fonctionnalités, mais le comportement du jeu et du joueur seront programmé dans les mods et en particulier dans le mod core. Il faut créer un script building robuste qui permet d'activer/désactiver et configurer des fonctionnalités du jeu.
+L'api de voxelia doit proposer le maximum de fonctionnalités, mais le comportement du jeu et du joueur seront programmé dans les plugins et en particulier dans le plugin core. Il faut créer un script building robuste qui permet d'activer/désactiver et configurer des fonctionnalités du jeu.
 
 -----------------------------------------------------------------
 
-Restent vides : voxel.generator (générateur de terrain en script), et pour le mod elevators les dimensions, les blocs mobiles (spawn_structure, structure_set) et set_state.
+Restent vides : voxel.generator (générateur de terrain en script), et pour le plugin elevators les dimensions, les blocs mobiles (spawn_structure, structure_set) et set_state.
 
 Côté Sandbox, rien de neuf dans cette passe. Les points encore ouverts de ta liste sont le baking, l'édition des UV, les niveaux de détail (LOD), l'éditeur de particules et l'audio d'environnement.
 

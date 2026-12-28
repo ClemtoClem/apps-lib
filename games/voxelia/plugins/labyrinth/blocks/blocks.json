@@ -1,0 +1,468 @@
+[
+	{
+		"id": "classic_ground",
+		"displayName": "block.labyrinth.classic_ground.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/classic_ground",
+			"light": 11
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "classic_wall",
+		"displayName": "block.labyrinth.classic_wall.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/classic_wall",
+			"light": 11
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "grassy_grass",
+		"displayName": "block.labyrinth.grassy_grass.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/grassy_grass",
+			"light": 12
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "grassy_dirt",
+		"displayName": "block.labyrinth.grassy_dirt.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/grassy_dirt",
+			"light": 12
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_ground",
+		"displayName": "block.labyrinth.club_ground.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_ground"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_walkway",
+		"displayName": "block.labyrinth.club_walkway.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_walkway",
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_ceiling",
+		"displayName": "block.labyrinth.club_ceiling.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_ceiling"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_light",
+		"displayName": "block.labyrinth.club_light.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_light",
+			"light": 12
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wood",
+		"displayName": "block.labyrinth.room_wood.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_ceiling",
+		"displayName": "block.labyrinth.room_ceiling.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_ceiling"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "grassy_hedge",
+		"displayName": "block.labyrinth.grassy_hedge.name",
+		"tags": [
+			"labyrinth",
+			"leaves"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/grassy_hedge",
+			"material": "CUTOUT",
+			"light": 12
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "shears"
+		}
+	},
+	{
+		"id": "glass",
+		"displayName": "block.labyrinth.glass.name",
+		"tags": [
+			"labyrinth",
+			"glass"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/glass",
+			"material": "CUTOUT",
+			"light": 12
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_wall",
+		"displayName": "block.labyrinth.club_wall.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_wall",
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "club_edge",
+		"displayName": "block.labyrinth.club_edge.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/club_edge"
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "room_light",
+		"displayName": "block.labyrinth.room_light.name",
+		"tags": [
+			"labyrinth",
+			"light"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_light",
+			"light": 13
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_light_off",
+		"displayName": "block.labyrinth.room_light_off.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_light^colorize(20,20,24,0.55)"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_1",
+		"displayName": "block.labyrinth.room_wall_1.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_1"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_2",
+		"displayName": "block.labyrinth.room_wall_2.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_2"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_3",
+		"displayName": "block.labyrinth.room_wall_3.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_3"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_4",
+		"displayName": "block.labyrinth.room_wall_4.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_4"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_5",
+		"displayName": "block.labyrinth.room_wall_5.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_5"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_6",
+		"displayName": "block.labyrinth.room_wall_6.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_6"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_7",
+		"displayName": "block.labyrinth.room_wall_7.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/room_wall_7"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "room_wall_down",
+		"displayName": "block.labyrinth.room_wall_down.name",
+		"tags": [
+			"labyrinth"
+		],
+		"graphics": {
+			"textures": {
+				"top": "labyrinth:blocks/room_wall_down_top",
+				"bottom": "labyrinth:blocks/room_wall_down_top",
+				"side": "labyrinth:blocks/room_wall_down"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cave_stone",
+		"displayName": "block.labyrinth.cave_stone.name",
+		"tags": [
+			"labyrinth",
+			"stone"
+		],
+		"graphics": {
+			"texture": "vanilla:stone^colorize(70,62,56,0.45)",
+			"light": 2
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cave_rock",
+		"displayName": "block.labyrinth.cave_rock.name",
+		"tags": [
+			"labyrinth",
+			"stone"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/cave_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/cave_rock.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.45,
+						-0.5,
+						-0.45,
+						0.45,
+						0.5,
+						0.45
+					]
+				]
+			}
+		}
+	},
+	{
+		"id": "cave_rubble",
+		"displayName": "block.labyrinth.cave_rubble.name",
+		"tags": [
+			"labyrinth",
+			"stone"
+		],
+		"graphics": {
+			"texture": "labyrinth:blocks/cave_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/cave_rubble.obj",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.45,
+						-0.5,
+						-0.45,
+						0.45,
+						0.5,
+						0.45
+					]
+				]
+			}
+		}
+	}
+]

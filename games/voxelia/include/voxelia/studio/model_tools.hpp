@@ -18,10 +18,13 @@ namespace voxelia::studio {
 enum class CollisionTemplate : uint8_t {
 	FullCube,
 	Slab,
-	SlopePosZ, // pente montante vers +Z (4 boîtes en escalier)
+	SlopePosZ, // pente montante vers +Z
 	SlopeNegZ, // pente montante vers -Z
 	SlopePosX, // pente montante vers +X
 	SlopeNegX, // pente montante vers -X
+	SlopeHalf,	  // pente douce : un demi-bloc de haut
+	SlopeQuarter, // un quart de bloc
+	SlopeCorner,  // coin de toit : deux arêtes enlevées
 	Pillar,
 	Count
 };
@@ -37,6 +40,11 @@ struct CollisionTemplateInfo {
 
 /// Boîtes de collision d'un modèle (vide si le modèle n'a pas d'unité valide).
 [[nodiscard]] std::vector<voxel::ModelBox> MakeCollisionTemplate(CollisionTemplate t, const voxel::Model &model);
+/// Arêtes que l'on peut enlever à une boîte (la première : aucune), dans l'ordre du menu.
+[[nodiscard]] std::span<const voxel::BoxCut> CutChoices() noexcept;
+/// Inclinaison du pan coupé (degrés).
+[[nodiscard]] float CutAngle(const voxel::ModelBox &box, const voxel::BoxCut &cut) noexcept;
+void MirrorCuts(voxel::BoxCuts &cuts, int axis) noexcept;
 
 /// Collision tirée de la forme (boîtes tournées et maillages compris) : au plus `maxBoxes` boîtes, d'autant plus
 /// grossières que la limite est basse ; elles couvrent toujours toute la forme.

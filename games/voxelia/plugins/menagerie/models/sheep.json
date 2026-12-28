@@ -1,0 +1,37 @@
+{
+	"type": "model",
+	"id": "sheep",
+	"format": "b3d",
+	"path": "models/sheep.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 70,
+			"to": 89,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"from": 130,
+			"to": 150,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 100,
+			"to": 119,
+			"fps": 30,
+			"loop": true
+		}
+	]
+}

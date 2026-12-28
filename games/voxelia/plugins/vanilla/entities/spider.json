@@ -1,0 +1,74 @@
+{
+ "type": "creature",
+ "id": "spider",
+ "template": "vanilla:monster_base",
+ "displayName": "entity.vanilla.spider.name",
+ "description": "entity.vanilla.spider.description",
+ "tags": [
+  "monster",
+  "hostile",
+  "arthropod"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:spider",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:spider"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/spider/spider"
+  ],
+  "sounds": {
+   "idle": "vanilla:spider_idle",
+   "hurt": "vanilla:spider_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 1.4,
+   "y": 0.9,
+   "z": 1.4
+  },
+  "collider": [
+   1.4,
+   0.9,
+   1.4
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 16,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 16,
+   "speed": 3.0,
+   "damage": 2,
+   "nightOnly": true
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:string",
+   2
+  ],
+  [
+   "vanilla:spider_eye",
+   1
+  ]
+ ],
+ "spawn": {
+  "chance": 0.008,
+  "max": 4,
+  "night": true
+ },
+ "xp": 5
+}

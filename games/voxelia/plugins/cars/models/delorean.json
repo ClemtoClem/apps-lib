@@ -1,0 +1,170 @@
+{
+	"type": "model",
+	"id": "delorean",
+	"format": "assembly",
+	"unitsPerBlock": 10,
+	"pieces": [
+		{
+			"name": "body",
+			"path": "models/automobiles_delorean_body.b3d",
+			"materials": [
+				1,
+				0,
+				2,
+				1,
+				3,
+				4,
+				2,
+				5,
+				2,
+				3,
+				2,
+				1,
+				6,
+				0,
+				2,
+				2,
+				2,
+				5,
+				2,
+				2
+			],
+			"bones": [
+				{
+					"bone": "drive_wheel",
+					"part": "steering"
+				}
+			],
+			"position": [
+				0,
+				2.1,
+				-13.853
+			]
+		},
+		{
+			"name": "wheel_front_left",
+			"path": "models/automobiles_delorean_wheel.b3d",
+			"materials": [
+				2,
+				4,
+				7
+			],
+			"position": [
+				9.5,
+				3.6,
+				13.853
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_front_right",
+			"path": "models/automobiles_delorean_wheel.b3d",
+			"materials": [
+				2,
+				4,
+				7
+			],
+			"position": [
+				-9.5,
+				3.6,
+				13.853
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_left",
+			"path": "models/automobiles_delorean_wheel.b3d",
+			"materials": [
+				2,
+				4,
+				7
+			],
+			"position": [
+				9.5,
+				3.6,
+				-13.853
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"name": "wheel_rear_right",
+			"path": "models/automobiles_delorean_wheel.b3d",
+			"materials": [
+				2,
+				4,
+				7
+			],
+			"position": [
+				-9.5,
+				3.6,
+				-13.853
+			],
+			"rotation": [
+				0,
+				180,
+				0
+			]
+		},
+		{
+			"name": "body",
+			"path": "models/automobiles_delorean_normal_kit.b3d",
+			"materials": [
+				2,
+				3
+			],
+			"position": [
+				0,
+				2.1,
+				-13.853
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_delorean_f_lights.b3d",
+			"materials": [
+				8
+			],
+			"position": [
+				0,
+				2.1,
+				-13.853
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_delorean_rear_pos_lights.b3d",
+			"materials": [
+				9
+			],
+			"position": [
+				0,
+				2.1,
+				-13.853
+			]
+		},
+		{
+			"name": "lights",
+			"path": "models/automobiles_delorean_reverse_lights.b3d",
+			"materials": [
+				10
+			],
+			"position": [
+				0,
+				2.1,
+				-13.853
+			]
+		}
+	]
+}

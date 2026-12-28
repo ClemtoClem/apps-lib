@@ -19,7 +19,7 @@ constexpr RoleInfo kRoles[kRoleCount] = {
 	{"visitor", "net.role.visitor", "world.watches.the.world.and.chats.without.touching.anything", 2},
 	{"survival", "ui.survival.player", "ui.plays.survival.gathers.crafts.fights", 0},
 	{"creative", "ui.creative.player", "ui.builds.freely.flies.has.all.blocks", 1},
-	{"developer", "net.role.developer", "studio.builds.tests.mods.runs.scripts", 1},
+	{"developer", "net.role.developer", "studio.builds.tests.plugins.runs.scripts", 1},
 	{"admin", "net.role.administrator", "net.manages.the.server.players.and.permissions", 1},
 };
 } // namespace

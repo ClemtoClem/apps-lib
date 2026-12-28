@@ -38,8 +38,8 @@ std::string Help(Ctx &c) {
 				out += "\n      " + i18n::Msg("command.help.aliases", d->aliases);
 			return out + "\n      " + i18n::Msg("command.help.roles", MaskText(g.Rights().Roles(d->id)));
 		}
-		if (g.Scripts())
-			for (const auto &m : g.Scripts()->Commands())
+		if (g.PluginsHost())
+			for (const auto &m : g.PluginsHost()->Commands())
 				if (m.id == what)
 					return std::format("  {}\n      {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description, i18n::Msg("command.help.roles", MaskText(g.Rights().Roles(m.id))));
 		// Une catégorie ?
@@ -70,14 +70,14 @@ std::string Help(Ctx &c) {
 	for (std::string_view cat : kCategories)
 		if (const auto it = byCategory.find(cat); it != byCategory.end())
 			out += (out.empty() ? "" : "\n\n") + i18n::Msg("command.help.game_section", CommandCategoryLabel(cat)) + it->second;
-	if (g.Scripts()) {
-		std::map<std::string, std::string> byMod;
-		for (const auto &m : g.Scripts()->Commands())
+	if (g.PluginsHost()) {
+		std::map<std::string, std::string> byPlugin;
+		for (const auto &m : g.PluginsHost()->Commands())
 			if (all || g.Rights().Allowed(m.id, c.role))
-				byMod[m.mod] += std::format("\n  {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description.empty() ? i18n::Msg("command.help.no_description") : m.description);
-		for (const auto &[mod, list] : byMod) {
-			const voxel::ModInfo *info = g.GetContent().mods.Find(mod);
-			out += "\n\n" + i18n::Msg("command.help.mod_section", info ? ModName(*info) : mod) + list;
+				byPlugin[m.plugin] += std::format("\n  {}\n      {}", m.usage.empty() ? "/" + m.id : m.usage, m.description.empty() ? i18n::Msg("command.help.no_description") : m.description);
+		for (const auto &[plugin, list] : byPlugin) {
+			const voxel::PluginInfo *info = g.GetContent().plugins.Find(plugin);
+			out += "\n\n" + i18n::Msg("command.help.mod_section", info ? PluginName(*info) : plugin) + list;
 		}
 	}
 	if (hidden)
@@ -156,7 +156,25 @@ std::string WeatherCommand(Ctx &c) {
 	const float seconds = c.args.size() > 1 ? std::max(0.f, float(c.Number(1, 0))) : 0.f;
 	g.SetWeather(*kind, seconds);
 	return i18n::Msg("command.weather.changed", WeatherId(*kind),
-					 int(seconds > 0.f ? seconds : (*kind == WeatherKind::Clear ? 0.f : float(g.GetContent().features.Number("core:weather", "duration", 120)))));
+					 int(seconds > 0.f ? seconds : (*kind == WeatherKind::Clear ? 0.f : float(g.GetContent().features.Number("vanilla:weather", "duration", 120)))));
+}
+
+std::string SeasonCommand(Ctx &c) {
+	Game &g = c.game;
+	const auto name = [&] { return i18n::Msg(std::format("game.season.{}", SeasonId(g.Season()))); };
+	if (!g.SeasonsOn())
+		return i18n::Msg("command.season.off");
+	if (c.args.empty())
+		return i18n::Msg("command.season.current", name(), int((g.SeasonDate() - float(g.Season())) * 100.f), double(g.SnowPack()));
+	if (!g.Rights().Allowed("settime", c.role))
+		return i18n::Msg("command.season.denied");
+	float date = 0.f;
+	if (const auto season = ParseSeason(c.Arg(0)))
+		date = float(*season) + 0.5f; // au cœur de la saison
+	else if (char *end = nullptr; (date = std::strtof(c.Arg(0).c_str(), &end), end == c.Arg(0).c_str()) || date < 0.f || date >= 4.f)
+		return i18n::Msg("command.season.unknown", "spring, summer, autumn, winter");
+	g.SetSeason(date);
+	return i18n::Msg("command.season.changed", name());
 }
 
 std::string LookCommand(Ctx &c) {
@@ -164,7 +182,7 @@ std::string LookCommand(Ctx &c) {
 		return Usage(c);
 	const float yaw = float(c.Number(0, 0)) * math::DEG2RAD;
 	const float pitch = float(c.Number(1, 0)) * math::DEG2RAD;
-	c.game.SetLook(yaw, pitch);
+	c.game.WithPlayer(c.sender, [&] { c.game.SetLook(yaw, pitch); }); // en réseau, le regard de qui l'écrit
 	return i18n::Msg("command.look.reply", double(c.Number(0, 0)), double(c.Number(1, 0)));
 }
 
@@ -173,11 +191,11 @@ std::string Where(Ctx &c) {
 	return i18n::Msg("command.pos.reply", Coords(p), c.game.BiomeAt(math::FastFloor(p.x), math::FastFloor(p.z)), c.game.CurrentDimension().id);
 }
 
-std::string Mods(Ctx &c) {
-	std::string out = i18n::Msg("command.mods.header");
-	for (const voxel::ModInfo &m : c.game.GetContent().mods.Mods())
+std::string Plugins(Ctx &c) {
+	std::string out = i18n::Msg("command.plugins.header");
+	for (const voxel::PluginInfo &m : c.game.GetContent().plugins.Plugins())
 		if (m.enabled)
-			out += std::format("\n  {}   v{}   {}", ModName(m), m.version, i18n::Msg("command.mods.blocks", m.blockCount));
+			out += std::format("\n  {}   v{}   {}", PluginName(m), m.version, i18n::Msg("command.plugins.blocks", m.blockCount));
 	return out;
 }
 
@@ -215,8 +233,8 @@ std::string Perm(Ctx &c) {
 		for (const CommandDef &d : AllCommands())
 			if (id.empty() || IsCategory(d.category, raw))
 				out += "\n  " + line(d.id);
-		if (id.empty() && c.game.Scripts())
-			for (const auto &m : c.game.Scripts()->Commands())
+		if (id.empty() && c.game.PluginsHost())
+			for (const auto &m : c.game.PluginsHost()->Commands())
 				out += "\n  " + line(m.id);
 		return out;
 	}
@@ -285,7 +303,8 @@ void AddGeneral(std::vector<CommandDef> &out) {
 			 return Time(c);
 		 }},
 		{"weather", "meteo", "world", kBuilders, true, false, WeatherCommand},
-		{"mods", "", G, kEveryone, false, false, Mods},
+		{"season", "saison", "world", kBuilders, true, false, SeasonCommand},
+		{"plugins", "", G, kEveryone, false, false, Plugins},
 		{"version", "about ver", G, kEveryone, false, false, [](Ctx &) { return std::format("Voxelia {}", kVersion); }},
 		{"seed", "", G, kBuilders, false, false, [](Ctx &c) { return i18n::Msg("command.seed.reply", c.game.World().Config().seed); }},
 		{"clear", "cls", G, kEveryone, false, false,

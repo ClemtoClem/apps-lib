@@ -1,0 +1,76 @@
+{
+	"type": "creature",
+	"id": "fox",
+	"displayName": "entity.menagerie.fox.name",
+	"description": "entity.menagerie.fox.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:fox",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/fox/red"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.6,
+			"y": 0.6,
+			"z": 0.6
+		},
+		"collider": [
+			0.6,
+			0.6,
+			0.6
+		]
+	},
+	"physics": {
+		"mass": 64.8,
+		"maxSpeed": 2.0,
+		"jumpSpeed": 7
+	},
+	"health": 10,
+	"behaviors": [
+		{
+			"id": "vanilla:flee",
+			"range": 6,
+			"speed": 4.6
+		},
+		{
+			"id": "menagerie:hunt",
+			"targets": [
+				"menagerie:chicken",
+				"menagerie:rat",
+				"vanilla:chicken"
+			],
+			"range": 12,
+			"speed": 4,
+			"damage": 2
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"spawn": {
+		"biomes": [
+			"vanilla:taiga",
+			"vanilla:redwood_forest",
+			"vanilla:mountains",
+			"vanilla:forest",
+			"vanilla:birch_forest",
+			"vanilla:autumn_forest",
+			"vanilla:dark_forest"
+		],
+		"chance": 0.006,
+		"max": 2,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:fox"
+	}
+}

@@ -1,0 +1,149 @@
+{
+	"type": "interactive",
+	"id": "roadster",
+	"displayName": "entity.cars.roadster.name",
+	"description": "entity.cars.roadster.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:roadster",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/roadster/red",
+			"cars:entities/roadster/blue",
+			"cars:entities/roadster/green",
+			"cars:entities/roadster/yellow",
+			"cars:entities/roadster/white",
+			"cars:entities/roadster/black",
+			"cars:entities/roadster/orange",
+			"cars:entities/roadster/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/metal2",
+			"cars:entities/parts/glass",
+			"cars:entities/parts/black",
+			"cars:entities/parts/wood",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/roadster_fuel",
+			"cars:entities/parts/wood2",
+			"cars:entities/parts/roadster_wheel",
+			"cars:entities/parts/roadster_lights"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 2.0,
+			"y": 1.8,
+			"z": 2.0
+		},
+		"collider": [
+			2.0,
+			1.8,
+			2.0
+		]
+	},
+	"physics": {
+		"mass": 600,
+		"maxSpeed": 34
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_front_left",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_front_right",
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "wheel_rear_left",
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_rear_right",
+				"steered": false,
+				"driven": true
+			}
+		],
+		"engine": {
+			"topSpeed": 17,
+			"reverseSpeed": 6,
+			"acceleration": 5,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 70,
+			"ratio": 2.5
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				2.33,
+				2.48,
+				3.41
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.7,
+			"engine": "cars:roadster_engine",
+			"loop": 2.06,
+			"horn": "cars:roadster_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				-0.425,
+				0.708,
+				0.261
+			],
+			[
+				0.425,
+				0.708,
+				0.261
+			]
+		]
+	}
+}

@@ -1,0 +1,208 @@
+{
+ "type": "rig_template",
+ "id": "enderman",
+ "format": "rig",
+ "textureSize": [
+  64,
+  32
+ ],
+ "animationTemplate": "vanilla:biped",
+ "parts": [
+  {
+   "name": "head",
+   "pivot": [
+    0,
+    38,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      38,
+      -4
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "from": [
+      -4,
+      38,
+      -4
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      0,
+      16
+     ],
+     "inflate": -0.5
+    }
+   ],
+   "look": true
+  },
+  {
+   "name": "body",
+   "pivot": [
+    0,
+    38,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      26,
+      -2
+     ],
+     "size": [
+      8,
+      12,
+      4
+     ],
+     "uv": [
+      32,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "right_arm",
+   "pivot": [
+    -5,
+    36,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -6,
+      8,
+      -1
+     ],
+     "size": [
+      2,
+      30,
+      2
+     ],
+     "uv": [
+      56,
+      0
+     ]
+    }
+   ],
+   "walk": [
+    "x",
+    180,
+    25
+   ]
+  },
+  {
+   "name": "left_arm",
+   "pivot": [
+    5,
+    36,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      4,
+      8,
+      -1
+     ],
+     "size": [
+      2,
+      30,
+      2
+     ],
+     "uv": [
+      56,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "walk": [
+    "x",
+    0,
+    25
+   ]
+  },
+  {
+   "name": "right_leg",
+   "pivot": [
+    -2,
+    30,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3,
+      0,
+      -1
+     ],
+     "size": [
+      2,
+      30,
+      2
+     ],
+     "uv": [
+      56,
+      0
+     ]
+    }
+   ],
+   "walk": [
+    "x",
+    0,
+    25
+   ]
+  },
+  {
+   "name": "left_leg",
+   "pivot": [
+    2,
+    30,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      1,
+      0,
+      -1
+     ],
+     "size": [
+      2,
+      30,
+      2
+     ],
+     "uv": [
+      56,
+      0
+     ],
+     "mirror": true
+    }
+   ],
+   "walk": [
+    "x",
+    180,
+    25
+   ]
+  }
+ ]
+}

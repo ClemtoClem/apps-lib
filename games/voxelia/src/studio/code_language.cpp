@@ -12,18 +12,25 @@
 #include <core/string.hpp>
 #include <dataio/json.hpp>
 #include <i18n/i18n.hpp>
-#include <script/script.hpp>
 #include <sdl3/io/process.hpp>
 
 namespace voxelia::studio {
 
 namespace {
 
-#include "api_table.inc"
+struct ApiFunction {
+	std::string_view name, params, result;
+};
+#include "glsl_api.inc"
 
-constexpr std::string_view kScriptKeywords[] = {"let", "var", "const", "fn", "if", "else", "while", "for", "in", "return", "break", "continue", "and", "or",
-												"not", "nil", "true", "false", "import", "export", "class", "extends", "this", "super", "try", "catch", "throw"};
-constexpr std::string_view kScriptModules[] = {"voxel", "world", "entity", "player", "game", "content", "sql", "math", "structure", "formula", "features", "i18n", "gen"};
+constexpr std::string_view kCppKeywords[] = {"alignas", "auto", "break", "case", "catch", "class", "concept", "const", "consteval", "constexpr", "constinit", "continue",
+											 "co_await", "co_return", "co_yield", "decltype", "default", "delete", "do", "else", "enum", "explicit", "extern", "false",
+											 "final", "for", "friend", "goto", "if", "inline", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "override",
+											 "private", "protected", "public", "requires", "return", "sizeof", "static", "static_assert", "static_cast", "struct", "switch",
+											 "template", "this", "thread_local", "throw", "true", "try", "typename", "union", "using", "virtual", "volatile", "while"};
+constexpr std::string_view kCppTypes[] = {"void", "bool", "char", "short", "int", "long", "signed", "unsigned", "float", "double", "size_t", "int8_t", "int16_t", "int32_t",
+										  "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "string", "string_view", "vector", "array", "map", "set", "optional",
+										  "span", "function", "Args", "BlockId", "Cell", "Entity", "Event", "List", "Map", "Value", "Vec3"};
 constexpr std::string_view kGlslKeywords[] = {"if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "return", "discard", "struct", "const", "in",
 											  "out", "inout", "uniform", "buffer", "shared", "layout", "location", "set", "binding", "push_constant", "std140", "std430", "flat",
 											  "smooth", "noperspective", "centroid", "readonly", "writeonly", "precision", "highp", "mediump", "lowp", "true", "false"};
@@ -34,7 +41,7 @@ constexpr std::string_view kGlslBuiltins[] = {"gl_Position", "gl_FragCoord", "gl
 constexpr std::string_view kObjKeywords[] = {"v", "vt", "vn", "vp", "f", "l", "p", "o", "g", "s", "usemtl", "mtllib"};
 constexpr std::string_view kMtlKeywords[] = {"newmtl", "Ka", "Kd", "Ks", "Ke", "Ns", "Ni", "d", "Tr", "Tf", "illum", "map_Ka", "map_Kd", "map_Ks", "map_Ke", "map_Ns", "map_d",
 											 "map_Bump", "map_bump", "bump", "disp", "refl", "norm", "Pr", "Pm", "map_Pr", "map_Pm"};
-/// Champs des définitions des mods (voir mods/README.md).
+/// Champs des définitions des plugins (voir plugins/README.md).
 constexpr std::string_view kJsonFields[] = {"type", "id", "displayName", "description", "tags", "graphics", "material", "texture", "textures", "top", "bottom", "side", "north",
 											"south", "east", "west", "tint", "biomeTint", "reflectivity", "light", "gameplay", "hardness", "blastResistance", "tool", "solid",
 											"physics", "collision", "shape", "fixed", "surface", "slipperiness", "speed", "viscosity", "liquid", "range", "tick", "renewable",
@@ -42,7 +49,7 @@ constexpr std::string_view kJsonFields[] = {"type", "id", "displayName", "descri
 											"temperature", "humidity", "terrain", "height", "variation", "roughness", "blocks", "subsurface", "filler", "underwater",
 											"decorations", "structure", "chance", "on", "layers", "palette", "anchor", "maxStack", "icon", "schemaVersion"};
 
-enum State : int { kNormal = 0, kBlockComment = 1, kFence = 2 };
+enum State : int { kNormal = 0, kBlockComment = 1, kFence = 2, kMacro = 3 };
 
 bool IdentStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; }
 bool Ident(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
@@ -138,7 +145,7 @@ int TokenizeMarkdown(std::string_view line, int state, std::vector<Token> &out) 
 	return kNormal;
 }
 
-/// Texte sans commentaires ni chaînes (remplacés par des espaces) : repérage des accolades.
+/// Texte sans commentaires, chaînes ni directives (remplacés par des espaces) : repérage des accolades.
 std::string Blank(Language language, std::string_view text) {
 	std::string out;
 	int state = kNormal;
@@ -148,7 +155,7 @@ std::string Blank(Language language, std::string_view text) {
 		state = Tokenize(language, line, state, tokens);
 		std::string l(line);
 		for (const Token &t : tokens)
-			if (t.kind == TokenKind::Comment || t.kind == TokenKind::String)
+			if (t.kind == TokenKind::Comment || t.kind == TokenKind::String || (language == Language::Cpp && t.kind == TokenKind::Preprocessor))
 				std::fill(l.begin() + std::ptrdiff_t(t.begin), l.begin() + std::ptrdiff_t(t.end), ' ');
 		out += l;
 		out += '\n';
@@ -351,82 +358,168 @@ void DiagnoseMarkdown(std::string_view text, const std::filesystem::path &file, 
 		out.push_back({fence, 0, false, i18n::Msg("studio.lint.md.unclosed_fence")});
 }
 
-/// Appels à une fonction inexistante d'un module du jeu (« wolrd.get » passe, « world.gte » non).
-void DiagnoseScriptCalls(std::string_view text, std::vector<Diagnostic> &out) {
-	const std::string code = Blank(Language::Script, text);
-	const auto lines = SplitLines(code);
-	for (size_t i = 0; i < lines.size(); ++i) {
-		const std::string_view l = lines[i];
-		for (size_t p = 0; p < l.size();) {
-			if (!IdentStart(l[p])) {
-				++p;
-				continue;
-			}
-			size_t e = p;
-			while (e < l.size() && Ident(l[e]))
-				++e;
-			const std::string_view module = l.substr(p, e - p);
-			const bool member = p > 0 && l[p - 1] == '.';
-			if (!member && e < l.size() && l[e] == '.' && In(kScriptModules, module)) {
-				size_t f = e + 1;
-				while (f < l.size() && Ident(l[f]))
-					++f;
-				const std::string_view name = l.substr(p, f - p);
-				// Le nom d'un module peut être celui d'une variable du script (« player » : une entité).
-				const bool shadowed = code.find(std::format("let {}", module)) != std::string::npos || code.find(std::format("({},", module)) != std::string::npos ||
-									  code.find(std::format("{})", module)) != std::string::npos || code.find(std::format(", {},", module)) != std::string::npos ||
-									  code.find(std::format("({} in", module)) != std::string::npos;
-				if (f < l.size() && l[f] == '(' && !shadowed && std::ranges::find(kScriptApi, name, &ApiFunction::name) == std::end(kScriptApi))
-					out.push_back({int(i), int(p), true, i18n::Msg("studio.lint.unknown_function", name)});
-				e = f;
-			}
-			p = e;
-		}
-	}
-}
-
 std::vector<std::string> SplitParams(std::string_view params) {
 	std::vector<std::string> out;
 	std::string cur;
 	int depth = 0;
-	bool optional = false;
-	auto flush = [&] {
-		const std::string t(StringView(cur).Trim());
-		if (!t.empty())
-			out.push_back(optional ? "[" + t + "]" : t);
-		cur.clear();
-	};
-	for (const char c : params) { // « [a, b] » : deux paramètres facultatifs
-		if (c == '[' && depth == 0 && !optional) {
-			flush();
-			optional = true;
-			continue;
-		}
-		if (c == ']' && depth == 0 && optional) {
-			flush();
-			optional = false;
-			continue;
-		}
+	for (const char c : params) {
 		if (c == ',' && depth == 0) {
-			flush();
+			out.emplace_back(StringView(cur).Trim());
+			cur.clear();
 			continue;
 		}
-		depth += c == '(' || c == '{' || c == '[' ? 1 : c == ')' || c == '}' || c == ']' ? -1 : 0;
+		depth += c == '(' || c == '{' || c == '[' || c == '<' ? 1 : c == ')' || c == '}' || c == ']' || c == '>' ? -1 : 0;
 		cur += c;
 	}
-	flush();
+	if (const std::string last(StringView(cur).Trim()); !last.empty())
+		out.push_back(last);
+	return out;
+}
+
+/// Commentaire qui précède la ligne `line`, sans ses marques.
+std::string DocAbove(std::span<const std::string_view> lines, size_t line) {
+	size_t top = line;
+	while (top > 0 && lines[top - 1].substr(SkipSpaces(lines[top - 1], 0)).starts_with("//"))
+		--top;
+	std::string doc;
+	for (size_t k = top; k < line; ++k) {
+		std::string_view c = lines[k].substr(SkipSpaces(lines[k], 0));
+		c.remove_prefix(std::min(c.find_first_not_of("/ "), c.size()));
+		if (!c.starts_with("──")) // titre de section
+			doc += (doc.empty() ? "" : " ") + std::string(c);
+	}
+	return doc;
+}
+
+/// Dernier mot « nom » ou « classe::nom » de `s` ; `begin` : sa position.
+std::string_view LastName(std::string_view s, size_t &begin) {
+	const size_t end = std::min(s.find_last_not_of(" \t\n") + 1, s.size());
+	begin = end;
+	while (begin > 0 && (Ident(s[begin - 1]) || s[begin - 1] == ':'))
+		--begin;
+	return s.substr(begin, end - begin);
+}
+
+/// Type de retour écrit avant un nom, sans attributs ni spécificateurs.
+std::string ResultType(std::string_view s) {
+	std::string out;
+	for (size_t p = 0; p < s.size();) {
+		if (s.substr(p, 2) == "[[") {
+			p = std::min(s.find("]]", p), s.size() - 2) + 2;
+			continue;
+		}
+		if (s.substr(p).starts_with("template")) {
+			int depth = 0;
+			for (p = std::min(s.find('<', p), s.size()); p < s.size(); ++p) {
+				depth += s[p] == '<' ? 1 : s[p] == '>' ? -1 : 0;
+				if (depth == 0)
+					break;
+			}
+			++p;
+			continue;
+		}
+		out += s[p] == '\n' || s[p] == '\t' ? ' ' : s[p];
+		++p;
+	}
+	std::string kept;
+	for (const std::string_view w : Words(out))
+		if (w != "inline" && w != "static" && w != "constexpr" && w != "consteval" && w != "virtual" && w != "explicit" && w != "friend" && w != "extern")
+			kept += (kept.empty() ? "" : " ") + std::string(w);
+	return kept;
+}
+
+/// Fonctions déclarées ou définies hors des corps de fonctions, nommées avec leur espace de noms ou leur
+/// classe (« world::Fill ») ; ceux du SDK (`voxelia::sdk`) sont sous-entendus, `detail` est ignoré.
+std::vector<Symbol> ParseCpp(std::string_view text, const std::filesystem::path &file) {
+	std::vector<Symbol> out;
+	const std::string code = Blank(Language::Cpp, text);
+	const auto lines = SplitLines(text);
+	std::string plain; // même découpage que `code`, avec ses chaînes
+	for (const std::string_view l : lines)
+		(plain += l) += '\n';
+	struct Scope {
+		std::string prefix;
+		bool skip = false;
+	};
+	std::vector<Scope> scopes{{}};
+	const auto record = [&](size_t begin, size_t open) {
+		size_t at = 0;
+		const std::string_view head = std::string_view(code).substr(begin, open - begin);
+		const std::string_view name = LastName(head, at);
+		const std::string result = ResultType(head.substr(0, at));
+		if (name.empty() || !IdentStart(name[0]) || result.empty() || head.find("operator") != std::string_view::npos || head.find('=') != std::string_view::npos ||
+			In(kCppKeywords, name) || result == "return" || result == "using" || result.starts_with("requires"))
+			return;
+		int depth = 0;
+		size_t close = open;
+		for (; close < code.size(); ++close)
+			if ((depth += code[close] == '(' ? 1 : code[close] == ')' ? -1 : 0) == 0)
+				break;
+		Symbol s;
+		s.name = scopes.back().prefix + std::string(name);
+		s.params = plain.substr(open + 1, std::min(close, plain.size()) - open - 1);
+		s.result = result == "void" ? std::string() : result;
+		s.file = file;
+		s.line = int(std::count(code.begin(), code.begin() + std::ptrdiff_t(begin + at), '\n'));
+		size_t first = begin;
+		while (first < code.size() && std::isspace(static_cast<unsigned char>(code[first])))
+			++first;
+		s.doc = DocAbove(lines, size_t(std::count(code.begin(), code.begin() + std::ptrdiff_t(first), '\n')));
+		out.push_back(std::move(s));
+	};
+	size_t begin = 0, open = std::string::npos; // début de la déclaration, sa première parenthèse
+	int parens = 0;
+	for (size_t p = 0; p < code.size(); ++p) {
+		const char c = code[p];
+		if (scopes.back().skip) { // corps : seules les accolades comptent
+			if (c == '{')
+				scopes.push_back({{}, true});
+			else if (c == '}')
+				scopes.pop_back(), begin = p + 1;
+			continue;
+		}
+		if (c == '(' && parens++ == 0 && open == std::string::npos)
+			open = p;
+		else if (c == ')')
+			parens = std::max(0, parens - 1);
+		if (parens > 0)
+			continue;
+		if (c == ';') {
+			if (open != std::string::npos)
+				record(begin, open);
+		} else if (c == '{') {
+			const std::string_view head = std::string_view(code).substr(begin, p - begin);
+			std::vector<std::string_view> words;
+			const std::string flat = ResultType(head);
+			words = Words(flat);
+			Scope scope{scopes.back().prefix, true};
+			if (open != std::string::npos) {
+				record(begin, open);
+			} else if (!words.empty() && (words[0] == "namespace" || words[0] == "struct" || words[0] == "class")) {
+				const std::string name(words.size() > 1 ? words[1] : std::string_view());
+				scope.skip = name.ends_with("detail");
+				if (!name.empty() && !name.starts_with("voxelia"))
+					scope.prefix += name + "::";
+			}
+			scopes.push_back(std::move(scope));
+		} else if (c == '}') {
+			if (scopes.size() > 1)
+				scopes.pop_back();
+		} else if (c != ':' || code.substr(begin, p - begin).find_first_of("(") != std::string::npos || (p + 1 < code.size() && code[p + 1] == ':') || code[p - 1] == ':') {
+			continue; // « public: » termine aussi une déclaration
+		}
+		begin = p + 1;
+		open = std::string::npos;
+	}
 	return out;
 }
 
 } // namespace
 
-std::span<const ApiFunction> ScriptApi() noexcept { return kScriptApi; }
-std::span<const ApiFunction> GlslApi() noexcept { return kGlslApi; }
-
 Language LanguageOf(const std::filesystem::path &file) {
 	const std::string ext = String(file.extension().string()).ToLower().CStr();
-	if (ext == ".script")
-		return Language::Script;
+	if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
+		return Language::Cpp;
 	if (ext == ".json")
 		return Language::Json;
 	if (ext == ".vert" || ext == ".frag" || ext == ".comp" || ext == ".glsl")
@@ -443,15 +536,15 @@ Language LanguageOf(const std::filesystem::path &file) {
 bool IsCodeFile(const std::filesystem::path &file) { return LanguageOf(file) != Language::Text || file.extension() == ".txt"; }
 
 std::string_view LanguageName(Language language) noexcept {
-	static constexpr std::string_view kNames[] = {"Text", "Script", "JSON", "GLSL", "OBJ", "MTL", "Markdown"};
+	static constexpr std::string_view kNames[] = {"Text", "C++", "JSON", "GLSL", "OBJ", "MTL", "Markdown"};
 	return kNames[size_t(language)];
 }
 
 std::string_view LineComment(Language language) noexcept {
 	switch (language) {
-	case Language::Script:
 	case Language::Obj:
 	case Language::Mtl: return "#";
+	case Language::Cpp:
 	case Language::Json:
 	case Language::Glsl: return "//";
 	default: return {};
@@ -467,7 +560,7 @@ int Tokenize(Language language, std::string_view line, int state, std::vector<To
 		out.push_back({0, line.size(), TokenKind::Text});
 		return kNormal;
 	}
-	const bool script = language == Language::Script, glsl = language == Language::Glsl, json = language == Language::Json;
+	const bool cpp = language == Language::Cpp, glsl = language == Language::Glsl, json = language == Language::Json;
 	const bool mesh = language == Language::Obj || language == Language::Mtl;
 	size_t p = 0;
 	if (state == kBlockComment) {
@@ -479,22 +572,22 @@ int Tokenize(Language language, std::string_view line, int state, std::vector<To
 		out.push_back({0, e + 2, TokenKind::Comment});
 		p = e + 2;
 	}
-	if (glsl && p == 0)
-		if (const size_t a = SkipSpaces(line, 0); a < line.size() && line[a] == '#') {
+	if ((glsl || cpp) && p == 0)
+		if (const size_t a = SkipSpaces(line, 0); state == kMacro || (a < line.size() && line[a] == '#')) {
 			const size_t e = std::min(line.find("//", a), line.size());
 			out.push_back({0, e, TokenKind::Preprocessor});
 			if (e < line.size())
 				out.push_back({e, line.size(), TokenKind::Comment});
-			return kNormal;
+			return cpp && line.ends_with('\\') ? kMacro : kNormal;
 		}
 	while (p < line.size()) {
 		size_t e = p + 1;
 		TokenKind kind = TokenKind::Text;
 		const char c = line[p];
-		if (((script || mesh) && c == '#') || (!mesh && line.substr(p, 2) == "//")) {
+		if ((mesh && c == '#') || (!mesh && line.substr(p, 2) == "//")) {
 			e = line.size();
 			kind = TokenKind::Comment;
-		} else if ((glsl || json || script) && line.substr(p, 2) == "/*") {
+		} else if ((glsl || json || cpp) && line.substr(p, 2) == "/*") {
 			const size_t close = line.find("*/", p + 2);
 			if (close == std::string_view::npos) {
 				out.push_back({p, line.size(), TokenKind::Comment});
@@ -502,14 +595,14 @@ int Tokenize(Language language, std::string_view line, int state, std::vector<To
 			}
 			e = close + 2;
 			kind = TokenKind::Comment;
-		} else if ((script || json) && (c == '"' || (c == '\'' && script))) {
+		} else if ((cpp || json) && (c == '"' || (c == '\'' && cpp))) {
 			while (e < line.size() && line[e] != c)
 				e += line[e] == '\\' ? 2u : 1u;
 			e = std::min(e + 1, line.size());
 			const size_t after = SkipSpaces(line, e);
 			kind = json && after < line.size() && line[after] == ':' ? TokenKind::Property : TokenKind::String;
 		} else if (Digit(c) || ((mesh || json) && (c == '-' || c == '.') && e < line.size() && (Digit(line[e]) || line[e] == '.'))) {
-			while (e < line.size() && (std::isalnum(static_cast<unsigned char>(line[e])) || line[e] == '.' || (mesh && (line[e] == '-' || line[e] == '/'))))
+			while (e < line.size() && (std::isalnum(static_cast<unsigned char>(line[e])) || line[e] == '.' || (cpp && line[e] == '\'') || (mesh && (line[e] == '-' || line[e] == '/'))))
 				++e;
 			kind = TokenKind::Number;
 		} else if (IdentStart(c)) {
@@ -517,9 +610,8 @@ int Tokenize(Language language, std::string_view line, int state, std::vector<To
 				++e;
 			const std::string_view word = line.substr(p, e - p);
 			const bool call = SkipSpaces(line, e) < line.size() && line[SkipSpaces(line, e)] == '(';
-			const bool member = p > 0 && line[p - 1] == '.';
-			if (script)
-				kind = In(kScriptKeywords, word) && !member ? TokenKind::Keyword : In(kScriptModules, word) && !member ? TokenKind::Module : call ? TokenKind::Function : TokenKind::Text;
+			if (cpp)
+				kind = In(kCppKeywords, word) ? TokenKind::Keyword : line.substr(e, 2) == "::" ? TokenKind::Module : In(kCppTypes, word) ? TokenKind::Type : call ? TokenKind::Function : TokenKind::Text;
 			else if (glsl)
 				kind = In(kGlslTypes, word) ? TokenKind::Type : In(kGlslKeywords, word) ? TokenKind::Keyword : In(kGlslBuiltins, word) ? TokenKind::Module : call ? TokenKind::Function : TokenKind::Text;
 			else if (json)
@@ -547,14 +639,7 @@ std::vector<Diagnostic> Diagnose(Language language, std::string_view text, const
 		if (auto r = dataio::ParseJson(text); !r)
 			out.push_back({r.Error().line - 1, std::max(0, r.Error().column - 1), false, std::string(r.Error().Format())});
 		break;
-	case Language::Script: {
-		script::Interpreter vm;
-		if (auto r = vm.Check(text, file.filename().string()); !r)
-			out.push_back({r.Error().line - 1, std::max(0, r.Error().column - 1), false, r.Error().Format()});
-		else
-			DiagnoseScriptCalls(text, out);
-		break;
-	}
+	case Language::Cpp: CheckBrackets(language, text, out); break; // le reste : compilation du plugin
 	case Language::Glsl: DiagnoseGlsl(text, file, out); break;
 	case Language::Obj: DiagnoseObj(text, out); break;
 	case Language::Mtl: DiagnoseMtl(text, file, out); break;
@@ -594,68 +679,92 @@ std::vector<Diagnostic> CompileShader(std::string_view text, const std::filesyst
 	return out;
 }
 
+std::vector<CompilerMessage> ParseCompilerOutput(std::string_view log) {
+	std::vector<CompilerMessage> out;
+	for (const std::string_view l : SplitLines(log)) {
+		// « chemin:ligne:colonne: error: message »
+		size_t at = std::string_view::npos;
+		bool warning = false;
+		for (const std::string_view mark : {": fatal error: ", ": error: ", ": warning: "})
+			if (at = l.find(mark); at != std::string_view::npos) {
+				warning = mark == ": warning: ";
+				break;
+			}
+		if (at == std::string_view::npos)
+			continue;
+		const size_t column = l.rfind(':', at - 1);
+		const size_t line = column == std::string_view::npos || column == 0 ? column : l.rfind(':', column - 1);
+		double lineNumber = 0, columnNumber = 0;
+		if (line == std::string_view::npos || !Number(l.substr(line + 1, column - line - 1), &lineNumber) || !Number(l.substr(column + 1, at - column - 1), &columnNumber))
+			continue;
+		out.push_back({std::string(l.substr(SkipSpaces(l, 0), line - SkipSpaces(l, 0))),
+					   {std::max(0, int(lineNumber) - 1), std::max(0, int(columnNumber) - 1), warning, std::string(l.substr(l.find(": ", at + 2) + 2))}});
+	}
+	return out;
+}
+
 std::vector<Symbol> ParseSymbols(Language language, std::string_view text, const std::filesystem::path &file) {
+	if (language == Language::Cpp)
+		return ParseCpp(text, file);
 	std::vector<Symbol> out;
-	if (language != Language::Script && language != Language::Glsl)
+	if (language != Language::Glsl)
 		return out;
 	const auto lines = SplitLines(text);
 	const std::string code = Blank(language, text);
 	const auto clean = SplitLines(code);
 	for (size_t i = 0; i < lines.size() && i < clean.size(); ++i) {
 		const std::string_view l = clean[i];
-		std::string_view name;
-		size_t open = std::string_view::npos;
-		if (language == Language::Script) {
-			size_t p = SkipSpaces(l, 0);
-			if (l.substr(p).starts_with("export "))
-				p = SkipSpaces(l, p + 7);
-			const bool assigned = l.substr(p).starts_with("let ") || l.substr(p).starts_with("const ");
-			if (!assigned && !l.substr(p).starts_with("fn "))
-				continue;
-			p = SkipSpaces(l, l.find(' ', p));
-			size_t e = p;
-			while (e < l.size() && Ident(l[e]))
-				++e;
-			name = l.substr(p, e - p);
-			if (assigned) {
-				const size_t eq = SkipSpaces(l, e);
-				if (eq >= l.size() || l[eq] != '=' || !l.substr(SkipSpaces(l, eq + 1)).starts_with("fn"))
-					continue;
-			}
-			open = l.find('(', e);
-		} else {
-			const auto w = Words(l);
-			if (w.size() < 2 || l.starts_with(' ') || l.starts_with('\t') || !In(kGlslTypes, w[0]))
-				continue;
-			const size_t p = size_t(w[1].data() - l.data());
-			size_t e = p;
-			while (e < l.size() && Ident(l[e]))
-				++e;
-			name = l.substr(p, e - p);
-			open = SkipSpaces(l, e);
-			if (open >= l.size() || l[open] != '(')
-				continue;
-		}
-		const size_t close = open == std::string_view::npos ? open : l.find(')', open);
-		if (name.empty() || close == std::string_view::npos)
+		const auto w = Words(l);
+		if (w.size() < 2 || l.starts_with(' ') || l.starts_with('\t') || !In(kGlslTypes, w[0]))
 			continue;
-		Symbol s;
-		s.name = std::string(name);
-		s.params = std::string(l.substr(open + 1, close - open - 1));
-		s.file = file;
-		s.line = int(i);
-		const std::string_view mark = LineComment(language);
-		size_t top = i;
-		while (top > 0 && lines[top - 1].substr(SkipSpaces(lines[top - 1], 0)).starts_with(mark))
-			--top;
-		for (size_t k = top; k < i; ++k) {
-			std::string_view c = lines[k].substr(SkipSpaces(lines[k], 0));
-			c.remove_prefix(std::min(c.find_first_not_of("#/ "), c.size()));
-			s.doc += (s.doc.empty() ? "" : " ") + std::string(c);
-		}
-		out.push_back(std::move(s));
+		const size_t open = l.find('('), close = open == std::string_view::npos ? open : l.find(')', open);
+		if (close == std::string_view::npos)
+			continue;
+		size_t at = 0;
+		const std::string_view name = LastName(l.substr(0, open), at);
+		if (name.empty() || at < w[0].size())
+			continue;
+		out.push_back({std::string(name), std::string(l.substr(open + 1, close - open - 1)), DocAbove(lines, i), file, int(i), w[0] == "void" ? std::string() : std::string(w[0])});
 	}
 	return out;
+}
+
+const Symbol *FindSymbol(std::span<const Symbol> symbols, std::string_view name) {
+	const Symbol *suffix = nullptr;
+	const std::string tail = std::format("::{}", name.substr(name.rfind('.') + 1)); // « ev.Str » : une méthode de n'importe quelle classe
+	for (const Symbol &s : symbols) {
+		if (s.name == name)
+			return &s;
+		if (!suffix && s.name.ends_with(tail))
+			suffix = &s;
+	}
+	return suffix;
+}
+
+size_t MemberStart(std::string_view name) {
+	const size_t scope = name.rfind(':'), member = name.rfind('.');
+	return std::max(scope == std::string_view::npos ? 0 : scope + 1, member == std::string_view::npos ? 0 : member + 1);
+}
+
+std::vector<std::string> CompleteSymbols(std::span<const Symbol> symbols, std::string_view prefix) {
+	const size_t start = MemberStart(prefix);
+	const std::string_view scope = prefix.substr(0, start), typed = prefix.substr(start);
+	std::set<std::string> found;
+	for (const Symbol &s : symbols) {
+		if (scope.ends_with('.')) { // membre d'un objet : son type est inconnu, toutes les méthodes sont proposées
+			const size_t m = MemberStart(s.name);
+			if (m > 0 && std::isupper(static_cast<unsigned char>(s.name[0])) && std::string_view(s.name).substr(m).starts_with(typed))
+				found.insert(s.name.substr(m));
+			continue;
+		}
+		const size_t at = s.name.starts_with(scope) ? 0 : scope.empty() ? std::string::npos : s.name.find("::" + std::string(scope));
+		if (at == std::string::npos)
+			continue;
+		const std::string_view rest = std::string_view(s.name).substr(at + (at ? 2 : 0) + scope.size());
+		if (rest.starts_with(typed) && !(typed.empty() && scope.empty()))
+			found.emplace(rest.substr(0, rest.find("::"))); // une fonction, ou l'espace de noms qui la contient
+	}
+	return {found.begin(), found.end()};
 }
 
 std::string Signature::Text() const {
@@ -667,25 +776,18 @@ std::string Signature::Text() const {
 }
 
 std::optional<Signature> FindSignature(Language language, std::string_view name, std::span<const Symbol> symbols) {
-	if (language != Language::Script && language != Language::Glsl)
+	if (language != Language::Cpp && language != Language::Glsl)
 		return std::nullopt;
-	const std::span<const ApiFunction> api = language == Language::Script ? ScriptApi() : GlslApi();
-	// Les fonctions du fichier et du mod priment sur les fonctions globales de même nom.
-	if (const auto it = std::ranges::find(symbols, name, &Symbol::name); it != symbols.end())
-		return Signature{it->name, SplitParams(it->params), {}, it->doc};
-	auto it = std::ranges::find(api, name, &ApiFunction::name);
-	if (it == api.end() && language == Language::Script && name.find('.') == std::string_view::npos) // « floor » : aussi « math.floor »
-		it = std::ranges::find(api, std::format("math.{}", name), &ApiFunction::name);
-	if (it == api.end())
-		return std::nullopt;
-	Signature s{std::string(name), SplitParams(it->params), std::string(it->result), {}};
-	if (language == Language::Script)
-		s.doc = i18n::Msg(std::format("api.{}", it->name));
-	return s;
+	if (const Symbol *s = FindSymbol(symbols, name))
+		return Signature{s->name, SplitParams(s->params), s->result, s->doc};
+	if (language == Language::Glsl)
+		if (const auto it = std::ranges::find(kGlslApi, name, &ApiFunction::name); it != std::end(kGlslApi))
+			return Signature{std::string(name), SplitParams(it->params), std::string(it->result), {}};
+	return std::nullopt;
 }
 
 std::optional<CallSite> FindCall(Language language, std::span<const std::string> lines, size_t line, size_t column) {
-	if ((language != Language::Script && language != Language::Glsl) || line >= lines.size())
+	if ((language != Language::Cpp && language != Language::Glsl) || line >= lines.size())
 		return std::nullopt;
 	int depth = 0, commas = 0;
 	const size_t last = line >= 40 ? line - 40 : 0;
@@ -712,15 +814,15 @@ std::optional<CallSite> FindCall(Language language, std::span<const std::string>
 					continue;
 				}
 				size_t b = x;
-				while (b > 0 && (Ident(l[b - 1]) || l[b - 1] == '.'))
+				while (b > 0 && (Ident(l[b - 1]) || l[b - 1] == '.' || l[b - 1] == ':'))
 					--b;
 				const std::string name = l.substr(b, x - b);
-				if (name.empty() || (In(kScriptKeywords, name) || (language == Language::Glsl && In(kGlslKeywords, name))))
+				if (name.empty() || ((language == Language::Cpp && In(kCppKeywords, name)) || (language == Language::Glsl && In(kGlslKeywords, name))))
 					return std::nullopt;
 				return CallSite{name, commas, y, x};
 			} else if (c == ',' && depth == 0) {
 				++commas;
-			} else if (c == ';' && depth == 0 && language == Language::Glsl) {
+			} else if (c == ';' && depth == 0) {
 				return std::nullopt;
 			}
 		}
@@ -746,6 +848,11 @@ std::vector<std::string> LanguageWords(Language language, std::string_view prefi
 			add(w);
 		for (const ApiFunction &f : kGlslApi)
 			add(f.name);
+	} else if (language == Language::Cpp) {
+		for (const auto w : kCppTypes)
+			add(w);
+		for (const auto w : kCppKeywords)
+			add(w);
 	} else if (language == Language::Json) {
 		for (const auto w : kJsonFields)
 			add(w);

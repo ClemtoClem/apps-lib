@@ -1,0 +1,23 @@
+{
+	"kind": "config",
+	"groups": {
+		"arena": {
+			"values": {
+				"arena": {
+					"kits": [
+						{
+							"id": "text",
+							"name": "message",
+							"items": {
+								"*": "int 1 999"
+							},
+							"armor": [
+								"ref item"
+							]
+						}
+					]
+				}
+			}
+		}
+	}
+}

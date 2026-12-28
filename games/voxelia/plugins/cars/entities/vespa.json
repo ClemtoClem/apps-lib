@@ -1,0 +1,168 @@
+{
+	"type": "interactive",
+	"id": "vespa",
+	"displayName": "entity.cars.vespa.name",
+	"description": "entity.cars.vespa.description",
+	"tags": [
+		"vehicle",
+		"car"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "cars:vespa",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"cars:entities/vespa/red",
+			"cars:entities/vespa/blue",
+			"cars:entities/vespa/green",
+			"cars:entities/vespa/yellow",
+			"cars:entities/vespa/white",
+			"cars:entities/vespa/black",
+			"cars:entities/vespa/orange",
+			"cars:entities/vespa/cyan"
+		],
+		"materials": [
+			"cars:entities/parts/black",
+			"cars:entities/parts/metal",
+			"cars:entities/parts/front_lights",
+			"cars:entities/parts/rear_lights"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.9,
+			"y": 1.35,
+			"z": 0.9
+		},
+		"collider": [
+			0.9,
+			1.35,
+			0.9
+		]
+	},
+	"physics": {
+		"mass": 110,
+		"maxSpeed": 36
+	},
+	"vehicle": {
+		"wheels": [
+			{
+				"part": "wheel_rear",
+				"position": [
+					-0.3,
+					0.245,
+					0.725
+				],
+				"radius": 0.245,
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "",
+				"position": [
+					0.3,
+					0.245,
+					0.725
+				],
+				"radius": 0.245,
+				"steered": false,
+				"driven": true
+			},
+			{
+				"part": "wheel_front",
+				"position": [
+					-0.3,
+					0.245,
+					-0.725
+				],
+				"radius": 0.245,
+				"steered": true,
+				"driven": false
+			},
+			{
+				"part": "",
+				"position": [
+					0.3,
+					0.245,
+					-0.725
+				],
+				"radius": 0.245,
+				"steered": true,
+				"driven": false
+			}
+		],
+		"engine": {
+			"topSpeed": 18,
+			"reverseSpeed": 6,
+			"acceleration": 7,
+			"braking": 20,
+			"coasting": 4
+		},
+		"steering": {
+			"angle": 32,
+			"response": 6,
+			"highSpeed": 0.35,
+			"part": "steering",
+			"tilt": 90,
+			"ratio": 1.0
+		},
+		"tyres": {
+			"grip": 1.5,
+			"drift": 0.3
+		},
+		"suspension": {
+			"frequency": 2.6,
+			"damping": 0.5,
+			"travel": 0.18
+		},
+		"chassis": {
+			"centreOfMass": [
+				0,
+				0.45,
+				0
+			],
+			"size": [
+				0.84,
+				1.35,
+				2.05
+			],
+			"clearance": 0.2,
+			"maxTilt": 60,
+			"slopeEffect": 0.3,
+			"stepHeight": 0.65
+		}
+	},
+	"controls": [
+		{
+			"id": "wheel",
+			"part": "steering",
+			"label": "plugin.cars.control.wheel"
+		}
+	],
+	"behaviors": [
+		{
+			"id": "cars:drive",
+			"offroad": 0.5,
+			"engine": "cars:vespa_engine",
+			"loop": 0.2,
+			"horn": "cars:automobiles_horn"
+		}
+	],
+	"car": {
+		"seats": [
+			[
+				0.0,
+				-0.02,
+				0.175
+			],
+			[
+				0.0,
+				0.19,
+				0.716
+			]
+		]
+	}
+}

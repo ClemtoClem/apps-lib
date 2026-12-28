@@ -1,0 +1,107 @@
+// Fluides supplémentaires (sources chaudes, miel, marais toxique).
+[
+	{
+		"id": "hot_spring_water",
+		"displayName": "block.vanilla.hot_spring_water.name",
+		"description": "block.vanilla.hot_spring_water.description",
+		"tags": [
+			"fluid",
+			"warm"
+		],
+		"graphics": {
+			"texture": "vanilla:hot_spring_water_still",
+			"material": "TRANSPARENT",
+			"tint": [
+				255,
+				255,
+				255,
+				190
+			],
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:water",
+		"gameplay": {
+			"solid": false,
+			"hardness": 100
+		},
+		"physics": {
+			"solid": false,
+			"viscosity": 0.6
+		},
+		"liquid": {
+			"range": 5,
+			"tick": 0.4,
+			"renewable": true,
+			"current": 1.5,
+			"flowingTexture": "vanilla:hot_spring_water_flowing"
+		}
+	},
+	{
+		"id": "honey",
+		"displayName": "block.vanilla.honey.name",
+		"description": "block.vanilla.honey.description",
+		"tags": [
+			"fluid"
+		],
+		"graphics": {
+			"texture": "vanilla:honey_still",
+			"material": "TRANSPARENT",
+			"tint": [
+				255,
+				255,
+				255,
+				220
+			]
+		},
+		"sounds": "vanilla:water",
+		"gameplay": {
+			"solid": false,
+			"hardness": 100
+		},
+		"physics": {
+			"solid": false,
+			"viscosity": 0.92
+		},
+		"liquid": {
+			"range": 3,
+			"tick": 2.0,
+			"current": 0.4,
+			"flowingTexture": "vanilla:honey_flowing"
+		}
+	},
+	{
+		"id": "poison",
+		"displayName": "block.vanilla.poison.name",
+		"description": "block.vanilla.poison.description",
+		"tags": [
+			"fluid",
+			"toxic"
+		],
+		"graphics": {
+			"texture": "vanilla:poison_still",
+			"material": "TRANSPARENT",
+			"tint": [
+				255,
+				255,
+				255,
+				200
+			]
+		},
+		"sounds": "vanilla:water",
+		"gameplay": {
+			"solid": false,
+			"hardness": 100,
+			"damagePerSecond": 1.5
+		},
+		"physics": {
+			"solid": false,
+			"viscosity": 0.7
+		},
+		"liquid": {
+			"range": 5,
+			"tick": 0.5,
+			"current": 1.2,
+			"flowingTexture": "vanilla:poison_flowing"
+		}
+	}
+]

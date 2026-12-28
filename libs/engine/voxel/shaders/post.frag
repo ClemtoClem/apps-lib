@@ -47,7 +47,7 @@ void main() {
     }
 
     // Teintes de statut.
-    col = mix(col, col * vec3(0.34, 0.55, 0.95), effects.x);   // bleu sous-marin
+    col = mix(col, col * vec3(0.72, 0.90, 1.0), effects.x);    // bleu sous-marin (l'absorption est dans voxel.frag)
     col = mix(col, col * vec3(0.55, 1.0, 0.45), effects.w);     // vert poison
     col = mix(col, col * vec3(1.0, 0.35, 0.25), effects2.x);    // rouge asphyxie
 

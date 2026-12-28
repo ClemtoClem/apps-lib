@@ -1,0 +1,23 @@
+{
+	"kind": "model",
+	"order": 48,
+	"icon": "TRANSFORM",
+	"folder": "models",
+	"types": ["model"],
+	"newFile": "models/studio_models.json",
+	"sample": {"type": "model", "format": "rig", "textureSize": [64, 32], "parts": [{"name": "body", "pivot": [0, 0, 0], "boxes": [{"from": [-4, 0, -4], "size": [8, 8, 8], "uv": [0, 0]}]}]},
+	"groups": {
+		"general": {"type": "choice model", "id": "text", "displayName": "message", "format": "choice rig json obj b3d assembly", "path": "file models", "textureSize": "ivec2", "unitsPerBlock": "float 0.01 64"},
+		"parts": {
+			"pieces": [{"name": "text", "path": "file models", "position": "vec3", "rotation": "vec3", "scale": "float 0.01 64 =1", "materials": ["int -1 255"], "bones": [{"bone": "text", "part": "text"}]}],
+			"data": {"boxes": ["any"]},
+			"parts": [{"name": "text", "pivot": "vec3", "rotation": "vec3", "look": "bool =false", "walk": ["any"], "idle": ["any"], "idle_pos": ["any"], "boxes": [{"from": "vec3", "size": "vec3", "uv": "ivec2", "uv64": "ivec2", "inflate": "float -4 4 =0", "mirror": "bool =false", "only64": "bool =false"}]}]
+		},
+		"animations": {
+			"mechanic": {"type": "text", "animation": "text", "toggle": "bool =true"},
+			"clips": [{"name": "text", "from": "float 0 100000", "to": "float 0 100000", "fps": "float 0.1 240 =30", "loop": "bool =true"}],
+			"animationTemplate": "ref animation_template",
+			"animations": [{"name": "text", "length": "float 0.01 60", "loop": "bool =false", "root": {"rotation": ["any"], "position": ["any"]}, "tracks": [{"part": "text", "rotation": ["any"], "position": ["any"]}]}]
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+ "type": "entity_template",
+ "id": "animal_passive",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "behaviors": [
+  "wander",
+  "float"
+ ]
+}

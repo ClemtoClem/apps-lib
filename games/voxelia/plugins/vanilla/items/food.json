@@ -1,0 +1,628 @@
+// Nourriture : « food » (faim rendue), « saturation », effets éventuels.
+[
+ {
+  "type": "item",
+  "id": "apple",
+  "displayName": "item.vanilla.apple.name",
+  "description": "item.vanilla.apple.description",
+  "icon": "vanilla:items/apple",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 2.4
+ },
+ {
+  "type": "item",
+  "id": "golden_apple",
+  "displayName": "item.vanilla.golden_apple.name",
+  "description": "item.vanilla.golden_apple.description",
+  "icon": "vanilla:items/golden_apple",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 9.6,
+  "effects": [
+   {
+    "id": "regeneration",
+    "seconds": 10,
+    "level": 2
+   },
+   {
+    "id": "absorption",
+    "seconds": 120,
+    "level": 1
+   }
+  ],
+  "alwaysEdible": true
+ },
+ {
+  "type": "item",
+  "id": "bread",
+  "displayName": "item.vanilla.bread.name",
+  "description": "item.vanilla.bread.description",
+  "icon": "vanilla:items/bread",
+  "tags": [
+   "food"
+  ],
+  "food": 5,
+  "saturation": 6
+ },
+ {
+  "type": "item",
+  "id": "beef",
+  "displayName": "item.vanilla.beef.name",
+  "description": "item.vanilla.beef.description",
+  "icon": "vanilla:items/beef",
+  "tags": [
+   "food"
+  ],
+  "food": 3,
+  "saturation": 1.8
+ },
+ {
+  "type": "item",
+  "id": "cooked_beef",
+  "displayName": "item.vanilla.cooked_beef.name",
+  "description": "item.vanilla.cooked_beef.description",
+  "icon": "vanilla:items/cooked_beef",
+  "tags": [
+   "food"
+  ],
+  "food": 8,
+  "saturation": 12.8
+ },
+ {
+  "type": "item",
+  "id": "porkchop",
+  "displayName": "item.vanilla.porkchop.name",
+  "description": "item.vanilla.porkchop.description",
+  "icon": "vanilla:items/porkchop",
+  "tags": [
+   "food"
+  ],
+  "food": 3,
+  "saturation": 1.8
+ },
+ {
+  "type": "item",
+  "id": "cooked_porkchop",
+  "displayName": "item.vanilla.cooked_porkchop.name",
+  "description": "item.vanilla.cooked_porkchop.description",
+  "icon": "vanilla:items/cooked_porkchop",
+  "tags": [
+   "food"
+  ],
+  "food": 8,
+  "saturation": 12.8
+ },
+ {
+  "type": "item",
+  "id": "chicken",
+  "displayName": "item.vanilla.chicken.name",
+  "description": "item.vanilla.chicken.description",
+  "icon": "vanilla:items/chicken",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 1.2,
+  "effects": [
+   {
+    "id": "hunger",
+    "seconds": 15,
+    "level": 1,
+    "chance": 0.3
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "cooked_chicken",
+  "displayName": "item.vanilla.cooked_chicken.name",
+  "description": "item.vanilla.cooked_chicken.description",
+  "icon": "vanilla:items/cooked_chicken",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7.2
+ },
+ {
+  "type": "item",
+  "id": "mutton",
+  "displayName": "item.vanilla.mutton.name",
+  "description": "item.vanilla.mutton.description",
+  "icon": "vanilla:items/mutton",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 1.2
+ },
+ {
+  "type": "item",
+  "id": "cooked_mutton",
+  "displayName": "item.vanilla.cooked_mutton.name",
+  "description": "item.vanilla.cooked_mutton.description",
+  "icon": "vanilla:items/cooked_mutton",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 9.6
+ },
+ {
+  "type": "item",
+  "id": "rabbit",
+  "displayName": "item.vanilla.rabbit.name",
+  "description": "item.vanilla.rabbit.description",
+  "icon": "vanilla:items/rabbit",
+  "tags": [
+   "food"
+  ],
+  "food": 3,
+  "saturation": 1.8
+ },
+ {
+  "type": "item",
+  "id": "cooked_rabbit",
+  "displayName": "item.vanilla.cooked_rabbit.name",
+  "description": "item.vanilla.cooked_rabbit.description",
+  "icon": "vanilla:items/cooked_rabbit",
+  "tags": [
+   "food"
+  ],
+  "food": 5,
+  "saturation": 6
+ },
+ {
+  "type": "item",
+  "id": "cod",
+  "displayName": "item.vanilla.cod.name",
+  "description": "item.vanilla.cod.description",
+  "icon": "vanilla:items/cod",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 0.4
+ },
+ {
+  "type": "item",
+  "id": "cooked_cod",
+  "displayName": "item.vanilla.cooked_cod.name",
+  "description": "item.vanilla.cooked_cod.description",
+  "icon": "vanilla:items/cooked_cod",
+  "tags": [
+   "food"
+  ],
+  "food": 5,
+  "saturation": 6
+ },
+ {
+  "type": "item",
+  "id": "salmon",
+  "displayName": "item.vanilla.salmon.name",
+  "description": "item.vanilla.salmon.description",
+  "icon": "vanilla:items/salmon",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 0.4
+ },
+ {
+  "type": "item",
+  "id": "cooked_salmon",
+  "displayName": "item.vanilla.cooked_salmon.name",
+  "description": "item.vanilla.cooked_salmon.description",
+  "icon": "vanilla:items/cooked_salmon",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 9.6
+ },
+ {
+  "type": "item",
+  "id": "tropical_fish",
+  "displayName": "item.vanilla.tropical_fish.name",
+  "description": "item.vanilla.tropical_fish.description",
+  "icon": "vanilla:items/tropical_fish",
+  "tags": [
+   "food"
+  ],
+  "food": 1,
+  "saturation": 0.2
+ },
+ {
+  "type": "item",
+  "id": "pufferfish",
+  "displayName": "item.vanilla.pufferfish.name",
+  "description": "item.vanilla.pufferfish.description",
+  "icon": "vanilla:items/pufferfish",
+  "tags": [
+   "food"
+  ],
+  "food": 1,
+  "saturation": 0.2,
+  "effects": [
+   {
+    "id": "poison",
+    "seconds": 30,
+    "level": 2
+   },
+   {
+    "id": "hunger",
+    "seconds": 15,
+    "level": 3
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "carrot",
+  "displayName": "item.vanilla.carrot.name",
+  "description": "item.vanilla.carrot.description",
+  "icon": "vanilla:items/carrot",
+  "tags": [
+   "food"
+  ],
+  "food": 3,
+  "saturation": 3.6
+ },
+ {
+  "type": "item",
+  "id": "golden_carrot",
+  "displayName": "item.vanilla.golden_carrot.name",
+  "description": "item.vanilla.golden_carrot.description",
+  "icon": "vanilla:items/golden_carrot",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 14.4
+ },
+ {
+  "type": "item",
+  "id": "potato",
+  "displayName": "item.vanilla.potato.name",
+  "description": "item.vanilla.potato.description",
+  "icon": "vanilla:items/potato",
+  "tags": [
+   "food"
+  ],
+  "food": 1,
+  "saturation": 0.6
+ },
+ {
+  "type": "item",
+  "id": "baked_potato",
+  "displayName": "item.vanilla.baked_potato.name",
+  "description": "item.vanilla.baked_potato.description",
+  "icon": "vanilla:items/baked_potato",
+  "tags": [
+   "food"
+  ],
+  "food": 5,
+  "saturation": 6
+ },
+ {
+  "type": "item",
+  "id": "poisonous_potato",
+  "displayName": "item.vanilla.poisonous_potato.name",
+  "description": "item.vanilla.poisonous_potato.description",
+  "icon": "vanilla:items/poisonous_potato",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 1.2,
+  "effects": [
+   {
+    "id": "poison",
+    "seconds": 5,
+    "chance": 0.6
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "beetroot",
+  "displayName": "item.vanilla.beetroot.name",
+  "description": "item.vanilla.beetroot.description",
+  "icon": "vanilla:items/beetroot",
+  "tags": [
+   "food"
+  ],
+  "food": 1,
+  "saturation": 1.2
+ },
+ {
+  "type": "item",
+  "id": "beetroot_soup",
+  "displayName": "item.vanilla.beetroot_soup.name",
+  "description": "item.vanilla.beetroot_soup.description",
+  "icon": "vanilla:items/beetroot_soup",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7.2
+ },
+ {
+  "type": "item",
+  "id": "mushroom_stew",
+  "displayName": "item.vanilla.mushroom_stew.name",
+  "description": "item.vanilla.mushroom_stew.description",
+  "icon": "vanilla:items/mushroom_stew",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7.2
+ },
+ {
+  "type": "item",
+  "id": "rabbit_stew",
+  "displayName": "item.vanilla.rabbit_stew.name",
+  "description": "item.vanilla.rabbit_stew.description",
+  "icon": "vanilla:items/rabbit_stew",
+  "tags": [
+   "food"
+  ],
+  "food": 10,
+  "saturation": 12
+ },
+ {
+  "type": "item",
+  "id": "cookie",
+  "displayName": "item.vanilla.cookie.name",
+  "description": "item.vanilla.cookie.description",
+  "icon": "vanilla:items/cookie",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 0.4
+ },
+ {
+  "type": "item",
+  "id": "pumpkin_pie",
+  "displayName": "item.vanilla.pumpkin_pie.name",
+  "description": "item.vanilla.pumpkin_pie.description",
+  "icon": "vanilla:items/pumpkin_pie",
+  "tags": [
+   "food"
+  ],
+  "food": 8,
+  "saturation": 4.8
+ },
+ {
+  "type": "item",
+  "id": "melon_slice",
+  "displayName": "item.vanilla.melon_slice.name",
+  "description": "item.vanilla.melon_slice.description",
+  "icon": "vanilla:items/melon_slice",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 1.2
+ },
+ {
+  "type": "item",
+  "id": "glistering_melon",
+  "displayName": "item.vanilla.glistering_melon.name",
+  "description": "item.vanilla.glistering_melon.description",
+  "icon": "vanilla:items/glistering_melon_slice",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 1.2,
+  "effects": [
+   {
+    "id": "regeneration",
+    "seconds": 5
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "berries",
+  "displayName": "item.vanilla.berries.name",
+  "description": "item.vanilla.berries.description",
+  "icon": "vanilla:items/berries",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 0.4
+ },
+ {
+  "type": "item",
+  "id": "peach",
+  "displayName": "item.vanilla.peach.name",
+  "description": "item.vanilla.peach.description",
+  "icon": "vanilla:items/peach",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 2.4
+ },
+ {
+  "type": "item",
+  "id": "pear",
+  "displayName": "item.vanilla.pear.name",
+  "description": "item.vanilla.pear.description",
+  "icon": "vanilla:items/pear",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 2.4
+ },
+ {
+  "type": "item",
+  "id": "persimmon",
+  "displayName": "item.vanilla.persimmon.name",
+  "description": "item.vanilla.persimmon.description",
+  "icon": "vanilla:items/persimmon",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 2.4
+ },
+ {
+  "type": "item",
+  "id": "turnip",
+  "displayName": "item.vanilla.turnip.name",
+  "description": "item.vanilla.turnip.description",
+  "icon": "vanilla:items/turnip",
+  "tags": [
+   "food"
+  ],
+  "food": 3,
+  "saturation": 3.6
+ },
+ {
+  "type": "item",
+  "id": "rice_bowl",
+  "displayName": "item.vanilla.rice_bowl.name",
+  "description": "item.vanilla.rice_bowl.description",
+  "icon": "vanilla:items/ricebowl",
+  "tags": [
+   "food"
+  ],
+  "food": 7,
+  "saturation": 8
+ },
+ {
+  "type": "item",
+  "id": "salad_fruit",
+  "displayName": "item.vanilla.salad_fruit.name",
+  "description": "item.vanilla.salad_fruit.description",
+  "icon": "vanilla:items/saladfruit",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7
+ },
+ {
+  "type": "item",
+  "id": "salad_veggie",
+  "displayName": "item.vanilla.salad_veggie.name",
+  "description": "item.vanilla.salad_veggie.description",
+  "icon": "vanilla:items/saladveggie",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7
+ },
+ {
+  "type": "item",
+  "id": "salad_shroom",
+  "displayName": "item.vanilla.salad_shroom.name",
+  "description": "item.vanilla.salad_shroom.description",
+  "icon": "vanilla:items/saladshroom",
+  "tags": [
+   "food"
+  ],
+  "food": 6,
+  "saturation": 7
+ },
+ {
+  "type": "item",
+  "id": "dried_kelp",
+  "displayName": "item.vanilla.dried_kelp.name",
+  "description": "item.vanilla.dried_kelp.description",
+  "icon": "vanilla:items/dried_kelp",
+  "tags": [
+   "food"
+  ],
+  "food": 1,
+  "saturation": 0.6
+ },
+ {
+  "type": "item",
+  "id": "chorus_fruit",
+  "displayName": "item.vanilla.chorus_fruit.name",
+  "description": "item.vanilla.chorus_fruit.description",
+  "icon": "vanilla:items/chorus_fruit",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 2.4,
+  "alwaysEdible": true
+ },
+ {
+  "type": "item",
+  "id": "rotten_flesh",
+  "displayName": "item.vanilla.rotten_flesh.name",
+  "description": "item.vanilla.rotten_flesh.description",
+  "icon": "vanilla:items/rotten_flesh",
+  "tags": [
+   "food"
+  ],
+  "food": 4,
+  "saturation": 0.8,
+  "effects": [
+   {
+    "id": "hunger",
+    "seconds": 30,
+    "level": 1,
+    "chance": 0.8
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "spider_eye",
+  "displayName": "item.vanilla.spider_eye.name",
+  "description": "item.vanilla.spider_eye.description",
+  "icon": "vanilla:items/spider_eye",
+  "tags": [
+   "food"
+  ],
+  "food": 2,
+  "saturation": 3.2,
+  "effects": [
+   {
+    "id": "poison",
+    "seconds": 5,
+    "level": 1
+   }
+  ]
+ },
+ {
+  "type": "item",
+  "id": "ambrosia",
+  "displayName": "item.vanilla.ambrosia.name",
+  "description": "item.vanilla.ambrosia.description",
+  "icon": "vanilla:items/ambrosia",
+  "tags": [
+   "food"
+  ],
+  "food": 8,
+  "saturation": 10,
+  "effects": [
+   {
+    "id": "speed",
+    "seconds": 60
+   },
+   {
+    "id": "jump_boost",
+    "seconds": 60
+   }
+  ],
+  "alwaysEdible": true
+ }
+]

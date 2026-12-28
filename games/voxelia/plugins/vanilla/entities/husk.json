@@ -1,0 +1,74 @@
+{
+ "type": "creature",
+ "id": "husk",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.husk.name",
+ "description": "entity.vanilla.husk.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:zombie",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/zombie/husk"
+  ],
+  "sounds": {
+   "idle": "vanilla:zombie_idle",
+   "hurt": "vanilla:zombie_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 20,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 18,
+   "speed": 2.1,
+   "damage": 3,
+   "effect": "hunger"
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:rotten_flesh",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:desert",
+   "vanilla:badlands"
+  ],
+  "chance": 0.012,
+  "max": 4,
+  "night": true
+ },
+ "xp": 5
+}

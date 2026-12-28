@@ -1,0 +1,93 @@
+{
+ "type": "creature",
+ "id": "boar",
+ "template": "vanilla:animal_neutral",
+ "displayName": "entity.wildlife.boar.name",
+ "description": "entity.wildlife.boar.description",
+ "tags": [
+  "animal",
+  "neutral"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "wildlife:boar",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "wildlife:entities/boar/boar"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 1.05,
+   "z": 1.35
+  },
+  "collider": [
+   1.0,
+   1.05,
+   1.35
+  ]
+ },
+ "physics": {
+  "mass": 70,
+  "maxSpeed": 2.0,
+  "jumpSpeed": 6.5
+ },
+ "health": 16,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 12,
+   "speed": 3.6,
+   "damage": 3,
+   "onlyProvoked": true
+  },
+  {
+   "id": "wildlife:lure",
+   "item": "vanilla:carrot",
+   "range": 8,
+   "speed": 1.8
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "wildlife:boar_meat",
+   2
+  ],
+  [
+   "wildlife:boar_pelt",
+   1
+  ],
+  [
+   "wildlife:boar_tusk",
+   1
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:forest",
+   "vanilla:birch_forest",
+   "vanilla:dark_forest",
+   "vanilla:taiga",
+   "vanilla:redwood_forest",
+   "vanilla:autumn_forest",
+   "vanilla:swamp"
+  ],
+  "chance": 0.01,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:podzol",
+   "vanilla:mud"
+  ]
+ },
+ "xp": 5
+}

@@ -1,4 +1,4 @@
-// Commandes de développement : scripts, données, mesures.
+// Commandes de développement : données, évènements, mesures.
 #include "helpers.hpp"
 
 #include <algorithm>
@@ -8,18 +8,6 @@
 namespace voxelia::commands {
 
 namespace {
-
-std::string Script(Ctx &c) {
-	if (c.rest.empty())
-		return Usage(c);
-	if (!c.game.Scripts())
-		return i18n::Msg("command.script.stopped");
-	std::string out;
-	auto run = [&] { out = c.game.Scripts()->RunSource(c.rest, "/script"); };
-	if (!c.game.WithPlayer(c.sender, run))
-		run();
-	return out;
-}
 
 std::string Sql(Ctx &c) {
 	auto r = c.game.World().Storage().Db().Execute(c.rest);
@@ -43,7 +31,7 @@ std::string Stats(Ctx &c) {
 }
 
 std::string Events(Ctx &c) {
-	auto r = c.game.World().Storage().Db().Execute(std::format("SELECT tick, type, mod, data FROM events ORDER BY tick DESC LIMIT {}", std::clamp(int(c.Number(0, 10)), 1, 200)));
+	auto r = c.game.World().Storage().Db().Execute(std::format("SELECT tick, type, plugin, data FROM events ORDER BY tick DESC LIMIT {}", std::clamp(int(c.Number(0, 10)), 1, 200)));
 	if (!r)
 		return r.Error();
 	std::string out = i18n::Msg("command.events.header");
@@ -89,12 +77,20 @@ std::string Data(Ctx &c) {
 std::string Emit(Ctx &c) {
 	if (c.args.empty())
 		return Usage(c);
-	auto r = c.args.size() > 1 ? dataio::ParseJson(c.From(1)) : dataio::ParseJson("{}");
+	const size_t space = c.rest.find(' '); // texte brut : les guillemets du JSON sont gardés
+	auto r = dataio::ParseJson(space == std::string::npos ? std::string("{}") : c.rest.substr(space + 1));
 	if (!r)
 		return i18n::Msg("command.emit.json_expected");
-	if (!c.game.Scripts())
-		return i18n::Msg("command.script.stopped");
-	return c.game.Scripts()->RunSource(std::format("voxel.emit(\"{}\", import \"json\".parse(\"{{}}\"))", c.Arg(0)), "/emit");
+	if (!c.game.PluginsHost())
+		return i18n::Msg("command.plugins_stopped");
+	Value payload = ValueFromJson(r.Value());
+	if (Map *m = payload.AsMap(); m && c.sender) // auteur de l'évènement, sauf s'il est donné
+		for (const char *key : {"player", "actor"})
+			m->try_emplace(key, double(c.sender.Bits()));
+	const auto emit = [&] { c.game.Emit(c.Arg(0), payload); };
+	if (!c.game.WithPlayer(c.sender, emit))
+		emit();
+	return i18n::Msg("command.emit.done", c.Arg(0));
 }
 
 std::string Find(Ctx &c) {
@@ -139,7 +135,6 @@ std::string Dump(Ctx &c) {
 void AddDeveloper(std::vector<CommandDef> &out) {
 	const std::string_view D = "development";
 	out.insert(out.end(), {
-		{"script", "run eval", D, kDevelopers, false, false, Script},
 		{"sql", "", D, kDevelopers, false, false, Sql},
 		{"stats", "", D, kDevelopers, false, false, Stats},
 		{"events", "", D, kDevelopers, false, false, Events},
@@ -150,7 +145,7 @@ void AddDeveloper(std::vector<CommandDef> &out) {
 		{"find", "search", D, kBuilders, false, false, Find},
 		{"reload", "hotreload", D, kDevelopers, false, false,
 		 [](Ctx &c) {
-			 c.game.RequestReloadScripts();
+			 c.game.RequestReloadPlugins();
 			 return i18n::Msg("command.reload.done");
 		 }},
 		{"tick", "", D, kDevelopers, false, false,
@@ -174,10 +169,10 @@ void AddDeveloper(std::vector<CommandDef> &out) {
 			 const auto keys = c.game.World().Storage().SavedChunksInBox(at - math::IVec3{r, r, r}, at + math::IVec3{r, r, r});
 			 return i18n::Msg("command.chunks.saved", keys.size(), r);
 		 }},
-		{"checkmods", "", D, kDevelopers, false, false,
+		{"checkplugins", "", D, kDevelopers, false, false,
 		 [](Ctx &c) {
 			 const auto problems = c.game.GetContent().Check();
-			 std::string s = i18n::Msg("command.checkmods.count", problems.size());
+			 std::string s = i18n::Msg("command.checkplugins.count", problems.size());
 			 for (size_t i = 0; i < std::min<size_t>(problems.size(), 30); ++i)
 				 s += "\n  " + problems[i];
 			 return s;

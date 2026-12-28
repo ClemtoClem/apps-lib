@@ -1,7 +1,7 @@
 #pragma once
 /**
  * @file events.hpp
- * @brief Événements de jeu et de mods.
+ * @brief Événements de jeu et de plugins.
  *
  * - `Signal<Args...>` : diffusion immédiate, abonnés triés par priorité, jetons
  *   `Connection` RAII, désabonnement sûr pendant une émission, arrêt de la
@@ -11,7 +11,7 @@
  *   échange les tampons et livre les événements par lot à chaque abonné : pas
  *   d'allocation par événement, pas de type effacé dans la boucle chaude.
  * - `NamedEvents<Payload>` : événements nommés (chaînes interneés en hachage 64 bits)
- *   pour les mods : `On("world_load", fn)`, `Emit("world_load", payload)`.
+ *   pour les plugins : `On("world_load", fn)`, `Emit("world_load", payload)`.
  */
 #include <algorithm>
 #include <atomic>

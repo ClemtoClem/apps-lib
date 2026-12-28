@@ -1,0 +1,8 @@
+{
+	"kind": "block",
+	"groups": {
+		"crop": {
+			"crop": {"again": "ref block", "seed": "ref item"}
+		}
+	}
+}

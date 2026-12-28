@@ -21,31 +21,32 @@ void ReadRange(const dataio::NodePtr &range, float (&out)[2]) {
 
 } // namespace
 
-void BiomeTable::Load(const voxel::ModManager &mods) {
+void BiomeTable::Load(const voxel::PluginManager &plugins) {
 	m_rules.clear();
 	m_labels.clear();
-	for (const voxel::ModInfo &mod : mods.Mods()) {
-		if (!mod.enabled)
+	for (const voxel::PluginInfo &plugin : plugins.Plugins()) {
+		if (!plugin.enabled)
 			continue;
-		for (const char *file : {"biomes.json", "dimension_biomes.json"})
-			if (auto list = dataio::LoadJsonFile((mod.directory / "world" / file).string()))
-				for (const dataio::NodePtr &b : list.Value()->AsArray())
-					if (const std::string_view id = (*b)["id"]->AsString(); !id.empty())
-						m_labels[voxel::BlockRegistry::Qualify(id, mod.id)] = std::string((*b)["displayName"]->AsString(id));
-		auto list = dataio::LoadJsonFile((mod.directory / "world" / "biome_rules.json").string());
-		if (!list)
-			continue;
+		std::vector<dataio::NodePtr> found;
+		for (const std::filesystem::path &file : voxel::DefinitionFiles(plugin.directory, "world"))
+			for (const dataio::NodePtr &j : voxel::LoadDefinitions(file)) {
+				const std::string_view type = (*j)["type"]->AsString(), id = (*j)["id"]->AsString();
+				if (type == "biome_rule")
+					found.push_back(j);
+				else if (type == "biome" && !id.empty())
+					m_labels[voxel::BlockRegistry::Qualify(id, plugin.id)] = std::string((*j)["displayName"]->AsString(id));
+			}
 		std::vector<BiomeRule> rules;
-		for (const dataio::NodePtr &j : list.Value()->AsArray()) {
+		for (const dataio::NodePtr &j : found) {
 			const std::string_view on = (*j)["on"]->AsString();
 			const auto it = std::ranges::find(kTerrains, on);
 			if (it == std::end(kTerrains)) {
-				core::log::Warn("mod {} : biome_rules.json : milieu inconnu « {} »", mod.id, on);
+				core::log::Warn("plugin {} : règle de biome « {} » : milieu inconnu « {} »", plugin.id, (*j)["id"]->AsString(), on);
 				continue;
 			}
 			BiomeRule r;
 			r.on = voxel::TerrainBiome(it - std::begin(kTerrains));
-			r.biome = voxel::BlockRegistry::Qualify((*j)["biome"]->AsString(), mod.id);
+			r.biome = voxel::BlockRegistry::Qualify((*j)["biome"]->AsString(), plugin.id);
 			ReadRange(j->Get("temperature"), r.temperature);
 			ReadRange(j->Get("humidity"), r.humidity);
 			if (const dataio::NodePtr h = j->Get("height"); h && h->IsArray())

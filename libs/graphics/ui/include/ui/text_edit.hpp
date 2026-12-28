@@ -13,6 +13,7 @@
  *    Page suiv. en multi-ligne ; Maj étend la sélection ; pavé numérique sans Verr. num. idem ;
  *  - Retour arrière / Suppr (Ctrl : par mot), Ctrl+A tout sélectionner, Ctrl+C / Ctrl+Insert
  *    copier, Ctrl+X / Maj+Suppr couper, Ctrl+V / Maj+Insert coller (presse-papiers de SDL).
+ *  - éditeur de code : Ctrl+Z annuler, Ctrl+Y / Ctrl+Maj+Z rétablir (frappe regroupée par mot).
  * En lecture seule, seules la sélection et la copie restent actives.
  *
  * Positions en octets UTF-8, toujours sur une limite de caractère. Les lignes sont séparées
@@ -20,6 +21,7 @@
  */
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -59,7 +61,8 @@ public:
 	/// Éditeur de code : Entrée reprend l'indentation (un cran de plus après « { »), « } » en
 	/// début de ligne la retire, Tab / Maj+Tab indentent ou désindentent les lignes sélectionnées.
 	bool code = false;
-	std::string indentUnit = "\t";
+	std::string indentUnit = "\t"; ///< un cran
+	size_t shown = 0; ///< position du curseur déjà amenée dans la vue (éditeur de code)
 	// État de vue gardé d'une image à l'autre par le widget.
 	float scrollX = 0.f, scrollY = 0.f;
 	// ── Cadence de répétition (maintien d'une touche) ────────────────────────
@@ -134,6 +137,20 @@ public:
 private:
 	/// Débuts des lignes touchées par la sélection (ou de la ligne du curseur).
 	[[nodiscard]] std::vector<size_t> SelectedLineStarts(std::string_view text) const;
+
+	/// Étapes d'annulation (mode code) ; partagées par les copies du champ, qui se succèdent quand l'arbre est rebâti.
+	struct History {
+		struct State {
+			std::string text;
+			size_t cursor = 0;
+		};
+		std::vector<State> undo, redo;
+		std::string last;	 ///< texte laissé par la dernière édition : autre chose, l'application l'a remplacé
+		bool typing = false; ///< frappe en cours : une seule étape par mot
+	};
+	void Record(std::string before, size_t at, std::string_view after, bool typed);
+	bool Step(std::string &text, bool redo);
+	std::shared_ptr<History> m_history;
 
 	float m_goalX = -1.f; ///< colonne visée par ↑ ↓ (gardée pendant les déplacements verticaux)
 

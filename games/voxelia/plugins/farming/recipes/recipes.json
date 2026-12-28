@@ -1,0 +1,507 @@
+[
+	{
+		"type": "recipe",
+		"id": "flour",
+		"category": "food",
+		"ingredients": [
+			"vanilla:wheat",
+			"vanilla:wheat",
+			"vanilla:wheat"
+		],
+		"result": {
+			"item": "flour",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "bowl_of_salad",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:tomato",
+			"farming:cucumber",
+			"farming:lettuce",
+			"farming:onion"
+		],
+		"result": {
+			"item": "bowl_of_salad",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "tomato_soup",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:tomato",
+			"farming:tomato"
+		],
+		"result": {
+			"item": "tomato_soup",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "onion_soup",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:onion",
+			"farming:onion",
+			"farming:onion"
+		],
+		"result": {
+			"item": "onion_soup",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "pea_soup",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:peas",
+			"farming:peas"
+		],
+		"result": {
+			"item": "pea_soup",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "chili_bowl",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:chili",
+			"farming:tomato",
+			"farming:beans",
+			"farming:barley"
+		],
+		"result": {
+			"item": "chili_bowl",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "popcorn",
+		"category": "food",
+		"ingredients": [
+			"farming:corn",
+			"vanilla:bowl"
+		],
+		"result": {
+			"item": "popcorn",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "garlic_bread",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bread",
+			"farming:garlic"
+		],
+		"result": {
+			"item": "garlic_bread",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "multigrain_bread",
+		"category": "food",
+		"ingredients": [
+			"farming:barley",
+			"farming:oat",
+			"farming:rye"
+		],
+		"result": {
+			"item": "multigrain_bread",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sunflower_bread",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"farming:sunflower_seeds",
+			"farming:sunflower_seeds"
+		],
+		"result": {
+			"item": "sunflower_bread",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "blueberry_pie",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"vanilla:sugar",
+			"farming:blueberry",
+			"farming:blueberry"
+		],
+		"result": {
+			"item": "blueberry_pie",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "rhubarb_pie",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"vanilla:sugar",
+			"farming:rhubarb",
+			"farming:rhubarb"
+		],
+		"result": {
+			"item": "rhubarb_pie",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "apple_pie",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"vanilla:sugar",
+			"vanilla:apple",
+			"vanilla:apple"
+		],
+		"result": {
+			"item": "apple_pie",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "blueberry_muffin",
+		"category": "food",
+		"ingredients": [
+			"farming:blueberry",
+			"vanilla:bread",
+			"farming:blueberry"
+		],
+		"result": {
+			"item": "blueberry_muffin",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "donut",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"vanilla:sugar",
+			"vanilla:egg"
+		],
+		"result": {
+			"item": "donut",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "croissant",
+		"category": "food",
+		"ingredients": [
+			"farming:flour",
+			"farming:flour",
+			"vanilla:egg"
+		],
+		"result": {
+			"item": "croissant",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gingerbread_man",
+		"category": "food",
+		"ingredients": [
+			"vanilla:egg",
+			"farming:flour",
+			"vanilla:sugar",
+			"farming:ginger"
+		],
+		"result": {
+			"item": "gingerbread_man",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "spaghetti",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:flour",
+			"vanilla:egg",
+			"farming:tomato",
+			"farming:garlic"
+		],
+		"result": {
+			"item": "spaghetti",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "paella",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:rice",
+			"farming:pepper",
+			"farming:peas",
+			"farming:chili"
+		],
+		"result": {
+			"item": "paella",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "bibimbap",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:rice",
+			"farming:cabbage",
+			"vanilla:carrot",
+			"vanilla:egg"
+		],
+		"result": {
+			"item": "bibimbap",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "onigiri",
+		"category": "food",
+		"ingredients": [
+			"farming:rice",
+			"farming:rice",
+			"vanilla:dried_kelp"
+		],
+		"result": {
+			"item": "onigiri",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "burger",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bread",
+			"vanilla:cooked_beef",
+			"farming:lettuce",
+			"farming:tomato",
+			"farming:onion"
+		],
+		"result": {
+			"item": "burger",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "porridge",
+		"category": "food",
+		"ingredients": [
+			"vanilla:bowl",
+			"farming:oat",
+			"farming:oat",
+			"vanilla:milk_bucket"
+		],
+		"result": {
+			"item": "porridge",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potato_omelet",
+		"category": "food",
+		"ingredients": [
+			"vanilla:egg",
+			"vanilla:egg",
+			"vanilla:potato",
+			"farming:onion"
+		],
+		"result": {
+			"item": "potato_omelet",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "tofu",
+		"category": "food",
+		"ingredients": [
+			"farming:soy",
+			"farming:soy",
+			"farming:soy"
+		],
+		"result": {
+			"item": "tofu",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "coffee_cup",
+		"category": "food",
+		"ingredients": [
+			"vanilla:glass_bottle",
+			"farming:coffee",
+			"farming:coffee"
+		],
+		"result": {
+			"item": "coffee_cup",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "mint_tea",
+		"category": "food",
+		"ingredients": [
+			"vanilla:glass_bottle",
+			"farming:mint",
+			"farming:mint"
+		],
+		"result": {
+			"item": "mint_tea",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "berry_smoothie",
+		"category": "food",
+		"ingredients": [
+			"vanilla:glass_bottle",
+			"farming:raspberry",
+			"farming:blackberry",
+			"farming:blueberry"
+		],
+		"result": {
+			"item": "berry_smoothie",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "pineapple_juice",
+		"category": "food",
+		"ingredients": [
+			"vanilla:glass_bottle",
+			"farming:pineapple"
+		],
+		"result": {
+			"item": "pineapple_juice",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vanilla_flan",
+		"category": "food",
+		"ingredients": [
+			"vanilla:sugar",
+			"vanilla:egg",
+			"vanilla:milk_bucket",
+			"farming:vanilla_pod"
+		],
+		"result": {
+			"item": "vanilla_flan",
+			"count": 1
+		}
+	},
+	{
+		"type": "smelting",
+		"id": "smelt_corn",
+		"input": "farming:corn",
+		"result": "farming:corn_cob"
+	},
+	{
+		"type": "recipe",
+		"id": "scythe",
+		"category": "tools",
+		"pattern": [
+			"III",
+			"  S",
+			"  S"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"S": "vanilla:stick"
+		},
+		"result": {
+			"item": "scythe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "string_from_cotton",
+		"category": "materials",
+		"ingredients": [
+			"farming:cotton",
+			"farming:cotton"
+		],
+		"result": {
+			"item": "vanilla:string",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "string_from_hemp",
+		"category": "materials",
+		"ingredients": [
+			"farming:hemp",
+			"farming:hemp",
+			"farming:hemp"
+		],
+		"result": {
+			"item": "vanilla:string",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "wool_from_cotton",
+		"category": "building",
+		"pattern": [
+			"CC",
+			"CC"
+		],
+		"key": {
+			"C": "farming:cotton"
+		},
+		"result": {
+			"item": "vanilla:white_wool",
+			"count": 1
+		}
+	}
+]

@@ -4,10 +4,10 @@
  * @brief Numérotation stable des blocs d'un monde.
  *
  * Les chunks enregistrés contiennent des numéros de blocs. Le numéro d'un bloc en mémoire
- * (`BlockId`) dépend de l'ordre de chargement des mods : ajouter un bloc à un mod décale
+ * (`BlockId`) dépend de l'ordre de chargement des plugins : ajouter un bloc à un plugin décale
  * tous les suivants. Chaque monde garde donc **sa** liste de noms (`blocks.txt`, un nom par
  * ligne, le rang est le numéro enregistré) : on traduit à la lecture et à l'écriture. Un
- * nouveau bloc s'ajoute à la fin ; un bloc dont le mod a disparu garde son numéro et son nom.
+ * nouveau bloc s'ajoute à la fin ; un bloc dont le plugin a disparu garde son numéro et son nom.
  *
  * Lecture depuis les fils de calcul (chunks relus), ajout depuis le fil principal.
  */

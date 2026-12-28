@@ -1,0 +1,27 @@
+{
+	"id": "wilds",
+	"name": "plugin.wilds.name",
+	"author": "voxelia, SaKeL",
+	"version": "1.0.0",
+	"priority": 5,
+	"description": "plugin.wilds.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"category": "plugin.wilds.category",
+	"tags": [
+		"worldgen",
+		"biomes",
+		"blocks"
+	],
+	"settings": [
+		{
+			"id": "magma_damage",
+			"type": "float",
+			"default": 1,
+			"min": 0,
+			"max": 10,
+			"label": "plugin.wilds.setting.magma_damage.label"
+		}
+	]
+}

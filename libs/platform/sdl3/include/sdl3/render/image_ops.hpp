@@ -62,7 +62,7 @@
 
 namespace sdl3 {
 
-/// Résout un terme de composition en image pleine résolution (ex. « core:sand »).
+/// Résout un terme de composition en image pleine résolution (ex. « vanilla:sand »).
 /// Retourne une erreur si le terme n'est pas reconnu (le composeur retombe alors sur
 /// un chargement de fichier relatif à `baseDir`).
 using SurfaceResolver = std::function<Result<Surface, StringView>(std::string_view)>;
@@ -107,7 +107,7 @@ void ChromaKey(Surface &img, uint8_t r, uint8_t g, uint8_t b, float tolerance);
 /// Évalue une expression de composition relative à `baseDir` et la réduit à `size`.
 /// Grammaire : terme ( '^' (terme | op) )* ; op ∈ {tint, colorize, grayscale, darken,
 /// opacity, lighting, frame, resize, crop}(nombres…). `resolve` (optionnel) résout les
-/// noms qualifiés (« core:sand ») dans les compositions de blocs.
+/// noms qualifiés (« vanilla:sand ») dans les compositions de blocs.
 [[nodiscard]] Result<Surface, StringView> ComposeSurface(std::string_view expr, const std::filesystem::path &baseDir, int size,
 														 const SurfaceResolver &resolve = {});
 

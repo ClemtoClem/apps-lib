@@ -1,0 +1,64 @@
+{
+ "type": "creature",
+ "id": "eraser",
+ "template": "vanilla:boss_base",
+ "displayName": "entity.vanilla.eraser.name",
+ "description": "entity.vanilla.eraser.description",
+ "tags": [
+  "boss",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:ghast",
+  "scale": 0.7,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:tentacle"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/ghast/ghast^grayscale()^darken(0.5)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 2.0,
+   "y": 2.0,
+   "z": 2.0
+  },
+  "collider": [
+   2.0,
+   2.0,
+   2.0
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.4,
+  "jumpSpeed": 7,
+  "flies": true
+ },
+ "health": 360,
+ "behaviors": [
+  "vanilla:eraser_powers",
+  {
+   "id": "vanilla:chase",
+   "range": 48,
+   "speed": 2.4,
+   "damage": 7
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:eraser_core",
+   1
+  ],
+  [
+   "vanilla:void_fragment",
+   10
+  ]
+ ],
+ "xp": 150
+}

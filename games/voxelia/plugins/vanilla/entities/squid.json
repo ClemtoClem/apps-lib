@@ -1,0 +1,57 @@
+{
+ "type": "creature",
+ "id": "squid",
+ "template": "vanilla:aquatic_passive",
+ "displayName": "entity.vanilla.squid.name",
+ "description": "entity.vanilla.squid.description",
+ "tags": [
+  "animal",
+  "aquatic",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:squid",
+  "scale": 0.8,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:tentacle"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/squid"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.8,
+   "y": 0.8,
+   "z": 0.8
+  },
+  "collider": [
+   0.8,
+   0.8,
+   0.8
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "gravityScale": 0.1,
+  "swims": true
+ },
+ "health": 10,
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:ink_sac",
+   1
+  ]
+ ],
+ "xp": 1
+}

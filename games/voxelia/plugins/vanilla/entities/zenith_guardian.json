@@ -1,0 +1,74 @@
+{
+ "type": "creature",
+ "id": "zenith_guardian",
+ "template": "vanilla:boss_base",
+ "displayName": "entity.vanilla.zenith_guardian.name",
+ "description": "entity.vanilla.zenith_guardian.description",
+ "tags": [
+  "boss",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:enderman",
+  "scale": 1.5,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/enderman/enderman^colorize(170,80,255,0.55)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 4.4,
+   "z": 1.0
+  },
+  "collider": [
+   1.0,
+   4.4,
+   1.0
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 3.0,
+  "jumpSpeed": 7
+ },
+ "health": 320,
+ "behaviors": [
+  "vanilla:zenith_gravity",
+  {
+   "id": "vanilla:chase",
+   "range": 48,
+   "speed": 3.0,
+   "damage": 7
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:zenith_heart",
+   1
+  ],
+  [
+   "vanilla:inversion_crystal",
+   8
+  ]
+ ],
+ "xp": 120,
+ "camera": {
+  "distance": 8.0,
+  "height": 2.2,
+  "offset": [
+   0.0,
+   1.4,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "head"
+ }
+}

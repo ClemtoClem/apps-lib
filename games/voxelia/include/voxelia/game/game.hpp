@@ -1,5 +1,5 @@
 #pragma once
-// Voxelia — partie en cours : joueur, monde, créatures, survie, HUD, formulaires des mods.
+// Voxelia — partie en cours : joueur, monde, créatures, survie, HUD, formulaires des plugins.
 #include <array>
 #include <cstdint>
 #include <deque>
@@ -15,7 +15,7 @@
 #include <app/application.hpp>
 #include <ecs/ecs.hpp>
 #include <jobs/jobs.hpp>
-#include <script/script.hpp>
+#include <voxelia/plugins/value.hpp>
 #include <sdl3/core/time.hpp>
 #include <sdl3/render/image_ops.hpp>
 #include <ui/ui.hpp>
@@ -28,7 +28,7 @@
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/core/settings.hpp"
 #include "voxelia/game/session.hpp"
-#include "voxelia/scripting/script_host.hpp"
+#include "voxelia/plugins/plugin_host.hpp"
 #include "voxelia/world/structures.hpp"
 
 namespace voxelia {
@@ -60,8 +60,25 @@ enum class WeatherKind : uint8_t { Clear = 0, Rain = 1, Snow = 2, Count = 3 };
 [[nodiscard]] const char *WeatherId(WeatherKind w) noexcept;
 [[nodiscard]] std::optional<WeatherKind> ParseWeather(std::string_view id) noexcept;
 
+// ── Saisons ── date de 0 à 4 : printemps [0, 1[, été [1, 2[, automne [2, 3[, hiver [3, 4[.
+[[nodiscard]] const char *SeasonId(int season) noexcept; ///< « spring », « summer », « autumn », « winter »
+[[nodiscard]] std::optional<int> ParseSeason(std::string_view id) noexcept;
+/// Froid de la date : 1 au cœur de l'hiver, −1 au cœur de l'été.
+[[nodiscard]] float SeasonChill(float date) noexcept;
+/// Feuillage restant des arbres à feuilles caduques, et feuilles mortes au sol (0..1).
+[[nodiscard]] float SeasonFoliage(float date) noexcept;
+[[nodiscard]] float SeasonLitter(float date) noexcept;
+struct SnowInput {
+	int x = 0, y = 0, z = 0;
+	float date = 0.f, pack = 0.f; // date dans l'année, manteau général (couches)
+	float temperature = 0.f;	  // climat de la colonne (−1 glacial … 1 torride)
+	bool canopy = false;		  // sous un arbre
+};
+/// Couches de neige (0..8) d'une case à ciel ouvert.
+[[nodiscard]] int SnowLevel(const SnowInput &in, uint64_t seed) noexcept;
+
 struct GameOptions {
-	bool scripts = true;	 // exécuter les mods (faux : fond animé du menu)
+	bool plugins = true;	 // exécuter les plugins (faux : fond animé du menu)
 	bool persistent = true;	 // sauvegarder à la fermeture
 	bool cinematic = false;	 // caméra en rotation lente (fond du menu)
 	bool headless = false;	 // serveur : aucun joueur local, rien à dessiner
@@ -71,13 +88,15 @@ struct GameOptions {
 	bool preview = false;	 // aperçu du menu : monde partiel (surface seule), sans entités
 };
 
-/// Dimension décrite par un mod (`world/dimensions.json`) : un monde à part dans la sauvegarde.
+/// Dimension décrite par un plugin (`world/dimensions/`) : un monde à part dans la sauvegarde.
 struct Dimension {
 	std::string id, label, generator; // générateur vide : terrain du monde (dimension principale)
 	std::optional<math::FVector3> sky, fog; // couleurs (0..1) ; absentes : ciel du jour et de la nuit
 	std::optional<float> fixedTime;			 // heure figée (0..1)
 	bool skyLight = true;					 // faux : le ciel n'éclaire pas
 	float minLight = 0.045f;				 // lumière au plus noir
+	bool sun = true, clouds = true, stars = true; // astres (soleil et lune), nuages, étoiles
+	float fogDistance = 0.f;				 // la brume cache tout au-delà, en blocs (0 : distance de vue)
 	float gravity = 1.f;
 };
 
@@ -97,7 +116,7 @@ public:
 		float remaining = 0.f; // secondes
 		int level = 1;
 	};
-	Game(Content &content, Settings &settings, const ModSettingsStore &modSettings, jobs::ThreadPool &pool, voxel::Renderer *renderer,
+	Game(Content &content, Settings &settings, const PluginSettingsStore &pluginSettings, jobs::ThreadPool &pool, voxel::Renderer *renderer,
 		 ui::Context &ui);
 	~Game();
 
@@ -109,10 +128,10 @@ public:
 	void Save();
 	void ApplySettings();
 	void ApplyWorldSettings(const WorldSettings &w);
-	/// Recharge la logique des mods (scripts) sans redémarrer le monde :
+	/// Recharge la logique des plugins (scripts) sans redémarrer le monde :
 	/// l'état (entités, blocs, base) est conservé, seuls les hooks, systèmes et
 	/// commandes sont réenregistrés.
-	void ReloadScripts();
+	void ReloadPlugins();
 	/// Éclats des textures d'un bloc (casse, coups).
 	void BlockParticles(const math::IVec3 &p, voxel::BlockId id, int count, float speed, float size, float life);
 	/// Lumière des blocs (0..1) près de la caméra.
@@ -121,7 +140,7 @@ public:
 	[[nodiscard]] float SkyLightNear(const math::FVector3 &p) const;
 	[[nodiscard]] voxel::ParticleSystem &Particles() noexcept { return m_particles; }
 	/// Demande un rechargement à chaud (différé : sûr depuis un script ou la console).
-	void RequestReloadScripts() noexcept { m_reloadPending = true; }
+	void RequestReloadPlugins() noexcept { m_reloadPending = true; }
 	/// Relâche les modèles rig des entités (poignées GPU) : les rigs modifiés par le
 	/// Studio (modèles et créatures) sont re-téléversés à la prochaine image.
 	void ReloadEntityModels();
@@ -146,7 +165,8 @@ public:
 	void LeavePlayer(PlayerSlot *s);
 	/// Serveur : arrivée et départ d'un joueur. `saved` : son état enregistré (vide : nouveau).
 	ecs::Entity AddPlayer(std::string_view name, Role role, std::string_view skin, std::string_view saved);
-	void RemovePlayer(ecs::Entity e);
+	/// Rend l'état du joueur, relevé après « player_leave » : ce que les plugins lui rendent en partant est gardé.
+	std::string RemovePlayer(ecs::Entity e);
 	void SetPlayerRole(ecs::Entity e, Role role);
 	/// État complet du joueur courant (position, inventaire, vie…), en JSON.
 	[[nodiscard]] std::string SavePlayerState() const;
@@ -206,10 +226,10 @@ public:
 	[[nodiscard]] int Hotbar() const noexcept { return m_hotbarIndex; }
 	bool CraftRecipe(std::string_view id);
 	/// Contenu de la fenêtre de cases ouverte : remplacé par celui du client.
-	bool SetSlotsItems(const script::Value &items);
-	[[nodiscard]] script::Value SlotsValue() const;
+	bool SetSlotsItems(const Value &items);
+	[[nodiscard]] Value SlotsValue() const;
 	[[nodiscard]] std::string SlotsId() const { return m_slotsWindow ? m_slotsWindow->id : std::string(); }
-	void SubmitRemoteForm(std::string_view form, script::Value values);
+	void SubmitRemoteForm(std::string_view form, Value values);
 	void CloseRemoteForm(std::string_view form);
 	/// Minage en cours du joueur courant.
 	[[nodiscard]] std::pair<math::IVec3, float> Mining() const noexcept { return {m_miningBlock, m_miningProgress}; }
@@ -218,6 +238,43 @@ public:
 		bool seated = false, bed = false;
 		math::FVector3 anchor{}, lie{0, 0, 1};
 	};
+	/// Joueur porté par une entité (game/riding.cpp) : siège dans le repère du véhicule, cap déjà suivi.
+	struct Riding {
+		ecs::Entity vehicle;
+		math::FVector3 seat{};
+		float yaw = 0, pitch = 0, roll = 0;
+	};
+	/// Assoit le joueur courant sur une entité ; s'accroupir en descend. Faux si c'est impossible.
+	bool Mount(ecs::Entity vehicle, const math::FVector3 &seat);
+	/// Commande qu'un passager peut viser (JSON « controls » de l'entité) : boîte d'une pièce du modèle,
+	/// dans le repère du véhicule. Un clic dessus émet `entity_click` avec `control`.
+	struct VehicleControl {
+		std::string id, label; // texte sous le viseur (clé i18n)
+		math::FVector3 min, max;
+	};
+	[[nodiscard]] std::vector<VehicleControl> ControlsOf(std::string_view kind) const;
+	void Dismount();
+	/// Véhicule à roues (JSON « vehicle ») : réglages de cette sorte d'entité, nul si ce n'en est pas un.
+	[[nodiscard]] const voxel::VehicleDef *VehicleOf(std::string_view kind);
+	/// Demi-dimensions de la boîte d'une entité (JSON « collision.size ») ; vide si elle n'en déclare pas.
+	[[nodiscard]] std::optional<math::FVector3> HalfExtentsOf(std::string_view kind) const;
+	/// Suspension, vitesse et commandes d'une entité ; nul si ce n'est pas un véhicule.
+	[[nodiscard]] voxel::VehicleState *VehicleStateOf(ecs::Entity e);
+	/// Place et inclinaison d'une entité (cap seul si elle n'a pas de roues).
+	[[nodiscard]] voxel::VehiclePose PoseOf(ecs::Entity e) const;
+	/// Siège (repère de l'entité, depuis le milieu de sa boîte) dans le monde.
+	[[nodiscard]] math::FVector3 SeatIn(ecs::Entity vehicle, const math::FVector3 &seat) const;
+	/// Fait tourner une entité sans à-coup entre deux pas de jeu (0 : arrêt).
+	void SetSpin(ecs::Entity e, float radiansPerSecond);
+	/// Taille d'un individu (1 : celle de son genre), pieds en place.
+	void SetGrowth(ecs::Entity e, float scale);
+	/// Joue l'animation `clip` du modèle ; vide : revient à l'allure.
+	void PlayClip(ecs::Entity e, std::string_view clip, bool loop);
+	[[nodiscard]] const std::optional<Riding> &Ridden() const noexcept { return m_riding; }
+	/// Client : état décidé par le serveur.
+	void SetRiding(std::optional<Riding> r);
+	/// Joueurs portés par cette entité.
+	[[nodiscard]] std::vector<ecs::Entity> Riders(ecs::Entity vehicle);
 	struct Assembly {
 		ecs::Entity entity;
 		Clip clip;
@@ -254,7 +311,7 @@ public:
 		uint64_t model = 0;
 	};
 	[[nodiscard]] std::unordered_map<uint64_t, Puppet> &Puppets() noexcept { return m_puppets; }
-	ecs::Entity EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player);
+	ecs::Entity EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player, float scale = 1.f);
 	void RemovePuppet(uint64_t id);
 	void ClearPuppets();
 	/// Client : message reçu, vie et temps du serveur.
@@ -262,7 +319,7 @@ public:
 	void ReceiveSay(std::string_view text, sdl3::Color color);
 	void SetVitals(float health, float maxHealth);
 	[[nodiscard]] Content &GetContent() noexcept { return m_content; }
-	[[nodiscard]] ScriptHost *Scripts() noexcept { return m_scripts.get(); }
+	[[nodiscard]] PluginHost *PluginsHost() noexcept { return m_pluginHost.get(); }
 	[[nodiscard]] WorldSettings &WorldInfo() noexcept { return m_worldSettings; }
 	[[nodiscard]] const fs::path &WorldDir() const noexcept { return m_worldDir; }
 	[[nodiscard]] float TimeOfDay() const noexcept { return m_timeOfDay; }
@@ -271,6 +328,17 @@ public:
 	[[nodiscard]] float WeatherIntensity() const noexcept { return m_weatherIntensity; }
 	[[nodiscard]] uint32_t WeatherRevision() const noexcept { return m_weatherRevision; }
 	void SetWeather(WeatherKind kind, float seconds = 0.f);
+	/// Saison en cours (0 printemps … 3 hiver), date exacte et manteau neigeux général (couches).
+	[[nodiscard]] int Season() const noexcept { return std::clamp(int(m_season), 0, 3); }
+	[[nodiscard]] float SeasonDate() const noexcept { return m_season; }
+	[[nodiscard]] float SnowPack() const noexcept { return m_snowPack; }
+	/// Les saisons agissent ici (fonctionnalité active, monde principal).
+	[[nodiscard]] bool SeasonsOn() const;
+	/// Change la date ; `settle` : la neige prend aussitôt l'épaisseur habituelle à cette date.
+	void SetSeason(float date, bool settle = true);
+	void SyncSeason(float date, float pack) noexcept { m_season = std::clamp(date, 0.f, 3.9999f), m_snowPack = std::clamp(pack, 0.f, 8.f); }
+	/// Neige sur les plantes autour d'un point (0..1).
+	[[nodiscard]] float SnowNear(const math::FVector3 &p) const;
 	/// Bascule le bloc racine (porte, lampe) vers son autre état : orientation gardée, parties
 	/// remplacées, mouvement des battants. Faux si le bloc ne bascule pas.
 	bool ToggleBlock(const math::IVec3 &root);
@@ -288,7 +356,7 @@ public:
 	[[nodiscard]] math::FVector3 PlayerEye() const noexcept { return m_eye; }
 	[[nodiscard]] float PlayerGravity() const noexcept { return m_playerGravity; }
 	void SetPlayerGravity(float g) noexcept { m_playerGravity = std::clamp(g, -1.f, 1.f); }
-	/// Dimension décrite par un mod ; nul si elle est inconnue.
+	/// Dimension décrite par un plugin ; nul si elle est inconnue.
 	[[nodiscard]] std::optional<Dimension> FindDimension(std::string_view id) const;
 	/// Demande le voyage (fait au début de l'image suivante : sûr depuis un script). Sans
 	/// position : là où le joueur avait quitté cette dimension, sinon son point d'arrivée.
@@ -309,8 +377,8 @@ public:
 	[[nodiscard]] bool CameraOverridden() const noexcept { return m_cameraOverride.has_value(); }
 	void Say(std::string text, sdl3::Color c = {0, 0, 0, 0});
 	void Log(std::string text);
-	/// Journalise et diffuse l'évènement aux mods ; vrai si un gestionnaire l'a annulé.
-	bool Emit(std::string_view type, const script::Value &payload, std::string_view mod = "game");
+	/// Journalise et diffuse l'évènement aux plugins ; vrai si un gestionnaire l'a annulé.
+	bool Emit(std::string_view type, const Value &payload, std::string_view plugin = "game");
 	[[nodiscard]] std::deque<std::string> &ConsoleLines() noexcept { return m_console; }
 	void ClearConsole() noexcept;
 	/// Change à chaque message : dit quand refaire la mise en page du terminal.
@@ -331,10 +399,13 @@ public:
 	[[nodiscard]] voxel::SceneContent BuildSceneContent(const math::FVector3 &eye, float daylight, float minLight, bool thirdPersonAvatar = false);
 	/// Boîtes de collision des entités sans modèle, remplies par le dernier `BuildSceneContent`.
 	[[nodiscard]] std::span<const voxel::BoxInstance> SceneBoxes() const noexcept { return m_boxes; }
+	/// État d'animation déduit d'une créature (repos, marche, sprint, saut, chute, nage,
+	/// sommeil, repas, vol, mort) : utilisé par le rendu et vérifiable par les tests.
+	[[nodiscard]] voxel::MotionState CreatureMotionState(ecs::Entity e) const;
 	/// Sons des entités (`SoundEmitter`) audibles depuis `listener`.
 	void CollectSounds(const math::FVector3 &listener, std::vector<SoundSource> &out);
 	/// Définit la force d'un effet de post-traitement (« underwater », « heat »,
-	/// « glare », « stun », « suffocate ») depuis les scripts de mods.
+	/// « glare », « stun », « suffocate ») depuis les scripts de plugins.
 	void SetPostEffect(std::string_view name, float strength);
 	/// Ouvre/ferme le menu d'inventaire (fabrication, four).
 	void ToggleInventory() noexcept;
@@ -346,7 +417,7 @@ public:
 	[[nodiscard]] float DifficultyHealthScale() const noexcept { return Difficulty() >= 1 ? 1.5f : 1.f; }
 
 	// ── Survie (game/survival.cpp) : mécanismes seulement — les règles (faim, régénération,
-	// chute, lave, alimentation, effets) sont écrites dans les scripts des mods (mod core),
+	// chute, lave, alimentation, effets) sont écrites dans les scripts des plugins (plugin vanilla),
 	// chacune activable et réglable dans le registre des fonctionnalités (`Features()`).
 	/// Ajoute (ou prolonge / renforce) un effet sur une entité (le joueur par défaut).
 	void AddEffect(ecs::Entity e, std::string_view id, float seconds, int level = 1);
@@ -355,11 +426,14 @@ public:
 	[[nodiscard]] int EffectLevel(ecs::Entity e, std::string_view id) const noexcept;
 	[[nodiscard]] const std::vector<StatusEffect> &Effects(ecs::Entity e) const;
 	/// Dégâts infligés au joueur (armure et effet « resistance » selon la fonctionnalité
-	/// `core:armor`, mort selon `core:death`).
-	void DamagePlayer(float amount, std::string_view cause);
+	/// `vanilla:armor`, mort selon `vanilla:death`).
+	/// Faux si rien n'a été perdu (mode créatif, répit, armure, refus d'un plugin).
+	bool DamagePlayer(float amount, std::string_view cause);
+	/// « entity_damage » : vrai si un plugin refuse ces dégâts.
+	[[nodiscard]] bool DamageRefused(ecs::Entity target, float amount, ecs::Entity source, std::string_view cause);
 	void HealPlayer(float amount);
 	/// Clic droit avec un objet qui n'est ni un bloc ni une armure : évènement `item_use`
-	/// (les mods décident : manger, lancer, boire…). Vrai si un gestionnaire l'a pris en charge.
+	/// (les plugins décident : manger, lancer, boire…). Vrai si un gestionnaire l'a pris en charge.
 	bool UseItem(ItemId item);
 	void AddXp(int amount);
 	void SetXp(int total) noexcept { m_xp = std::max(0, total); }
@@ -385,7 +459,7 @@ public:
 	};
 	void SetMovementScale(const MovementScale &m) noexcept { m_movement = m; }
 	[[nodiscard]] const MovementScale &Movement() const noexcept { return m_movement; }
-	/// Fonctionnalités du jeu (mods) avec les réglages du monde courant.
+	/// Fonctionnalités du jeu (plugins) avec les réglages du monde courant.
 	[[nodiscard]] FeatureRegistry &Features() noexcept { return m_content.features; }
 	[[nodiscard]] bool FeatureOn(std::string_view id, bool fallback = true) const { return m_content.features.Enabled(id, fallback); }
 
@@ -403,17 +477,17 @@ public:
 	[[nodiscard]] std::vector<std::string> EntityTags(ecs::Entity e);
 	/// Vrai si l'entité appartient à la catégorie (« creature », « player », « item », ou genre exact).
 	[[nodiscard]] bool EntityMatches(ecs::Entity e, std::string_view filter);
-	/// Biome du monde en (x, z), identifiant de mod (« core:plains », « core:swamp »…).
+	/// Biome du monde en (x, z), identifiant de plugin (« vanilla:plains », « vanilla:swamp »…).
 	[[nodiscard]] std::string BiomeAt(int x, int z) const;
 
 	// ── Ambiances sonores par canal (game.ambient) ──────────────────────────
 	void PlayAmbient(std::string sound, float volume, std::string channel, bool loop, float fadeIn, float fadeOut, bool music = false);
-	/// Un mod joue-t-il sa propre musique ? (la playlist du jeu se tait)
+	/// Un plugin joue-t-il sa propre musique ? (la playlist du jeu se tait)
 	[[nodiscard]] bool MusicTaken() const noexcept;
 	/// Retire les ambiances arrivées au bout (fin de piste).
 	void DropFinishedSounds(std::span<const uint64_t> keys);
 	void StopAmbient(std::string_view channel, float fadeOut);
-	// ── Surbrillances des mods (game.highlight) : boîtes filaires ─────────
+	// ── Surbrillances des plugins (game.highlight) : boîtes filaires ─────────
 	struct Highlight {
 		math::FVector3 min, max;
 		sdl3::Color color;
@@ -423,30 +497,37 @@ public:
 	/// seront appelés (feu, mécanismes, croissance programmée…).
 	void ScheduleBlockTick(const math::IVec3 &pos, float seconds);
 	void ClearHighlight(std::string_view id);
+	// ── Panneaux et titres des plugins (game.board, game.title) ──────────────
+	/// Panneau au bord droit de l'écran du joueur courant : {title, lines: [[gauche, droite] | texte]} ; nul : retiré.
+	void SetBoard(std::string_view id, const Value &spec);
+	/// Grand titre au centre de l'écran du joueur courant : {text, subtitle, seconds}.
+	void ShowTitle(const Value &spec);
+	/// Cadran en bas à gauche de l'écran du joueur courant : {value, max, unit, label} ; nul : retiré.
+	void SetGauge(std::string_view id, const Value &spec);
 	[[nodiscard]] const std::map<std::string, Highlight, std::less<>> &Highlights() const noexcept { return m_highlights; }
 
-	// ── Formulaires des mods (game.open_ui(p, "form", spec)) — game/forms.cpp ──
+	// ── Formulaires des plugins (game.open_ui(p, "form", spec)) — game/forms.cpp ──
 	/// Ouvre un formulaire déclaratif : champs `label`, `text`, `number`, `slider`, `bool`,
 	/// `choice`, `block` (avec `default`, `description`, `visible_if: {field, in: […]}`),
 	/// boutons ; la validation émet `form_submit(p, form, v)` (`v._button` : bouton cliqué).
-	void OpenForm(const script::Value &spec);
+	void OpenForm(const Value &spec);
 	void CloseForm(bool notify = true);
 	[[nodiscard]] bool FormOpen() const noexcept { return m_form.has_value(); }
 	/// Fenêtre modale du jeu ouverte (inventaire ou formulaire) : souris libre, joueur immobile.
 	[[nodiscard]] bool ModalOpen() const noexcept { return m_inventoryOpen || m_form.has_value() || m_slotsWindow.has_value(); }
-	/// Fenêtre de cases (`game.open_ui(p, "slots", …)`) : le mod donne le contenu et reçoit « slots_changed »
+	/// Fenêtre de cases (`game.open_ui(p, "slots", …)`) : le plugin donne le contenu et reçoit « slots_changed »
 	/// à chaque modification, puis « slots_closed ».
-	void OpenSlots(const script::Value &spec);
+	void OpenSlots(const Value &spec);
 	void CloseSlots();
 	/// Serveur : renvoie la fenêtre de cases telle qu'elle est ici.
 	void ResendSlots();
 	[[nodiscard]] bool SlotsOpen() const noexcept { return m_slotsWindow.has_value(); }
 	/// Un champ de l'inventaire ou du coffre ouvert a le focus clavier (la saisie lui revient).
 	[[nodiscard]] bool InventoryTextFocused() const noexcept { return m_invUi && m_invUi->HasKeyboardFocus(); }
-	/// Commandes du joueur à cette image (celles des mods : monter à l'échelle, conduire…).
+	/// Commandes du joueur à cette image (celles des plugins : monter à l'échelle, conduire…).
 	[[nodiscard]] const PlayerInput &Input() const noexcept { return m_input; }
 
-	// ── Structures des mods (structure.*) : presse-papiers en mémoire, fichiers ──
+	// ── Structures des plugins (structure.*) : presse-papiers en mémoire, fichiers ──
 	[[nodiscard]] std::map<std::string, Clip, std::less<>> &Clips() noexcept { return m_clips; }
 	/// Dossier des structures du monde (`structures/`), ou d'échange entre mondes (`shared`).
 	[[nodiscard]] fs::path StructuresDir(bool shared) const {
@@ -455,6 +536,7 @@ public:
 
 	// ── Avatar du joueur : postures, nages, gestes ───────────────────────
 	[[nodiscard]] voxel::AvatarState PlayerState() const noexcept { return m_avatarState; }
+	[[nodiscard]] const voxel::AvatarPose &PlayerPose() const noexcept { return m_pose; }
 	[[nodiscard]] voxel::SwimStyle SwimStyle() const noexcept { return m_swimStyle; }
 	void SetSwimStyle(voxel::SwimStyle s) noexcept { m_swimStyle = s; }
 	[[nodiscard]] bool Crouching() const noexcept { return m_crouching; }
@@ -468,11 +550,8 @@ public:
 	/// Se relève (siège, lit).
 	void StandUp();
 	[[nodiscard]] CameraMode GetCameraMode() const noexcept { return m_cameraMode; }
-	/// Oriente le regard (radians).
-	void SetLook(float yaw, float pitch) noexcept {
-		m_yaw = yaw;
-		m_pitch = std::clamp(pitch, -1.55f, 1.55f);
-	}
+	/// Oriente le regard (radians) ; sur un serveur, celui du client suit.
+	void SetLook(float yaw, float pitch);
 	[[nodiscard]] float Yaw() const noexcept { return m_yaw; }
 	[[nodiscard]] float Pitch() const noexcept { return m_pitch; }
 	/// Accroupi maintenu sans touche (scripts, accessibilité).
@@ -519,7 +598,7 @@ public:
 private:
 	void CreatePlayer();
 	void LoadWorldSpawn();
-	/// Branche le générateur de mod du monde (`TerrainSettings::script`) sur les chunks neufs et
+	/// Branche le générateur de plugin du monde (`TerrainSettings::script`) sur les chunks neufs et
 	/// place le joueur d'un monde neuf à son point d'apparition (après le chargement des scripts).
 	void SetupScriptGenerator(bool newPlayer);
 	void UpdatePlayer(const PlayerInput &in, float dt);
@@ -572,6 +651,15 @@ private:
 	void UpdateAvatar(const PlayerInput &in, float dt);
 	void UpdateSwimming(const PlayerInput &in, float dt, math::FVector3 &v, voxel::Body &b);
 	void UpdateWeather(float dt);
+	void UpdateSeasons(float dt);
+	/// Neige, glace et feuilles mortes des colonnes chargées, quelques-unes par image (voir seasons.cpp).
+	void UpdateGroundCover();
+	struct CoverColumn {
+		int x = 0, z = 0, low = 0, high = 0, chunks = 0; // rangs de chunks
+		[[nodiscard]] uint64_t Key() const noexcept { return (uint64_t(uint32_t(x)) << 32) | uint32_t(z); }
+	};
+	void CoverGround(const CoverColumn &column, bool onlyLess);
+	void UpdateFallingLeaves(float dt);
 	void RefreshAvatarTexture();
 	/// (Re)charge le rig édité de l'avatar (`<core>/models/player_avatar.json`) si modifié.
 	void EnsureAvatarRig();
@@ -579,10 +667,17 @@ private:
 	[[nodiscard]] std::vector<voxel::PartOffset> AvatarRigPose() const;
 	/// Poignée GPU du rig d'une entité (téléversé une fois, mis en cache par kind).
 	[[nodiscard]] uint64_t EntityModel(std::string_view kind);
-	/// Clic gauche/droit sur un bloc ou une entité : fonctions des mods, puis action par défaut.
+	/// Clic gauche/droit sur un bloc ou une entité : fonctions des plugins, puis action par défaut.
 	bool ClickBlock(const voxel::RayHit &hit, bool right);
-	[[nodiscard]] script::Value ClickPayload(bool right) const;
-	bool ClickEntity(ecs::Entity e, bool right);
+	[[nodiscard]] Value ClickPayload(bool right) const;
+	bool ClickEntity(ecs::Entity e, bool right, std::string_view control = {});
+	[[nodiscard]] std::optional<VehicleControl> AimedControl(const math::FVector3 &eye, const math::FVector3 &dir) const;
+	[[nodiscard]] math::FVector3 RiderEye() const;
+	/// Direction du repère du pilote (véhicule penché compris) dans le monde.
+	[[nodiscard]] math::FVector3 RideDirection(const math::FVector3 &v) const;
+	void DrawAimedControl(sdl3::Canvas &canvas, const sdl3::FRect &area) const;
+	/// Serveur : envoie un panneau au joueur courant s'il a changé ; faux sans serveur.
+	bool SendPanel(std::string_view kind, std::string_view id, const Value &spec);
 	[[nodiscard]] bool SetCrouch(bool crouch);
 	/// Pose le bloc et ses parties (portes, lits) ; faux si une cellule est occupée.
 	bool PlaceBlock(const math::IVec3 &p, voxel::BlockId id);
@@ -599,14 +694,14 @@ private:
 
 	Content &m_content;
 	Settings &m_settings;
-	const ModSettingsStore &m_modSettings;
+	const PluginSettingsStore &m_pluginSettings;
 	jobs::ThreadPool &m_pool;
 	voxel::Renderer *m_renderer; // nul : partie sans image (serveur)
 	ui::Context &m_ui;
 	ecs::World m_ecs;
 	ecs::Schedule m_schedule;
 	std::unique_ptr<voxel::World> m_world;
-	std::unique_ptr<ScriptHost> m_scripts;
+	std::unique_ptr<PluginHost> m_pluginHost;
 	// Joueurs d'un serveur : l'état de chacun est échangé avec les champs du joueur courant.
 	std::vector<std::shared_ptr<PlayerSlot>> m_players;
 	void SwapPlayer(PlayerSlot &s);
@@ -651,6 +746,20 @@ private:
 	float m_weatherIntensity = 0.f;
 	float m_weatherTimer = 120.f; // secondes avant le prochain changement automatique
 	uint32_t m_weatherRevision = 0;
+	float m_season = 0.4f, m_snowPack = 0.f;
+	float m_snowNear = 0.f;		 // neige sur les plantes, lissée autour de la caméra
+	float m_leafDebt = 0.f;		 // feuilles à faire tomber
+	uint32_t m_leafCount = 0;
+	struct {
+		bool ready = false, growing = true;
+		std::array<voxel::BlockId, 8> snow{};
+		voxel::BlockId litter = voxel::kAir, frozen = voxel::kAir, water = voxel::kAir;
+		uint32_t state = UINT32_MAX; // état à appliquer (paliers)
+		float pack = 0.f, nextScan = 0.f;
+		std::vector<CoverColumn> columns; // chargées, les plus proches d'abord
+		size_t at = 0;
+		core::RobinMap<uint64_t, uint64_t> done; // colonne → état appliqué
+	} m_cover;
 	float m_tickAccumulator = 0;
 	bool m_paused = false;
 	std::optional<voxel::Camera> m_cameraOverride;
@@ -670,6 +779,18 @@ private:
 	std::vector<voxel::MeshResult> m_meshScratch;
 	std::vector<voxel::ChunkKey> m_unloadScratch;
 	std::vector<voxel::BoxInstance> m_boxes;
+	struct Board {
+		std::string title, left, right; // colonnes : une ligne de texte par ligne du panneau
+	};
+	std::map<std::string, Board, std::less<>> m_boards;
+	struct Gauge {
+		std::string label, unit;
+		float value = 0.f, max = 100.f, shown = 0.f; // `shown` rattrape `value` en douceur
+	};
+	std::map<std::string, Gauge, std::less<>> m_gauges;
+	std::map<std::tuple<uint64_t, std::string, std::string>, std::string> m_sentPanels; // serveur : (joueur, sorte, id) → dernier contenu envoyé
+	std::string m_title, m_subtitle;
+	float m_titleTime = 0, m_titleLength = 0;
 	std::map<std::string, float> m_postEffects; // effets de post-traitement définis par les scripts
 	float m_hunger = 20.f;					   // faim (0..20)
 	float m_air = 10.f;						   // air restant sous l'eau (0..10)
@@ -678,7 +799,7 @@ private:
 		int columns = 9;
 		std::vector<ItemStack> slots;
 		std::vector<std::string> labels; // texte des cases vides, dans l'ordre
-		std::string saved; // dernier contenu envoyé au mod
+		std::string saved; // dernier contenu envoyé au plugin
 		uint64_t revision = 0; // une reconstruction du coffre par ouverture
 	};
 	std::optional<SlotsWindow> m_slotsWindow;
@@ -722,16 +843,32 @@ private:
 	bool m_crouchLock = false;
 	int m_pendingClick = 0;
 	std::optional<math::IVec3> m_seat, m_bed; // bloc occupé (chaise, lit)
+	std::optional<Riding> m_riding;			   // véhicule ou monture
+	std::optional<VehicleControl> m_aimedControl; // commande du véhicule visée
+	void FollowVehicle();
+	void UpdateVehicles(float dt);
+	/// Décalage du dessin d'un corps posé sur une pente (≤ 0) : ses pieds touchent le sol au milieu.
+	[[nodiscard]] float SlopeSink(const math::FVector3 &position, const math::FVector3 &half) const;
+	std::unordered_map<uint64_t, voxel::VehicleState> m_vehicles;
+	std::map<std::string, std::optional<voxel::VehicleDef>, std::less<>> m_vehicleDefs;
+	std::unordered_map<uint64_t, float> m_spins; // vitesse de rotation donnée par un plugin (rad/s)
+	void TurnEntities(float dt);
+	ecs::Entity m_damageSource;					 // auteur du coup en cours sur le joueur
 	math::FVector3 m_bodyOrigin{};			   // centre du modèle (monde) ; cap du corps
 	float m_bodyYaw = 0;
 	math::FVector3 m_restAnchor{};			   // centre du corps assis / couché
 	std::optional<std::pair<ecs::Entity, float>> m_targetEntity; // entité visée (distance)
-	bool m_leftCancelled = false;			   // clic gauche pris en charge par un mod (pas de casse)
+	bool m_leftCancelled = false;			   // clic gauche pris en charge par un plugin (pas de casse)
 	math::FVector3 m_lieDirection{0, 0, 1};	   // direction de la tête dans le lit
 	float m_sleepTime = 0;
 	float m_fallStartY = 0;
 	bool m_wasOnGround = true;
 	math::IVec3 m_touched[2] = {}; // cases du dernier contact (traversée, sous les pieds)
+	// Escalade d'un mur (jusqu'à 3 blocs) : direction, sommet visé, horloge d'animation.
+	bool m_climbing = false;
+	math::FVector3 m_climbDir{};
+	float m_climbTop = 0, m_climbTime = 0;
+	float m_backstrokeBlend = 0; // caméra vers le ciel en dos crawlé
 	CameraMode m_cameraMode = CameraMode::FirstPerson;
 	std::string m_avatarTextureKey; // objets tenus / armure de la texture courante
 	std::vector<uint8_t> m_avatarAtlas; // atlas 128×64 (skin + objets + armure), partagé avec le rig
@@ -744,7 +881,10 @@ private:
 	struct EntityVisual { // modèle d'un genre de créature, ajusté à son image
 		voxel::Model model;
 		uint64_t handle = 0;
+		std::vector<uint64_t> materials; // images des matières suivantes
+		math::FVector3 offset{}, center{}; // déplacement ; pivot des rotations d'ensemble
 		float scale = 1.f, yaw = 0.f;
+		math::FVector4 shader{0.18f, 0.f, 1.f, 0.f};
 	};
 	std::map<std::string, EntityVisual, std::less<>> m_entityVisuals;
 	struct EntityMotion {
@@ -752,6 +892,13 @@ private:
 	};
 	std::unordered_map<uint64_t, EntityMotion> m_entityMotion; // allure de marche
 	std::unordered_map<uint64_t, float> m_hurtTimes;		   // instant du dernier coup reçu
+	/// Créature morte : son cadavre reste affiché le temps de l'animation de mort.
+	struct CorpseAnim {
+		std::string kind, skin;
+		math::FVector3 center{}, half{};
+		float yaw = 0.f, start = 0.f;
+	};
+	std::vector<CorpseAnim> m_corpseAnims;
 	struct DroppedItem {
 		std::string props;
 		ItemId item = 0;
@@ -791,14 +938,17 @@ private:
 	size_t m_lightChunks = 0;
 	float m_lightTime = 0.f;
 	std::vector<uint8_t> m_lightOpacity, m_lightLevel, m_lightSky;
-	const EntityVisual &VisualOf(std::string_view kind);
+	/// Modèle d'un genre, avec l'image `skin` (vide : la première du genre).
+	const EntityVisual &VisualOf(std::string_view kind, std::string_view skin = {});
+	/// Animation demandée par un plugin, tant qu'elle dure (sinon vide).
+	[[nodiscard]] const voxel::Animation *PlayedClipOf(ecs::Entity e, const voxel::Model &model, float now) const;
 	const DroppedItem &DroppedOf(ecs::Entity e, std::string_view props);
 	void BuildAvatar(std::vector<voxel::ModelVertex> &out);
 	void UpdateLightVolume();
 	/// Emprise de la forme d'un bloc (unités bloc centrées) ; cube plein par défaut.
 	void BlockExtent(voxel::BlockId id, math::FVector3 &lo, math::FVector3 &hi, uint8_t orient = 0) const;
 	float m_entityAnimTime = 0;
-	bool m_prevPrimary = false, m_prevSecondary = false;
+	bool m_prevPrimary = false, m_prevSecondary = false, m_prevUse = false;
 	struct OneShot {
 		uint64_t key;
 		std::string sound;
@@ -838,7 +988,7 @@ private:
 	float m_hurtFlash = 0.f;	 // rougeur de l'écran après un coup
 	std::string m_deathCause;
 	std::optional<math::FVector3> m_spawnPoint; // dernier lit utilisé (sinon : origine du monde)
-	std::optional<math::FVector3> m_generatorSpawn; // proposé par le générateur de mod du monde
+	std::optional<math::FVector3> m_generatorSpawn; // proposé par le générateur de plugin du monde
 	// Créatures (game/creatures.cpp).
 	void TickCreatures(float dt); // 20 Hz : comportements des définitions
 	void TickItems();	  // objets au sol : ramassage, durée de vie
@@ -856,18 +1006,21 @@ private:
 	size_t m_blockTickHandlers = SIZE_MAX, m_blockTickBlocks = 0;
 	uint64_t m_blockTickRng = 0x2545F4914F6CDD1DULL;
 	struct BehaviorStep {
-		std::string id; // qualifié pour les comportements de mods (« core:chase »), sinon natif
-		script::Value params;
+		std::string id; // qualifié pour les comportements de plugins (« vanilla:chase »), sinon natif
+		Value params;
 	};
 	struct CreaturePlan {
 		std::vector<BehaviorStep> steps;
 		std::vector<std::string> tags;
 		bool flies = false;
+		bool swims = false;
+		bool bird = false;
 		float speed = 1.5f;
+		float jumpSpeed = 7.f;
 		bool known = false; // définition trouvée
 	};
-	const CreaturePlan &PlanOf(std::string_view kind);
-	std::map<std::string, CreaturePlan, std::less<>> m_creaturePlans;
+	const CreaturePlan &PlanOf(std::string_view kind) const;
+	mutable std::map<std::string, CreaturePlan, std::less<>> m_creaturePlans;
 	std::unordered_map<uint64_t, float> m_itemAges; // objets au sol : âge (durée de vie)
 	// Ambiances par canal.
 	struct Ambient {

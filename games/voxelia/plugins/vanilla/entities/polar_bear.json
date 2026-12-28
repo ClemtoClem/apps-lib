@@ -1,0 +1,80 @@
+{
+ "type": "creature",
+ "id": "polar_bear",
+ "template": "vanilla:animal_neutral",
+ "displayName": "entity.vanilla.polar_bear.name",
+ "description": "entity.vanilla.polar_bear.description",
+ "tags": [
+  "animal",
+  "neutral"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:polar_bear",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/bear/polarbear"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.3,
+   "y": 1.4,
+   "z": 1.3
+  },
+  "collider": [
+   1.3,
+   1.4,
+   1.3
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 30,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 8,
+   "speed": 2.6,
+   "damage": 4,
+   "onlyProvoked": true
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:cod",
+   2
+  ]
+ ],
+ "spawn": {
+  "seasons": [
+   "winter"
+  ],
+  "biomes": [
+   "vanilla:taiga",
+   "vanilla:mountains",
+   "vanilla:plains"
+  ],
+  "chance": 0.006,
+  "max": 2,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:stone",
+   "vanilla:snow",
+   "vanilla:snowy_grass",
+   "vanilla:ice"
+  ]
+ },
+ "xp": 4
+}

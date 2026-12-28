@@ -103,7 +103,8 @@ TEST(Net_ServerConfigRoundTrip) {
 	CHECK(!c.cheats);
 	c.SetRolePassword(Role::Admin, "secret");
 	c.SetRolePassword(Role::Developer, "dév");
-	c.disabledMods = {"elevators", "backrooms"};
+	c.disabledPlugins = {"elevators", "backrooms"};
+	c.game = "arena";
 	CHECK(c.roles[size_t(Role::Admin)].HasPassword());
 	CHECK(c.Save(dir));
 	const auto d = ServerConfig::Load(dir);
@@ -113,7 +114,8 @@ TEST(Net_ServerConfigRoundTrip) {
 	CHECK(!d->cheats);
 	CHECK(d->roles[size_t(Role::Admin)].HasPassword());
 	CHECK(!d->roles[size_t(Role::Admin)].verifier.empty());
-	CHECK_EQ(d->disabledMods.size(), size_t{2});
+	CHECK_EQ(d->disabledPlugins.size(), size_t{2});
+	CHECK(d->game == "arena");
 	// « open.… » : rôle ouvert à tous.
 	CHECK(c.Set("open.creative", "true"));
 	CHECK(c.roles[size_t(Role::Creative)].open);

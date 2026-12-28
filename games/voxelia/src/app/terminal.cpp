@@ -14,7 +14,7 @@
 #include "voxelia/app/terminal.hpp"
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/game/game.hpp"
-#include "voxelia/scripting/completion.hpp"
+#include "voxelia/commands/completion.hpp"
 
 namespace voxelia {
 
@@ -123,30 +123,6 @@ std::vector<TerminalRow> WrapTerminalLine(std::string_view line, int columns, in
 	if (start < line.size() || rows.empty())
 		rows.push_back({start, line.size() - start, rows.empty() ? 0 : indent});
 	return rows;
-}
-
-bool NeedsMoreInput(std::string_view source) {
-	if (source.starts_with('/'))
-		return false;
-	int depth = 0;
-	for (size_t i = 0; i < source.size(); ++i) {
-		const char c = source[i];
-		if (c == '#') { // commentaire
-			while (i < source.size() && source[i] != '\n')
-				++i;
-		} else if (c == '"') {
-			for (++i; i < source.size() && source[i] != '"'; ++i)
-				if (source[i] == '\\')
-					++i;
-			if (i >= source.size())
-				return true; // texte non fermé
-		} else if (c == '(' || c == '[' || c == '{') {
-			++depth;
-		} else if (c == ')' || c == ']' || c == '}') {
-			--depth;
-		}
-	}
-	return depth > 0;
 }
 
 std::string_view MessageKey(std::string_view text) noexcept {
@@ -426,7 +402,7 @@ bool Terminal::HandleKey(uint32_t key, bool ctrl, bool shift, bool alt, Game *ga
 	case SDLK_KP_ENTER:
 		SelectionToInput();
 		m_edit.Collapse();
-		if (shift || alt || NeedsMoreInput(input)) {
+		if (shift || alt) {
 			(void)m_edit.NewLine(input); // garde l'indentation, un cran de plus après « { »
 			m_follow = true;
 		} else {
@@ -508,7 +484,7 @@ void Terminal::Rebuild(Game &game, int columns) {
 	const int promptWidth = Columns(prompt);
 	for (const std::string &raw : game.ConsoleLines()) {
 		const std::string message = i18n::Localize(raw);
-		// Nature du message : sa clé, sinon les mots des textes libres (scripts des mods).
+		// Nature du message : sa clé, sinon les mots des textes libres (plugins).
 		const std::string low = String(raw).ToLower();
 		const bool error = IsErrorMessage(raw) || low.find("erreur") != std::string::npos || low.find("désactivé :") != std::string::npos || low.find("inconnu") != std::string::npos ||  // i18n: mots cherchés, jamais affichés
 						   low.find("introuvable") != std::string::npos || low.find("console:") == 0;  // i18n: mots cherchés, jamais affichés

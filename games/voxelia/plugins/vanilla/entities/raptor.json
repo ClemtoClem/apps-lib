@@ -1,0 +1,69 @@
+{
+ "type": "creature",
+ "id": "raptor",
+ "template": "vanilla:animal_hostile",
+ "displayName": "entity.vanilla.raptor.name",
+ "description": "entity.vanilla.raptor.description",
+ "tags": [
+  "hostile",
+  "prehistoric"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:crocodile",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:critter"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/crocodile/crocodile"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.9,
+   "y": 0.9,
+   "z": 1.8
+  },
+  "collider": [
+   0.9,
+   0.9,
+   1.8
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 4.0,
+  "jumpSpeed": 7
+ },
+ "health": 18,
+ "behaviors": [
+  {
+   "id": "vanilla:chase",
+   "range": 20,
+   "speed": 4.2,
+   "damage": 4
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:beef",
+   2
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:fragmented"
+  ],
+  "biomes": [
+   "vanilla:frag_prehistoric"
+  ],
+  "chance": 0.015,
+  "max": 4
+ },
+ "xp": 6
+}

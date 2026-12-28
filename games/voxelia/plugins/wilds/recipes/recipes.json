@@ -1,0 +1,272 @@
+[
+	{
+		"type": "recipe",
+		"id": "coral_wood",
+		"category": "building",
+		"ingredients": [
+			"wilds:coral_tree"
+		],
+		"result": {
+			"item": "coral_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "crystal_wood",
+		"category": "building",
+		"ingredients": [
+			"wilds:crystal_tree"
+		],
+		"result": {
+			"item": "crystal_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "dry_wood",
+		"category": "building",
+		"ingredients": [
+			"wilds:dry_tree"
+		],
+		"result": {
+			"item": "dry_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "baobab_wood",
+		"category": "building",
+		"ingredients": [
+			"wilds:baobab_tree"
+		],
+		"result": {
+			"item": "baobab_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "sequoia_wood",
+		"category": "building",
+		"ingredients": [
+			"wilds:sequoia_tree"
+		],
+		"result": {
+			"item": "sequoia_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cursed_brick",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:cursed_stone"
+		},
+		"result": {
+			"item": "cursed_brick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cursed_brick_carved",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:cursed_brick"
+		},
+		"result": {
+			"item": "cursed_brick_carved",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "forsaken_desert_brick",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:forsaken_desert_stone"
+		},
+		"result": {
+			"item": "forsaken_desert_brick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "forsaken_desert_chiseled_stone",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:forsaken_desert_cobble"
+		},
+		"result": {
+			"item": "forsaken_desert_chiseled_stone",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "forsaken_desert_engraved_stone",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:forsaken_desert_brick"
+		},
+		"result": {
+			"item": "forsaken_desert_engraved_stone",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "forsaken_tundra_brick",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:forsaken_tundra_stone"
+		},
+		"result": {
+			"item": "forsaken_tundra_brick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "coral_bones_brick",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:coral_bones"
+		},
+		"result": {
+			"item": "coral_bones_brick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartz_chiseled",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:quartz_block"
+		},
+		"result": {
+			"item": "quartz_chiseled",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cursed_sandstone_brick",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:cursed_sandstone_block"
+		},
+		"result": {
+			"item": "cursed_sandstone_brick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cursed_sandstone_block",
+		"category": "building",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "wilds:cursed_sand"
+		},
+		"result": {
+			"item": "cursed_sandstone_block",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartz_block",
+		"category": "building",
+		"pattern": [
+			"CC",
+			"CC"
+		],
+		"key": {
+			"C": "wilds:crystal_sand"
+		},
+		"result": {
+			"item": "quartz_block",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartz_pillar",
+		"category": "building",
+		"pattern": [
+			"Q",
+			"Q"
+		],
+		"key": {
+			"Q": "wilds:quartz_block"
+		},
+		"result": {
+			"item": "quartz_pillar",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "pyrite_lantern",
+		"category": "building",
+		"pattern": [
+			"GGG",
+			"GTG",
+			"GGG"
+		],
+		"key": {
+			"G": "vanilla:glass",
+			"T": "vanilla:torch"
+		},
+		"result": {
+			"item": "pyrite_lantern",
+			"count": 1
+		}
+	}
+]

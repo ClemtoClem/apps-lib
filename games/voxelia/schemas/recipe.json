@@ -1,0 +1,28 @@
+{
+	"kind": "recipe",
+	"order": 30,
+	"icon": "TABLE_CHART",
+	"folder": "recipes",
+	"types": ["recipe"],
+	"newFile": "recipes/studio_recipes.json",
+	"sample": {"type": "recipe", "category": "misc", "ingredients": ["vanilla:stone"], "result": {"item": "vanilla:stone", "count": 1}},
+	"groups": {
+		"general": {
+			"type": "choice recipe",
+			"id": "text",
+			"category": "text",
+			"kind": "choice crafting cooking =crafting",
+			"requiresLevel": "int 0 100 =0",
+			"time": "float 0 600 =0"
+		},
+		"ingredients": {
+			"pattern": ["text"],
+			"key": {"*": "ref item,block"},
+			"ingredients": ["ref item,block"]
+		},
+		"result": {
+			"result": {"oneOf": [{"item": "ref item,block", "count": "int 1 999 =1"}, "ref item,block"]},
+			"count": "int 1 999 =1"
+		}
+	}
+}

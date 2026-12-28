@@ -1,0 +1,2126 @@
+[
+	{
+		"type": "recipe",
+		"id": "cobble_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:cobble"
+		},
+		"result": {
+			"item": "cobble_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:cobble_arc"
+		],
+		"result": {
+			"item": "cobble_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobble_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:cobble_outer_arc"
+		],
+		"result": {
+			"item": "cobble_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_bricks_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:stone_bricks"
+		},
+		"result": {
+			"item": "stone_bricks_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_bricks_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:stone_bricks_arc"
+		],
+		"result": {
+			"item": "stone_bricks_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_bricks_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:stone_bricks_outer_arc"
+		],
+		"result": {
+			"item": "stone_bricks_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "bricks_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:bricks"
+		},
+		"result": {
+			"item": "bricks_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "bricks_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:bricks_arc"
+		],
+		"result": {
+			"item": "bricks_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "bricks_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:bricks_outer_arc"
+		],
+		"result": {
+			"item": "bricks_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:marble"
+		},
+		"result": {
+			"item": "marble_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:marble_arc"
+		],
+		"result": {
+			"item": "marble_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:marble_outer_arc"
+		],
+		"result": {
+			"item": "marble_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_planks_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:oak_planks"
+		},
+		"result": {
+			"item": "oak_planks_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_planks_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:oak_planks_arc"
+		],
+		"result": {
+			"item": "oak_planks_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oak_planks_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:oak_planks_outer_arc"
+		],
+		"result": {
+			"item": "oak_planks_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartzite_arc",
+		"category": "building",
+		"pattern": [
+			"MMM",
+			"M  ",
+			"M  "
+		],
+		"key": {
+			"M": "vanilla:quartzite"
+		},
+		"result": {
+			"item": "quartzite_arc",
+			"count": 5
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartzite_outer_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:quartzite_arc"
+		],
+		"result": {
+			"item": "quartzite_outer_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "quartzite_inner_arc",
+		"category": "building",
+		"ingredients": [
+			"decor:quartzite_outer_arc"
+		],
+		"result": {
+			"item": "quartzite_inner_arc",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_polished",
+		"category": "decoration",
+		"pattern": [
+			"MM",
+			"MM"
+		],
+		"key": {
+			"M": "vanilla:marble"
+		},
+		"result": {
+			"item": "marble_polished",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_polished_block",
+		"category": "decoration",
+		"pattern": [
+			"MM",
+			"MM"
+		],
+		"key": {
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_polished_block",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar",
+		"category": "decoration",
+		"pattern": [
+			"M",
+			"M",
+			"M"
+		],
+		"key": {
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_cobble",
+		"category": "decoration",
+		"pattern": [
+			"M"
+		],
+		"key": {
+			"M": "vanilla:marble"
+		},
+		"result": {
+			"item": "marble_cobble",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "render",
+		"category": "decoration",
+		"pattern": [
+			"SC",
+			"CS"
+		],
+		"key": {
+			"S": "vanilla:sand",
+			"C": "vanilla:clay"
+		},
+		"result": {
+			"item": "render",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "red_clay_fired",
+		"category": "decoration",
+		"pattern": [
+			"CR",
+			"RC"
+		],
+		"key": {
+			"C": "vanilla:clay",
+			"R": "vanilla:red_dye"
+		},
+		"result": {
+			"item": "red_clay_fired",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "blue_wood",
+		"category": "decoration",
+		"pattern": [
+			"WW",
+			"WW",
+			"D "
+		],
+		"key": {
+			"W": "vanilla:oak_planks",
+			"D": "vanilla:blue_dye"
+		},
+		"result": {
+			"item": "blue_wood",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gilded_gold",
+		"category": "decoration",
+		"pattern": [
+			"G",
+			"G"
+		],
+		"key": {
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "gilded_gold",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "triglyph",
+		"category": "decoration",
+		"pattern": [
+			"MMM"
+		],
+		"key": {
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "triglyph",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "triglyph_blue",
+		"category": "decoration",
+		"pattern": [
+			"TTT",
+			" D "
+		],
+		"key": {
+			"T": "decor:triglyph",
+			"D": "vanilla:blue_dye"
+		},
+		"result": {
+			"item": "triglyph_blue",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_base_doric",
+		"category": "decoration",
+		"pattern": [
+			"P",
+			"M"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_base_doric",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_head_doric",
+		"category": "decoration",
+		"pattern": [
+			"M",
+			"P"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_head_doric",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_base_ionic",
+		"category": "decoration",
+		"pattern": [
+			"PP",
+			"MM"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_base_ionic",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_head_ionic",
+		"category": "decoration",
+		"pattern": [
+			"MM",
+			"PP"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_head_ionic",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_base_corinthian",
+		"category": "decoration",
+		"pattern": [
+			"PPP",
+			"MMM"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_base_corinthian",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_pillar_head_corinthian",
+		"category": "decoration",
+		"pattern": [
+			"MMM",
+			"PPP"
+		],
+		"key": {
+			"P": "decor:marble_pillar",
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_pillar_head_corinthian",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_1",
+		"category": "decoration",
+		"pattern": [
+			"MMM",
+			"M M",
+			"MMM"
+		],
+		"key": {
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "marble_tile_1",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_1",
+		"category": "decoration",
+		"pattern": [
+			"MM",
+			"MM",
+			"D "
+		],
+		"key": {
+			"M": "decor:marble_polished",
+			"D": "vanilla:blue_dye"
+		},
+		"result": {
+			"item": "marble_painted_center_1",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_horse",
+		"category": "decoration",
+		"pattern": [
+			"MM",
+			"RR"
+		],
+		"key": {
+			"M": "decor:marble_polished",
+			"R": "vanilla:red_dye"
+		},
+		"result": {
+			"item": "metope_horse",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_amphora_1",
+		"category": "decoration",
+		"pattern": [
+			"C C",
+			"C C",
+			" C "
+		],
+		"key": {
+			"C": "vanilla:clay"
+		},
+		"result": {
+			"item": "vase_amphora_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_stamnos_1",
+		"category": "decoration",
+		"pattern": [
+			"C C",
+			"CCC"
+		],
+		"key": {
+			"C": "vanilla:clay"
+		},
+		"result": {
+			"item": "vase_stamnos_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shutters_1",
+		"category": "decoration",
+		"pattern": [
+			"WDW",
+			"W W",
+			"W W"
+		],
+		"key": {
+			"W": "vanilla:oak_planks",
+			"D": "vanilla:blue_dye"
+		},
+		"result": {
+			"item": "shutters_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_bowl",
+		"category": "decoration",
+		"pattern": [
+			"C C",
+			" G "
+		],
+		"key": {
+			"C": "vanilla:coal",
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "fire_bowl",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_bowl_hanging",
+		"category": "decoration",
+		"pattern": [
+			" A ",
+			" B "
+		],
+		"key": {
+			"A": "decor:gilded_chain",
+			"B": "decor:fire_bowl"
+		},
+		"result": {
+			"item": "fire_bowl_hanging",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "oil_lamp",
+		"category": "decoration",
+		"pattern": [
+			"CTC"
+		],
+		"key": {
+			"C": "vanilla:clay",
+			"T": "vanilla:torch"
+		},
+		"result": {
+			"item": "oil_lamp",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gilded_chain",
+		"category": "decoration",
+		"pattern": [
+			"G",
+			"G"
+		],
+		"key": {
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "gilded_chain",
+			"count": 6
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "acroterion",
+		"category": "decoration",
+		"pattern": [
+			" M ",
+			"MMM"
+		],
+		"key": {
+			"M": "decor:marble_polished"
+		},
+		"result": {
+			"item": "acroterion",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_2_from_marble_tile_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_1"
+		],
+		"result": {
+			"item": "marble_tile_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_3_from_marble_tile_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_2"
+		],
+		"result": {
+			"item": "marble_tile_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_4_from_marble_tile_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_3"
+		],
+		"result": {
+			"item": "marble_tile_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_5_from_marble_tile_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_4"
+		],
+		"result": {
+			"item": "marble_tile_5",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_6_from_marble_tile_5",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_5"
+		],
+		"result": {
+			"item": "marble_tile_6",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_tile_1_from_marble_tile_6",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_tile_6"
+		],
+		"result": {
+			"item": "marble_tile_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_2_from_marble_painted_center_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_1"
+		],
+		"result": {
+			"item": "marble_painted_center_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_3_from_marble_painted_center_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_2"
+		],
+		"result": {
+			"item": "marble_painted_center_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_4_from_marble_painted_center_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_3"
+		],
+		"result": {
+			"item": "marble_painted_center_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_5_from_marble_painted_center_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_4"
+		],
+		"result": {
+			"item": "marble_painted_center_5",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_6_from_marble_painted_center_5",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_5"
+		],
+		"result": {
+			"item": "marble_painted_center_6",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_7_from_marble_painted_center_6",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_6"
+		],
+		"result": {
+			"item": "marble_painted_center_7",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_8_from_marble_painted_center_7",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_7"
+		],
+		"result": {
+			"item": "marble_painted_center_8",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_9_from_marble_painted_center_8",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_8"
+		],
+		"result": {
+			"item": "marble_painted_center_9",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_10_from_marble_painted_center_9",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_9"
+		],
+		"result": {
+			"item": "marble_painted_center_10",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_11_from_marble_painted_center_10",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_10"
+		],
+		"result": {
+			"item": "marble_painted_center_11",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_12_from_marble_painted_center_11",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_11"
+		],
+		"result": {
+			"item": "marble_painted_center_12",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_center_1_from_marble_painted_center_12",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_12"
+		],
+		"result": {
+			"item": "marble_painted_center_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_2_from_marble_painted_edge_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_1"
+		],
+		"result": {
+			"item": "marble_painted_edge_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_3_from_marble_painted_edge_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_2"
+		],
+		"result": {
+			"item": "marble_painted_edge_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_4_from_marble_painted_edge_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_3"
+		],
+		"result": {
+			"item": "marble_painted_edge_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_5_from_marble_painted_edge_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_4"
+		],
+		"result": {
+			"item": "marble_painted_edge_5",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_6_from_marble_painted_edge_5",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_5"
+		],
+		"result": {
+			"item": "marble_painted_edge_6",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_7_from_marble_painted_edge_6",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_6"
+		],
+		"result": {
+			"item": "marble_painted_edge_7",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_8_from_marble_painted_edge_7",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_7"
+		],
+		"result": {
+			"item": "marble_painted_edge_8",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_9_from_marble_painted_edge_8",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_8"
+		],
+		"result": {
+			"item": "marble_painted_edge_9",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_10_from_marble_painted_edge_9",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_9"
+		],
+		"result": {
+			"item": "marble_painted_edge_10",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_11_from_marble_painted_edge_10",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_10"
+		],
+		"result": {
+			"item": "marble_painted_edge_11",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_12_from_marble_painted_edge_11",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_11"
+		],
+		"result": {
+			"item": "marble_painted_edge_12",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge_1_from_marble_painted_edge_12",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_12"
+		],
+		"result": {
+			"item": "marble_painted_edge_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_2_from_marble_painted_corner_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_1"
+		],
+		"result": {
+			"item": "marble_painted_corner_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_3_from_marble_painted_corner_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_2"
+		],
+		"result": {
+			"item": "marble_painted_corner_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_4_from_marble_painted_corner_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_3"
+		],
+		"result": {
+			"item": "marble_painted_corner_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_5_from_marble_painted_corner_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_4"
+		],
+		"result": {
+			"item": "marble_painted_corner_5",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_6_from_marble_painted_corner_5",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_5"
+		],
+		"result": {
+			"item": "marble_painted_corner_6",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_7_from_marble_painted_corner_6",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_6"
+		],
+		"result": {
+			"item": "marble_painted_corner_7",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_8_from_marble_painted_corner_7",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_7"
+		],
+		"result": {
+			"item": "marble_painted_corner_8",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_9_from_marble_painted_corner_8",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_8"
+		],
+		"result": {
+			"item": "marble_painted_corner_9",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_10_from_marble_painted_corner_9",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_9"
+		],
+		"result": {
+			"item": "marble_painted_corner_10",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_11_from_marble_painted_corner_10",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_10"
+		],
+		"result": {
+			"item": "marble_painted_corner_11",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_12_from_marble_painted_corner_11",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_11"
+		],
+		"result": {
+			"item": "marble_painted_corner_12",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner_1_from_marble_painted_corner_12",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_corner_12"
+		],
+		"result": {
+			"item": "marble_painted_corner_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_amphora_2_from_vase_amphora_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_amphora_1"
+		],
+		"result": {
+			"item": "vase_amphora_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_amphora_3_from_vase_amphora_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_amphora_2"
+		],
+		"result": {
+			"item": "vase_amphora_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_amphora_4_from_vase_amphora_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_amphora_3"
+		],
+		"result": {
+			"item": "vase_amphora_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_amphora_1_from_vase_amphora_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_amphora_4"
+		],
+		"result": {
+			"item": "vase_amphora_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_stamnos_2_from_vase_stamnos_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_stamnos_1"
+		],
+		"result": {
+			"item": "vase_stamnos_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_stamnos_3_from_vase_stamnos_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_stamnos_2"
+		],
+		"result": {
+			"item": "vase_stamnos_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_stamnos_4_from_vase_stamnos_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_stamnos_3"
+		],
+		"result": {
+			"item": "vase_stamnos_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "vase_stamnos_1_from_vase_stamnos_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:vase_stamnos_4"
+		],
+		"result": {
+			"item": "vase_stamnos_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shutters_2_from_shutters_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:shutters_1"
+		],
+		"result": {
+			"item": "shutters_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shutters_3_from_shutters_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:shutters_2"
+		],
+		"result": {
+			"item": "shutters_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "shutters_1_from_shutters_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:shutters_3"
+		],
+		"result": {
+			"item": "shutters_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "painting_2_from_painting_1",
+		"category": "decoration",
+		"ingredients": [
+			"decor:painting_1"
+		],
+		"result": {
+			"item": "painting_2",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "painting_3_from_painting_2",
+		"category": "decoration",
+		"ingredients": [
+			"decor:painting_2"
+		],
+		"result": {
+			"item": "painting_3",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "painting_4_from_painting_3",
+		"category": "decoration",
+		"ingredients": [
+			"decor:painting_3"
+		],
+		"result": {
+			"item": "painting_4",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "painting_1_from_painting_4",
+		"category": "decoration",
+		"ingredients": [
+			"decor:painting_4"
+		],
+		"result": {
+			"item": "painting_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_edge",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_center_1",
+			"decor:marble_painted_center_1"
+		],
+		"result": {
+			"item": "marble_painted_edge_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "marble_painted_corner",
+		"category": "decoration",
+		"ingredients": [
+			"decor:marble_painted_edge_1",
+			"decor:marble_painted_edge_1"
+		],
+		"result": {
+			"item": "marble_painted_corner_1",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_horses_from_metope_horse",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_horse"
+		],
+		"result": {
+			"item": "metope_horses",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_rider_from_metope_horses",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_horses"
+		],
+		"result": {
+			"item": "metope_rider",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_chariot_from_metope_rider",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_rider"
+		],
+		"result": {
+			"item": "metope_chariot",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_centaur_and_man_from_metope_chariot",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_chariot"
+		],
+		"result": {
+			"item": "metope_centaur_and_man",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_guard_from_metope_centaur_and_man",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_centaur_and_man"
+		],
+		"result": {
+			"item": "metope_guard",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_crowd_from_metope_guard",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_guard"
+		],
+		"result": {
+			"item": "metope_crowd",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_man_standing_from_metope_crowd",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_crowd"
+		],
+		"result": {
+			"item": "metope_man_standing",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_man_kneeling_from_metope_man_standing",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_man_standing"
+		],
+		"result": {
+			"item": "metope_man_kneeling",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_man_laying_from_metope_man_kneeling",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_man_kneeling"
+		],
+		"result": {
+			"item": "metope_man_laying",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_two_men_from_metope_man_laying",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_man_laying"
+		],
+		"result": {
+			"item": "metope_two_men",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_three_men_from_metope_two_men",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_two_men"
+		],
+		"result": {
+			"item": "metope_three_men",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "metope_horse_from_metope_three_men",
+		"category": "decoration",
+		"ingredients": [
+			"decor:metope_three_men"
+		],
+		"result": {
+			"item": "metope_horse",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "wood_tile",
+		"category": "decoration",
+		"pattern": [
+			"PP",
+			"PP"
+		],
+		"key": {
+			"P": "vanilla:oak_slab"
+		},
+		"result": {
+			"item": "wood_tile",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_tile",
+		"category": "decoration",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "vanilla:stone_bricks"
+		},
+		"result": {
+			"item": "stone_tile",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "coalstone_tile",
+		"category": "decoration",
+		"pattern": [
+			"CS",
+			"SC"
+		],
+		"key": {
+			"C": "vanilla:coal",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "coalstone_tile",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "desertstone_tile",
+		"category": "decoration",
+		"pattern": [
+			"SS",
+			"SS"
+		],
+		"key": {
+			"S": "vanilla:sandstone"
+		},
+		"result": {
+			"item": "desertstone_tile",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "moonbrick",
+		"category": "decoration",
+		"pattern": [
+			"SB",
+			"BS"
+		],
+		"key": {
+			"S": "vanilla:stone",
+			"B": "vanilla:bricks"
+		},
+		"result": {
+			"item": "moonbrick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stone_rune",
+		"category": "decoration",
+		"pattern": [
+			"SSS",
+			"S S",
+			"SSS"
+		],
+		"key": {
+			"S": "vanilla:stone_bricks"
+		},
+		"result": {
+			"item": "stone_rune",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cactusbrick",
+		"category": "decoration",
+		"pattern": [
+			"CB",
+			"BC"
+		],
+		"key": {
+			"C": "vanilla:cactus",
+			"B": "vanilla:bricks"
+		},
+		"result": {
+			"item": "cactusbrick",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cushion",
+		"category": "decoration",
+		"pattern": [
+			"WWW"
+		],
+		"key": {
+			"W": "vanilla:red_wool"
+		},
+		"result": {
+			"item": "cushion",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cushion_block",
+		"category": "decoration",
+		"pattern": [
+			"C",
+			"C"
+		],
+		"key": {
+			"C": "decor:cushion"
+		},
+		"result": {
+			"item": "cushion_block",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "tatami",
+		"category": "decoration",
+		"pattern": [
+			"WWW"
+		],
+		"key": {
+			"W": "vanilla:wheat"
+		},
+		"result": {
+			"item": "tatami",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "stonepath",
+		"category": "decoration",
+		"pattern": [
+			"S S",
+			" S "
+		],
+		"key": {
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "stonepath",
+			"count": 16
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "barricade",
+		"category": "decoration",
+		"pattern": [
+			"S S",
+			" S ",
+			"S S"
+		],
+		"key": {
+			"S": "vanilla:stick"
+		},
+		"result": {
+			"item": "barricade",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "cobweb",
+		"category": "decoration",
+		"pattern": [
+			"S S",
+			" S ",
+			"S S"
+		],
+		"key": {
+			"S": "vanilla:string"
+		},
+		"result": {
+			"item": "cobweb",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "lantern",
+		"category": "decoration",
+		"pattern": [
+			"I",
+			"T",
+			"I"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"T": "vanilla:torch"
+		},
+		"result": {
+			"item": "lantern",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "candle",
+		"category": "decoration",
+		"pattern": [
+			"S",
+			"C"
+		],
+		"key": {
+			"S": "vanilla:string",
+			"C": "vanilla:coal"
+		},
+		"result": {
+			"item": "candle",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "rope",
+		"category": "decoration",
+		"pattern": [
+			"S",
+			"S",
+			"S"
+		],
+		"key": {
+			"S": "vanilla:string"
+		},
+		"result": {
+			"item": "rope",
+			"count": 3
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "trampoline",
+		"category": "decoration",
+		"pattern": [
+			"WWW",
+			"S S"
+		],
+		"key": {
+			"W": "vanilla:red_wool",
+			"S": "vanilla:stick"
+		},
+		"result": {
+			"item": "trampoline",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "woodframed_glass",
+		"category": "decoration",
+		"pattern": [
+			"SGS",
+			"GGG",
+			"SGS"
+		],
+		"key": {
+			"S": "vanilla:stick",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "woodframed_glass",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "painting_1",
+		"category": "decoration",
+		"pattern": [
+			"SSS",
+			"SPS",
+			"SSS"
+		],
+		"key": {
+			"S": "vanilla:stick",
+			"P": "vanilla:paper"
+		},
+		"result": {
+			"item": "painting_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "mailbox",
+		"category": "decoration",
+		"pattern": [
+			"III",
+			"IPI",
+			"III"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"P": "vanilla:paper"
+		},
+		"result": {
+			"item": "mailbox",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "radio",
+		"category": "decoration",
+		"pattern": [
+			"PIP",
+			"PGP",
+			"PPP"
+		],
+		"key": {
+			"P": "vanilla:oak_planks",
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "radio",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "speaker",
+		"category": "decoration",
+		"pattern": [
+			"PPP",
+			"PIP",
+			"PWP"
+		],
+		"key": {
+			"P": "vanilla:oak_planks",
+			"I": "vanilla:iron_ingot",
+			"W": "vanilla:white_wool"
+		},
+		"result": {
+			"item": "speaker",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "tv",
+		"category": "decoration",
+		"pattern": [
+			"III",
+			"IGI",
+			"IRI"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"G": "vanilla:glass",
+			"R": "vanilla:gold_ingot"
+		},
+		"result": {
+			"item": "tv",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "wooden_lightbox",
+		"category": "decoration",
+		"pattern": [
+			"STS",
+			"TGT",
+			"STS"
+		],
+		"key": {
+			"S": "vanilla:stick",
+			"T": "vanilla:torch",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "wooden_lightbox",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "wooden2_lightbox",
+		"category": "decoration",
+		"pattern": [
+			"L"
+		],
+		"key": {
+			"L": "decor:wooden_lightbox"
+		},
+		"result": {
+			"item": "wooden2_lightbox",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "iron_lightbox",
+		"category": "decoration",
+		"pattern": [
+			"ITI",
+			"TGT",
+			"ITI"
+		],
+		"key": {
+			"I": "vanilla:iron_ingot",
+			"T": "vanilla:torch",
+			"G": "vanilla:glass"
+		},
+		"result": {
+			"item": "iron_lightbox",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_rose",
+		"category": "decoration",
+		"pattern": [
+			"F",
+			"B"
+		],
+		"key": {
+			"F": "vanilla:poppy",
+			"B": "vanilla:bricks"
+		},
+		"result": {
+			"item": "potted_rose",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_tulip_from_rose",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_rose"
+		],
+		"result": {
+			"item": "potted_tulip",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_tulip_black_from_tulip",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_tulip"
+		],
+		"result": {
+			"item": "potted_tulip_black",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_geranium_from_tulip_black",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_tulip_black"
+		],
+		"result": {
+			"item": "potted_geranium",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_viola_from_geranium",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_geranium"
+		],
+		"result": {
+			"item": "potted_viola",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_dandelion_white_from_viola",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_viola"
+		],
+		"result": {
+			"item": "potted_dandelion_white",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_dandelion_yellow_from_dandelion_white",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_dandelion_white"
+		],
+		"result": {
+			"item": "potted_dandelion_yellow",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_chrysanthemum_green_from_dandelion_yellow",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_dandelion_yellow"
+		],
+		"result": {
+			"item": "potted_chrysanthemum_green",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "potted_rose_from_chrysanthemum_green",
+		"category": "decoration",
+		"ingredients": [
+			"decor:potted_chrysanthemum_green"
+		],
+		"result": {
+			"item": "potted_rose",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ivy",
+		"category": "decoration",
+		"pattern": [
+			"LL"
+		],
+		"key": {
+			"L": "vanilla:oak_leaves"
+		},
+		"result": {
+			"item": "ivy",
+			"count": 4
+		}
+	}
+]

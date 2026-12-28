@@ -1,0 +1,132 @@
+{
+ "type": "interactive",
+ "id": "ranger",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.wildlife.ranger.name",
+ "description": "entity.wildlife.ranger.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "wildlife:ranger",
+  "scale": 0.94,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "wildlife:entities/ranger/ranger"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:villager_idle"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.2,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:meadow",
+   "vanilla:forest",
+   "vanilla:flower_forest",
+   "vanilla:birch_forest"
+  ],
+  "chance": 0.0015,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.wildlife.ranger.profession",
+ "trades": [
+  {
+   "give": [
+    "wildlife:deer_pelt",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "wildlife:boar_pelt",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "wildlife:boar_tusk",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    2
+   ]
+  },
+  {
+   "give": [
+    "wildlife:owl_feather",
+    4
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "wildlife:cooked_venison",
+    2
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "wildlife:cooked_boar_meat",
+    2
+   ]
+  }
+ ]
+}

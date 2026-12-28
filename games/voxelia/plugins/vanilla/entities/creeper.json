@@ -1,0 +1,75 @@
+{
+ "type": "creature",
+ "id": "creeper",
+ "template": "vanilla:monster_base",
+ "displayName": "entity.vanilla.creeper.name",
+ "description": "entity.vanilla.creeper.description",
+ "tags": [
+  "monster",
+  "hostile",
+  "explosive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:creeper",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_legacy"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/creeper/creeper",
+   "vanilla:mobs/creeper/creeper2",
+   "vanilla:mobs/creeper/creeper3",
+   "vanilla:mobs/creeper/creeper4",
+   "vanilla:mobs/creeper/creeper5",
+   "vanilla:mobs/creeper/creeper6"
+  ],
+  "sounds": {
+   "idle": "vanilla:creeper_idle",
+   "hurt": "vanilla:creeper_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.7,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.7,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 20,
+ "behaviors": [
+  {
+   "id": "vanilla:creeper",
+   "range": 12,
+   "fuseTime": 1.5,
+   "radius": 3,
+   "speed": 2.0
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:gunpowder",
+   2
+  ]
+ ],
+ "spawn": {
+  "chance": 0.007,
+  "max": 3,
+  "night": true
+ },
+ "xp": 5
+}

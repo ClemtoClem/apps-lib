@@ -18,17 +18,17 @@ bool BlockDef::HasTag(std::string_view t) const noexcept { return std::ranges::f
 
 BlockRegistry::BlockRegistry() {
 	BlockDef air;
-	air.name = "core:air";
+	air.name = "vanilla:air";
 	air.displayName = "Air";
 	air.material = Material::Air;
 	air.solid = false;
 	Register(std::move(air));
 }
 
-std::string BlockRegistry::Qualify(std::string_view name, std::string_view modId) {
+std::string BlockRegistry::Qualify(std::string_view name, std::string_view pluginId) {
 	if (name.find(':') != std::string_view::npos)
 		return std::string(name);
-	return std::string(modId) + ":" + std::string(name);
+	return std::string(pluginId) + ":" + std::string(name);
 }
 
 BlockId BlockRegistry::Register(BlockDef def) {
@@ -57,11 +57,41 @@ BlockId BlockRegistry::Register(BlockDef def) {
 
 namespace {
 
+std::vector<SolidBox> SolidList(const dataio::NodePtr &list) {
+	std::vector<SolidBox> out;
+	for (const ModelBox &b : ParseBoxList(list))
+		out.push_back({b.from, b.To(), b.cuts});
+	return out;
+}
+
 std::vector<BlockBox> BoxList(const dataio::NodePtr &list) {
 	std::vector<BlockBox> out;
 	for (const ModelBox &b : ParseBoxList(list)) {
 		const math::FVector3 to = b.To();
 		out.push_back({b.from.x, b.from.y, b.from.z, to.x, to.y, to.z, b.uv.x / 16.f, b.uv.y / 16.f});
+	}
+	return out;
+}
+
+/// Triangles d'un modèle (unités bloc), tournés vers l'extérieur.
+std::vector<BlockTriangle> Triangles(const Model &model) {
+	std::vector<ModelVertex> vertices;
+	std::vector<BlockTriangle> out;
+	for (int material = 0; material < model.Materials(); ++material) {
+		BuildModelMesh(model, {}, vertices, material);
+		for (size_t i = 0; i + 2 < vertices.size(); i += 3) {
+			BlockTriangle t;
+			t.slot = uint8_t(std::min(material, 5));
+			for (size_t k = 0; k < 3; ++k) {
+				const ModelVertex &v = vertices[i + k];
+				t.position[k * 3] = v.x;
+				t.position[k * 3 + 1] = v.y;
+				t.position[k * 3 + 2] = v.z;
+				t.uv[k * 2] = v.u;
+				t.uv[k * 2 + 1] = v.v;
+			}
+			out.push_back(t);
+		}
 	}
 	return out;
 }
@@ -77,22 +107,7 @@ std::vector<BlockTriangle> LoadMesh(const std::filesystem::path &file, bool b3d)
 		core::log::Warn("maillage {} : {}", file.string(), i18n::Localize(model.Error()));
 		return {};
 	}
-	std::vector<ModelQuad> quads;
-	BuildQuads(model.Value(), {}, quads);
-	std::vector<BlockTriangle> out;
-	out.reserve(quads.size());
-	for (const ModelQuad &q : quads) {
-		BlockTriangle t;
-		for (int k = 0; k < 3; ++k) {
-			t.position[size_t(k * 3)] = q.p[k].x;
-			t.position[size_t(k * 3 + 1)] = q.p[k].y;
-			t.position[size_t(k * 3 + 2)] = q.p[k].z;
-			t.uv[size_t(k * 2)] = q.uv[k].x;
-			t.uv[size_t(k * 2 + 1)] = q.uv[k].y;
-		}
-		out.push_back(t);
-	}
-	return out;
+	return Triangles(model.Value());
 }
 
 } // namespace
@@ -115,19 +130,19 @@ bool BlockRegistry::Connects(const ConnectRule &rule, BlockId other) const noexc
 	return false;
 }
 
-size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_view modId, const std::filesystem::path &baseDir) {
+size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_view pluginId, const std::filesystem::path &baseDir) {
 	size_t n = 0;
 	for (const dataio::NodePtr &j : list->AsArray()) {
 		const std::string_view rawId = (*j)["id"]->AsString();
 		if (rawId.empty())
 			continue;
 		if ((*j)["type"]->AsString() == "texture") {
-			core::log::Warn("mod {} : « {} » est une texture, à déclarer dans textures/assets.json", modId, rawId);
+			core::log::Warn("plugin {} : « {} » est une texture, à déclarer dans textures/", pluginId, rawId);
 			continue;
 		}
 		BlockDef def;
-		def.name = Qualify(rawId, modId);
-		def.mod = std::string(modId);
+		def.name = Qualify(rawId, pluginId);
+		def.plugin = std::string(pluginId);
 		def.displayName = std::string((*j)["displayName"]->AsString(rawId));
 		const dataio::NodePtr &g = (*j)["graphics"];
 		const std::string_view mat = (*g)["material"]->AsString("OPAQUE");
@@ -141,7 +156,10 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 							   : Material::Translucent;
 		const std::string single((*g)["texture"]->AsString());
 		def.textures.fill(single.empty() ? def.name : single);
-		if (const dataio::NodePtr tex = g->Get("textures")) {
+		if (const dataio::NodePtr tex = g->Get("textures"); tex && tex->IsArray()) { // maillage : une image par matière
+			for (size_t i = 0; i < def.textures.size() && tex->Size() > 0; ++i)
+				def.textures[i] = std::string((*tex)[std::min(i, tex->Size() - 1)]->AsString());
+		} else if (tex) {
 			auto pick = [&](std::string_view key, std::string_view fallback) {
 				const std::string_view v = (*tex)[key]->AsString();
 				return std::string(v.empty() ? fallback : v);
@@ -155,7 +173,7 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 			def.textures[static_cast<int>(Face::NegZ)] = pick("north", side);
 		}
 		for (auto &t : def.textures)
-			t = Qualify(t, modId);
+			t = Qualify(t, pluginId);
 		def.light = static_cast<uint8_t>(std::clamp<int64_t>((*g)["light"]->AsInt(0), 0, 15));
 		def.biomeTint = std::string((*g)["biomeTint"]->AsString());
 		def.reflectivity = std::clamp((*g)["reflectivity"]->AsFloat(0.f), 0.f, 1.f);
@@ -164,11 +182,24 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 		def.relief = std::clamp((*g)["relief"]->AsFloat(1.f), 0.f, 4.f);
 		for (const dataio::NodePtr &t : (*j)["tags"]->AsArray())
 			def.tags.emplace_back(t->AsString());
+		if ((*g)["connected"]->AsBool(false))
+			def.connectedFrame = uint8_t(std::clamp<int64_t>((*g)["frameWidth"]->AsInt(1), 1, 7));
+		def.thickness = uint8_t(std::clamp<int64_t>((*g)["thickness"]->AsInt(16), 1, 16));
+		{
+			using Look = BlockDef::SeasonLook;
+			static constexpr std::pair<std::string_view, Look> kLooks[] = {{"none", Look::None}, {"grass", Look::Grass}, {"deciduous", Look::Deciduous}, {"evergreen", Look::Evergreen}, {"blossom", Look::Blossom}, {"fallen", Look::Fallen}, {"snow", Look::Snow}};
+			const std::string_view look = (*g)["season"]->AsString();
+			const auto it = std::ranges::find(kLooks, look, &std::pair<std::string_view, Look>::first);
+			def.season = it != std::end(kLooks) ? it->second // sinon d'après la teinte de biome et les étiquettes
+						 : def.HasTag("leaves") || def.biomeTint == "foliage" ? Look::Deciduous
+						 : def.biomeTint == "grass" || (def.HasTag("plant") && !def.HasTag("aquatic")) ? Look::Grass
+																			   : Look::None;
+		}
 		const dataio::NodePtr &gp = (*j)["gameplay"];
 		def.hardness = (*gp)["hardness"]->AsFloat(1.0f);
 		def.bestTool = std::string((*gp)["tool"]->AsString());
 		if (const std::string_view snd = (*j)["sounds"]->AsString(); !snd.empty())
-			def.soundGroup = Qualify(snd, modId);
+			def.soundGroup = Qualify(snd, pluginId);
 		def.solid = (*gp)["solid"]->AsBool(def.material != Material::Liquid && def.material != Material::Cutout);
 		def.cross = def.material == Material::Cutout && (def.HasTag("plant") || def.HasTag("flower") || def.HasTag("crop") || def.HasTag("sapling"));
 		if ((*j)["shape"]->AsString() == "cross" && def.material == Material::Cutout)
@@ -208,8 +239,12 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 			def.explosionDelay = (*ex)["delay"]->AsFloat(0.f);
 		}
 		// Forme : nodebox, maillage, collision, connectivité.
-		if (const dataio::NodePtr nb = j->Get("nodebox"))
-			def.boxes = BoxList(nb->IsObject() ? (*nb)["fixed"] : nb);
+		std::vector<SolidBox> solids;
+		if (const dataio::NodePtr nb = j->Get("nodebox")) {
+			const dataio::NodePtr &fixed = nb->IsObject() ? (*nb)["fixed"] : nb;
+			def.boxes = BoxList(fixed);
+			solids = SolidList(fixed);
+		}
 		const std::string_view type = (*j)["type"]->AsString();
 		if ((type == "obj" || type == "b3d") && !(*j)["path"]->AsString().empty() && !baseDir.empty())
 			def.mesh = LoadMesh(baseDir / std::string((*j)["path"]->AsString()), type == "b3d");
@@ -222,16 +257,23 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 		if (col->IsObject()) {
 			const std::string_view shape = (*col)["shape"]->AsString((*col)["type"]->AsString());
 			if (shape == "FROM_NODEBOX")
-				def.collision = def.boxes;
+				def.collision = solids;
 			else if (const dataio::NodePtr fixed = col->Get("fixed"))
-				def.collision = BoxList(fixed);
+				def.collision = SolidList(fixed);
 		} else if (!def.boxes.empty()) {
-			def.collision = def.boxes; // nodebox : la collision suit la forme
+			def.collision = solids; // nodebox : la collision suit la forme
 		}
+		const auto cut = [](const SolidBox &b) { return HasCut(b.cuts); };
+		def.slanted = std::ranges::any_of(def.collision, cut);
+		if (std::ranges::any_of(solids, cut)) // forme à pans coupés : dessinée comme un maillage
+			if (Result<Model, std::string> shape = ParseNodebox((*j)["nodebox"])) {
+				def.mesh = Triangles(shape.Value());
+				def.boxes.clear();
+			}
 		if (const dataio::NodePtr con = j->Get("connects"); con && con->IsObject()) {
 			for (const dataio::NodePtr &t : (*con)["to"]->AsArray()) {
 				const std::string_view v = t->AsString();
-				def.connect.to.push_back(v.starts_with('#') ? std::string(v) : Qualify(v, modId));
+				def.connect.to.push_back(v.starts_with('#') ? std::string(v) : Qualify(v, pluginId));
 			}
 			static constexpr std::pair<const char *, Face> kFaces[] = {{"east", Face::PosX}, {"west", Face::NegX}, {"up", Face::PosY},
 																	   {"down", Face::NegY}, {"south", Face::PosZ}, {"north", Face::NegZ}};
@@ -239,14 +281,14 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 				if (const dataio::NodePtr boxes = con->Get(key))
 					def.connect.faces[size_t(face)] = BoxList(boxes);
 		}
-		// Interaction (clic droit) : bascule, action (s'asseoir, dormir), fonction de script.
+		// Interaction (clic droit) : bascule, action (s'asseoir, dormir), fonction de plugin.
 		if (const dataio::NodePtr in = j->Get("interact"); in && in->IsObject()) {
-			auto qualified = [&](std::string_view v) { return v.empty() ? std::string() : Qualify(v, modId); };
+			auto qualified = [&](std::string_view v) { return v.empty() ? std::string() : Qualify(v, pluginId); };
 			def.interact.toggle = qualified((*in)["toggle"]->AsString());
 			def.interact.action = std::string((*in)["action"]->AsString());
 			def.interact.call = std::string((*in)["call"]->AsString());
 			const std::string_view sound = (*in)["sound"]->AsString();
-			def.interact.sound = sound.empty() ? std::string() : Qualify(sound, modId);
+			def.interact.sound = sound.empty() ? std::string() : Qualify(sound, pluginId);
 			def.interact.turn = int((*in)["turn"]->AsInt(0)) & 3;
 			def.interact.swingTime = std::clamp((*in)["swingTime"]->AsFloat(0.25f), 0.02f, 5.f);
 			def.interact.swing = ParseSwings((*in)["swing"]);
@@ -257,7 +299,7 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 				const auto &o = (*pj)["offset"]->AsArray();
 				for (size_t a = 0; a < 3 && a < o.size(); ++a)
 					part.offset[a] = int(o[a]->AsInt());
-				part.block = Qualify((*pj)["block"]->AsString(), modId);
+				part.block = Qualify((*pj)["block"]->AsString(), pluginId);
 				if (!(*pj)["block"]->AsString().empty())
 					def.parts.push_back(std::move(part));
 			}
@@ -267,7 +309,7 @@ size_t BlockRegistry::LoadDefinitions(const dataio::NodePtr &list, std::string_v
 				def.partOf[a] = int(po->AsArray()[a]->AsInt());
 		}
 		if (const std::string_view icon = (*j)["icon"]->AsString(); !icon.empty())
-			def.icon = Qualify(icon, modId);
+			def.icon = Qualify(icon, pluginId);
 		def.item = (*j)["item"]->AsBool(true);
 		// Orientation (placement) : « orientation: { auto, default, allowed, forbidden } ».
 		if (const dataio::NodePtr &orient = (*j)["orientation"]; orient->IsObject()) {
@@ -382,22 +424,22 @@ math::FVector3 BlockSwing::Turn(const math::FVector3 &p, float k) const noexcept
 BlockId BlockRegistry::Find(std::string_view name) const noexcept {
 	const BlockId *id = m_byName.Find(name);
 	if (!id && name.find(':') == std::string_view::npos) {
-		const std::string q = "core:" + std::string(name);
+		const std::string q = "vanilla:" + std::string(name);
 		id = m_byName.Find(std::string_view(q));
 	}
 	return id ? *id : kAir;
 }
 
 BlockId BlockRegistry::FindOrCreate(std::string_view name) {
-	if (name.empty() || name == "core:air" || name == "air")
+	if (name.empty() || name == "vanilla:air" || name == "air")
 		return kAir;
 	if (const BlockId id = Find(name); id != kAir)
 		return id;
 	BlockDef def;
-	def.name = name.find(':') == std::string_view::npos ? "core:" + std::string(name) : std::string(name);
+	def.name = name.find(':') == std::string_view::npos ? "vanilla:" + std::string(name) : std::string(name);
 	def.displayName = def.name;
 	def.textures.fill(def.name);
-	def.mod = def.name.substr(0, def.name.find(':'));
+	def.plugin = def.name.substr(0, def.name.find(':'));
 	return Register(std::move(def));
 }
 

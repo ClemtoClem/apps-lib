@@ -1,0 +1,66 @@
+{
+	"type": "creature",
+	"id": "dart_frog",
+	"displayName": "entity.menagerie.dart_frog.name",
+	"description": "entity.menagerie.dart_frog.description",
+	"tags": [
+		"animal",
+		"amphibian",
+		"poisonous"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:dart_frog",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/dart_frog/blue",
+			"menagerie:entities/dart_frog/yellow",
+			"menagerie:entities/dart_frog/red"
+		],
+		"sounds": {
+			"idle": "menagerie:dart_frog_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.3,
+			"y": 0.3,
+			"z": 0.3
+		},
+		"collider": [
+			0.3,
+			0.3,
+			0.3
+		]
+	},
+	"physics": {
+		"mass": 8.1,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 5,
+	"behaviors": [
+		{
+			"id": "vanilla:hop"
+		},
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"spawn": {
+		"biomes": [
+			"vanilla:jungle",
+			"vanilla:bamboo_jungle"
+		],
+		"chance": 0.006,
+		"max": 3,
+		"onBlocks": [
+			"vanilla:grass",
+			"vanilla:mud",
+			"vanilla:clay"
+		]
+	}
+}

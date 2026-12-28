@@ -1,0 +1,70 @@
+{
+ "type": "creature",
+ "id": "enderman",
+ "template": "vanilla:monster_base",
+ "displayName": "entity.vanilla.enderman.name",
+ "description": "entity.vanilla.enderman.description",
+ "tags": [
+  "monster",
+  "neutral"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:enderman",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/enderman/enderman"
+  ],
+  "sounds": {
+   "idle": "vanilla:enderman_idle",
+   "hurt": "vanilla:enderman_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 2.9,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   2.9,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 40,
+ "behaviors": [
+  "wander",
+  {
+   "id": "vanilla:chase",
+   "range": 16,
+   "speed": 3.4,
+   "damage": 7,
+   "onlyProvoked": true
+  },
+  "vanilla:teleport_when_hurt"
+ ],
+ "drops": [
+  [
+   "vanilla:ender_pearl",
+   1
+  ]
+ ],
+ "spawn": {
+  "chance": 0.002,
+  "max": 1,
+  "night": true
+ },
+ "xp": 8
+}

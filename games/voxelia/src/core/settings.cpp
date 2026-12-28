@@ -1,4 +1,4 @@
-// Voxelia — persistance des réglages globaux, des réglages de monde et des paramètres de mods.
+// Voxelia — persistance des réglages globaux, des réglages de monde et des paramètres de plugins.
 #include <algorithm>
 #include <chrono>
 #include <format>
@@ -24,6 +24,8 @@ template <typename Fn> void VisitSettings(Settings &s, Fn &&f) {
 	f("maxEntities", s.maxEntities);
 	f("textureLodInterval", s.textureLodInterval);
 	f("reflectionBounces", s.reflectionBounces);
+	f("connectedGlass", s.connectedGlass);
+	f("sunShadows", s.sunShadows);
 	f("sensitivityMilli", s.sensitivity);
 	f("invertY", s.invertY);
 	f("flySpeed", s.flySpeed);
@@ -74,8 +76,9 @@ Settings Settings::Load(const fs::path &file) {
 	s.lastWorld = std::string((*j)["lastWorld"]->AsString(s.lastWorld));
 	s.playerName = std::string((*j)["playerName"]->AsString(s.playerName));
 	s.playerSkin = std::string((*j)["playerSkin"]->AsString(s.playerSkin));
-	for (const dataio::NodePtr &m : (*j)["disabledMods"]->AsArray())
-		s.disabledMods.emplace(m->AsString());
+	for (const dataio::NodePtr &m : (*j)["disabledPlugins"]->AsArray())
+		s.disabledPlugins.emplace(m->AsString());
+	s.game = std::string((*j)["game"]->AsString());
 	return s;
 }
 
@@ -96,10 +99,11 @@ bool Settings::Save(const fs::path &file) const {
 	j->Set("lastWorld", dataio::Node::MakeString(lastWorld));
 	j->Set("playerName", dataio::Node::MakeString(playerName));
 	j->Set("playerSkin", dataio::Node::MakeString(playerSkin));
-	dataio::NodePtr mods = dataio::Node::MakeArray();
-	for (const auto &m : disabledMods)
-		mods->Push(dataio::Node::MakeString(m));
-	j->Set("disabledMods", std::move(mods));
+	dataio::NodePtr plugins = dataio::Node::MakeArray();
+	for (const auto &m : disabledPlugins)
+		plugins->Push(dataio::Node::MakeString(m));
+	j->Set("disabledPlugins", std::move(plugins));
+	j->Set("game", dataio::Node::MakeString(game));
 	std::error_code ec;
 	fs::create_directories(file.parent_path(), ec);
 	return dataio::SaveJsonFile(file.string(), j);
@@ -183,7 +187,7 @@ voxel::TerrainSettings WorldSettings::Terrain() const {
 	return t;
 }
 
-void UseModGenerator(WorldSettings &w, const voxel::ModGenerator &g) {
+void UsePluginGenerator(WorldSettings &w, const voxel::PluginGenerator &g) {
 	static constexpr std::pair<std::string_view, voxel::GeneratorType> kBases[] = {
 		{"normal", voxel::GeneratorType::Normal},		  {"flat", voxel::GeneratorType::Flat}, {"amplified", voxel::GeneratorType::Amplified},
 		{"archipelago", voxel::GeneratorType::Archipelago}, {"empty", voxel::GeneratorType::Empty},
@@ -195,10 +199,10 @@ void UseModGenerator(WorldSettings &w, const voxel::ModGenerator &g) {
 			w.generator = int(type);
 }
 
-const voxel::ModGenerator *FindModGenerator(const voxel::ModManager &mods, std::string_view id) {
-	for (const voxel::ModInfo &m : mods.Mods())
+const voxel::PluginGenerator *FindPluginGenerator(const voxel::PluginManager &plugins, std::string_view id) {
+	for (const voxel::PluginInfo &m : plugins.Plugins())
 		if (m.enabled)
-			for (const voxel::ModGenerator &g : m.generators)
+			for (const voxel::PluginGenerator &g : m.generators)
 				if (g.id == id)
 					return &g;
 	return nullptr;
@@ -222,43 +226,43 @@ std::string NowText() {
 	return std::format("{:%d/%m/%Y %H:%M}", now.get_local_time());
 }
 
-// ── Paramètres des mods ───────────────────────────────────────────────────
-void ModSettingsStore::Load(const fs::path &file) {
+// ── Paramètres des plugins ───────────────────────────────────────────────────
+void PluginSettingsStore::Load(const fs::path &file) {
 	auto r = dataio::LoadJsonFile(file.string());
 	m_values = r && r.Value()->IsObject() ? r.Value() : dataio::Node::MakeObject();
 }
 
-bool ModSettingsStore::Save(const fs::path &file) const {
+bool PluginSettingsStore::Save(const fs::path &file) const {
 	std::error_code ec;
 	fs::create_directories(file.parent_path(), ec);
 	return dataio::SaveJsonFile(file.string(), m_values);
 }
 
-dataio::NodePtr ModSettingsStore::Get(const voxel::ModInfo &mod, const voxel::ModSetting &s) const {
-	if (const dataio::NodePtr m = m_values->Get(mod.id))
+dataio::NodePtr PluginSettingsStore::Get(const voxel::PluginInfo &plugin, const voxel::PluginSetting &s) const {
+	if (const dataio::NodePtr m = m_values->Get(plugin.id))
 		if (const dataio::NodePtr v = m->Get(s.id))
 			return v;
 	return s.defaultValue;
 }
 
-void ModSettingsStore::Set(const std::string &mod, const std::string &id, dataio::NodePtr value) {
-	dataio::NodePtr m = m_values->Get(mod);
+void PluginSettingsStore::Set(const std::string &plugin, const std::string &id, dataio::NodePtr value) {
+	dataio::NodePtr m = m_values->Get(plugin);
 	if (!m) {
 		m = dataio::Node::MakeObject();
-		m_values->Set(mod, m);
+		m_values->Set(plugin, m);
 	}
 	m->Set(id, std::move(value));
 }
 
-void ModSettingsStore::Reset(const std::string &mod, const std::string &id) {
-	if (const dataio::NodePtr m = m_values->Get(mod))
+void PluginSettingsStore::Reset(const std::string &plugin, const std::string &id) {
+	if (const dataio::NodePtr m = m_values->Get(plugin))
 		m->Remove(id);
 }
 
-void ModSettingsStore::ResetMod(const std::string &mod) { m_values->Remove(mod); }
+void PluginSettingsStore::ResetPlugin(const std::string &plugin) { m_values->Remove(plugin); }
 
-bool ModSettingsStore::IsOverridden(const std::string &mod, const std::string &id) const {
-	const dataio::NodePtr m = m_values->Get(mod);
+bool PluginSettingsStore::IsOverridden(const std::string &plugin, const std::string &id) const {
+	const dataio::NodePtr m = m_values->Get(plugin);
 	return m && m->Get(id);
 }
 

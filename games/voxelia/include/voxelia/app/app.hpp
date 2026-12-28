@@ -17,10 +17,11 @@
 #include "voxelia/content/content.hpp"
 #include "voxelia/core/worlds.hpp"
 #include "voxelia/content/hotreload.hpp"
+#include "voxelia/plugins/plugin_toolchain.hpp"
 #include "voxelia/core/settings.hpp"
 #include "voxelia/game/game.hpp"
 #include "voxelia/net/client.hpp"
-#include "voxelia/scripting/script_host.hpp"
+
 #include "voxelia/servers/window.hpp"
 #include "voxelia/studio/studio.hpp"
 
@@ -32,7 +33,7 @@ class InGameEditor;
 int Run(int argc, char **argv);
 
 // ── Application : état partagé par la boucle, les menus et le Studio ──────
-enum class Screen { Main, NewWorld, Worlds, WorldSettings, Mods, ModDetail, ModSettings, Settings, Skins, Playing, Paused, Features, Multiplayer, Connecting };
+enum class Screen { Main, NewWorld, Worlds, WorldSettings, Plugins, PluginDetail, PluginSettings, Settings, Skins, Playing, Paused, Features, Multiplayer, Connecting };
 
 struct Options {
 	std::string language; // --lang=CODE : langue de cette session (sans modifier les réglages)
@@ -40,8 +41,8 @@ struct Options {
 	bool fresh = false;
 	uint64_t seed = 0;
 	bool seedSet = false;
-	std::string generator; // --generator : générateur de mod d'un monde neuf (« core:islands »)
-	fs::path mods = "games/voxelia/mods";
+	std::string generator; // --generator : générateur de plugin d'un monde neuf (« vanilla:islands »)
+	fs::path plugins = "games/voxelia/plugins";
 	fs::path data; // ~/.local/share/apps-lib/voxelia (posé par ParseArgs)
 	int frames = -1;
 	std::string screenshot;
@@ -57,7 +58,8 @@ struct Options {
 	bool editor = false;				  // --editor : partie lancée en mode éditeur du monde
 	std::string screen; // capture d'un écran de menu précis (tests)
 	bool noInput = false; // --no-input : souris et clavier ignorés par le joueur (captures automatisées)
-	std::string i18nDump; ///< `--i18n-dump F` : écrit les textes des mods (clé → texte) puis quitte
+	std::string i18nDump; ///< `--i18n-dump F` : écrit les textes des plugins (clé → texte) puis quitte
+	std::string testPlugins; ///< `--test-plugins a,b` : essaie ces plugins dans un monde jetable puis quitte
 	bool check = false; ///< `--check` : liste les textures introuvables puis quitte
 	fs::path server;	   // --server DOSSIER : lance un serveur, sans fenêtre
 	uint16_t port = 0;	   // --port N
@@ -73,8 +75,8 @@ class App : public app::Application {
 public:
 	Options opt;
 	Settings settings, draft; // draft : copie éditée par la page Paramètres
-	fs::path settingsFile, modSettingsFile;
-	ModSettingsStore modSettings, modDraft;
+	fs::path settingsFile, pluginSettingsFile;
+	PluginSettingsStore pluginSettings, pluginDraft;
 	jobs::ThreadPool &pool = jobs::ThreadPool::Global();
 	std::unique_ptr<ui::Ui> interface; // interface retenue (factory builder), rendue par Begin/Render/End
 	std::unique_ptr<ui::Ui> formsUi; // écran « Paramètres » retenu (factory builder + CSS statique + i18n)
@@ -86,7 +88,10 @@ public:
 	std::unique_ptr<net::Client> client; // connexion à un serveur
 	MultiplayerState multiplayer;		 // écran « Multijoueur » (serveurs connus, recherche LAN, formulaire)
 	AudioSystem audio;
-	HotReload hotReload; // rechargement à chaud des scripts, définitions et textures des mods
+	HotReload hotReload; // rechargement à chaud du code, des définitions et des textures des plugins
+	CommandRunner builder; // compilation des plugins et terminal du Studio
+	bool builderCompiles = false;			// la commande en cours compile des plugins
+	std::vector<fs::path> pendingBuilds;	// plugins à compiler dès que `builder` est libre
 	std::vector<std::string> reloadLog; // derniers rechargements (affichés par le Studio)
 	std::unique_ptr<Studio> studio;
 	std::unique_ptr<ServersWindow> servers; // fenêtre « Serveurs » (gestion des serveurs locaux)
@@ -100,6 +105,7 @@ public:
 	std::unique_ptr<InGameEditor> editor; // mode éditeur de la fenêtre du jeu (F4)
 	float editorWheel = 0;
 	int clickFrame = 0; // image du clic simulé en cours
+	int holdFrame = 0;	// images depuis les commandes --exec (--hold attend un peu)
 	size_t clickIndex = 0;
 	void SimulateClicks();
 	bool execDone = false; // commandes --exec appliquées une fois le monde chargé
@@ -110,6 +116,8 @@ public:
 	float displayScale = 1.f;
 	// État des menus
 	WorldSettings newWorld;
+	/// Réglages de départ d'un nouveau monde (nom, graine, terrain du jeu actif).
+	void PrepareNewWorld();
 	std::string newSeedText;
 	std::string selectedWorld;
 	WorldSettings editWorld;
@@ -124,12 +132,12 @@ public:
 	fs::path trashedWorld;				  // dernier monde mis à la corbeille (annulable)
 	std::string trashedFolder;
 	bool formsDirty = false; // reconstruire l'écran courant
-	std::string selectedMod;
-	Screen modReturn = Screen::Mods;
+	std::string selectedPlugin;
+	Screen pluginReturn = Screen::Plugins;
 	int settingsCategory = 0;
 	Screen m_builtForm = Screen::Main; // dernier écran de formulaire construit (re-root au changement)
-	std::string modFilter;
-	int modCategory = 0;
+	std::string pluginFilter;
+	int pluginCategory = 0;
 	float tipTimer = 0;
 	size_t tipIndex = 0;
 	// Menu principal retenu : liste des mondes relue à l'entrée dans le menu puis toutes les 3 s.
@@ -171,8 +179,11 @@ public:
 	void OpenStudio();
 	/// Ouvre la fenêtre « Serveurs » (gestion des serveurs locaux), ou la met au premier plan.
 	void OpenServers();
-	/// Active ou désactive un mod (réglage persistant, appliqué au monde suivant).
-	void ToggleMod(const voxel::ModInfo &m, bool enabled);
+	/// Active ou désactive un plugin (réglage persistant, appliqué au monde suivant).
+	void TogglePlugin(const std::string &id, bool enabled);
+	[[nodiscard]] voxel::PluginSelection PluginChoice() const;
+	/// Plugins installés avec l'état qu'ils auront au prochain chargement du contenu.
+	[[nodiscard]] std::vector<voxel::PluginInfo> PluginPlan() const;
 	/// Ouvre le Studio, ou bascule le focus entre la fenêtre du jeu et celle du Studio (F10).
 	void ToggleStudio();
 	/// Ouvre la fenêtre « Serveurs », ou bascule le focus avec la fenêtre du jeu (F9).
@@ -180,8 +191,12 @@ public:
 	/// Ramène la fenêtre du jeu au premier plan et recapture la souris si la partie est en cours.
 	void FocusGame();
 	void ReloadContentIfNeeded();
-	/// Applique les fichiers modifiés détectés par `hotReload` (scripts, définitions, textures).
+	/// Applique les fichiers modifiés détectés par `hotReload` (code, définitions, textures).
 	void ApplyHotReload();
+	/// Compile des plugins en arrière-plan puis les recharge dans la partie ; `test` : et les essaie dans un
+	/// monde jetable. Reporté si une commande est en cours.
+	void BuildPlugins(const std::vector<fs::path> &pluginDirs, bool test = false);
+	void UpdateBuilder();
 	/// Construit l'écran « Paramètres » retenu (factory builder + CSS statique + i18n).
 	void BuildFormScreens();
 	/// Synchronise l'écran « Paramètres » (catégorie active, valeurs entières) à chaque image.
@@ -190,8 +205,8 @@ public:
 	void PresentFormScreens(const sdl3::FRect &area, float dt);
 	/// Vrai si l'écran courant est un formulaire retenu (Paramètres, Nouveau monde…).
 	[[nodiscard]] bool FormScreenActive() const noexcept {
-		return screen == Screen::Settings || screen == Screen::NewWorld || screen == Screen::WorldSettings || screen == Screen::ModSettings ||
-			   screen == Screen::ModDetail || screen == Screen::Worlds || screen == Screen::Mods || screen == Screen::Paused || screen == Screen::Features ||
+		return screen == Screen::Settings || screen == Screen::NewWorld || screen == Screen::WorldSettings || screen == Screen::PluginSettings ||
+			   screen == Screen::PluginDetail || screen == Screen::Worlds || screen == Screen::Plugins || screen == Screen::Paused || screen == Screen::Features ||
 			   screen == Screen::Multiplayer || screen == Screen::Connecting;
 	}
 

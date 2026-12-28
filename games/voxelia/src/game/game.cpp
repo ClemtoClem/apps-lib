@@ -1,4 +1,5 @@
 // Voxelia — session de jeu : joueur, interactions, systèmes ECS, streaming, rendu.
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
@@ -120,6 +121,8 @@ const char *AvatarAnimName(voxel::AvatarState s) {
 	case voxel::AvatarState::Swim: return "swim";
 	case voxel::AvatarState::FreeFall: return "freefall";
 	case voxel::AvatarState::Fly: return "fly";
+	case voxel::AvatarState::Climb: return "climb";
+	case voxel::AvatarState::Ride: return "ride";
 	default: return "idle";
 	}
 }
@@ -144,16 +147,16 @@ std::optional<WeatherKind> ParseWeather(std::string_view id) noexcept {
 	return std::nullopt;
 }
 
-Game::Game(Content &content, Settings &settings, const ModSettingsStore &modSettings, jobs::ThreadPool &pool, voxel::Renderer *renderer,
+Game::Game(Content &content, Settings &settings, const PluginSettingsStore &pluginSettings, jobs::ThreadPool &pool, voxel::Renderer *renderer,
 		   ui::Context &ui)
-	: m_content(content), m_settings(settings), m_modSettings(modSettings), m_pool(pool), m_renderer(renderer), m_ui(ui) {
+	: m_content(content), m_settings(settings), m_pluginSettings(pluginSettings), m_pool(pool), m_renderer(renderer), m_ui(ui) {
 	m_ecs.SetPool(pool);
 }
 
 Game::~Game() {
 	if (m_world && m_options.persistent)
 		Save();
-	m_scripts.reset();
+	m_pluginHost.reset();
 	m_world.reset();
 	if (m_renderer)
 		m_renderer->Clear();
@@ -227,6 +230,7 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 	m_weather = ParseWeather(m_world->Storage().GetMeta("weather", "clear")).value_or(WeatherKind::Clear);
 	m_weatherTimer = std::max(5.f, std::strtof(m_world->Storage().GetMeta("weatherTimer", "120").c_str(), nullptr));
 	m_weatherIntensity = m_weather == WeatherKind::Clear ? 0.f : 1.f;
+	SyncSeason(std::strtof(m_world->Storage().GetMeta("season", "0.4").c_str(), nullptr), std::strtof(m_world->Storage().GetMeta("snowPack", "0").c_str(), nullptr));
 	if (m_options.cinematic) {
 		m_flying = true;
 		m_pitch = -0.32f;
@@ -236,9 +240,9 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 	m_worldSettings.lastPlayed = NowText();
 	if (m_options.persistent && !m_options.headless)
 		m_worldSettings.Save(worldDir);
-	if (m_options.scripts) {
-		m_scripts = std::make_unique<ScriptHost>(*this, m_modSettings);
-		m_scripts->LoadMods(m_content.mods);
+	if (m_options.plugins) {
+		m_pluginHost = std::make_unique<PluginHost>(*this, m_pluginSettings);
+		m_pluginHost->LoadPlugins(m_content.plugins);
 		SetupScriptGenerator(m_world->Storage().GetMeta("player").empty());
 		Say(i18n::Msg("game.world.opened", m_worldSettings.name, m_world->Config().seed), m_ui.Style().accent);
 	}
@@ -249,15 +253,15 @@ void Game::SetWeather(WeatherKind kind, float seconds) {
 	if (kind == WeatherKind::Count)
 		kind = WeatherKind::Clear;
 	if (seconds <= 0.f)
-		seconds = kind == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("core:weather", "interval", 240)) * 0.6f)
-											 : std::max(15.f, float(m_content.features.Number("core:weather", "duration", 120)));
+		seconds = kind == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("vanilla:weather", "interval", 240)) * 0.6f)
+											 : std::max(15.f, float(m_content.features.Number("vanilla:weather", "duration", 120)));
 	const bool changed = kind != m_weather;
 	m_weather = kind;
 	m_weatherTimer = seconds;
 	++m_weatherRevision;
 	if (changed && m_world) {
 		if (m_players.empty())
-			Emit("weather_changed", script::Value(script::Map{{"weather", script::Value(WeatherId(kind))}, {"duration", script::Value(double(seconds))}}));
+			Emit("weather_changed", Value(Map{{"weather", Value(WeatherId(kind))}, {"duration", Value(double(seconds))}}));
 		Log(i18n::Msg("game.weather.changed", i18n::Msg(std::format("game.weather.{}", WeatherId(kind))), int(seconds)));
 	}
 }
@@ -265,13 +269,13 @@ void Game::SetWeather(WeatherKind kind, float seconds) {
 void Game::UpdateWeather(float dt) {
 	if (!m_world)
 		return;
-	if (!FeatureOn("core:weather", true)) {
+	if (!FeatureOn("vanilla:weather", true)) {
 		if (m_weather != WeatherKind::Clear || m_weatherIntensity > 0.01f) {
 			m_weather = WeatherKind::Clear;
 			m_weatherTimer = 60.f;
 			++m_weatherRevision;
 			if (m_players.empty())
-				Emit("weather_changed", script::Value(script::Map{{"weather", script::Value("clear")}, {"duration", script::Value(0.0)}}));
+				Emit("weather_changed", Value(Map{{"weather", Value("clear")}, {"duration", Value(0.0)}}));
 		}
 		return;
 	}
@@ -285,22 +289,24 @@ void Game::UpdateWeather(float dt) {
 	m_weatherTimer -= dt;
 	if (m_weatherTimer > 0.f)
 		return;
-	// Choix automatique : neige dans les biomes froids, pluie ailleurs, rien dans les déserts.
+	// Choix automatique d'après la saison et le climat : neige l'hiver (et dès l'automne au froid), pluie le
+	// reste de l'année, presque rien dans les déserts.
 	const math::FVector3 focus = m_ecs.Get<voxel::Transform>(m_player) ? m_ecs.Get<voxel::Transform>(m_player)->position : m_camera.position;
-	const std::string biome = BiomeAt(math::FastFloor(focus.x), math::FastFloor(focus.z));
-	const bool cold = biome.find("snow") != std::string::npos || biome.find("tundra") != std::string::npos || biome.find("taiga") != std::string::npos ||
-					  biome.find("ice") != std::string::npos || biome.find("frozen") != std::string::npos || biome.find("mountain") != std::string::npos;
-	const bool dry = biome.find("desert") != std::string::npos || biome.find("badlands") != std::string::npos || biome.find("savanna") != std::string::npos ||
-					 biome.find("wasteland") != std::string::npos || biome.find("volcanic") != std::string::npos;
+	const voxel::ColumnSample climate = m_world->Terrain().Sample(math::FastFloor(focus.x), math::FastFloor(focus.z));
+	const bool seasons = SeasonsOn();
+	const float chill = seasons ? SeasonChill(m_season) : -0.2f;
+	const bool hot = climate.temperature > 0.35f, dry = hot && climate.humidity < -0.05f;
+	const bool cold = !hot && chill - climate.temperature * 0.8f > 0.32f;
 	const uint64_t seed = m_world->Config().seed ^ (uint64_t(m_tickCount) * 0x9E3779B97F4A7C15ull);
 	const float r = math::Hash01(int32_t(seed), int32_t(seed >> 32), 0, 0x51A7u);
-	const float rainChance = std::clamp(float(m_content.features.Number("core:weather", "rainChance", 0.45)), 0.f, 1.f);
-	const float snowChance = std::clamp(float(m_content.features.Number("core:weather", "snowChance", 0.55)), 0.f, 1.f);
+	static constexpr float kRain[4] = {1.15f, 0.6f, 1.35f, 0.9f}; // printemps et automne pluvieux, été sec
+	const float rainChance = std::clamp(float(m_content.features.Number("vanilla:weather", "rainChance", 0.45)), 0.f, 1.f) * (seasons ? kRain[Season()] : 1.f) * (dry ? 0.1f : 1.f);
+	const float snowChance = std::clamp(float(m_content.features.Number("vanilla:weather", "snowChance", 0.55)), 0.f, 1.f);
 	WeatherKind next = WeatherKind::Clear;
-	if (cold ? r < snowChance : (!dry && r < rainChance))
+	if (r < (cold ? snowChance : rainChance))
 		next = cold ? WeatherKind::Snow : WeatherKind::Rain;
-	const float base = next == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("core:weather", "interval", 240)) * 0.6f)
-												  : std::max(15.f, float(m_content.features.Number("core:weather", "duration", 120)));
+	const float base = next == WeatherKind::Clear ? std::max(30.f, float(m_content.features.Number("vanilla:weather", "interval", 240)) * 0.6f)
+												  : std::max(15.f, float(m_content.features.Number("vanilla:weather", "duration", 120)));
 	const float duration = base * (0.75f + 0.5f * math::Hash01(int32_t(seed >> 17), 7, 3, 0xBEEFu));
 	SetWeather(next, duration);
 }
@@ -349,7 +355,9 @@ void Game::CreatePlayer() {
 	if (!restored)
 		pos.y = float(m_world->Terrain().SurfaceHeight(0, 0)) + 2.5f;
 	m_player = m_ecs.Spawn(voxel::Transform{pos, m_yaw}, voxel::Velocity{}, voxel::Body{{0.3f, 0.9f, 0.3f}}, voxel::Health{20, 20},
-						   voxel::Kind{"core:player"}, voxel::Skin{m_settings.playerSkin}, voxel::Transient{}, voxel::GridCell{});
+						   voxel::Kind{"vanilla:player"}, voxel::Skin{m_settings.playerSkin}, voxel::Transient{}, voxel::GridCell{});
+	if (auto *b = m_ecs.Get<voxel::Body>(m_player))
+		b->stepHeight = 1.02f;
 }
 
 /// Point de départ fixé par /setworldspawn.
@@ -363,21 +371,21 @@ void Game::SetupScriptGenerator(bool newPlayer) {
 	const std::string &id = m_world->Terrain().Settings().script;
 	m_generatorSpawn.reset();
 	LoadWorldSpawn();
-	if (id.empty() || !m_scripts) {
+	if (id.empty() || !m_pluginHost) {
 		m_world->SetGenerationHook({});
 		return;
 	}
-	if (!m_scripts->HasGenerator(id)) {
+	if (!m_pluginHost->HasGenerator(id)) {
 		m_world->SetGenerationHook({});
 		Log(i18n::Msg("game.generator.missing", id));
 		return;
 	}
 	const uint64_t seed = m_world->Config().seed;
 	m_world->SetGenerationHook([this, id, seed](const voxel::IVec3 &coord, std::span<voxel::BlockId> voxels) {
-		if (m_scripts)
-			(void)m_scripts->RunGenerator(id, coord, voxels, seed);
+		if (m_pluginHost)
+			(void)m_pluginHost->RunGenerator(id, coord, voxels, seed);
 	});
-	m_generatorSpawn = m_scripts->GeneratorSpawn(id, seed);
+	m_generatorSpawn = m_pluginHost->GeneratorSpawn(id, seed);
 	LoadWorldSpawn();
 	if (newPlayer && m_generatorSpawn)
 		Teleport(*m_generatorSpawn);
@@ -394,12 +402,18 @@ void Game::UploadPlayerSkin() {
 	RefreshAvatarTexture();
 }
 
-void Game::ReloadScripts() {
-	if (!m_options.scripts)
+void Game::ReloadPlugins() {
+	if (!m_options.plugins)
 		return;
-	DIAG_ZONE("Game::ReloadScripts");
-	m_scripts = std::make_unique<ScriptHost>(*this, m_modSettings);
-	m_scripts->LoadMods(m_content.mods);
+	DIAG_ZONE("Game::ReloadPlugins");
+	m_boards.clear();
+	m_gauges.clear();
+	for (const auto &[to, json] : m_sentPanels)
+		if (m_options.sink)
+			m_options.sink->OpenUi(ecs::Entity::FromBits(std::get<0>(to)), std::get<1>(to), Value(Map{{"id", Value(std::get<2>(to))}}));
+	m_sentPanels.clear();
+	m_pluginHost = std::make_unique<PluginHost>(*this, m_pluginSettings);
+	m_pluginHost->LoadPlugins(m_content.plugins);
 	SetupScriptGenerator(false);
 	Log(i18n::Msg("game.scripts.reloaded"));
 }
@@ -470,15 +484,15 @@ void Game::ClearConsole() noexcept {
 	++m_consoleRevision;
 }
 
-bool Game::Emit(std::string_view type, const script::Value &payload, std::string_view mod) {
+bool Game::Emit(std::string_view type, const Value &payload, std::string_view plugin) {
 	DIAG_ZONE("Game::Emit");
 	voxel::ChunkKey chunk = 0;
 	if (const auto *t = m_ecs.Get<voxel::Transform>(m_player))
 		chunk = voxel::ChunkKeyOfPosition(t->position);
 	if (Remote())
-		return false; // les mods tournent sur le serveur
-	m_world->Storage().LogEvent(m_tickCount, chunk, type, mod, payload.ToString());
-	return m_scripts && m_scripts->Emit(type, payload);
+		return false; // les plugins tournent sur le serveur
+	m_world->Storage().LogEvent(m_tickCount, chunk, type, plugin, payload.ToString());
+	return m_pluginHost && m_pluginHost->Emit(type, payload);
 }
 
 std::string Game::ExecuteConsole(const std::string &line) {
@@ -488,7 +502,7 @@ std::string Game::ExecuteConsole(const std::string &line) {
 		return {};
 	}
 	Log("> " + HidePassword(line));
-	std::string out = m_scripts ? m_scripts->RunConsole(line) : "";
+	std::string out = m_pluginHost ? m_pluginHost->RunConsole(line) : "";
 	if (!out.empty())
 		Log(out);
 	return out;
@@ -525,7 +539,7 @@ void Game::Update(const PlayerInput &in, float dt) {
 	core::Stopwatch sw;
 	if (m_reloadPending) {
 		m_reloadPending = false;
-		ReloadScripts();
+		ReloadPlugins();
 	}
 	if (m_travel)
 		DoTravel(*std::exchange(m_travel, std::nullopt));
@@ -548,6 +562,9 @@ void Game::Update(const PlayerInput &in, float dt) {
 	if (Remote())
 		UpdatePuppets(dt);
 	UpdateAmbients(dt);
+	UpdateGroundCover();
+	UpdateFallingLeaves(dt);
+	std::erase_if(m_corpseAnims, [&](const CorpseAnim &c) { return m_entityAnimTime - c.start > 2.5f; });
 	m_weatherIntensity += ((m_weather == WeatherKind::Clear ? 0.f : 1.f) - m_weatherIntensity) * std::min(1.f, dt * 1.4f);
 	// Pause (Studio) : aucun tick sauf les pas demandés ; le streaming continue.
 	const bool stepping = m_paused && m_stepRequests > 0;
@@ -569,28 +586,32 @@ void Game::Update(const PlayerInput &in, float dt) {
 			++ticks;
 		}
 	}
-	m_schedule.SetEnabled("entities.simulate", (!m_paused || stepping) && FeatureOn("core:creature_physics"));
+	m_schedule.SetEnabled("entities.simulate", (!m_paused || stepping) && FeatureOn("vanilla:creature_physics"));
 	m_schedule.SetEnabled("mechanics.joints", !m_paused || stepping);
-	if (m_content.blocks.Count() != m_content.syncedBlocks) { // blocs créés par un script
+	if (m_content.blocks.Count() != m_content.syncedBlocks) { // blocs créés par un plugin
 		if (m_content.SyncNewBlocks())
 			if (m_renderer)
 				m_content.UploadTextures(*m_renderer);
 		m_world->SetMeshContext(m_content.meshContext);
 	}
 	m_schedule.Run(m_ecs, simDt);
+	TurnEntities(simDt);
+	UpdateVehicles(simDt);
+	if (!m_options.headless)
+		FollowVehicle();
 	m_particles.Update(simDt, [this](int x, int y, int z) { return m_content.blocks.IsSolid(m_world->GetBlock(x, y, z)); });
 	PumpMeshes();
 	if (!m_worldLoadEmitted && m_world->Stats().pendingLoads == 0 && m_world->LoadedChunkCount() > 0) {
 		m_worldLoadEmitted = true;
 		if (!m_arrivedFrom.empty()) {
 			const std::string from = std::exchange(m_arrivedFrom, {});
-			Emit("dimension_changed", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}, {"to", script::Value(m_dimension.id)},
-																{"from", script::Value(from)}}));
+			Emit("dimension_changed", Value(Map{{"player", Value(double(m_player.Bits()))}, {"to", Value(m_dimension.id)},
+																{"from", Value(from)}}));
 			return;
 		}
 		if (!m_options.headless)
-			Emit("player_join", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))}}));
-		Emit("world_load", script::Value());
+			Emit("player_join", Value(Map{{"player", Value(double(m_player.Bits()))}}));
+		Emit("world_load", Value());
 	}
 	m_lastUpdateMs = sw.Millis();
 }
@@ -604,17 +625,18 @@ void Game::FixedTick(float dt) {
 		m_timeOfDay += dt / (float(std::max(1, m_worldSettings.dayLengthMinutes)) * 60.f);
 		m_timeOfDay -= std::floor(m_timeOfDay);
 	}
+	UpdateSeasons(dt);
 	if (Remote()) // le serveur fait vivre le monde ; ici, seulement l'heure entre deux messages
 		return;
 	UpdateWeather(dt);
 	// Survie : seulement le décompte des effets et la mort — la faim, l'air, la régénération
-	// et les dégâts de l'environnement sont des règles des mods (core/scripts/survival.script).
+	// et les dégâts de l'environnement sont des règles des plugins (vanilla/src/survival.cpp).
 	UpdateVitals(dt);
 	if (!m_players.empty())
 		for (const ecs::Entity e : PlayerEntities())
 			WithPlayer(e, [&] { UpdateVitals(dt); });
-	if (m_scripts && (m_worldLoadEmitted || m_options.headless)) {
-		m_scripts->Tick(dt);
+	if (m_pluginHost && (m_worldLoadEmitted || m_options.headless)) {
+		m_pluginHost->Tick(dt);
 		TickCreatures(dt);
 		RandomBlockTicks();
 		RunScheduledTicks();
@@ -659,14 +681,19 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 		const int x = math::FastFloor(p.x), y = math::FastFloor(p.y), z = math::FastFloor(p.z);
 		return m_world->IsLoaded(x, y, z) && m_content.blocks.Get(m_world->GetBlock(x, y, z)).IsLiquid();
 	};
-	const bool seated = m_seat.has_value() || m_bed.has_value();
+	const bool seated = m_seat || m_bed || m_riding;
 	const bool swimming = !m_flying && !seated && liquidAt(t->position);
 
 	if (seated) {
 		// Assis / couché : immobile ; sauter ou s'accroupir pour se relever.
 		v->value = {};
 		b->gravity = 0.f;
-		if (in.jump || in.crouch || in.moveZ != 0.f || in.moveX != 0.f)
+		b->stepHeight = 0.f;
+		m_climbing = false;
+		if (m_riding) { // les autres touches conduisent ; sur un serveur, c'est lui qui fait descendre
+			if (in.crouch && !Remote())
+				Dismount();
+		} else if (in.jump || in.crouch || in.moveZ != 0.f || in.moveX != 0.f)
 			StandUp();
 		m_crouchLock = false;
 	} else if (m_flying) {
@@ -675,8 +702,14 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 		v->value = wish * speed;
 		v->value.y = (in.jump ? speed : 0.f) - (in.descend ? speed : 0.f);
 		b->gravity = 0.f;
+		b->stepHeight = 0.f;
+		b->jumpSpeed = 0.f;
+		m_climbing = false;
 	} else if (swimming) {
 		(void)SetCrouch(false);
+		b->stepHeight = 2.6f; // remonte sur la berge (même 1 bloc au-dessus de l'eau) sans sauter
+		b->jumpSpeed = 0.f;
+		m_climbing = false;
 		UpdateSwimming(in, dt, v->value, *b);
 		// Ambiance de nage (éclaboussures) tant qu'on avance sous l'eau.
 		m_swimSoundTimer -= dt;
@@ -686,41 +719,93 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 		}
 	} else {
 		(void)SetCrouch(in.crouch || m_crouchLock);
-		// Bloc sous les pieds : glace (glisse, freine moins) et multiplicateur de vitesse.
-		float slip = 0.f, speedFactor = 1.f;
-		const int fx = math::FastFloor(t->position.x), fy = math::FastFloor(t->position.y - b->halfExtents.y - 0.12f), fz = math::FastFloor(t->position.z);
-		if (b->onGround && m_world->IsLoaded(fx, fy, fz)) {
-			const voxel::BlockDef &under = m_content.blocks.Get(m_world->GetBlock(fx, fy, fz));
-			slip = under.surfaceSlipperiness;
-			speedFactor = under.surfaceSpeed;
-		}
-		const float speed = (m_crouching ? 1.6f : (in.sprint ? 7.f : 4.3f)) * m_movement.speed * m_speedScale * speedFactor;
+		b->stepHeight = 1.02f; // gravit une marche d'un bloc sans sauter
+		b->jumpSpeed = 0.f;
 		const bool pushing = std::fabs(wish.x) + std::fabs(wish.z) > 0.01f;
-		// Sur la glace on garde son élan (freinage très faible) mais l'accélération reste contrôlée.
-		const float accel = b->onGround ? (pushing ? math::Lerp(12.f, 3.2f, slip) : math::Lerp(12.f, 0.8f, slip)) : 3.f;
-		v->value.x += (wish.x * speed - v->value.x) * std::min(1.f, accel * dt);
-		v->value.z += (wish.z * speed - v->value.z) * std::min(1.f, accel * dt);
-		// Gravité : effets × dimension × sens (−1 : le joueur marche au plafond).
-		v->value.y = std::clamp(v->value.y - 28.f * m_movement.gravity * m_dimension.gravity * m_playerGravity * dt, -60.f, 60.f);
-		if (in.jump && b->onGround)
-			v->value.y = (m_crouching ? 6.f : 8.6f) * m_movement.jump * (m_playerGravity < 0.f ? -1.f : 1.f);
-		b->gravity = m_playerGravity;
-		// Accroupi : on ne tombe pas du bord d'un bloc.
-		if (m_crouching && b->onGround && m_playerGravity > 0.f) {
-			auto supported = [&](float px, float pz) {
-				const float feet = t->position.y - b->halfExtents.y - 0.08f;
-				for (const float ox : {-b->halfExtents.x + 0.02f, b->halfExtents.x - 0.02f})
-					for (const float oz : {-b->halfExtents.z + 0.02f, b->halfExtents.z - 0.02f}) {
-						const int x = math::FastFloor(px + ox), y = math::FastFloor(feet), z = math::FastFloor(pz + oz);
-						if (m_content.blocks.IsSolid(m_world->GetBlock(x, y, z)))
-							return true;
-					}
+		// Escalade : en poussant vers un mur de 2 à 3 blocs avec Saut, on grimpe jusqu'au sommet.
+		if (m_climbing && (!pushing || !in.jump))
+			m_climbing = false;
+		auto tryStartClimb = [&]() -> bool {
+			if (m_playerGravity <= 0.f || !pushing || !in.jump)
 				return false;
-			};
-			if (!supported(t->position.x + v->value.x * dt, t->position.z))
-				v->value.x = 0;
-			if (!supported(t->position.x, t->position.z + v->value.z * dt))
-				v->value.z = 0;
+			const float feet = t->position.y - b->halfExtents.y;
+			const math::FVector3 dir = wish.Normalized();
+			const math::FVector3 origin{t->position.x, feet + 0.35f, t->position.z};
+			const auto hit = m_world->Raycast(origin, dir, 0.95f);
+			if (!hit || !m_content.blocks.IsSolid(hit->id))
+				return false;
+			const float top = float(hit->block.y + 1), rise = top - feet;
+			if (rise <= 1.05f || rise > 3.05f)
+				return false;
+			const math::FVector3 ahead = t->position + dir * 0.62f;
+			const math::FVector3 dest{ahead.x, top + b->halfExtents.y + 0.05f, ahead.z};
+			if (m_world->BoxIntersectsSolid({dest - b->halfExtents, dest + b->halfExtents}))
+				return false;
+			m_climbing = true;
+			m_climbDir = dir;
+			m_climbTop = top;
+			m_climbTime = 0.f;
+			return true;
+		};
+		if (!m_climbing)
+			(void)tryStartClimb();
+		if (m_climbing) {
+			m_climbTime += dt;
+			b->gravity = m_playerGravity;
+			b->stepHeight = 0.f;
+			const float climbSpeed = 3.3f * std::max(0.5f, m_movement.speed);
+			v->value = {m_climbDir.x * 1.25f, climbSpeed, m_climbDir.z * 1.25f};
+			const float feet = t->position.y - b->halfExtents.y;
+			if (feet >= m_climbTop - 0.08f) { // sommet atteint : on se hisse sur le rebord
+				const math::FVector3 ahead = t->position + m_climbDir * 0.62f;
+				const math::FVector3 dest{ahead.x, m_climbTop + b->halfExtents.y + 0.03f, ahead.z};
+				if (!m_world->BoxIntersectsSolid({dest - b->halfExtents, dest + b->halfExtents}))
+					t->position = dest;
+				else
+					t->position.y = m_climbTop + b->halfExtents.y + 0.03f;
+				v->value = {m_climbDir.x * 2.2f, 0.f, m_climbDir.z * 2.2f};
+				m_climbing = false;
+			}
+		} else {
+			// Bloc sous les pieds : glace (glisse, freine moins) et multiplicateur de vitesse.
+			float slip = 0.f, speedFactor = 1.f;
+			const int fx = math::FastFloor(t->position.x), fy = math::FastFloor(t->position.y - b->halfExtents.y - 0.12f), fz = math::FastFloor(t->position.z);
+			if (b->onGround && m_world->IsLoaded(fx, fy, fz)) {
+				const voxel::BlockDef &under = m_content.blocks.Get(m_world->GetBlock(fx, fy, fz));
+				slip = under.surfaceSlipperiness;
+				speedFactor = under.surfaceSpeed;
+				// Neige : on s'enfonce, d'autant plus lentement qu'elle est épaisse.
+				if (const voxel::BlockDef &in2 = m_content.blocks.Get(m_world->GetBlock(fx, fy + 1, fz)); in2.season == voxel::BlockDef::SeasonLook::Snow)
+					speedFactor *= 1.f - 0.45f * float(in2.thickness) / 16.f;
+			}
+			const float speed = (m_crouching ? 1.6f : (in.sprint ? 7.f : 4.3f)) * m_movement.speed * m_speedScale * speedFactor;
+			// Sur la glace on garde son élan (freinage très faible) mais l'accélération reste contrôlée.
+			const float accel = b->onGround ? (pushing ? math::Lerp(12.f, 3.2f, slip) : math::Lerp(12.f, 0.8f, slip)) : 3.f;
+			v->value.x += (wish.x * speed - v->value.x) * std::min(1.f, accel * dt);
+			v->value.z += (wish.z * speed - v->value.z) * std::min(1.f, accel * dt);
+			// Gravité : effets × dimension × sens (−1 : le joueur marche au plafond).
+			v->value.y = std::clamp(v->value.y - 28.f * m_movement.gravity * m_dimension.gravity * m_playerGravity * dt, -60.f, 60.f);
+			// Saut : 2 blocs debout (≈ 2,24), 1 bloc accroupi. v = sqrt(2·g·h) pour g = 28.
+			if (in.jump && b->onGround)
+				v->value.y = (m_crouching ? 8.1f : 11.2f) * m_movement.jump * (m_playerGravity < 0.f ? -1.f : 1.f);
+			b->gravity = m_playerGravity;
+			// Accroupi : on ne tombe pas du bord d'un bloc.
+			if (m_crouching && b->onGround && m_playerGravity > 0.f) {
+				auto supported = [&](float px, float pz) {
+					const float feet = t->position.y - b->halfExtents.y - 0.08f;
+					for (const float ox : {-b->halfExtents.x + 0.02f, b->halfExtents.x - 0.02f})
+						for (const float oz : {-b->halfExtents.z + 0.02f, b->halfExtents.z - 0.02f}) {
+							const int x = math::FastFloor(px + ox), y = math::FastFloor(feet), z = math::FastFloor(pz + oz);
+							if (m_content.blocks.IsSolid(m_world->GetBlock(x, y, z)))
+								return true;
+						}
+					return false;
+				};
+				if (!supported(t->position.x + v->value.x * dt, t->position.z))
+					v->value.x = 0;
+				if (!supported(t->position.x, t->position.z + v->value.z * dt))
+					v->value.z = 0;
+			}
 		}
 	}
 	if (Visitor())
@@ -731,7 +816,7 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 		m_world->MoveBody(t->position, v->value, *b, dt);
 	// Auto-accroupissement : la tête est dans un sous-bloc (porte, dalle) mais la position
 	// accroupie est libre → on s'accroupit pour passer (sinon, on reste « piégé »).
-	if (!m_crouching && !m_flying && !swimming && !seated) {
+	if (!m_crouching && !m_flying && !swimming && !seated && !m_climbing) {
 		const float headY = t->position.y + b->halfExtents.y - 0.02f;
 		if (m_world->PointInSolid({t->position.x, headY, t->position.z}) && !m_world->PointInSolid({t->position.x, t->position.y + 0.72f, t->position.z}))
 			(void)SetCrouch(true);
@@ -748,7 +833,7 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 	UpdateAvatar(in, dt);
 }
 
-/// Atterrissage : évènement pour les mods (dégâts de chute : règle du mod core).
+/// Atterrissage : évènement pour les plugins (dégâts de chute : règle du plugin vanilla).
 void Game::TrackLanding(bool swimming, bool seated) {
 	const auto *t = m_ecs.Get<voxel::Transform>(m_player);
 	const auto *b = m_ecs.Get<voxel::Body>(m_player);
@@ -758,11 +843,11 @@ void Game::TrackLanding(bool swimming, bool seated) {
 		const float fall = m_playerGravity < 0.f ? 0.f : m_fallStartY - t->position.y;
 		if (fall > 0.6f) {
 			const int fx = math::FastFloor(t->position.x), fy = math::FastFloor(t->position.y - b->halfExtents.y - 0.1f), fz = math::FastFloor(t->position.z);
-			const script::Value self(double(m_player.Bits()));
-			Emit("player_landed", script::Value(script::Map{{"player", self}, {"actor", self},
-															{"fall", script::Value(fall)},
-															{"block", script::Value(m_content.blocks.Get(m_world->GetBlock(fx, fy, fz)).name)},
-															{"x", script::Value(t->position.x)}, {"y", script::Value(t->position.y)}, {"z", script::Value(t->position.z)}}));
+			const Value self(double(m_player.Bits()));
+			Emit("player_landed", Value(Map{{"player", self}, {"actor", self},
+															{"fall", Value(fall)},
+															{"block", Value(m_content.blocks.Get(m_world->GetBlock(fx, fy, fz)).name)},
+															{"x", Value(t->position.x)}, {"y", Value(t->position.y)}, {"z", Value(t->position.z)}}));
 		}
 	}
 }
@@ -786,10 +871,10 @@ void Game::TouchBlocks(bool loaded) {
 			const voxel::BlockId id = m_world->GetBlock(cells[k].x, cells[k].y, cells[k].z);
 			if (id == voxel::kAir || (k == 1 && !b->onGround))
 				continue;
-			const script::Value self(double(m_player.Bits()));
-			Emit("entity_touch_block", script::Value(script::Map{{"e", self}, {"x", script::Value(cells[k].x)}, {"y", script::Value(cells[k].y)},
-																 {"z", script::Value(cells[k].z)}, {"block", script::Value(m_content.blocks.Get(id).name)},
-																 {"landed", script::Value(k == 1)}}));
+			const Value self(double(m_player.Bits()));
+			Emit("entity_touch_block", Value(Map{{"e", self}, {"x", Value(cells[k].x)}, {"y", Value(cells[k].y)},
+																 {"z", Value(cells[k].z)}, {"block", Value(m_content.blocks.Get(id).name)},
+																 {"landed", Value(k == 1)}}));
 		}
 	}
 }
@@ -813,7 +898,13 @@ void Game::UpdateSwimming(const PlayerInput &in, float dt, math::FVector3 &v, vo
 	const float cp = std::cos(m_pitch);
 	const math::FVector3 look{std::sin(m_yaw) * cp, std::sin(m_pitch), -std::cos(m_yaw) * cp};
 	const math::FVector3 right{std::cos(m_yaw), 0, std::sin(m_yaw)};
-	math::FVector3 dir = look * in.moveZ + right * in.moveX;
+	math::FVector3 dir;
+	if (m_swimStyle == voxel::SwimStyle::Backstroke) {
+		// Dos crawlé : la tête mène la nage à l'horizontale, même si la caméra regarde le ciel.
+		dir = math::FVector3{std::sin(m_yaw), 0.f, -std::cos(m_yaw)} * in.moveZ + right * in.moveX;
+	} else {
+		dir = look * in.moveZ + right * in.moveX;
+	}
 	if (dir.LengthSq() > 1.f)
 		dir = dir.Normalized();
 	float speed = 2.8f;
@@ -834,7 +925,7 @@ void Game::UpdateSwimming(const PlayerInput &in, float dt, math::FVector3 &v, vo
 	const int eyeY = math::FastFloor(t->position.y + b.halfExtents.y * 0.55f);
 	const bool headUnder = m_world->IsLoaded(hx, eyeY, hz) && m_content.blocks.Get(m_world->GetBlock(hx, eyeY, hz)).IsLiquid();
 	if (in.jump) {
-		if (!headUnder) { // tête déjà hors de l'eau : sortir d'un saut
+		if (!headUnder) { // tête déjà hors de l'eau : sortir d'un saut (facultatif, la berge se gravit seule)
 			v.y = 6.5f;
 			return;
 		}
@@ -854,9 +945,10 @@ void Game::Interact(const PlayerInput &input, float dt) {
 		(m_pendingClick == 2 ? m_prevSecondary : m_prevPrimary) = false;
 		m_pendingClick = 0;
 	}
-	const bool pressedL = in.primary && !m_prevPrimary, pressedR = in.secondary && !m_prevSecondary;
+	const bool pressedL = in.primary && !m_prevPrimary, pressedR = in.secondary && !m_prevSecondary, pressedUse = in.use && !m_prevUse;
 	m_prevPrimary = in.primary;
 	m_prevSecondary = in.secondary;
+	m_prevUse = in.use;
 	if (!in.primary)
 		m_leftCancelled = false;
 	const float reach = Creative() ? 8.f : 5.f;
@@ -864,23 +956,32 @@ void Game::Interact(const PlayerInput &input, float dt) {
 	const math::FVector3 dir = math::DirectionFromYawPitch(m_yaw, m_pitch);
 	m_target = m_world->Raycast(eye, dir, reach);
 	m_targetEntity = PickEntityRay(m_ecs, eye, dir, reach, m_player);
+	if (m_targetEntity && m_riding && m_targetEntity->first == m_riding->vehicle)
+		m_targetEntity.reset();
 	if (m_targetEntity && m_target && m_target->distance < m_targetEntity->second)
 		m_targetEntity.reset(); // un bloc cache l'entité
-	if (m_targetEntity)
+	// À bord : une commande du véhicule (volant, levier…) passe devant ce qu'il y a derrière elle.
+	m_aimedControl = AimedControl(eye, dir);
+	if (m_targetEntity || m_aimedControl)
 		m_target.reset();
+	if (m_aimedControl)
+		m_targetEntity.reset();
 	m_breakCooldown = std::max(0.f, m_breakCooldown - dt);
 	if (Visitor() || (!Remote() && !AllowedAction("action.build"))) // regarde sans toucher
 		if (Visitor() || !AllowedAction("action.interact")) {
 			m_actionHint.clear();
 			m_target.reset();
 			m_targetEntity.reset();
+			m_aimedControl.reset();
 			StopMining();
 			return;
 		}
 
 	// Indication sous le viseur : action du clic droit sur l'objet visé.
 	m_actionHint.clear();
-	if (m_targetEntity) {
+	if (m_aimedControl) {
+		m_actionHint = ui::Tr(m_aimedControl->label);
+	} else if (m_targetEntity) {
 		m_actionHint = ui::Tr("hud.hint.creature");
 	} else if (m_target) {
 		const voxel::BlockDef &def = m_content.blocks.Get(m_target->id);
@@ -897,6 +998,8 @@ void Game::Interact(const PlayerInput &input, float dt) {
 	}
 	if (m_seat || m_bed)
 		m_actionHint = m_bed ? ui::Tr("hud.hint.get_up") : ui::Tr("hud.hint.stand_up");
+	else if (m_riding && !m_targetEntity && !m_target && !m_aimedControl)
+		m_actionHint = ui::Tr("hud.hint.dismount");
 
 	if (pressedL)
 		m_swing = 0.f;
@@ -910,7 +1013,15 @@ void Game::Interact(const PlayerInput &input, float dt) {
 	if (Remote())
 		return; // le serveur applique les clics envoyés (game/remote.cpp)
 	const bool build = AllowedAction("action.build"), use = AllowedAction("action.interact");
-	// ── Clic gauche : frapper une entité, fonction du mod, ou casser le bloc ──
+	if (m_aimedControl) { // l'un ou l'autre clic, ou E
+		StopMining();
+		if (use && (pressedL || pressedR || pressedUse)) {
+			m_breakCooldown = 0.4f;
+			ClickEntity(m_riding->vehicle, !pressedL, m_aimedControl->id);
+		}
+		return;
+	}
+	// ── Clic gauche : frapper une entité, fonction du plugin, ou casser le bloc ──
 	if (pressedL && m_targetEntity) {
 		ClickEntity(m_targetEntity->first, false);
 		return;
@@ -953,7 +1064,7 @@ void Game::Interact(const PlayerInput &input, float dt) {
 			EquipArmor(held.id);
 			return;
 		}
-		// Objet ordinaire (pas un bloc) : les mods décident (manger, boire, lancer…).
+		// Objet ordinaire (pas un bloc) : les plugins décident (manger, boire, lancer…).
 		if (!held.Empty() && SelectedBlock() == voxel::kAir && UseItem(held.id)) {
 			m_breakCooldown = 0.25f;
 			return;
@@ -977,38 +1088,38 @@ void Game::Interact(const PlayerInput &input, float dt) {
 	}
 }
 
-script::Value Game::ClickPayload(bool right) const {
-	script::Map m{{"button", script::Value(right ? "right" : "left")},
-				  {"player", script::Value(double(m_player.Bits()))},
-				  {"actor", script::Value(double(m_player.Bits()))},
-				  {"sneaking", script::Value(m_crouching)}};
+Value Game::ClickPayload(bool right) const {
+	Map m{{"button", Value(right ? "right" : "left")},
+				  {"player", Value(double(m_player.Bits()))},
+				  {"actor", Value(double(m_player.Bits()))},
+				  {"sneaking", Value(m_crouching)}};
 	const ItemStack &held = Held(true);
-	m["held"] = held.Empty() ? script::Value() : script::Value(m_content.ItemName(held.id));
-	return script::Value(std::move(m));
+	m["held"] = held.Empty() ? Value() : Value(m_content.ItemName(held.id));
+	return Value(std::move(m));
 }
 
 bool Game::ClickBlock(const voxel::RayHit &hit, bool right) {
 	const voxel::BlockDef &def = m_content.blocks.Get(hit.id);
 	const math::IVec3 root = RootOf(hit.block, hit.id);
-	script::Value ev = ClickPayload(right);
-	script::Map &m = *ev.AsMap();
-	m["x"] = script::Value(hit.block.x);
-	m["y"] = script::Value(hit.block.y);
-	m["z"] = script::Value(hit.block.z);
-	m["root_x"] = script::Value(root.x);
-	m["root_y"] = script::Value(root.y);
-	m["root_z"] = script::Value(root.z);
-	m["nx"] = script::Value(hit.normal.x);
-	m["ny"] = script::Value(hit.normal.y);
-	m["nz"] = script::Value(hit.normal.z);
-	m["block"] = script::Value(def.name);
-	// Fonctions des mods : évènement générique, puis gestionnaires ciblés et fonction du bloc.
+	Value ev = ClickPayload(right);
+	Map &m = *ev.AsMap();
+	m["x"] = Value(hit.block.x);
+	m["y"] = Value(hit.block.y);
+	m["z"] = Value(hit.block.z);
+	m["root_x"] = Value(root.x);
+	m["root_y"] = Value(root.y);
+	m["root_z"] = Value(root.z);
+	m["nx"] = Value(hit.normal.x);
+	m["ny"] = Value(hit.normal.y);
+	m["nz"] = Value(hit.normal.z);
+	m["block"] = Value(def.name);
+	// Fonctions des plugins : évènement générique, puis gestionnaires ciblés et fonction du bloc.
 	bool cancelled = Emit("block_click", ev);
-	if (m_scripts) {
+	if (m_pluginHost) {
 		std::vector<std::string> targets = {def.name, "block", "*"};
 		for (const std::string &tag : def.tags)
 			targets.push_back("#" + tag);
-		cancelled = m_scripts->Interact(targets, ev, right ? std::string_view(def.interact.call) : std::string_view()) || cancelled;
+		cancelled = m_pluginHost->Interact(targets, ev, right ? std::string_view(def.interact.call) : std::string_view()) || cancelled;
 	}
 	if (!right)
 		return cancelled;
@@ -1034,28 +1145,35 @@ bool Game::ClickBlock(const voxel::RayHit &hit, bool right) {
 	return !def.interact.Empty();
 }
 
-bool Game::ClickEntity(ecs::Entity e, bool right) {
+bool Game::ClickEntity(ecs::Entity e, bool right, std::string_view control) {
 	const auto *kind = m_ecs.Get<voxel::Kind>(e);
 	const auto *t = m_ecs.Get<voxel::Transform>(e);
 	const std::string kindId = kind ? kind->id : std::string();
-	script::Value ev = ClickPayload(right);
-	script::Map &m = *ev.AsMap();
-	const script::Value entity(double(e.Bits()));
+	Value ev = ClickPayload(right);
+	Map &m = *ev.AsMap();
+	const Value entity(double(e.Bits()));
 	m["entity"] = entity;
 	m["e"] = entity;
-	m["kind"] = script::Value(kindId);
+	m["kind"] = Value(kindId);
+	if (!control.empty())
+		m["control"] = Value(control);
 	if (t) {
-		m["x"] = script::Value(t->position.x);
-		m["y"] = script::Value(t->position.y);
-		m["z"] = script::Value(t->position.z);
+		m["x"] = Value(t->position.x);
+		m["y"] = Value(t->position.y);
+		m["z"] = Value(t->position.z);
 	}
 	m_swing = 0.f;
 	bool cancelled = Emit("entity_click", ev);
-	if (m_scripts) {
+	if (m_pluginHost) {
 		const std::string targets[] = {kindId.empty() ? std::string("?") : kindId, "entity", "*"};
-		cancelled = m_scripts->Interact(targets, ev) || cancelled;
+		// Clic droit : la fonction « onInteract » de la définition (commerce, dialogue…).
+		std::string call;
+		if (const auto it = m_content.contentDefs.find("entity:" + kindId); right && it != m_content.contentDefs.end() && it->second)
+			if (const auto on = it->second->Get("onInteract"); on && on->IsString())
+				call = std::string_view(on->AsString());
+		cancelled = m_pluginHost->Interact(targets, ev, call) || cancelled;
 	}
-	if (cancelled || right || !m_ecs.IsAlive(e))
+	if (cancelled || right || !control.empty() || !m_ecs.IsAlive(e))
 		return cancelled;
 	// Clic gauche par défaut : coup (dégâts et recul). L'arme tenue fixe les dégâts.
 	if (!AllowedAction(IsPlayer(e) ? "action.pvp" : "action.attack"))
@@ -1080,7 +1198,7 @@ math::IVec3 Game::RootOf(const math::IVec3 &p, voxel::BlockId id) const {
 		return p;
 	const math::IVec3 turned = p + TurnOffset(def.partOf, m_world->GetOrient(p.x, p.y, p.z));
 	const math::IVec3 plain{p.x + def.partOf[0], p.y + def.partOf[1], p.z + def.partOf[2]};
-	// Blocs posés sans tourner leurs parties (anciens mondes, scripts) : décalage brut.
+	// Blocs posés sans tourner leurs parties (anciens mondes, plugins) : décalage brut.
 	for (const math::IVec3 &root : {turned, plain})
 		for (const voxel::BlockPart &part : m_content.blocks.Get(m_world->GetBlock(root.x, root.y, root.z)).parts)
 			if (part.block == def.name && PartCell(root, part) == p)
@@ -1125,7 +1243,7 @@ bool Game::ToggleBlock(const math::IVec3 &root) {
 			const math::IVec3 q = root + TurnOffset(part.offset, turned);
 			m_world->SetBlock(q.x, q.y, q.z, pid, turned);
 		}
-	const bool moves = !w.swing.empty() && FeatureOn("core:block_swing");
+	const bool moves = !w.swing.empty() && FeatureOn("vanilla:block_swing");
 	if (m_options.sink) {
 		if (moves)
 			m_options.sink->Swing(root, w.pieces.front().from, orient);
@@ -1137,8 +1255,8 @@ bool Game::ToggleBlock(const math::IVec3 &root) {
 	}
 	if (!from.interact.sound.empty())
 		PlaySound(from.interact.sound, root.ToFloat() + math::FVector3(0.5f));
-	Emit("block_toggled", script::Value(script::Map{{"x", script::Value(root.x)}, {"y", script::Value(root.y)}, {"z", script::Value(root.z)},
-													{"from", script::Value(from.name)}, {"to", script::Value(toDef.name)}}));
+	Emit("block_toggled", Value(Map{{"x", Value(root.x)}, {"y", Value(root.y)}, {"z", Value(root.z)},
+													{"from", Value(from.name)}, {"to", Value(toDef.name)}}));
 	return true;
 }
 
@@ -1185,8 +1303,8 @@ void Game::DrawSwingingBlocks() {
 	}
 }
 
-// Son d'un matériau de bloc : « core:stone_hit », « core:wood_footstep »… (vide si aucun).
-// Son d'une matière : « core:wood » + « place » → « core:wood_place » (déclaré par le mod).
+// Son d'un matériau de bloc : « vanilla:stone_hit », « vanilla:wood_footstep »… (vide si aucun).
+// Son d'une matière : « vanilla:wood » + « place » → « vanilla:wood_place » (déclaré par le plugin).
 static std::string MaterialSound(std::string_view group, std::string_view event) {
 	return group.empty() ? std::string() : std::format("{}_{}", group, event);
 }
@@ -1220,6 +1338,9 @@ bool Game::PlaceBlock(const math::IVec3 &p, voxel::BlockId id) {
 			Notify(i18n::Msg("game.place.no_room"));
 			return false;
 		}
+	const Value placer(double(m_player.Bits()));
+	if (Emit("block_place", Value(Map{{"x", Value(p.x)}, {"y", Value(p.y)}, {"z", Value(p.z)}, {"block", Value(def.name)}, {"player", placer}, {"actor", placer}})))
+		return false; // refusé par un plugin (zone protégée, attente d'une manche…)
 	if (!m_world->SetBlock(p.x, p.y, p.z, id, orient))
 		return false;
 	for (const voxel::BlockPart &part : def.parts)
@@ -1227,9 +1348,9 @@ bool Game::PlaceBlock(const math::IVec3 &p, voxel::BlockId id) {
 			const math::IVec3 q = p + TurnOffset(part.offset, orient);
 			m_world->SetBlock(q.x, q.y, q.z, pid, orient);
 		}
-	Emit("block_placed", script::Value(script::Map{{"x", script::Value(p.x)}, {"y", script::Value(p.y)}, {"z", script::Value(p.z)},
-												   {"block", script::Value(def.name)}, {"player", script::Value(double(m_player.Bits()))},
-												   {"actor", script::Value(double(m_player.Bits()))}}));
+	Emit("block_placed", Value(Map{{"x", Value(p.x)}, {"y", Value(p.y)}, {"z", Value(p.z)},
+												   {"block", Value(def.name)}, {"player", Value(double(m_player.Bits()))},
+												   {"actor", Value(double(m_player.Bits()))}}));
 	// Son de pose selon le matériau du bloc.
 	const std::string place = MaterialSound(def.soundGroup, "place");
 	PlaySound(place.empty() ? m_content.SoundFor("place") : place, m_camera.position, 0.7f);
@@ -1245,6 +1366,9 @@ voxel::BlockId Game::BreakBlock(const math::IVec3 &p) {
 	if (rootId == voxel::kAir)
 		rootId = hitId;
 	const voxel::BlockDef rootDef = m_content.blocks.Get(rootId);
+	const Value breaker(double(m_player.Bits()));
+	if (Emit("block_break", Value(Map{{"x", Value(root.x)}, {"y", Value(root.y)}, {"z", Value(root.z)}, {"block", Value(rootDef.name)}, {"player", breaker}, {"actor", breaker}})))
+		return voxel::kAir; // refusé par un plugin
 	std::vector<math::IVec3> partCells; // avant d'enlever la racine : son orientation les place
 	for (const voxel::BlockPart &part : rootDef.parts)
 		partCells.push_back(PartCell(root, part));
@@ -1259,15 +1383,15 @@ voxel::BlockId Game::BreakBlock(const math::IVec3 &p) {
 	if (m_seat && root.x == m_seat->x && root.y == m_seat->y && root.z == m_seat->z)
 		StandUp();
 	// Objet récupéré : la racine (porte entière) ; un état non ramassable (porte ouverte,
-	// lampe éteinte) rend sa forme de base. Le butin lui-même est une règle des mods.
+	// lampe éteinte) rend sa forme de base. Le butin lui-même est une règle des plugins.
 	voxel::BlockId itemId = rootId;
 	if (!rootDef.item && !rootDef.interact.toggle.empty())
 		if (const voxel::BlockId base = m_content.blocks.Find(rootDef.interact.toggle); base != voxel::kAir && m_content.blocks.Get(base).item)
 			itemId = base;
-	Emit("block_broken", script::Value(script::Map{{"x", script::Value(root.x)}, {"y", script::Value(root.y)}, {"z", script::Value(root.z)},
-												   {"block", script::Value(rootDef.name)}, {"item", script::Value(m_content.blocks.Get(itemId).name)},
-												   {"player", script::Value(double(m_player.Bits()))},
-												   {"actor", script::Value(double(m_player.Bits()))}}));
+	Emit("block_broken", Value(Map{{"x", Value(root.x)}, {"y", Value(root.y)}, {"z", Value(root.z)},
+												   {"block", Value(rootDef.name)}, {"item", Value(m_content.blocks.Get(itemId).name)},
+												   {"player", Value(double(m_player.Bits()))},
+												   {"actor", Value(double(m_player.Bits()))}}));
 	return itemId;
 }
 
@@ -1294,13 +1418,14 @@ void Game::MineBlock(const math::IVec3 &p, float dt) {
 		m_hitSoundTimer = 0.22f;
 		const std::string hit = MaterialSound(def.soundGroup, "hit");
 		PlaySound(hit.empty() ? m_content.SoundFor("step") : hit, m_camera.position, 0.7f);
-		Emit("block_hit", script::Value(script::Map{{"x", script::Value(p.x)}, {"y", script::Value(p.y)}, {"z", script::Value(p.z)},
-													{"block", script::Value(def.name)}, {"progress", script::Value(double(m_miningProgress))}}));
+		Emit("block_hit", Value(Map{{"x", Value(p.x)}, {"y", Value(p.y)}, {"z", Value(p.z)},
+													{"block", Value(def.name)}, {"progress", Value(double(m_miningProgress))}}));
 	}
 	if (m_miningProgress >= 1.f) { // bloc cassé
 		const std::string group = def.soundGroup;
 		StopMining();
-		(void)BreakBlock(p); // éclats et butin : évènement « block_broken » (core/scripts/blocks.script)
+		if (BreakBlock(p) == voxel::kAir) // éclats et butin : évènement « block_broken » (vanilla/src/blocks.cpp)
+			return;
 		if (m_swing >= 1.f)
 			m_swing = 0.f;
 		const std::string dug = MaterialSound(group, "dug");
@@ -1347,10 +1472,13 @@ bool Game::SitOn(const math::IVec3 &block) {
 	(void)SetCrouch(false);
 	const voxel::BlockDef &def = m_content.blocks.Get(m_world->GetBlock(block.x, block.y, block.z));
 	float seatTop = 0.f; // haut de l'assise, relatif au centre de la cellule
-	const std::vector<voxel::BlockBox> &boxes = def.collision.empty() ? def.boxes : def.collision;
-	if (!boxes.empty()) {
+	if (!def.collision.empty()) {
 		seatTop = -0.5f;
-		for (const voxel::BlockBox &box : boxes)
+		for (const voxel::SolidBox &box : def.collision)
+			seatTop = std::max(seatTop, box.max.y);
+	} else if (!def.boxes.empty()) {
+		seatTop = -0.5f;
+		for (const voxel::BlockBox &box : def.boxes)
 			seatTop = std::max(seatTop, box[4]);
 	}
 	// Orientation : dos au dossier (géométrie au-dessus de l'assise), sinon dans l'axe du regard.
@@ -1380,8 +1508,8 @@ bool Game::SitOn(const math::IVec3 &block) {
 	if (auto *v = m_ecs.Get<voxel::Velocity>(m_player))
 		v->value = {};
 	Notify(i18n::Msg("game.sit.seated", m_content.ItemMessage(m_content.FindItem(def.name))));
-	Emit("player_sit", script::Value(script::Map{{"x", script::Value(block.x)}, {"y", script::Value(block.y)}, {"z", script::Value(block.z)},
-												 {"block", script::Value(def.name)}}));
+	Emit("player_sit", Value(Map{{"x", Value(block.x)}, {"y", Value(block.y)}, {"z", Value(block.z)},
+												 {"block", Value(def.name)}}));
 	return true;
 }
 
@@ -1417,8 +1545,8 @@ bool Game::SleepIn(const math::IVec3 &block) {
 	m_pitch = 0.35f;
 	const bool night = m_timeOfDay < 0.23f || m_timeOfDay > 0.77f;
 	Notify(i18n::Msg(night ? "game.sleep.good_night" : "game.sleep.not_night"));
-	Emit("player_sleep", script::Value(script::Map{{"x", script::Value(root.x)}, {"y", script::Value(root.y)}, {"z", script::Value(root.z)},
-												   {"night", script::Value(night)}}));
+	Emit("player_sleep", Value(Map{{"player", Value(double(m_player.Bits()))}, {"x", Value(root.x)}, {"y", Value(root.y)}, {"z", Value(root.z)},
+												   {"night", Value(night)}}));
 	return true;
 }
 
@@ -1445,7 +1573,7 @@ void Game::PlayGesture(voxel::AvatarGesture g) {
 	m_gestureTime = 0.f;
 	if (m_options.sink)
 		m_options.sink->Gesture(m_player, int(g));
-	Emit("player_gesture", script::Value(script::Map{{"gesture", script::Value(voxel::AvatarGestureId(g))}}));
+	Emit("player_gesture", Value(Map{{"gesture", Value(voxel::AvatarGestureId(g))}}));
 }
 
 void Game::UpdateAvatar(const PlayerInput &in, float dt) {
@@ -1461,10 +1589,14 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 	S state = S::Stand;
 	if (m_bed)
 		state = S::Sleep;
+	else if (m_riding)
+		state = S::Ride;
 	else if (m_seat)
 		state = S::Sit;
 	else if (m_flying)
 		state = S::Fly;
+	else if (m_climbing)
+		state = S::Climb;
 	else if (inLiquid)
 		state = S::Swim;
 	else if (!b->onGround && (m_fallStartY - t->position.y > 4.f || m_avatarState == S::FreeFall) && v->value.y < -10.f)
@@ -1520,7 +1652,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 		if (night && m_sleepTime > 4.f) {
 			m_timeOfDay = 0.26f;
 			Say(i18n::Msg("game.sleep.good_morning"), m_ui.Style().accent);
-			Emit("player_wake", script::Value());
+			Emit("player_wake", Value());
 			StandUp();
 		} else if (!night && m_sleepTime > 6.f) {
 			StandUp();
@@ -1528,7 +1660,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 	}
 
 	// Position du corps et de l'œil (caméra « sur le visage », au niveau des yeux).
-	const bool upsideDown = m_playerGravity < 0.f && !m_flying && state != S::Sit && state != S::Sleep && FeatureOn("core:inverted_view");
+	const bool upsideDown = m_playerGravity < 0.f && !m_flying && state != S::Sit && state != S::Ride && state != S::Sleep && FeatureOn("vanilla:inverted_view");
 	m_flip += std::clamp((upsideDown ? 1.f : 0.f) - m_flip, -dt * 4.f, dt * 4.f);
 	const float roll = m_flip * m_flip * (3.f - 2.f * m_flip) * math::PI, side = std::cos(roll);
 	math::FVector3 eyeLocal = voxel::AvatarEye(m_pose);
@@ -1538,10 +1670,10 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 		m_bodyYaw = std::atan2(-m_lieDirection.x, m_lieDirection.z);
 		m_bodyOrigin = m_restAnchor;
 		eye = m_bodyOrigin + YawRotate(eyeLocal, m_bodyYaw);
-	} else if (state == S::Sit) {
-		m_bodyYaw = m_yaw;
+	} else if (state == S::Sit || state == S::Ride) {
+		m_bodyYaw = m_riding ? m_riding->yaw : m_yaw;
 		m_bodyOrigin = m_restAnchor;
-		eye = m_bodyOrigin + YawRotate(eyeLocal, m_bodyYaw);
+		eye = m_bodyOrigin + RideDirection(eyeLocal);
 	} else if (state == S::Swim || state == S::FreeFall) {
 		// L'œil reste dans la boîte de collision ; le corps (allongé) s'étend derrière lui.
 		m_bodyYaw = m_yaw;
@@ -1561,11 +1693,15 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 	}
 	m_eye = eye;
 	m_camera.yaw = m_yaw;
-	m_camera.pitch = m_pitch;
+	const bool backstroke = state == S::Swim && m_swimStyle == voxel::SwimStyle::Backstroke;
+	m_backstrokeBlend += ((backstroke ? 1.f : 0.f) - m_backstrokeBlend) * std::min(1.f, dt * 6.f);
+	// Dos crawlé à la première personne : le visage est tourné vers le ciel.
+	const float viewPitch = m_cameraMode == CameraMode::FirstPerson ? math::Lerp(m_pitch, 1.16f, m_backstrokeBlend) : m_pitch;
+	m_camera.pitch = viewPitch;
 	m_camera.roll = roll;
 	m_camera.position = eye;
 	if (m_cameraMode != CameraMode::FirstPerson) {
-		const math::FVector3 look = math::DirectionFromYawPitch(m_yaw, m_pitch);
+		const math::FVector3 look = math::DirectionFromYawPitch(m_yaw, viewPitch);
 		math::FVector3 away = look;
 		float dist = 3.f;
 		if (m_cameraMode == CameraMode::ThirdBack) {
@@ -1592,7 +1728,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 		m_camera.position = eye + away * dist;
 		if (m_cameraMode == CameraMode::ThirdFront) {
 			m_camera.yaw = m_yaw + math::PI;
-			m_camera.pitch = -m_pitch;
+			m_camera.pitch = -viewPitch;
 		} else if (m_cameraMode == CameraMode::ThirdSide) {
 			m_camera.yaw = m_yaw - math::PI * 0.5f;
 			m_camera.pitch = -0.12f;
@@ -1614,7 +1750,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 void Game::ToggleInventory() noexcept {
 	if (m_options.headless) { // le menu est chez le joueur
 		if (m_options.sink)
-			m_options.sink->OpenUi(m_player, "inventory", script::Value());
+			m_options.sink->OpenUi(m_player, "inventory", Value());
 		return;
 	}
 	m_inventoryOpen = !m_inventoryOpen;
@@ -1744,9 +1880,9 @@ bool Game::DropFromInventory(ItemId item, int count) {
 		if (auto *v = m_ecs.Get<voxel::Velocity>(e))
 			v->value = dir * 5.5f + math::FVector3{0.f, 1.4f, 0.f};
 	m_swing = 0.f;
-	Emit("item_dropped", script::Value(script::Map{{"player", script::Value(double(m_player.Bits()))},
-												   {"item", script::Value(m_content.ItemName(item))},
-												   {"count", script::Value(double(taken))}}));
+	Emit("item_dropped", Value(Map{{"player", Value(double(m_player.Bits()))},
+												   {"item", Value(m_content.ItemName(item))},
+												   {"count", Value(double(taken))}}));
 	return true;
 }
 
@@ -1838,7 +1974,7 @@ bool Game::EquipArmor(ItemId item) {
 	PlaySound(m_content.SoundFor("equip"), m_camera.position, 0.8f);
 	const int points = ArmorPoints();
 	Notify(i18n::Msg("game.armor.equipped", points, m_content.ItemMessage(item)));
-	Emit("armor_equipped", script::Value(script::Map{{"item", script::Value(def->name)}, {"slot", script::Value(def->armorSlot)}}));
+	Emit("armor_equipped", Value(Map{{"item", Value(def->name)}, {"slot", Value(def->armorSlot)}}));
 	return true;
 }
 
@@ -1927,7 +2063,7 @@ void Game::RefreshAvatarTexture() {
 }
 
 void Game::EnsureAvatarRig() {
-	const voxel::ModInfo *core = m_content.mods.Find("core");
+	const voxel::PluginInfo *core = m_content.plugins.Find("vanilla");
 	fs::path path = core ? core->directory / "models" / "player_avatar.json" : fs::path{};
 	if (path != m_avatarRigPath) {
 		m_avatarRigPath = path;
@@ -1962,31 +2098,89 @@ std::vector<voxel::PartOffset> Game::AvatarRigPose() const {
 	return voxel::AvatarPoseForRig(m_pose, m);
 }
 
-const Game::EntityVisual &Game::VisualOf(std::string_view kind) {
-	if (const auto it = m_entityVisuals.find(kind); it != m_entityVisuals.end())
+const Game::EntityVisual &Game::VisualOf(std::string_view kind, std::string_view skinId) {
+	const std::string key = skinId.empty() ? std::string(kind) : std::format("{}|{}", kind, skinId);
+	if (const auto it = m_entityVisuals.find(key); it != m_entityVisuals.end())
 		return it->second;
 	EntityVisual v;
-	if (const EntityRig *rig = m_content.FindEntityRig(kind))
+	if (const EntityRig *known = m_content.FindEntityRig(kind)) {
+		EntityRig chosen = *known;
+		if (!skinId.empty())
+			chosen.skin = skinId;
+		const EntityRig *rig = &chosen;
 		if (const auto mit = m_content.rigModels.find(rig->model); mit != m_content.rigModels.end())
 			if (auto skin = m_content.EntitySkinImage(*rig); skin && skin->GetWidth() > 0) {
 				v.model = mit->second;
 				v.scale = rig->scale;
 				v.yaw = rig->yaw * math::DEG2RAD;
+				v.shader = {rig->rim, rig->emissive, rig->opacity, rig->pulse};
 				if (v.model.boxUv)
 					voxel::FitToTexture(v.model, skin->GetWidth(), skin->GetHeight());
-				else // maillage de hauteur 1 : taille de la créature
+				else if (v.model.unitHeight) // maillage de hauteur 1 : taille de la créature
 					v.scale *= std::max(rig->height, 0.05f);
-				v.handle = m_renderer->UploadModel(std::format("entity:{}", kind), skin->ToRgba8(), skin->GetWidth(), skin->GetHeight());
+				v.handle = m_renderer->UploadModel(std::format("entity:{}", key), skin->ToRgba8(), skin->GetWidth(), skin->GetHeight());
+				v.offset = rig->offset;
+				v.center = v.model.Bounds().Center() * (1.f / std::max(v.model.unitsPerBlock, 1.f));
+				for (int i = 1; i < v.model.Materials(); ++i) { // une image de moins que de matières : la dernière sert encore
+					EntityRig other = *rig;
+					if (!rig->materials.empty())
+						other.skin = rig->materials[std::min(size_t(i) - 1, rig->materials.size() - 1)];
+					const auto image = m_content.EntitySkinImage(other);
+					v.materials.push_back(image && image->GetWidth() > 0 ? m_renderer->UploadModel(std::format("entity:{}#{}", key, i), image->ToRgba8(), image->GetWidth(), image->GetHeight()) : v.handle);
+				}
 			}
+	}
 	if (!v.handle && !kind.empty() && kind != "voxel:item")
 		core::log::Warn("créature {} : modèle ou image introuvable", kind);
-	return m_entityVisuals.emplace(std::string(kind), std::move(v)).first->second;
+	return m_entityVisuals.emplace(key, std::move(v)).first->second;
+}
+
+voxel::MotionState Game::CreatureMotionState(ecs::Entity e) const {
+	const auto *k = m_ecs.Get<voxel::Kind>(e);
+	const auto *t = m_ecs.Get<voxel::Transform>(e);
+	const auto *b = m_ecs.Get<voxel::Body>(e);
+	if (!k || !t || !b)
+		return voxel::MotionState::Idle;
+	const CreaturePlan &plan = PlanOf(k->id);
+	const auto *v = m_ecs.Get<voxel::Velocity>(e);
+	const float speed = v ? std::sqrt(v->value.x * v->value.x + v->value.z * v->value.z) : 0.f;
+	const int cx = math::FastFloor(t->position.x), cy = math::FastFloor(t->position.y), cz = math::FastFloor(t->position.z);
+	const bool inLiquid = m_world && m_world->IsLoaded(cx, cy, cz) && m_content.blocks.Get(m_world->GetBlock(cx, cy, cz)).IsLiquid();
+	if (inLiquid)
+		return voxel::MotionState::Swim;
+	if (plan.flies || (plan.bird && !b->onGround))
+		return voxel::MotionState::Fly;
+	if (!b->onGround) {
+		const float vy = v ? v->value.y : 0.f;
+		return vy > 0.55f ? voxel::MotionState::Jump : voxel::MotionState::Fall;
+	}
+	if (speed > std::max(0.25f, plan.speed * 1.12f))
+		return voxel::MotionState::Sprint;
+	if (speed > 0.25f)
+		return voxel::MotionState::Walk;
+	const auto hasTag = [&](std::string_view tag) { return std::ranges::find(plan.tags, tag) != plan.tags.end(); };
+	const bool animal = hasTag("animal") || hasTag("passive");
+	const bool unavailable = hasTag("hostile") || hasTag("undead") || hasTag("boss") || hasTag("aquatic") || plan.flies || plan.swims || plan.bird;
+	const bool night = m_timeOfDay > 0.78f || m_timeOfDay < 0.22f;
+	if (animal && !unavailable && night)
+		return voxel::MotionState::Sleep;
+	if (animal && !unavailable) { // broute / mange par moments quand il reste tranquille
+		const float seed = float((e.Bits() * 2654435761u) & 0xFFFFu) / 65535.f;
+		const float cycle = std::fmod(m_entityAnimTime * 0.085f + seed, 1.f);
+		if (cycle < 0.22f)
+			return voxel::MotionState::Eat;
+	}
+	return voxel::MotionState::Idle;
 }
 
 void Game::ReloadEntityModels() {
 	for (const auto &[kind, v] : m_entityVisuals)
-		if (v.handle)
+		if (v.handle) {
+			for (const uint64_t other : v.materials)
+				if (other != v.handle)
+					m_renderer->ReleaseModel(other);
 			m_renderer->ReleaseModel(v.handle);
+		}
 	m_entityVisuals.clear();
 }
 
@@ -1997,7 +2191,7 @@ void Game::BuildAvatar(std::vector<voxel::ModelVertex> &out) {
 	// Boîtes attachées (objets tenus, armure) : mêmes pour l'avatar procédural et le rig.
 	std::vector<voxel::AvatarBox> extras;
 	auto heldBox = [&](const ItemStack &s, bool rightHand, float row) {
-		if (s.Empty())
+		if (s.Empty() || m_avatarState == voxel::AvatarState::Ride) // les mains tiennent le volant
 			return;
 		const std::array<float, 4> side{64.f, row, 80.f, row + 16.f}, top{80.f, row, 96.f, row + 16.f};
 		// En vue subjective, l'objet est un peu plus petit et avancé pour ne pas masquer l'écran.
@@ -2111,7 +2305,7 @@ void Game::CollectSounds(const math::FVector3 &listener, std::vector<SoundSource
 		});
 	for (const OneShot &o : m_oneShots) // sons ponctuels (portes, lampes, armure…)
 		out.push_back({o.key, o.sound, o.position, o.volume, 24.f, false});
-	for (const Ambient &a : m_ambients) // ambiances des mods : sur l'auditeur, en fondu
+	for (const Ambient &a : m_ambients) // ambiances des plugins : sur l'auditeur, en fondu
 		if (a.gain > 0.001f)
 			out.push_back({a.key, a.sound, listener, a.volume * a.gain, 1000.f, a.loop, a.music});
 }
@@ -2148,12 +2342,15 @@ void Game::Save() {
 	DIAG_ZONE("Game::Save");
 	if (Remote())
 		return; // le serveur enregistre
+	Emit("world_save", Value()); // un plugin écrit ce qu'il gardait en mémoire
 	(void)m_permissions.Save();
 	if (const auto *t = m_ecs.Get<voxel::Transform>(m_player))
 		m_world->Storage().SetMeta("player", std::format("{},{},{},{},{},{}", t->position.x, t->position.y, t->position.z, m_yaw, m_pitch,
 														 m_flying ? 1 : 0));
 	m_world->Storage().SetMeta("time", std::to_string(m_timeOfDay));
 	m_world->Storage().SetMeta("weather", WeatherId(m_weather));
+	m_world->Storage().SetMeta("season", std::to_string(m_season));
+	m_world->Storage().SetMeta("snowPack", std::to_string(m_snowPack));
 	m_world->Storage().SetMeta("weatherTimer", std::to_string(m_weatherTimer));
 	SaveVitals();
 	if (!m_options.headless) {
@@ -2181,7 +2378,7 @@ void Game::Save() {
 // ── Rendu ─────────────────────────────────────────────────────────────────
 // Grille 3D autour de la caméra : opacité (ombres portées : les blocs opaques arrêtent la
 // lumière, le feuillage/verre/eau la filtrent) et lumière des blocs propagée (feu, lave,
-// lampes : niveau −1 par bloc, arrêtée par les blocs opaques — fonctionnalité core:block_light).
+// lampes : niveau −1 par bloc, arrêtée par les blocs opaques — fonctionnalité vanilla:block_light).
 // Refaite quand la caméra change de cellule (par pas de 4) ou quand le monde change, au plus
 // dix fois par seconde.
 void Game::UpdateLightVolume() {
@@ -2204,7 +2401,7 @@ void Game::UpdateLightVolume() {
 	m_lightLevel.assign(kCells, 0);
 	static std::vector<uint32_t> queue;
 	queue.clear();
-	const bool blockLight = FeatureOn("core:block_light");
+	const bool blockLight = FeatureOn("vanilla:block_light");
 	const math::IVec3 o = center - math::IVec3{kSize / 2, kSize / 2, kSize / 2};
 	auto index = [](int x, int y, int z) { return size_t(y) * kSize * kSize + size_t(z) * kSize + size_t(x); };
 	for (int y = 0; y < kSize; ++y)
@@ -2214,8 +2411,8 @@ void Game::UpdateLightVolume() {
 				uint8_t op = 0, emit = 0;
 				if (b != voxel::kAir) {
 					switch (m_content.blocks.MaterialOf(b)) {
-					case voxel::Material::Opaque: op = m_content.blocks.IsOpaque(b) ? 255 : 120; break;
-					case voxel::Material::Cutout: op = 140; break;	   // feuillage : filtre
+					case voxel::Material::Opaque: op = m_content.blocks.IsOpaque(b) ? 255 : m_content.blocks.Get(b).thickness < 16 ? 0 : 120; break;
+					case voxel::Material::Cutout: op = m_content.blocks.Get(b).thickness < 16 || m_content.blocks.Get(b).cross ? 0 : 140; break; // feuillage : filtre
 					case voxel::Material::Translucent: op = 90; break; // verre
 					case voxel::Material::Liquid: op = 40; break;	   // eau / lave
 					default: break;
@@ -2302,6 +2499,8 @@ const Game::DroppedItem &Game::DroppedOf(ecs::Entity e, std::string_view props) 
 
 void Game::BlockExtent(voxel::BlockId id, math::FVector3 &lo, math::FVector3 &hi, uint8_t orient) const {
 	const voxel::BlockDef &def = m_content.blocks.Get(id);
+	if (def.thickness < 16)
+		hi.y = float(def.thickness) / 16.f - 0.5f;
 	if (def.boxes.empty())
 		return;
 	lo = {0.5f, 0.5f, 0.5f};
@@ -2342,13 +2541,23 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		const float warm = std::pow(block, 1.7f) * 1.4f * (1.f - 0.75f * std::min(daylight, 1.f) * sky);
 		return math::FVector4{day + warm, day + warm * 0.72f, day + warm * 0.42f, 1.f};
 	};
-	auto emitModel = [&](uint64_t handle, const math::FMatrix4 &world, const math::FVector4 &tint, size_t first) {
+	auto emitModel = [&](uint64_t handle, const math::FMatrix4 &world, const math::FVector4 &tint, size_t first,
+						 const math::FVector4 &shader = {0.18f, 0.f, 1.f, 0.f}) {
 		if (m_sceneVertices.size() > first)
-			m_sceneDraws.push_back({handle, world, tint, uint32_t(first), uint32_t(m_sceneVertices.size() - first)});
+			m_sceneDraws.push_back({handle, world, tint, shader, uint32_t(first), uint32_t(m_sceneVertices.size() - first)});
 	};
 	const auto &ctx3 = *m_content.meshContext;
 	if (m_settings.showEntities && !m_options.preview) {
 		std::vector<voxel::ModelVertex> verts;
+		// Un modèle à plusieurs matières demande un dessin par image.
+		const auto emitVisual = [&](const EntityVisual &v, std::span<const voxel::PartOffset> pose, const math::FMatrix4 &world, const math::FVector4 &tint) {
+			for (size_t i = 0; i <= v.materials.size(); ++i) {
+				voxel::BuildModelMesh(v.model, pose, verts, v.materials.empty() ? -1 : int(i));
+				const size_t first = m_sceneVertices.size();
+				m_sceneVertices.insert(m_sceneVertices.end(), verts.begin(), verts.end());
+				emitModel(i == 0 ? v.handle : v.materials[i - 1], world, tint, first, v.shader);
+			}
+		};
 		m_world->ForEachEntityNear(eye, std::clamp(m_settings.entityRenderRadius, 0, 6), [&](ecs::Entity e) {
 			if (e == m_player || std::ranges::any_of(m_puppets, [&](const auto &p) { return p.second.player && p.second.entity == e; }))
 				return;
@@ -2364,7 +2573,7 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 				if (!d.item)
 					return;
 				const float seed = float(e.Bits() % 97) * 0.4f;
-				const float scale = float(m_content.features.Number("core:block_drops", "itemScale", 0.28));
+				const float scale = float(m_content.features.Number("vanilla:block_drops", "itemScale", 0.28));
 				const math::FVector3 at = t->position + math::FVector3{0.f, 0.06f + std::sin(now * 2.4f + seed) * 0.05f, 0.f};
 				const auto sky = uint8_t(std::lround(SkyLightNear(t->position) * 15.f));
 				const int copies = d.count >= 16 ? 3 : d.count >= 2 ? 2 : 1; // une pile se voit
@@ -2377,7 +2586,8 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 				}
 				return;
 			}
-			const EntityVisual &v = VisualOf(kindId);
+			const auto *look = m_ecs.Get<voxel::Skin>(e);
+			const EntityVisual &v = VisualOf(kindId, look ? std::string_view(look->id) : std::string_view{});
 			if (!v.handle) { // aucun modèle : boîte de couleur
 				const sdl3::Color c = KindColor(kindId);
 				m_boxes.push_back({t->position, b->halfExtents, c.r, c.g, c.b, 255});
@@ -2390,32 +2600,85 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			mo.last = now;
 			const float target = std::clamp(speed / 1.4f, 0.f, 1.f);
 			mo.amount += (target - mo.amount) * std::min(1.f, dt * 8.f);
-			mo.phase += speed * dt * 3.2f; // l'allure suit la distance parcourue
-			const voxel::Animation *clip = nullptr;
-			for (const voxel::Animation &a : v.model.animations)
-				if (a.name == (mo.amount > 0.25f ? "walk" : "idle"))
-					clip = &a;
-			std::vector<voxel::PartOffset> pose = clip ? voxel::SamplePose(v.model, clip, now) : std::vector<voxel::PartOffset>{};
-			voxel::MotionInput in{mo.phase, clip ? 0.f : mo.amount, now, 0.f, 0.f};
-			// La tête suit le joueur proche.
-			if (const math::FVector3 d = eye - (t->position + math::FVector3{0.f, b->halfExtents.y * 0.6f, 0.f}); d.LengthSq() < 64.f) {
-				const float flat = std::sqrt(d.x * d.x + d.z * d.z);
-				in.lookPitch = std::clamp(std::atan2(d.y, std::max(flat, 0.1f)) * math::RAD2DEG, -35.f, 35.f);
+			mo.phase += speed * dt * (speed > 2.4f ? 4.2f : 3.2f); // l'allure suit la distance parcourue
+			const auto *growth = m_ecs.Get<voxel::Growth>(e);
+			const float grown = growth ? growth->scale : 1.f;
+			const voxel::MotionState state = CreatureMotionState(e);
+			const voxel::Animation *asked = PlayedClipOf(e, v.model, now);
+			const voxel::Animation *clip = asked ? asked : voxel::ClipFor(v.model, state);
+			// Une animation demandée part de son début.
+			const float clock = asked ? now - m_ecs.Get<voxel::PlayedClip>(e)->start : now;
+			std::vector<voxel::PartOffset> pose = clip ? voxel::SamplePose(v.model, clip, clock) : std::vector<voxel::PartOffset>{};
+			voxel::MotionInput in;
+			in.walkPhase = mo.phase;
+			in.walkAmount = clip ? 0.f : mo.amount;
+			in.time = now;
+			// La tête suit le joueur proche (sauf pendant le sommeil, le repos, le repas ou le vol).
+			if (state != voxel::MotionState::Sleep && state != voxel::MotionState::Death &&
+				state != voxel::MotionState::Eat && state != voxel::MotionState::Fly) {
+				if (const math::FVector3 d = eye - (t->position + math::FVector3{0.f, b->halfExtents.y * 0.6f, 0.f}); d.LengthSq() < 64.f) {
+					const float flat = std::sqrt(d.x * d.x + d.z * d.z);
+					in.lookPitch = std::clamp(std::atan2(d.y, std::max(flat, 0.1f)) * math::RAD2DEG, -35.f, 35.f);
+					// Lacet : le visage du rig est +Z, tourné par RotationY(yaw + PI + v.yaw).
+					const float body = -v.yaw - math::PI - t->yaw; // inverse de la rotation du corps
+					const math::FVector3 local = YawRotate(d, body);
+					in.lookYaw = std::clamp(std::atan2(local.x, local.z) * math::RAD2DEG, -65.f, 65.f);
+				}
 			}
-			voxel::ApplyMotion(v.model, in, pose);
-			voxel::BuildModelMesh(v.model, pose, verts);
-			const size_t first = m_sceneVertices.size();
-			m_sceneVertices.insert(m_sceneVertices.end(), verts.begin(), verts.end());
-			// Rigs des mods : face +Z ; le jeu fait face −Z → demi-tour.
-			const math::FMatrix4 world = math::FMatrix4::Translation(t->position - math::FVector3{0, b->halfExtents.y, 0}) *
-										 RotationY(t->yaw + math::PI + v.yaw) * math::FMatrix4::Scale({v.scale, v.scale, v.scale});
+			if (clip)
+				voxel::ApplyLook(v.model, in.lookPitch, in.lookYaw, pose);
+			else
+				voxel::ApplyMotion(v.model, in, pose);
+			const voxel::VehicleDef *vehicle = VehicleOf(kindId);
+			const auto chassis = vehicle ? m_vehicles.find(e.Bits()) : m_vehicles.end();
+			const bool sprung = chassis != m_vehicles.end() && chassis->second.ready;
+			if (sprung)
+				voxel::PoseVehicleParts(*vehicle, chassis->second, v.model, v.scale, pose);
+			// Rigs des plugins : face +Z ; le jeu fait face −Z → demi-tour.
+			const math::FVector3 feet = t->position - math::FVector3{0, b->halfExtents.y - (sprung || !b->onGround ? 0.f : SlopeSink(t->position, b->halfExtents)), 0};
+			const float units = std::max(v.model.unitsPerBlock, 1.f);
+			const math::FVector3 &center = v.center;
+			const voxel::PartOffset root = clip ? voxel::SampleRoot(*clip, clock) : voxel::PartOffset{};
+			const math::FMatrix4 rootM = math::FMatrix4::Translation(root.position * (1.f / units)) * math::FMatrix4::Translation(center) *
+										 RotationXYZ(root.rotation * math::DEG2RAD) * math::FMatrix4::Translation(-center);
+			const math::FMatrix4 stand = sprung ? chassis->second.Pose(*vehicle, *t).Matrix() : math::FMatrix4::Translation(feet) * RotationY(t->yaw);
+			const math::FMatrix4 world = stand * RotationY(math::PI + v.yaw) *
+										 math::FMatrix4::Translation(v.offset * grown) * math::FMatrix4::Scale({v.scale * grown, v.scale * grown, v.scale * grown}) * rootM;
 			math::FVector4 tint = tintAt(t->position);
 			if (const auto hit = m_hurtTimes.find(e.Bits()); hit != m_hurtTimes.end() && now - hit->second < 0.25f) { // coup reçu : rouge
 				tint.y *= 0.4f;
 				tint.z *= 0.4f;
 			}
-			emitModel(v.handle, world, tint, first);
+			emitVisual(v, pose, world, tint);
 		});
+		// Cadavres : animation de mort (effondrement sur le flanc) puis disparition.
+		for (const CorpseAnim &c : m_corpseAnims) {
+			const float elapsed = now - c.start;
+			if (elapsed < 0.f || elapsed > 2.5f)
+				continue;
+			const EntityVisual &v = VisualOf(c.kind, c.skin);
+			if (!v.handle)
+				continue;
+			const voxel::Animation *clip = nullptr;
+			for (const voxel::Animation &a : v.model.animations)
+				if (a.name == "death")
+					clip = &a;
+			std::vector<voxel::PartOffset> pose = clip ? voxel::SamplePose(v.model, clip, elapsed) : std::vector<voxel::PartOffset>{};
+			if (!clip) {
+				voxel::MotionInput in;
+				in.time = elapsed;
+				voxel::ApplyMotion(v.model, in, pose);
+			}
+			const float units = std::max(v.model.unitsPerBlock, 1.f);
+			const math::FVector3 &center = v.center;
+			const math::FVector3 feet = c.center - math::FVector3{0.f, c.half.y, 0.f};
+			const voxel::PartOffset root = clip ? voxel::SampleRoot(*clip, elapsed) : voxel::PartOffset{};
+			const math::FMatrix4 rootM = math::FMatrix4::Translation(root.position * (1.f / units)) * math::FMatrix4::Translation(center) *
+										 RotationXYZ(root.rotation * math::DEG2RAD) * math::FMatrix4::Translation(-center);
+			const math::FMatrix4 world = math::FMatrix4::Translation(feet) * RotationY(c.yaw + math::PI + v.yaw) *
+										 math::FMatrix4::Translation(v.offset) * math::FMatrix4::Scale({v.scale, v.scale, v.scale}) * rootM;
+			emitVisual(v, pose, world, tintAt(c.center + math::FVector3{0.f, c.half.y * 0.5f, 0.f}));
+		}
 	}
 	DrawAssemblies();
 	DrawSwingingBlocks();
@@ -2452,7 +2715,7 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			m_content.weatherSnowLayer != 0xFFFF) {
 			const bool rain = m_weather == WeatherKind::Rain;
 			const uint16_t layer = rain ? m_content.weatherRainLayer : m_content.weatherSnowLayer;
-			const float density = std::clamp(float(m_content.features.Number("core:weather", "density", 1)), 0.2f, 3.f);
+			const float density = std::clamp(float(m_content.features.Number("vanilla:weather", "density", 1)), 0.2f, 3.f);
 			const int count = std::clamp(int((rain ? 760.f : 420.f) * strength * density), 1, 1100);
 			const float radius = rain ? 12.f : 10.f;
 			const float fall = rain ? 22.f : 3.2f;
@@ -2500,7 +2763,7 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		const math::FVector3 forward = m_camera.Forward();
 		const math::FVector3 right = forward.Cross({0.f, 1.f, 0.f}).Normalized();
 		m_particles.BuildMesh(right, right.Cross(forward), m_sceneDetail);
-		if (m_miningProgress > 0.02f && m_target && m_target->block == m_miningBlock && FeatureOn("core:break_particles")) {
+		if (m_miningProgress > 0.02f && m_target && m_target->block == m_miningBlock && FeatureOn("vanilla:break_particles")) {
 			const size_t stage = std::min(size_t(m_miningProgress * 10.f), m_content.crackLayers.size() - 1);
 			math::FVector3 lo{-0.5f, -0.5f, -0.5f}, hi{0.5f, 0.5f, 0.5f};
 			BlockExtent(m_world->GetBlock(m_miningBlock.x, m_miningBlock.y, m_miningBlock.z), lo, hi,
@@ -2520,10 +2783,13 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		if (!m_avatarModelHandle && !m_avatarAtlas.empty())
 			m_avatarModelHandle = m_renderer->UploadModel(std::format("avatar:{}", ++m_avatarAtlasRevision), m_avatarAtlas, 128, 64);
 		const bool rig = m_avatarRig && !m_avatarRig->parts.empty();
-		// Rig édité (comme ceux des mods) : modélisé face à +Z, le joueur regarde vers −Z. Le demi-tour
+		// Rig édité (comme ceux des plugins) : modélisé face à +Z, le joueur regarde vers −Z. Le demi-tour
 		// est fait en premier : l'inclinaison du corps (nage, vol) reste dans le sens du joueur.
+		const auto *standing = m_ecs.Get<voxel::Body>(m_player);
+		const float sink = thirdPersonAvatar && standing && standing->onGround && !m_riding && !m_seat && !m_bed && m_playerGravity > 0.f ? SlopeSink(t->position, standing->halfExtents) : 0.f;
 		const float flip = m_flip * m_flip * (3.f - 2.f * m_flip) * math::PI; // gravité inversée : tête en bas
-		const math::FMatrix4 body = math::FMatrix4::Translation(m_bodyOrigin) * RotationY(m_bodyYaw) * RotationXYZ({0.f, 0.f, flip});
+		const math::FMatrix4 body = math::FMatrix4::Translation(m_bodyOrigin + math::FVector3{0.f, sink, 0.f}) * RotationY(m_bodyYaw) *
+									(m_riding ? RotationXYZ({m_riding->pitch, 0.f, 0.f}) * RotationXYZ({0.f, 0.f, m_riding->roll}) : RotationXYZ({0.f, 0.f, flip}));
 		const math::FMatrix4 model = rig ? body * math::FMatrix4::Translation(m_pose.rootOffset) * RotationXYZ(m_pose.rootRotation) * RotationY(math::PI) : body;
 		emitModel(m_avatarModelHandle, model, tintAt(t->position), first);
 	}
@@ -2559,8 +2825,21 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		const voxel::AvatarPose pose = m_pose;
 		exchange();
 		const bool rig = m_avatarRig && !m_avatarRig->parts.empty();
-		const math::FMatrix4 body = math::FMatrix4::Translation(t->position + math::FVector3{0.f, p.crouching ? (p.flipped ? -0.15f : 0.15f) : 0.f, 0.f}) * RotationY(t->yaw) *
-									RotationXYZ({0.f, 0.f, p.flipped ? math::PI : 0.f});
+		// Assis dans un véhicule : le corps penche avec lui.
+		math::FMatrix4 lean = RotationXYZ({0.f, 0.f, p.flipped ? math::PI : 0.f});
+		float facing = t->yaw;
+		if (p.state == voxel::AvatarState::Ride) {
+			float nearest = 4.f;
+			for (const auto &[bits, state] : m_vehicles)
+				if (const auto *on = m_ecs.Get<voxel::Transform>(ecs::Entity::FromBits(bits)); on && (on->position - t->position).LengthSq() < nearest) {
+					nearest = (on->position - t->position).LengthSq();
+					facing = on->yaw;
+					lean = RotationXYZ({state.pitch, 0.f, 0.f}) * RotationXYZ({0.f, 0.f, state.roll});
+				}
+		}
+		const auto *puppetBody = m_ecs.Get<voxel::Body>(p.entity);
+		const float sink = puppetBody && p.speed < 12.f && (p.state == voxel::AvatarState::Stand || p.state == voxel::AvatarState::Walk) ? SlopeSink(t->position, puppetBody->halfExtents) : 0.f;
+		const math::FMatrix4 body = math::FMatrix4::Translation(t->position + math::FVector3{0.f, sink + (p.crouching ? (p.flipped ? -0.15f : 0.15f) : 0.f), 0.f}) * RotationY(facing) * lean;
 		const math::FMatrix4 model = rig ? body * math::FMatrix4::Translation(pose.rootOffset) * RotationXYZ(pose.rootRotation) * RotationY(math::PI) : body;
 		emitModel(handle, model, tintAt(t->position), first);
 	}
@@ -2576,7 +2855,7 @@ void Game::Render(app::Application &ctx) {
 	const float weatherI = m_weatherIntensity;
 	const bool raining = m_weather == WeatherKind::Rain, snowing = m_weather == WeatherKind::Snow;
 	const float overcast = weatherI * (raining ? 1.f : snowing ? 0.9f : 0.f);
-	const float weatherDay = 1.f - (raining ? 0.30f : snowing ? 0.18f : 0.f) * weatherI;
+	const float weatherDay = 1.f - (raining ? 0.26f : snowing ? 0.12f : 0.f) * weatherI;
 	const auto mix4 = [](math::FVector4 a, math::FVector4 b, float t) {
 		return math::FVector4{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 1.f};
 	};
@@ -2595,8 +2874,8 @@ void Game::Render(app::Application &ctx) {
 	zenith = mix4(zenith, {0.34f, 0.30f, 0.58f, 1.f}, twilight * 0.28f);
 	math::FVector4 ground = mix4({0.05f, 0.07f, 0.12f, 1.f}, {0.34f, 0.43f, 0.58f, 1.f}, day);
 	if (overcast > 0.001f) {
-		const math::FVector4 oh = mix4({0.08f, 0.10f, 0.14f, 1.f}, {0.50f, 0.54f, 0.60f, 1.f}, day);
-		const math::FVector4 oz = mix4({0.04f, 0.05f, 0.08f, 1.f}, {0.28f, 0.32f, 0.40f, 1.f}, day);
+		const math::FVector4 oh = mix4({0.08f, 0.10f, 0.14f, 1.f}, snowing ? math::FVector4{0.64f, 0.69f, 0.77f, 1.f} : math::FVector4{0.50f, 0.54f, 0.60f, 1.f}, day);
+		const math::FVector4 oz = mix4({0.04f, 0.05f, 0.08f, 1.f}, snowing ? math::FVector4{0.40f, 0.46f, 0.56f, 1.f} : math::FVector4{0.28f, 0.32f, 0.40f, 1.f}, day);
 		horizon = mix4(horizon, oh, overcast * 0.80f);
 		zenith = mix4(zenith, oz, overcast * 0.85f);
 		ground = mix4(ground, {0.20f, 0.23f, 0.28f, 1.f}, overcast * 0.6f);
@@ -2624,10 +2903,18 @@ void Game::Render(app::Application &ctx) {
 		params.skyGroundColor = {c.x * 0.55f, c.y * 0.55f, c.z * 0.55f, 1.f};
 		params.skyColor = {c.x, c.y, c.z, 1.f};
 	}
+	if (!m_dimension.sun)
+		params.sunColor.w = params.moonColor.w = 0.f;
+	if (!m_dimension.clouds)
+		params.cloudParams.x = -1.f;
+	if (!m_dimension.stars)
+		params.starIntensity = 0.f;
 	if (!m_dimension.skyLight)
 		params.daylight = 0.f;
 	params.minLight = std::max(m_dimension.minLight, 0.045f);
-	params.fogEnd = float(m_world->Config().viewDistance) * voxel::kChunkSize * (1.f - (raining ? 0.35f : snowing ? 0.28f : 0.f) * weatherI);
+	params.fogEnd = float(m_world->Config().viewDistance) * voxel::kChunkSize * (1.f - (raining ? 0.30f : snowing ? 0.12f : 0.f) * weatherI);
+	if (m_dimension.fogDistance > 0.f)
+		params.fogEnd = std::min(params.fogEnd, m_dimension.fogDistance);
 	params.fogStart = params.fogEnd * std::clamp(m_settings.fogStart * (1.f - 0.15f * weatherI), 0.05f, 0.98f);
 	params.lodInterval = std::max(m_settings.textureLodInterval, 1.f);
 	params.reflectionBounces = std::max(m_settings.reflectionBounces, 0.f);
@@ -2638,11 +2925,25 @@ void Game::Render(app::Application &ctx) {
 		if (m_world->IsLoaded(ex, ey, ez)) {
 			const voxel::BlockId head = m_world->GetBlock(ex, ey, ez);
 			params.blackout = head != voxel::kAir && m_content.blocks.IsOpaque(head);
+			const auto water = [&](int y) {
+				const voxel::BlockDef &d = m_content.blocks.Get(m_world->GetBlock(ex, y, ez));
+				return d.IsLiquid() && !d.HasTag("hot");
+			};
+			if (water(ey)) {
+				int top = ey;
+				while (top < ey + 64 && water(top + 1))
+					++top;
+				params.underwater = true;
+				params.waterSurface = float(top + 1);
+			}
 		}
 	}
 	CollectLights(m_camera.position, params.lights);
 	UpdateLightVolume();
 	params.time = m_entityAnimTime;
+	params.sunShadowSteps = m_settings.sunShadows ? 20 : 0;
+	if (SeasonsOn())
+		params.season = {m_season, m_snowNear, SeasonFoliage(m_season)};
 	const voxel::SceneContent content = BuildSceneContent(m_camera.position, params.daylight, params.minLight, false);
 	std::optional<voxel::BoxInstance> outline;
 	if (m_target) {
@@ -2666,11 +2967,13 @@ void Game::Render(app::Application &ctx) {
 			const voxel::BlockId hb = m_world->GetBlock(ex, ey, ez);
 			const voxel::BlockDef &hd = m_content.blocks.Get(hb);
 			if (hd.IsLiquid()) {
-				post.effects2.x = 1.f;			  // noyade : asphyxie
-				if (hd.HasTag("hot"))
-					post.effects.y = 1.f;		  // lave : chaleur
-				else
-					post.effects.x = 1.f;		  // eau : sous-marin
+				if (hd.HasTag("hot")) {
+					post.effects.y = 1.f; // lave : chaleur
+					post.effects2.x = 1.f;
+				} else {
+					post.effects.x = 1.f;								   // eau : sous-marin
+					post.effects2.x = std::clamp(1.f - m_air / 4.f, 0.f, 1.f); // l'air manque : asphyxie
+				}
 			} else if (m_world->PointInSolid(m_camera.position)) {
 				post.effects2.x = 1.f;			  // tête dans une boîte de collision (porte, dalle…)
 			} else if (hd.HasTag("hot")) {
@@ -2688,7 +2991,7 @@ void Game::Render(app::Application &ctx) {
 			}
 		}
 	}
-	// Effets définis par les scripts de mods (ils peuvent amplifier les effets).
+	// Effets définis par les plugins (ils peuvent amplifier les effets).
 	auto scriptEffect = [&](const char *name) -> float {
 		const auto it = m_postEffects.find(name);
 		return it == m_postEffects.end() ? 0.f : it->second;

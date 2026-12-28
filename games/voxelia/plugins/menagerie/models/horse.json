@@ -1,0 +1,51 @@
+{
+	"type": "model",
+	"id": "horse",
+	"format": "b3d",
+	"path": "models/horse.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 59,
+			"fps": 10,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 70,
+			"to": 89,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 101,
+			"to": 119,
+			"fps": 40,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"from": 210,
+			"to": 240,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "rear",
+			"from": 130,
+			"to": 160,
+			"fps": 20,
+			"loop": false
+		},
+		{
+			"name": "kick",
+			"from": 170,
+			"to": 205,
+			"fps": 30,
+			"loop": false
+		}
+	]
+}

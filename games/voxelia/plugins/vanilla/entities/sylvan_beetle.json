@@ -1,0 +1,66 @@
+{
+ "type": "creature",
+ "id": "sylvan_beetle",
+ "template": "vanilla:creature_base",
+ "displayName": "entity.vanilla.sylvan_beetle.name",
+ "description": "entity.vanilla.sylvan_beetle.description",
+ "tags": [
+  "living"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:spider",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:spider"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/spider/spider^colorize(60,180,90,0.5)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.2,
+   "y": 0.8,
+   "z": 1.2
+  },
+  "collider": [
+   1.2,
+   0.8,
+   1.2
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 2.0,
+  "jumpSpeed": 7
+ },
+ "health": 16,
+ "behaviors": [
+  {
+   "id": "vanilla:living_temper",
+   "range": 16,
+   "speed": 2.4,
+   "damage": 3,
+   "threshold": 20
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:spore_powder",
+   1
+  ]
+ ],
+ "spawn": {
+  "dimensions": [
+   "vanilla:living"
+  ],
+  "chance": 0.02,
+  "max": 6
+ },
+ "xp": 4
+}

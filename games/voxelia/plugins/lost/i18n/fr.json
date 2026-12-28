@@ -1,0 +1,30 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"item.lost.needle.description": "Tenue en main à Nulle Part, elle montre l'arche la plus proche.",
+		"item.lost.needle.name": "Aiguille des égarés",
+		"plugin.lost.board.close": "tout près",
+		"plugin.lost.board.cold": "rien en vue",
+		"plugin.lost.board.exit": "Sortie",
+		"plugin.lost.board.feeling": "Impression",
+		"plugin.lost.board.time": "Depuis",
+		"plugin.lost.board.title": "Perdu",
+		"plugin.lost.board.warm": "on s'approche",
+		"plugin.lost.category": "survie",
+		"plugin.lost.command.description": "Se perd à Nulle Part",
+		"plugin.lost.description": "Dormir n'est plus sans risque : on se réveille parfois à Nulle Part. Une aiguille montre la sortie, et la brume pèse sur ceux qui s'attardent.",
+		"plugin.lost.msg.already": "Vous êtes déjà perdu.",
+		"plugin.lost.msg.arrived": "Où êtes-vous ? Cherchez une colonne de lumière dans la brume.",
+		"plugin.lost.msg.arrived.needle": "Où êtes-vous ? Prenez l'aiguille des égarés en main.",
+		"plugin.lost.msg.found": "Sortie trouvée en {} s.",
+		"plugin.lost.msg.heavy": "La brume vous engourdit. Il est temps de partir.",
+		"plugin.lost.msg.points": "L'aiguille pointe {} : {} m.",
+		"plugin.lost.msg.still": "L'aiguille reste immobile : vous n'êtes pas perdu.",
+		"plugin.lost.name": "Perdu",
+		"plugin.lost.setting.chance.label": "Chance de se perdre à chaque nuit de sommeil",
+		"plugin.lost.setting.chance.unit": "%",
+		"plugin.lost.setting.patience.label": "Temps avant que la brume ne pèse (0 : jamais)",
+		"plugin.lost.setting.patience.unit": "s"
+	}
+}

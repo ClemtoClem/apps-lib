@@ -1,0 +1,63 @@
+{
+	"type": "creature",
+	"id": "tree_frog",
+	"displayName": "entity.menagerie.tree_frog.name",
+	"description": "entity.menagerie.tree_frog.description",
+	"tags": [
+		"animal",
+		"amphibian"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:tree_frog",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/tree_frog/green"
+		],
+		"sounds": {
+			"idle": "menagerie:tree_frog_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.4,
+			"y": 0.4,
+			"z": 0.4
+		},
+		"collider": [
+			0.4,
+			0.4,
+			0.4
+		]
+	},
+	"physics": {
+		"mass": 19.2,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 5,
+	"behaviors": [
+		{
+			"id": "vanilla:hop"
+		},
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"spawn": {
+		"biomes": [
+			"vanilla:swamp",
+			"vanilla:mangrove_swamp"
+		],
+		"chance": 0.006,
+		"max": 3,
+		"onBlocks": [
+			"vanilla:grass",
+			"vanilla:mud",
+			"vanilla:clay"
+		]
+	}
+}

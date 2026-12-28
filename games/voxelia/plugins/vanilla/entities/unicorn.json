@@ -1,0 +1,73 @@
+{
+ "type": "creature",
+ "id": "unicorn",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.unicorn.name",
+ "description": "entity.vanilla.unicorn.description",
+ "tags": [
+  "animal",
+  "passive",
+  "magic"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:unicorn",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:quadruped_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/unicorn/unicorn"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.2,
+   "y": 2.0,
+   "z": 1.9
+  },
+  "collider": [
+   1.2,
+   2.0,
+   1.9
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 40,
+ "behaviors": [
+  "wander",
+  {
+   "id": "flee",
+   "range": 6,
+   "speed": 4
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:pixie_dust",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:enchanted_forest",
+   "vanilla:flower_forest"
+  ],
+  "chance": 0.003,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass",
+   "vanilla:spectral_moss"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

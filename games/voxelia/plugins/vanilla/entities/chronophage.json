@@ -1,0 +1,74 @@
+{
+ "type": "creature",
+ "id": "chronophage",
+ "template": "vanilla:boss_base",
+ "displayName": "entity.vanilla.chronophage.name",
+ "description": "entity.vanilla.chronophage.description",
+ "tags": [
+  "boss",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:enderman",
+  "scale": 1.6,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/enderman/enderman^colorize(240,200,90,0.5)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.0,
+   "y": 4.6,
+   "z": 1.0
+  },
+  "collider": [
+   1.0,
+   4.6,
+   1.0
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 3.2,
+  "jumpSpeed": 7
+ },
+ "health": 340,
+ "behaviors": [
+  "vanilla:chronophage_aging",
+  {
+   "id": "vanilla:chase",
+   "range": 48,
+   "speed": 3.2,
+   "damage": 8
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:chrono_core",
+   1
+  ],
+  [
+   "vanilla:time_fragment",
+   10
+  ]
+ ],
+ "xp": 120,
+ "camera": {
+  "distance": 8.0,
+  "height": 2.2,
+  "offset": [
+   0.0,
+   1.4,
+   0.0
+  ],
+  "fov": 70.0,
+  "follow": "head"
+ }
+}

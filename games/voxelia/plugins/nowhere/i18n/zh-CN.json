@@ -1,0 +1,17 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"dimension.nowhere.nowhere.description": "淹没在雾中的无尽白色平原。光之拱门可带你返回。",
+		"dimension.nowhere.nowhere.name": "无处",
+		"plugin.nowhere.category": "维度",
+		"plugin.nowhere.command.description": "前往无处",
+		"plugin.nowhere.description": "空旷多雾的维度。每个区域有一座光之拱门，可返回原处。其他插件可以把玩家送到这里。",
+		"plugin.nowhere.msg.closed": "无法从这里前往。",
+		"plugin.nowhere.msg.subtitle": "寻找光之拱门",
+		"plugin.nowhere.msg.title": "无处",
+		"plugin.nowhere.name": "无处",
+		"generator.nowhere.nowhere.name": "无处",
+		"generator.nowhere.nowhere.description": "白色沙丘与光之拱门。"
+	}
+}

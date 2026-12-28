@@ -1,0 +1,94 @@
+{
+	"type": "creature",
+	"id": "cat",
+	"displayName": "entity.menagerie.cat.name",
+	"description": "entity.menagerie.cat.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:cat",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/cat/coat_1",
+			"menagerie:entities/cat/coat_2",
+			"menagerie:entities/cat/coat_3",
+			"menagerie:entities/cat/coat_4",
+			"menagerie:entities/cat/coat_5",
+			"menagerie:entities/cat/coat_6",
+			"menagerie:entities/cat/coat_7",
+			"menagerie:entities/cat/coat_8",
+			"menagerie:entities/cat/coat_9",
+			"menagerie:entities/cat/ash",
+			"menagerie:entities/cat/birch"
+		],
+		"sounds": {
+			"idle": "menagerie:cat_idle",
+			"hurt": "menagerie:cat_hurt",
+			"death": "menagerie:cat_death"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.45,
+			"y": 0.5,
+			"z": 0.45
+		},
+		"collider": [
+			0.45,
+			0.5,
+			0.45
+		]
+	},
+	"physics": {
+		"mass": 30.4,
+		"maxSpeed": 1.8,
+		"jumpSpeed": 7
+	},
+	"health": 10,
+	"behaviors": [
+		"menagerie:tend",
+		{
+			"id": "menagerie:hunt",
+			"targets": [
+				"menagerie:rat",
+				"menagerie:song_bird"
+			],
+			"range": 12,
+			"speed": 3.6,
+			"damage": 2
+		},
+		{
+			"id": "vanilla:flee",
+			"speed": 3.4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"husbandry": {
+		"food": [
+			"vanilla:chicken",
+			"vanilla:salmon"
+		],
+		"tame": 0.35,
+		"breed": true,
+		"sit": true
+	},
+	"spawn": {
+		"biomes": [
+			"vanilla:plains",
+			"vanilla:birch_forest"
+		],
+		"chance": 0.003,
+		"max": 2,
+		"onBlocks": [
+			"vanilla:grass"
+		],
+		"replaces": "vanilla:cat"
+	}
+}

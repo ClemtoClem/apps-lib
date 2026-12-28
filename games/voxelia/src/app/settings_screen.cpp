@@ -5,6 +5,7 @@
 // `ui::Slider`, `ui::Switch`, `ui::ComboBox`, `ui::Heading`, `ui::Modal`), le style général
 // vient d'un CSS statique (`ui_style.hpp`, `ui::StyleSheet::Parse`) et les textes sont
 // traduits par leur `Id` (`ui::I18n` → `ui::Ui::SetTranslator`).
+#include <voxelia/plugins/value.hpp>
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -18,6 +19,7 @@
 #include <ui/retained.hpp>
 
 #include "voxelia/app/app.hpp"
+#include "voxelia/ui/plugins.hpp"
 #include "voxelia/ui/style.hpp"
 
 namespace voxelia {
@@ -39,7 +41,7 @@ ui::WidgetBuilder Group(const char *id, ui::icons::MaterialIcons icon, std::init
 	return ui::Column().Gap(6).Children({ui::Section("", Icon(icon)).Id(id), ui::Column().Class("card").Gap(0).Children(rows)});
 }
 
-/// Variante pour un contenu construit dynamiquement (`card` : colonne d'éléments) ; `title` : texte d'un mod.
+/// Variante pour un contenu construit dynamiquement (`card` : colonne d'éléments) ; `title` : texte d'un plugin.
 ui::WidgetBuilder GroupCard(std::string id, ui::icons::MaterialIcons icon, ui::WidgetBuilder card, std::string_view title = {}) {
 	return ui::Column().Gap(6).Children({ui::Section(title, Icon(icon)).Id(std::move(id)), std::move(card).Class("card")});
 }
@@ -78,6 +80,8 @@ ui::WidgetBuilder GraphicsCategory(App &app) {
 			FloatSetting("settings.brightness", s.brightness, 0.5f, 1.6f),
 			FloatSetting("settings.textureLod", s.textureLodInterval, 2.f, 64.f, 0),
 			FloatSetting("settings.reflections", s.reflectionBounces, 0.f, 6.f, 1),
+			BoolSetting("settings.sunShadows", s.sunShadows),
+			BoolSetting("settings.connectedGlass", s.connectedGlass),
 		}),
 		Group("settings.sec.entities", ui::icons::MaterialIcons::PETS, {
 			BoolSetting("settings.showEntities", s.showEntities),
@@ -218,11 +222,13 @@ ui::WidgetBuilder BuildSettingsModal(App &app) {
 			ui::Row().Class("footer").Gap(8).Children({
 				ui::Button("").Id("settings.defaults").OnClick([&app] {
 					const std::string lastWorld = app.draft.lastWorld;
-					const auto disabled = app.draft.disabledMods;
+					const auto disabled = app.draft.disabledPlugins;
+					const std::string chosen = app.draft.game;
 					const std::string language = app.draft.language;
 					app.draft = Settings{};
 					app.draft.lastWorld = lastWorld;
-					app.draft.disabledMods = disabled;
+					app.draft.disabledPlugins = disabled;
+					app.draft.game = chosen;
 					app.draft.language = language;
 					app.audio.SetVolumes(app.draft.masterVolume, app.draft.musicVolume, app.draft.effectsVolume);
 				}),
@@ -285,13 +291,15 @@ ui::WidgetBuilder SeedRow(App &app) {
 		}));
 }
 
-/// Ligne « générateur de mod » : générateurs déclarés par les mods activés (mod.json).
-ui::WidgetBuilder ModGeneratorRow(App &app) {
+/// Ligne « générateur de plugin » : générateurs déclarés par les plugins activés (plugin.json).
+ui::WidgetBuilder PluginGeneratorRow(App &app) {
 	std::vector<std::string> names{std::string(ui::Tr("ui.none.2"))};
-	std::vector<const voxel::ModGenerator *> generators{nullptr};
-	for (const voxel::ModInfo &m : app.content.mods.Mods())
+	std::vector<const voxel::PluginGenerator *> generators{nullptr};
+	for (const voxel::PluginInfo &m : app.content.plugins.Plugins())
 		if (m.enabled)
-			for (const voxel::ModGenerator &g : m.generators) {
+			for (const voxel::PluginGenerator &g : m.generators) {
+				if (g.hidden)
+					continue;
 				names.push_back(std::format("{} ({})", g.name, m.name));
 				generators.push_back(&g);
 			}
@@ -304,7 +312,7 @@ ui::WidgetBuilder ModGeneratorRow(App &app) {
 					   if (idx <= 0 || size_t(idx) >= generators.size())
 						   app.newWorld.scriptGenerator.clear();
 					   else
-						   UseModGenerator(app.newWorld, *generators[size_t(idx)]);
+						   UsePluginGenerator(app.newWorld, *generators[size_t(idx)]);
 				   })
 				   .Width(kControlW));
 }
@@ -326,7 +334,7 @@ ui::WidgetBuilder BuildNewWorldModal(App &app) {
 		}),
 		Group("newworld.sec.gen", MI::TERRAIN, {
 			ChoiceSetting("newworld.generator", w.generator, kGenerators),
-			ModGeneratorRow(app),
+			PluginGeneratorRow(app),
 			SeedRow(app),
 			SettingLine("newworld.relief",
 				ui::Slider(0.2f, 2.5f).Bind(w.relief).ShowValue(2, "×").Width(kControlW)),
@@ -437,91 +445,99 @@ ui::WidgetBuilder BuildWorldSettingsModal(App &app) {
 		}));
 }
 
-// ── « Configuration » d'un mod (champs dynamiques lus dans le mod) ────────
+// ── « Configuration » d'un plugin (champs dynamiques lus dans le plugin) ────────
 
-ui::WidgetBuilder BuildModSettingsModal(App &app) {
-	const voxel::ModInfo *m = app.content.mods.Find(app.selectedMod);
+/// Contrôle d'un paramètre, suivi du bouton qui lui rend la valeur déclarée par le plugin (grisé quand il l'a déjà).
+ui::WidgetBuilder WithReset(App &app, const voxel::PluginInfo *plugin, const voxel::PluginSetting *setting, ui::WidgetBuilder control) {
+	return ui::Row().Gap(8).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control), ui::ToolButton(Icon(ui::icons::MaterialIcons::RESTART_ALT))
+		.Id("pluginsettings." + setting->id + ".reset").Width(32).Height(32).FontSize(20)
+		.Tooltip(std::string(ui::Tr("ui.plugins.setting_reset")))
+		.OnClick([&app, plugin, setting] { app.pluginDraft.Reset(plugin->id, setting->id); })});
+}
+
+ui::WidgetBuilder BuildPluginSettingsModal(App &app) {
+	const voxel::PluginInfo *m = app.content.plugins.Find(app.selectedPlugin);
 	if (!m)
 		return ui::Modal();
 	// Groupes, dans l'ordre de première apparition.
 	std::vector<std::string> groups;
-	for (const voxel::ModSetting &s : m->settings)
+	for (const voxel::PluginSetting &s : m->settings)
 		if (std::find(groups.begin(), groups.end(), s.group) == groups.end())
 			groups.push_back(s.group);
 
 	ui::WidgetBuilder body = ui::Column().Class("page").Gap(14);
 	for (const std::string &group : groups) {
 		ui::WidgetBuilder card = ui::Column().Class("card").Gap(0);
-		for (const voxel::ModSetting &s : m->settings) {
+		for (const voxel::PluginSetting &s : m->settings) {
 			if (s.group != group)
 				continue;
-			const std::string id = "modsettings." + s.id;
-			const voxel::ModSetting *sp = &s;
+			const std::string id = "pluginsettings." + s.id;
+			const voxel::PluginSetting *sp = &s;
 			if (s.type == "bool") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
 					ui::Switch().Id(id + ".sw").OnClick([&app, m, sp]() {
-						const dataio::NodePtr next = dataio::Node::MakeBool(!app.modDraft.Get(*m, *sp)->AsBool());
+						const dataio::NodePtr next = dataio::Node::MakeBool(!app.pluginDraft.Get(*m, *sp)->AsBool());
 						if (next->Equals(sp->defaultValue))
-							app.modDraft.Reset(m->id, sp->id);
+							app.pluginDraft.Reset(m->id, sp->id);
 						else
-							app.modDraft.Set(m->id, sp->id, next);
-					})));
+							app.pluginDraft.Set(m->id, sp->id, next);
+					}))));
 			} else if (s.type == "int") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
 					ui::Slider(float(s.min), float(s.max)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
 						const dataio::NodePtr next = dataio::Node::MakeInt(int64_t(std::lround(v)));
 						if (next->Equals(sp->defaultValue))
-							app.modDraft.Reset(m->id, sp->id);
+							app.pluginDraft.Reset(m->id, sp->id);
 						else
-							app.modDraft.Set(m->id, sp->id, next);
-					}).ShowValue(0).Width(kControlW)));
+							app.pluginDraft.Set(m->id, sp->id, next);
+					}).ShowValue(0).Width(kControlW))));
 			} else if (s.type == "string") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
 					ui::LineEdit().Id(id + ".edit").OnEdited([&app, m, sp]() {
-						if (ui::Widget w = app.formsUi->Find("modsettings." + sp->id + ".edit")) {
+						if (ui::Widget w = app.formsUi->Find("pluginsettings." + sp->id + ".edit")) {
 							const dataio::NodePtr next = dataio::Node::MakeString(std::string(w.Get()->text));
 							if (next->Equals(sp->defaultValue))
-								app.modDraft.Reset(m->id, sp->id);
+								app.pluginDraft.Reset(m->id, sp->id);
 							else
-								app.modDraft.Set(m->id, sp->id, next);
+								app.pluginDraft.Set(m->id, sp->id, next);
 						}
-					}).Width(kControlW)));
+					}).Width(kControlW))));
 			} else { // float
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
 					ui::Slider(float(s.min), float(s.max)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
 						const dataio::NodePtr next = dataio::Node::MakeFloat(std::round(double(v) * 100.0) / 100.0);
 						if (next->Equals(sp->defaultValue))
-							app.modDraft.Reset(m->id, sp->id);
+							app.pluginDraft.Reset(m->id, sp->id);
 						else
-							app.modDraft.Set(m->id, sp->id, next);
-					}).ShowValue(2).Width(kControlW)));
+							app.pluginDraft.Set(m->id, sp->id, next);
+					}).ShowValue(2).Width(kControlW))));
 			}
 		}
 		body.Child(ui::Column().Gap(6).Children({
-			ui::Section(group, Icon(ui::icons::MaterialIcons::TUNE)).Id("modsettings.sec." + group),
+			ui::Section(group, Icon(ui::icons::MaterialIcons::TUNE)).Id("pluginsettings.sec." + group),
 			std::move(card),
 		}));
 	}
-	return ui::Modal().Title(i18n::Fmt("ui.mods.settings_title", m->name)).Id("modsettings").OnClose([&app] { app.screen = app.modReturn; }).Width(900).Height(660)
+	return ui::Modal().Title(i18n::Fmt("ui.plugins.settings_title", m->name)).Id("pluginsettings").OnClose([&app] { app.screen = app.pluginReturn; }).Width(900).Height(660)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text("").Id("modsettings.subtitle").Class("muted").FontSize(13),
+			ui::Text("").Id("pluginsettings.subtitle").Class("muted").FontSize(13),
 			ui::Scroll().Grow().Child(std::move(body)),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).Children({
-				ui::Button("").Id("modsettings.defaults").OnClick([&app, m] { app.modDraft.ResetMod(m->id); }),
+				ui::Button("").Id("pluginsettings.defaults").OnClick([&app, m] { app.pluginDraft.ResetPlugin(m->id); }),
 				ui::Spacer(),
-				ui::Button("").Id("modsettings.cancel").OnClick([&app] { app.screen = app.modReturn; }),
-				ui::PrimaryButton("").Id("modsettings.save").OnClick([&app] {
-					app.modSettings = app.modDraft;
-					app.modSettings.Save(app.modSettingsFile);
-					app.Ui().Notify(i18n::Fmt("ui.mods.settings_saved", app.content.mods.Find(app.selectedMod)->name), app.Ui().Style().success);
-					app.screen = app.modReturn;
+				ui::Button("").Id("pluginsettings.cancel").OnClick([&app] { app.screen = app.pluginReturn; }),
+				ui::PrimaryButton("").Id("pluginsettings.save").OnClick([&app] {
+					app.pluginSettings = app.pluginDraft;
+					app.pluginSettings.Save(app.pluginSettingsFile);
+					app.Ui().Notify(i18n::Fmt("ui.plugins.settings_saved", app.content.plugins.Find(app.selectedPlugin)->name), app.Ui().Style().success);
+					app.screen = app.pluginReturn;
 				}),
 			}),
 		}));
 }
 
-// ── « Mondes » et « Mods » (listes) ───────────────────────────────────────
+// ── « Mondes » et « Plugins » (listes) ───────────────────────────────────────
 
 /// Item de menu contextuel simple (libellé + action).
 ui::MenuItem Item(std::string label, std::function<void()> action) {
@@ -648,10 +664,7 @@ ui::WidgetBuilder BuildWorldsModal(App &app) {
 		}));
 	footer.Child(ui::Button(ui::Tr("ui.action.close")).OnClick([&app] { app.screen = Screen::Main; }));
 	footer.Child(ui::PrimaryButton("").Id("worlds.new").OnClick([&app] {
-		app.newWorld = WorldSettings{};
-		app.newWorld.name = std::string(ui::Tr("newworld.name.example"));
-		app.newWorld.seed = core::Mix64(sdl3::GetTicksMS()) % 1000000000;
-		app.newSeedText = std::to_string(app.newWorld.seed);
+		app.PrepareNewWorld();
 		app.screen = Screen::NewWorld;
 	}));
 	return ui::Modal().Id("worlds").OnClose([&app] { app.screen = Screen::Main; }).Width(1040).Height(660)
@@ -672,43 +685,43 @@ ui::WidgetBuilder BuildWorldsModal(App &app) {
 		}));
 }
 
-ui::WidgetBuilder BuildModsModal(App &app) {
-	auto &mods = app.content.mods.Mods();
+ui::WidgetBuilder BuildPluginsModal(App &app) {
+	const std::vector<voxel::PluginInfo> plugins = app.PluginPlan();
+	const ui::Theme &th = app.Ui().Style();
 	ui::WidgetBuilder list = ui::Column().Gap(4);
-	for (const voxel::ModInfo &m : mods) {
-		const bool on = !app.settings.disabledMods.contains(m.id);
-		const std::string id = m.id;
-		const std::string subtitle = std::format("{} · v{} · {} · {}{}", m.author.empty() ? std::string(ui::Tr("ui.mods.unknown_author")) : m.author, m.version,
-												 i18n::TrN("ui.count.blocks", int64_t(m.blockCount)), i18n::TrN("ui.count.scripts", int64_t(m.scripts.size())),
-												 on ? std::string() : std::format(" · {}", ui::Tr("studio.right.inactive")));
-		// Entrée cliquable (détails) + interrupteur d'activation (le contenu de base reste actif).
-		const voxel::ModInfo *mp = &m;
-		list.Child(ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({
-			ui::MenuButton(m.name, subtitle, ui::icons::Codepoint(ui::icons::MaterialIcons::EXTENSION)).Grow()
-					   .OnClick([&app, id] {
-						   app.selectedMod = id;
-						   app.screen = Screen::ModDetail;
-					   })
-					   .ContextMenu({
-						   Item(std::string(ui::Tr("ui.mods.details")), [&app, id] {
-							   app.selectedMod = id;
-							   app.screen = Screen::ModDetail;
-						   }),
-						   Item(std::string(ui::Tr("moddetail.config")), [&app, id] {
-							   app.selectedMod = id;
-							   app.modDraft = app.modSettings;
-							   app.modReturn = Screen::Mods;
-							   app.screen = Screen::ModSettings;
-						   }),
-						   Item(std::string(ui::Tr(on ? "ui.mods.disable" : "ui.mods.enable")), [&app, m, on] { app.ToggleMod(m, !on); }),
-					   }),
-			ui::Switch().Selected(on).Disabled(m.id == "core").Tooltip(std::string(ui::Tr(m.id == "core" ? "ui.base.content.always.enabled" : "studio.enable.or.disable.the.mod")))
-				.OnClick([&app, mp] { app.ToggleMod(*mp, app.settings.disabledMods.contains(mp->id)); }),
-		}));
+	for (const style::PluginGroup &group : style::GroupPlugins(plugins)) {
+		list.Child(ui::Section(ui::Tr(group.title)));
+		for (const voxel::PluginInfo *m : group.plugins) {
+			const std::string id = m->id;
+			const bool on = m->enabled;
+			const std::string subtitle = std::format("{} · v{} · {} · {}", m->author.empty() ? std::string(ui::Tr("ui.plugins.unknown_author")) : m->author, m->version,
+													 style::PluginKindLabel(*m), style::PluginStateText(plugins, *m));
+			const auto details = [&app, id] {
+				app.selectedPlugin = id;
+				app.screen = Screen::PluginDetail;
+			};
+			std::vector<ui::MenuItem> menu{
+				Item(std::string(ui::Tr("ui.plugins.details")), details),
+				Item(std::string(ui::Tr("moddetail.config")), [&app, id] {
+					app.selectedPlugin = id;
+					app.pluginDraft = app.pluginSettings;
+					app.pluginReturn = Screen::Plugins;
+					app.screen = Screen::PluginSettings;
+				}),
+			};
+			if (style::PluginSwitchable(*m))
+				menu.push_back(Item(std::string(ui::Tr(on ? "ui.plugins.disable" : "ui.plugins.enable")), [&app, id, on] { app.TogglePlugin(id, !on); }));
+			// Entrée cliquable (détails) + interrupteur d'activation.
+			list.Child(ui::Row().Gap(10).AlignItems(ui::Align::Center).Children({
+				ui::MenuButton(m->name, subtitle, ui::icons::Codepoint(ui::icons::MaterialIcons::EXTENSION)).Grow().OnClick(details).ContextMenu(std::move(menu)),
+				ui::Box().Width(8).Height(8).Background(style::PluginStateColor(th, *m)).BorderRadius(math::Corners{4, 4, 4, 4}),
+				style::PluginSwitch(plugins, *m, false, {}, [&app, id](bool value) { app.TogglePlugin(id, value); }),
+			}));
+		}
 	}
-	return ui::Modal().Id("mods").OnClose([&app] { app.screen = Screen::Main; }).Width(820).Height(620)
+	return ui::Modal().Id("plugins").OnClose([&app] { app.screen = Screen::Main; }).Width(820).Height(620)
 		.Child(ui::Column().Gap(8).Children({
-			ui::Text(i18n::TrN("ui.mods.changes_next_world", int64_t(mods.size()))).Class("muted").FontSize(13),
+			ui::Text(i18n::TrN("ui.plugins.changes_next_world", int64_t(plugins.size()))).Class("muted").FontSize(13),
 			ui::Scroll().Grow().Child(std::move(list).Class("page")),
 			ui::Separator(),
 			ui::Row().Class("footer").Gap(8).AlignItems(ui::Align::Center).Children({
@@ -758,7 +771,7 @@ ui::WidgetBuilder BuildPauseModal(App &app) {
 		}));
 }
 
-// ── « Règles du monde » : fonctionnalités des mods, réglées pour ce monde ──
+// ── « Règles du monde » : fonctionnalités des plugins, réglées pour ce monde ──
 
 /// Identifiant de widget d'une fonctionnalité / d'un paramètre.
 std::string FeatureWidget(std::string_view id, std::string_view key = {}) {
@@ -773,12 +786,12 @@ std::pair<float, float> SliderRange(const FeatureParam &p) {
 	return {float(lo), float(hi)};
 }
 
-void NotifyFeature(App &app, const std::string &id, script::Map extra) {
+void NotifyFeature(App &app, const std::string &id, Map extra) {
 	if (!app.game)
 		return;
-	extra.emplace("id", script::Value(id));
-	extra.emplace("active", script::Value(app.game->Features().Enabled(id)));
-	app.game->Emit("feature_changed", script::Value(std::move(extra)));
+	extra.emplace("id", Value(id));
+	extra.emplace("active", Value(app.game->Features().Enabled(id)));
+	app.game->Emit("feature_changed", Value(std::move(extra)));
 }
 
 ui::WidgetBuilder BuildFeaturesModal(App &app) {
@@ -807,14 +820,14 @@ ui::WidgetBuilder BuildFeaturesModal(App &app) {
 					const Feature *cur = r.Find(id);
 					const bool on = cur && !cur->enabled;
 					r.SetEnabled(id, on);
-					NotifyFeature(app, id, {{"enabled", script::Value(on)}});
+					NotifyFeature(app, id, {{"enabled", Value(on)}});
 				})));
 			for (const FeatureParam &p : f.params) {
 				const std::string wid = FeatureWidget(id, p.key);
 				const std::string key = p.key;
 				auto setParam = [&app, id, key](dataio::NodePtr v) {
 					if (auto r = app.game->Features().SetParam(id, key, v); r)
-						NotifyFeature(app, id, {{"key", script::Value(key)}, {"value", ScriptValueFromJson(r.Value())}});
+						NotifyFeature(app, id, {{"key", Value(key)}, {"value", ValueFromJson(r.Value())}});
 				};
 				ui::WidgetBuilder control;
 				if (p.defaultValue->IsBool()) {
@@ -856,7 +869,7 @@ ui::WidgetBuilder BuildFeaturesModal(App &app) {
 			ui::Row().Class("footer").Gap(8).Children({
 				ui::Button(ui::Tr("settings.defaults")).Id("features.defaults").OnClick([&app] {
 					app.game->Features().Reset();
-					NotifyFeature(app, "*", {{"reset", script::Value(true)}});
+					NotifyFeature(app, "*", {{"reset", Value(true)}});
 				}),
 				ui::Spacer(),
 				ui::PrimaryButton(ui::Tr("ui.action.close")).Id("features.close").OnClick([&app] {
@@ -867,14 +880,19 @@ ui::WidgetBuilder BuildFeaturesModal(App &app) {
 		}));
 }
 
-// ── « Détail d'un mod » (panneau d'informations) ───────────────────────────
+// ── « Détail d'un plugin » (panneau d'informations) ───────────────────────────
 
-ui::WidgetBuilder BuildModDetailModal(App &app) {
-	const voxel::ModInfo *m = app.content.mods.Find(app.selectedMod);
+ui::WidgetBuilder BuildPluginDetailModal(App &app) {
+	const std::vector<voxel::PluginInfo> plugins = app.PluginPlan();
+	const auto find = [&plugins](std::string_view id) {
+		const auto it = std::ranges::find(plugins, id, &voxel::PluginInfo::id);
+		return it == plugins.end() ? nullptr : &*it;
+	};
+	const voxel::PluginInfo *m = find(app.selectedPlugin);
 	if (!m)
 		return ui::Modal();
 	const ui::Theme &th = app.Ui().Style();
-	const bool on = !app.settings.disabledMods.contains(m->id);
+	const bool on = m->enabled;
 
 	using MI = ui::icons::MaterialIcons;
 	const auto line = [](std::string text, bool muted = false) {
@@ -884,8 +902,8 @@ ui::WidgetBuilder BuildModDetailModal(App &app) {
 		return l;
 	};
 	ui::WidgetBuilder scripts = ui::Column().Gap(0);
-	scripts.Child(line(std::format("{} · {}{}", i18n::TrN("ui.count.blocks", int64_t(m->blockCount)), i18n::TrN("ui.count.scripts", int64_t(m->scripts.size())), m->hasConfig ? " · config.json" : ""), true));
-	for (const auto &sc : m->scripts)
+	scripts.Child(line(std::format("{} · {}{}", i18n::TrN("ui.count.blocks", int64_t(m->blockCount)), i18n::TrN("ui.count.scripts", int64_t(m->sources.size())), m->hasConfig ? " · config.json" : ""), true));
+	for (const auto &sc : m->sources)
 		scripts.Child(line(fs::relative(sc, m->directory).string()));
 	ui::WidgetBuilder left = ui::Column().Class("page").Gap(14);
 	left.Child(GroupCard("moddetail.sec.desc", MI::INFO,
@@ -893,22 +911,30 @@ ui::WidgetBuilder BuildModDetailModal(App &app) {
 	left.Child(GroupCard("moddetail.sec.content", MI::CATEGORY, std::move(scripts)));
 	if (!m->tags.empty()) {
 		ui::WidgetBuilder tags = ui::Row().Gap(6).Wrap().Class("keyrow");
-		for (const auto &t : m->tags)
-			tags.Child(ui::Badge(t, th.info));
+		for (const auto &t : m->tags) {
+			const std::string key = "plugin.tag." + t; // étiquette courante : traduite ; une autre s'affiche telle quelle
+			tags.Child(ui::Badge(ui::I18n().Contains(key) ? std::string(ui::Tr(key)) : t, th.info));
+		}
 		left.Child(GroupCard("moddetail.sec.tags", MI::LIGHTBULB, ui::Column().Child(std::move(tags))));
 	}
 
 	ui::WidgetBuilder deps = ui::Column().Gap(0);
-	if (m->dependencies.empty())
+	if (m->dependencies.empty() && m->optionalDependencies.empty())
 		deps.Child(line(std::string(ui::Tr("ui.none")), true));
-	for (const auto &d : m->dependencies) {
-		const voxel::ModInfo *dep = app.content.mods.Find(d);
-		const bool depOn = dep && !app.settings.disabledMods.contains(d);
+	const auto dependency = [&](const std::string &id, bool optional) {
+		const voxel::PluginInfo *dep = find(id);
+		const std::string_view state = !dep ? "ui.missing" : dep->enabled ? "ui.plugins.state.dependency_on" : "ui.disabled";
+		const sdl3::Color color = dep && dep->enabled ? th.success : optional ? th.textDim : dep ? th.warning : th.danger; // une facultative peut manquer
 		deps.Child(ui::Row().Class("keyrow").Gap(10).AlignItems(ui::Align::Center).Children({
-			ui::Label(dep ? dep->name : d).Grow().Ellipsis(),
-			ui::Badge(std::string(ui::Tr(!dep ? "ui.missing" : (depOn ? "ui.installed" : "ui.disabled"))), !dep ? th.danger : (depOn ? th.success : th.warning)),
+			ui::Label(dep ? dep->name : id).Grow().Ellipsis(),
+			optional ? ui::Label(ui::Tr("plugin.dependency.optional")).Class("muted").FontSize(12) : ui::WidgetBuilder(ui::Box()),
+			ui::Badge(std::string(ui::Tr(state)), color),
 		}));
-	}
+	};
+	for (const std::string &d : m->dependencies)
+		dependency(d, false);
+	for (const std::string &d : m->optionalDependencies)
+		dependency(d, true);
 	ui::WidgetBuilder params = ui::Column().Gap(0);
 	if (m->settings.empty())
 		params.Child(line(std::string(ui::Tr("ui.none.2")), true));
@@ -916,29 +942,30 @@ ui::WidgetBuilder BuildModDetailModal(App &app) {
 		params.Child(line(st.label));
 	ui::WidgetBuilder info = ui::Column().Gap(0);
 	for (const auto &[k, v] : std::initializer_list<std::pair<std::string_view, std::string>>{
-			 {"ui.identifier", m->id}, {"ui.version", m->version}, {"ui.priority", std::to_string(m->priority)}, {"ui.folder.2", m->directory.string()}})
+			 {"ui.identifier", m->id}, {"schema.plugin.kind", style::PluginKindLabel(*m)}, {"ui.version", m->version}, {"ui.priority", std::to_string(m->priority)}, {"ui.folder.2", m->directory.string()}})
 		info.Child(InfoRow(k, v));
 	ui::WidgetBuilder right = ui::Column().Class("page").Gap(14);
 	right.Child(GroupCard("moddetail.sec.deps", MI::EXTENSION, std::move(deps)));
 	right.Child(GroupCard("moddetail.sec.settings", MI::TUNE, std::move(params)));
 	right.Child(GroupCard("moddetail.sec.info", MI::MEMORY, std::move(info)));
 
-	return ui::Modal().Title(m->name).Id("moddetail").OnClose([&app] { app.screen = Screen::Mods; }).Width(1000).Height(680)
+	return ui::Modal().Title(m->name).Id("moddetail").OnClose([&app] { app.screen = Screen::Plugins; }).Width(1000).Height(680)
 		.Child(ui::Column().Gap(12).Children({
-			ui::Text(i18n::Fmt("ui.mods.author_id", m->author.empty() ? std::string(ui::Tr("ui.mods.unknown_author")) : m->author, m->id)).Class("muted").FontSize(13),
+			ui::Text(i18n::Fmt("ui.plugins.author_id", m->author.empty() ? std::string(ui::Tr("ui.plugins.unknown_author")) : m->author, m->id)).Class("muted").FontSize(13),
 			ui::Row().Gap(8).Children({
-				ui::Badge(m->category.empty() ? ui::Tr("ui.mods.default_category") : std::string_view(m->category), th.info),
-				ui::Badge(std::format("{} · v{}", ui::Tr(on ? "ui.mods.state.enabled" : "ui.mods.state.disabled"), m->version), on ? th.success : th.warning),
+				ui::Badge(m->category.empty() ? ui::Tr("ui.plugins.default_category") : std::string_view(m->category), th.info),
+				ui::Badge(style::PluginKindLabel(*m), th.info),
+				ui::Badge(style::PluginStateText(plugins, *m), style::PluginStateColor(th, *m)),
 				ui::Spacer(),
 				ui::Button("").Id("moddetail.config").Disabled(m->settings.empty()).OnClick([&app] {
-					app.modDraft = app.modSettings;
-					app.modReturn = Screen::ModDetail;
-					app.screen = Screen::ModSettings;
+					app.pluginDraft = app.pluginSettings;
+					app.pluginReturn = Screen::PluginDetail;
+					app.screen = Screen::PluginSettings;
 				}),
-				(m->id == "core")
+				!style::PluginSwitchable(*m)
 					? ui::WidgetBuilder(ui::Box())
-					: (on ? ui::DangerButton(ui::Tr("ui.mods.disable")).Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, false); })
-						  : ui::PrimaryButton(ui::Tr("ui.mods.enable")).Id("moddetail.toggle").OnClick([&app, m] { app.ToggleMod(*m, true); })),
+					: (on ? ui::DangerButton(ui::Tr("ui.plugins.disable")).Id("moddetail.toggle").OnClick([&app, id = m->id] { app.TogglePlugin(id, false); })
+						  : ui::PrimaryButton(ui::Tr("ui.plugins.enable")).Id("moddetail.toggle").OnClick([&app, id = m->id] { app.TogglePlugin(id, true); })),
 			}),
 			ui::Row().Gap(18).Grow().Children({
 				ui::Scroll().Grow().Child(std::move(left)),
@@ -972,10 +999,10 @@ void App::SyncFormScreens() {
 		case Screen::Settings: formsUi->Root(BuildSettingsModal(*this)); break;
 		case Screen::NewWorld: formsUi->Root(BuildNewWorldModal(*this)); break;
 		case Screen::WorldSettings: formsUi->Root(BuildWorldSettingsModal(*this)); break;
-		case Screen::ModSettings: formsUi->Root(BuildModSettingsModal(*this)); break;
-		case Screen::ModDetail: formsUi->Root(BuildModDetailModal(*this)); break;
+		case Screen::PluginSettings: formsUi->Root(BuildPluginSettingsModal(*this)); break;
+		case Screen::PluginDetail: formsUi->Root(BuildPluginDetailModal(*this)); break;
 		case Screen::Worlds: formsUi->Root(BuildWorldsModal(*this)); break;
-		case Screen::Mods: formsUi->Root(BuildModsModal(*this)); break;
+		case Screen::Plugins: formsUi->Root(BuildPluginsModal(*this)); break;
 		case Screen::Paused: formsUi->Root(client ? BuildRemotePauseModal(*this) : BuildPauseModal(*this)); break;
 		case Screen::Multiplayer: formsUi->Root(BuildMultiplayerModal(*this)); break;
 		case Screen::Connecting: formsUi->Root(BuildConnectingModal(*this)); break;
@@ -1037,11 +1064,13 @@ void App::SyncFormScreens() {
 								  ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))])));
 		break;
 	}
-	case Screen::ModSettings: {
-		if (const voxel::ModInfo *m = content.mods.Find(selectedMod)) {
-			for (const voxel::ModSetting &s : m->settings) {
-				const dataio::NodePtr cur = modDraft.Get(*m, s);
-				const std::string id = "modsettings." + s.id;
+	case Screen::PluginSettings: {
+		if (const voxel::PluginInfo *m = content.plugins.Find(selectedPlugin)) {
+			for (const voxel::PluginSetting &s : m->settings) {
+				const dataio::NodePtr cur = pluginDraft.Get(*m, s);
+				const std::string id = "pluginsettings." + s.id;
+				if (ui::Widget w = formsUi->Find(id + ".reset"))
+					w.SetEnabled(pluginDraft.IsOverridden(m->id, s.id));
 				if (s.type == "bool") {
 					if (ui::Widget w = formsUi->Find(id + ".sw"))
 						w.SetChecked(cur->AsBool());

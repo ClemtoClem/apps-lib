@@ -1,0 +1,50 @@
+{
+ "type": "entity",
+ "id": "potion_projectile",
+ "template": "vanilla:projectile_base",
+ "displayName": "entity.vanilla.potion_projectile.name",
+ "description": "entity.vanilla.potion_projectile.description",
+ "tags": [
+  "projectile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:potion_projectile",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:projectile"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:items/splash_potion"
+  ],
+  "skin": "vanilla:items/splash_potion"
+ },
+ "collision": {
+  "size": {
+   "x": 0.4,
+   "y": 0.4,
+   "z": 0.4
+  },
+  "collider": [
+   0.3,
+   0.3,
+   0.3
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7,
+  "gravityScale": 0.8,
+  "collidesWithEntities": false,
+  "pushable": false
+ },
+ "health": 1,
+ "behaviors": [
+  "vanilla:projectile"
+ ],
+ "persistent": false
+}

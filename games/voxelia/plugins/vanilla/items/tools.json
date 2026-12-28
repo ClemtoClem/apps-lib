@@ -1,0 +1,529 @@
+// Outils et armes (cinq matériaux), arc, cisailles, briquet…
+[
+ {
+  "type": "tool",
+  "id": "wooden_pickaxe",
+  "displayName": "item.vanilla.wooden_pickaxe.name",
+  "description": "item.vanilla.wooden_pickaxe.description",
+  "icon": "vanilla:items/wooden_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_axe",
+  "displayName": "item.vanilla.wooden_axe.name",
+  "description": "item.vanilla.wooden_axe.description",
+  "icon": "vanilla:items/wooden_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 4,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_shovel",
+  "displayName": "item.vanilla.wooden_shovel.name",
+  "description": "item.vanilla.wooden_shovel.description",
+  "icon": "vanilla:items/wooden_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_hoe",
+  "displayName": "item.vanilla.wooden_hoe.name",
+  "description": "item.vanilla.wooden_hoe.description",
+  "icon": "vanilla:items/wooden_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 1.8,
+   "durability": 60,
+   "damage": 1,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "wooden_sword",
+  "displayName": "item.vanilla.wooden_sword.name",
+  "description": "item.vanilla.wooden_sword.description",
+  "icon": "vanilla:items/wooden_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 60,
+   "damage": 5,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_pickaxe",
+  "displayName": "item.vanilla.stone_pickaxe.name",
+  "description": "item.vanilla.stone_pickaxe.description",
+  "icon": "vanilla:items/stone_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 3,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_axe",
+  "displayName": "item.vanilla.stone_axe.name",
+  "description": "item.vanilla.stone_axe.description",
+  "icon": "vanilla:items/stone_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 5,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_shovel",
+  "displayName": "item.vanilla.stone_shovel.name",
+  "description": "item.vanilla.stone_shovel.description",
+  "icon": "vanilla:items/stone_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 3,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_hoe",
+  "displayName": "item.vanilla.stone_hoe.name",
+  "description": "item.vanilla.stone_hoe.description",
+  "icon": "vanilla:items/stone_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 3.5,
+   "durability": 132,
+   "damage": 2,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "stone_sword",
+  "displayName": "item.vanilla.stone_sword.name",
+  "description": "item.vanilla.stone_sword.description",
+  "icon": "vanilla:items/stone_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 132,
+   "damage": 6,
+   "level": 1
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_pickaxe",
+  "displayName": "item.vanilla.iron_pickaxe.name",
+  "description": "item.vanilla.iron_pickaxe.description",
+  "icon": "vanilla:items/iron_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 4,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_axe",
+  "displayName": "item.vanilla.iron_axe.name",
+  "description": "item.vanilla.iron_axe.description",
+  "icon": "vanilla:items/iron_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 6,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_shovel",
+  "displayName": "item.vanilla.iron_shovel.name",
+  "description": "item.vanilla.iron_shovel.description",
+  "icon": "vanilla:items/iron_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 4,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_hoe",
+  "displayName": "item.vanilla.iron_hoe.name",
+  "description": "item.vanilla.iron_hoe.description",
+  "icon": "vanilla:items/iron_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 5.5,
+   "durability": 251,
+   "damage": 3,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "iron_sword",
+  "displayName": "item.vanilla.iron_sword.name",
+  "description": "item.vanilla.iron_sword.description",
+  "icon": "vanilla:items/iron_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 251,
+   "damage": 7,
+   "level": 2
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_pickaxe",
+  "displayName": "item.vanilla.golden_pickaxe.name",
+  "description": "item.vanilla.golden_pickaxe.description",
+  "icon": "vanilla:items/golden_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_axe",
+  "displayName": "item.vanilla.golden_axe.name",
+  "description": "item.vanilla.golden_axe.description",
+  "icon": "vanilla:items/golden_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 4,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_shovel",
+  "displayName": "item.vanilla.golden_shovel.name",
+  "description": "item.vanilla.golden_shovel.description",
+  "icon": "vanilla:items/golden_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 8,
+   "durability": 33,
+   "damage": 2,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_hoe",
+  "displayName": "item.vanilla.golden_hoe.name",
+  "description": "item.vanilla.golden_hoe.description",
+  "icon": "vanilla:items/golden_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 8,
+   "durability": 33,
+   "damage": 1,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "golden_sword",
+  "displayName": "item.vanilla.golden_sword.name",
+  "description": "item.vanilla.golden_sword.description",
+  "icon": "vanilla:items/golden_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 33,
+   "damage": 5,
+   "level": 0
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_pickaxe",
+  "displayName": "item.vanilla.diamond_pickaxe.name",
+  "description": "item.vanilla.diamond_pickaxe.description",
+  "icon": "vanilla:items/diamond_pickaxe",
+  "tags": [
+   "tools",
+   "pickaxes"
+  ],
+  "tool": {
+   "kind": "pickaxe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 5,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_axe",
+  "displayName": "item.vanilla.diamond_axe.name",
+  "description": "item.vanilla.diamond_axe.description",
+  "icon": "vanilla:items/diamond_axe",
+  "tags": [
+   "tools",
+   "axes"
+  ],
+  "tool": {
+   "kind": "axe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 7,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_shovel",
+  "displayName": "item.vanilla.diamond_shovel.name",
+  "description": "item.vanilla.diamond_shovel.description",
+  "icon": "vanilla:items/diamond_shovel",
+  "tags": [
+   "tools",
+   "shovels"
+  ],
+  "tool": {
+   "kind": "shovel",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 5,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_hoe",
+  "displayName": "item.vanilla.diamond_hoe.name",
+  "description": "item.vanilla.diamond_hoe.description",
+  "icon": "vanilla:items/diamond_hoe",
+  "tags": [
+   "tools",
+   "hoes"
+  ],
+  "tool": {
+   "kind": "hoe",
+   "speed": 7.5,
+   "durability": 1562,
+   "damage": 4,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "diamond_sword",
+  "displayName": "item.vanilla.diamond_sword.name",
+  "description": "item.vanilla.diamond_sword.description",
+  "icon": "vanilla:items/diamond_sword",
+  "tags": [
+   "weapons",
+   "swords"
+  ],
+  "tool": {
+   "kind": "sword",
+   "speed": 1.5,
+   "durability": 1562,
+   "damage": 8,
+   "level": 3
+  }
+ },
+ {
+  "type": "tool",
+  "id": "bow",
+  "displayName": "item.vanilla.bow.name",
+  "description": "item.vanilla.bow.description",
+  "icon": "vanilla:items/bow",
+  "tags": [
+   "weapons"
+  ],
+  "tool": {
+   "kind": "bow",
+   "durability": 385,
+   "damage": 1
+  },
+  "onUse": "use_bow"
+ },
+ {
+  "type": "tool",
+  "id": "shears",
+  "displayName": "item.vanilla.shears.name",
+  "description": "item.vanilla.shears.description",
+  "icon": "vanilla:items/shears",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "shears",
+   "speed": 6,
+   "durability": 238
+  }
+ },
+ {
+  "type": "tool",
+  "id": "flint_and_steel",
+  "displayName": "item.vanilla.flint_and_steel.name",
+  "description": "item.vanilla.flint_and_steel.description",
+  "icon": "vanilla:items/flint_and_steel",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "igniter",
+   "durability": 64
+  },
+  "onUse": "use_flint_and_steel"
+ },
+ {
+  "type": "tool",
+  "id": "fishing_rod",
+  "displayName": "item.vanilla.fishing_rod.name",
+  "description": "item.vanilla.fishing_rod.description",
+  "icon": "vanilla:items/fishing_rod",
+  "tags": [
+   "tools"
+  ],
+  "tool": {
+   "kind": "rod",
+   "durability": 64
+  },
+  "onUse": "use_fishing_rod"
+ },
+ {
+  "type": "tool",
+  "id": "trident",
+  "displayName": "item.vanilla.trident.name",
+  "description": "item.vanilla.trident.description",
+  "icon": "vanilla:items/trident",
+  "tags": [
+   "weapons"
+  ],
+  "tool": {
+   "kind": "sword",
+   "durability": 250,
+   "damage": 9
+  }
+ }
+]

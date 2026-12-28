@@ -1,0 +1,41 @@
+{
+	"kind": "dimension",
+	"order": 72,
+	"icon": "PUBLIC",
+	"folder": "world",
+	"types": ["dimension"],
+	"newFile": "world/dimensions/dimensions.json",
+	"sample": {"type": "dimension", "displayName": "", "description": "", "generator": "vanilla:overworld", "color": [120, 150, 200]},
+	"groups": {
+		"general": {
+			"type": "choice dimension",
+			"id": "text",
+			"displayName": "message",
+			"description": "longmessage",
+			"generator": "ref generator",
+			"color": "color",
+			"music": "sound"
+		},
+		"sky": {
+			"sky": {
+				"color": "color",
+				"fog": "color",
+				"sun": "bool =true",
+				"clouds": "bool =true",
+				"stars": "bool =true",
+				"fogDistance": "float 0 1024 =0",
+				"fromBiome": "bool =false",
+				"cubemap": "text",
+				"nightCubemap": "text"
+			},
+			"light": {"sky": "bool =true", "ambient": "float 0 1 =0"},
+			"time": {"cycle": "bool =true", "fixed": "float 0 1"}
+		},
+		"game": {
+			"physics": {"gravity": "float -4 4 =1"},
+			"spawn": {"top": "int -512 512", "bottom": "int -512 512"},
+			"arrival": {"portal": "ref block", "frame": "ref block"},
+			"enterOnDeath": ["text"]
+		}
+	}
+}

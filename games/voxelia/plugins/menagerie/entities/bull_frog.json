@@ -1,0 +1,69 @@
+{
+	"type": "creature",
+	"id": "bull_frog",
+	"displayName": "entity.menagerie.bull_frog.name",
+	"description": "entity.menagerie.bull_frog.description",
+	"tags": [
+		"animal",
+		"amphibian"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:bull_frog",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/bull_frog/olive"
+		],
+		"sounds": {
+			"idle": "menagerie:bull_frog_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.7,
+			"y": 0.5,
+			"z": 0.7
+		},
+		"collider": [
+			0.7,
+			0.5,
+			0.7
+		]
+	},
+	"physics": {
+		"mass": 73.5,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 5,
+	"behaviors": [
+		{
+			"id": "menagerie:hunt",
+			"targets": [
+				"menagerie:rat"
+			],
+			"range": 8,
+			"speed": 2.5,
+			"damage": 5
+		},
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"spawn": {
+		"biomes": [
+			"vanilla:swamp",
+			"vanilla:mangrove_swamp"
+		],
+		"chance": 0.006,
+		"max": 3,
+		"onBlocks": [
+			"vanilla:grass",
+			"vanilla:mud",
+			"vanilla:clay"
+		]
+	}
+}

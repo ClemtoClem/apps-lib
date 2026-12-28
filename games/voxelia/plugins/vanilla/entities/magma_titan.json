@@ -1,0 +1,63 @@
+{
+ "type": "creature",
+ "id": "magma_titan",
+ "template": "vanilla:boss_base",
+ "displayName": "entity.vanilla.magma_titan.name",
+ "description": "entity.vanilla.magma_titan.description",
+ "tags": [
+  "boss",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:iron_golem",
+  "scale": 1.6,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/iron_golem^colorize(255,90,30,0.55)"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 1.8,
+   "y": 3.6,
+   "z": 1.8
+  },
+  "collider": [
+   1.8,
+   3.6,
+   1.8
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 400,
+ "behaviors": [
+  "vanilla:titan_eruption",
+  {
+   "id": "vanilla:chase",
+   "range": 40,
+   "speed": 1.8,
+   "damage": 11
+  }
+ ],
+ "drops": [
+  [
+   "vanilla:titan_core",
+   1
+  ],
+  [
+   "vanilla:solar_steel_ingot",
+   8
+  ]
+ ],
+ "xp": 150
+}

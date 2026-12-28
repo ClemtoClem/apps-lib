@@ -1,0 +1,52 @@
+{
+	"kind": "biome",
+	"order": 70,
+	"icon": "PARK",
+	"folder": "world",
+	"types": ["biome"],
+	"newFile": "world/biomes/biomes.json",
+	"sample": {
+		"type": "biome", "displayName": "", "climate": {"temperature": 0.5, "humidity": 0.5}, "terrain": {"height": 66, "variation": 6, "roughness": 0.4},
+		"blocks": {"surface": "vanilla:grass", "subsurface": "vanilla:dirt", "filler": "vanilla:stone", "underwater": "vanilla:sand", "subsurfaceDepth": 3},
+		"decorations": [{"structure": "vanilla:oak_tree", "chance": 0.004, "on": ["vanilla:grass"]}]
+	},
+	"groups": {
+		"general": {"type": "choice biome", "id": "text", "displayName": "message", "dimension": "ref dimension"},
+		"climate": {"climate": {"temperature": "float 0 1 =0.5", "humidity": "float 0 1 =0.5"}},
+		"terrain": {
+			"terrain": {"height": "int -512 512 =64", "variation": "int 0 256 =4", "roughness": "float 0 1 =0.5"},
+			"blocks": {"surface": "ref block", "subsurface": "ref block", "subsurfaceDepth": "int 0 64 =3", "filler": "ref block", "underwater": "ref block"}
+		},
+		"colors": {"sky": "color", "fog": "color", "colors": {"grass": "color", "foliage": "color", "water": "color"}},
+		"decorations": {
+			"decorations": [{
+				"structure": "ref structure",
+				"block": "ref block",
+				"feature": "choice patch spire cluster giant_tree",
+				"chance": "float 0 1",
+				"on": ["tag"],
+				"where": "choice floor ceiling =floor",
+				"height": "ivec2",
+				"radius": "ivec2",
+				"size": "ivec2",
+				"depth": "int 0 64",
+				"taper": "bool =false",
+				"square": "bool =false",
+				"hollow": "bool =false",
+				"natural": "bool =false",
+				"ruined": "float 0 1 =0",
+				"accent": "ref block",
+				"crown": "ref block",
+				"tip": "ref block",
+				"core": "ref block",
+				"trunk": "ref block",
+				"leaves": "ref block",
+				"fruit": "ref block",
+				"sap": "ref block",
+				"sapChance": "float 0 1 =0",
+				"floor": "ref block",
+				"climb": "ref block"
+			}]
+		}
+	}
+}

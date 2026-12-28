@@ -1,0 +1,1881 @@
+[
+	{
+		"id": "coral_dirt",
+		"displayName": "block.wilds.coral_dirt.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "dirt_with_coral_grass",
+		"displayName": "block.wilds.dirt_with_coral_grass.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/dirt_with_coral_grass_top",
+				"bottom": "wilds:blocks/dirt_with_coral_grass_bottom",
+				"side": "wilds:blocks/dirt_with_coral_grass"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "coral_desert_stone",
+		"displayName": "block.wilds.coral_desert_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_desert_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "coral_sand",
+		"displayName": "block.wilds.coral_sand.name",
+		"tags": [
+			"sand",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "coral_tree",
+		"displayName": "block.wilds.coral_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_tree"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "coral_wood",
+		"displayName": "block.wilds.coral_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "coral_tree_bioluminescent",
+		"displayName": "block.wilds.coral_tree_bioluminescent.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_tree_bioluminescent",
+			"light": 7
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "coral_leaves",
+		"displayName": "block.wilds.coral_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:coral_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "coral_bones",
+		"displayName": "block.wilds.coral_bones.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_bones"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "coral_bones_brick",
+		"displayName": "block.wilds.coral_bones_brick.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_bones_brick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "coral_grass_orange",
+		"displayName": "block.wilds.coral_grass_orange.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_grass_orange",
+			"material": "CUTOUT",
+			"light": 6
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "coral_grass_tall",
+		"displayName": "block.wilds.coral_grass_tall.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_grass_tall",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "globulagus",
+		"displayName": "block.wilds.globulagus.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/globulagus",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "coral_bush",
+		"displayName": "block.wilds.coral_bush.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_bush",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "coral_shrub",
+		"displayName": "block.wilds.coral_shrub.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_shrub",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "coral_plant_bioluminescent",
+		"displayName": "block.wilds.coral_plant_bioluminescent.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/coral_plant_bioluminescent",
+			"material": "CUTOUT",
+			"light": 9
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_dirt",
+		"displayName": "block.wilds.crystal_dirt.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "dirt_with_crystal_grass",
+		"displayName": "block.wilds.dirt_with_crystal_grass.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/dirt_with_crystal_grass_top",
+				"bottom": "wilds:blocks/dirt_with_crystal_grass_bottom",
+				"side": "wilds:blocks/dirt_with_crystal_grass"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "crystal_stone",
+		"displayName": "block.wilds.crystal_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "crystal_sand",
+		"displayName": "block.wilds.crystal_sand.name",
+		"tags": [
+			"sand",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "crystal_tree",
+		"displayName": "block.wilds.crystal_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/crystal_tree_top",
+				"bottom": "wilds:blocks/crystal_tree_bottom",
+				"side": "wilds:blocks/crystal_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "crystal_wood",
+		"displayName": "block.wilds.crystal_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "crystal_leaves",
+		"displayName": "block.wilds.crystal_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:crystal_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "crystal_grass_3",
+		"displayName": "block.wilds.crystal_grass_3.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_grass_3",
+			"material": "CUTOUT",
+			"light": 3
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_grass_1",
+		"displayName": "block.wilds.crystal_grass_1.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_grass_1",
+			"material": "CUTOUT",
+			"light": 1
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "twisted_crystal_grass",
+		"displayName": "block.wilds.twisted_crystal_grass.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/twisted_crystal_grass",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_mushrooms",
+		"displayName": "block.wilds.crystal_mushrooms.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_mushrooms",
+			"material": "CUTOUT",
+			"light": 3
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_bush_leaves",
+		"displayName": "block.wilds.crystal_bush_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_bush_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:crystal_bush_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "crystal_cyan",
+		"displayName": "block.wilds.crystal_cyan.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_cyan",
+			"material": "CUTOUT",
+			"light": 12
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_purple",
+		"displayName": "block.wilds.crystal_purple.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/crystal_purple",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "crystal_block_purple",
+		"displayName": "block.wilds.crystal_block_purple.name",
+		"tags": [
+			"ice"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/crystal_block_purple_top",
+				"bottom": "wilds:blocks/crystal_block_purple_bottom",
+				"side": "wilds:blocks/crystal_block_purple"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "crystal_block_cyan",
+		"displayName": "block.wilds.crystal_block_cyan.name",
+		"tags": [
+			"ice"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/crystal_block_cyan_top",
+				"bottom": "wilds:blocks/crystal_block_cyan_bottom",
+				"side": "wilds:blocks/crystal_block_cyan"
+			},
+			"light": 7
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_block",
+		"displayName": "block.wilds.quartz_block.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/quartz_block_top",
+				"bottom": "wilds:blocks/quartz_block_bottom",
+				"side": "wilds:blocks/quartz_block"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_chiseled",
+		"displayName": "block.wilds.quartz_chiseled.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/quartz_chiseled_top",
+				"bottom": "wilds:blocks/quartz_chiseled_bottom",
+				"side": "wilds:blocks/quartz_chiseled"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "quartz_pillar",
+		"displayName": "block.wilds.quartz_pillar.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/quartz_pillar_top",
+				"bottom": "wilds:blocks/quartz_pillar_bottom",
+				"side": "wilds:blocks/quartz_pillar"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_dirt",
+		"displayName": "block.wilds.cursed_dirt.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "dirt_with_cursed_grass",
+		"displayName": "block.wilds.dirt_with_cursed_grass.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/dirt_with_cursed_grass_top",
+				"bottom": "wilds:blocks/dirt_with_cursed_grass_bottom",
+				"side": "wilds:blocks/dirt_with_cursed_grass"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "cursed_stone",
+		"displayName": "block.wilds.cursed_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_stone_carved",
+		"displayName": "block.wilds.cursed_stone_carved.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_stone_carved"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_sand",
+		"displayName": "block.wilds.cursed_sand.name",
+		"tags": [
+			"sand",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "cursed_brick",
+		"displayName": "block.wilds.cursed_brick.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_brick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_brick_with_growth",
+		"displayName": "block.wilds.cursed_brick_with_growth.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_brick_with_growth"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_brick_mixed",
+		"displayName": "block.wilds.cursed_brick_mixed.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_brick_mixed"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_brick_carved",
+		"displayName": "block.wilds.cursed_brick_carved.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_brick_carved"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_sandstone_block",
+		"displayName": "block.wilds.cursed_sandstone_block.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_sandstone_block"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_sandstone_brick",
+		"displayName": "block.wilds.cursed_sandstone_brick.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_sandstone_brick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_dream_stone",
+		"displayName": "block.wilds.cursed_dream_stone.name",
+		"tags": [
+			"stone",
+			"light"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_dream_stone",
+			"light": 7
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "cursed_bush_leaves",
+		"displayName": "block.wilds.cursed_bush_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/cursed_bush_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:cursed_bush_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "dry_tree",
+		"displayName": "block.wilds.dry_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/dry_tree_top",
+				"bottom": "wilds:blocks/dry_tree_bottom",
+				"side": "wilds:blocks/dry_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dry_wood",
+		"displayName": "block.wilds.dry_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/dry_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "dry_branches",
+		"displayName": "block.wilds.dry_branches.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/dry_branches",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:dry_branches",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "red_castor_4",
+		"displayName": "block.wilds.red_castor_4.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/red_castor_4",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "red_castor_2",
+		"displayName": "block.wilds.red_castor_2.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/red_castor_2",
+			"material": "CUTOUT",
+			"light": 2
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "egg_plant",
+		"displayName": "block.wilds.egg_plant.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/egg_plant",
+			"material": "CUTOUT",
+			"light": 8
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "ngrass_1",
+		"displayName": "block.wilds.ngrass_1.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/ngrass_1",
+			"material": "CUTOUT",
+			"light": 5
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "ivis_moss",
+		"displayName": "block.wilds.ivis_moss.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/ivis_moss",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "dry_dirt",
+		"displayName": "block.wilds.dry_dirt.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/dry_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "dry_dirt_with_dry_grass",
+		"displayName": "block.wilds.dry_dirt_with_dry_grass.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/dry_dirt_with_dry_grass_top",
+				"bottom": "wilds:blocks/dry_dirt_with_dry_grass_bottom",
+				"side": "wilds:blocks/dry_dirt_with_dry_grass"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "dry_grass_4",
+		"displayName": "block.wilds.dry_grass_4.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/dry_grass_4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "dry_grass_2",
+		"displayName": "block.wilds.dry_grass_2.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/dry_grass_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "baobab_tree",
+		"displayName": "block.wilds.baobab_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/baobab_tree_top",
+				"bottom": "wilds:blocks/baobab_tree_bottom",
+				"side": "wilds:blocks/baobab_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "baobab_wood",
+		"displayName": "block.wilds.baobab_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/baobab_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "baobab_leaves",
+		"displayName": "block.wilds.baobab_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/baobab_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:baobab_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "forsaken_desert_sand",
+		"displayName": "block.wilds.forsaken_desert_sand.name",
+		"tags": [
+			"sand",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_sand"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "forsaken_desert_stone",
+		"displayName": "block.wilds.forsaken_desert_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_cobble",
+		"displayName": "block.wilds.forsaken_desert_cobble.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_brick",
+		"displayName": "block.wilds.forsaken_desert_brick.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_brick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_brick_red",
+		"displayName": "block.wilds.forsaken_desert_brick_red.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_brick_red"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_chiseled_stone",
+		"displayName": "block.wilds.forsaken_desert_chiseled_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/forsaken_desert_chiseled_stone_top",
+				"bottom": "wilds:blocks/forsaken_desert_chiseled_stone_bottom",
+				"side": "wilds:blocks/forsaken_desert_chiseled_stone"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_engraved_stone",
+		"displayName": "block.wilds.forsaken_desert_engraved_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_engraved_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_desert_plant_1",
+		"displayName": "block.wilds.forsaken_desert_plant_1.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_plant_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "forsaken_desert_plant_2",
+		"displayName": "block.wilds.forsaken_desert_plant_2.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_desert_plant_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "termite_block",
+		"displayName": "block.wilds.termite_block.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/termite_block"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "hollow_tree",
+		"displayName": "block.wilds.hollow_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/hollow_tree_top",
+				"bottom": "wilds:blocks/hollow_tree_bottom",
+				"side": "wilds:blocks/hollow_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "agave_leaf_2",
+		"displayName": "block.wilds.agave_leaf_2.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/agave_leaf_2",
+			"material": "CUTOUT",
+			"light": 6
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "forsaken_tundra_dirt",
+		"displayName": "block.wilds.forsaken_tundra_dirt.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_tundra_dirt"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "forsaken_tundra_dirt_with_grass",
+		"displayName": "block.wilds.forsaken_tundra_dirt_with_grass.name",
+		"tags": [
+			"soil",
+			"terrain"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/forsaken_tundra_dirt_with_grass_top",
+				"bottom": "wilds:blocks/forsaken_tundra_dirt_with_grass_bottom",
+				"side": "wilds:blocks/forsaken_tundra_dirt_with_grass"
+			}
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.7,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "forsaken_tundra_stone",
+		"displayName": "block.wilds.forsaken_tundra_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_tundra_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_tundra_rocks",
+		"displayName": "block.wilds.forsaken_tundra_rocks.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/forsaken_tundra_rocks_top",
+				"bottom": "wilds:blocks/forsaken_tundra_rocks_bottom",
+				"side": "wilds:blocks/forsaken_tundra_rocks"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_tundra_brick",
+		"displayName": "block.wilds.forsaken_tundra_brick.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_tundra_brick"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forsaken_tundra_cobble",
+		"displayName": "block.wilds.forsaken_tundra_cobble.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/forsaken_tundra_cobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bloodspore_plant",
+		"displayName": "block.wilds.bloodspore_plant.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/bloodspore_plant",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bloodspore_plant_small",
+		"displayName": "block.wilds.bloodspore_plant_small.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/bloodspore_plant_small",
+			"material": "CUTOUT",
+			"light": 7
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "volcanic_sulfur",
+		"displayName": "block.wilds.volcanic_sulfur.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/volcanic_sulfur"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sulfur_stone",
+		"displayName": "block.wilds.sulfur_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/sulfur_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "volcanic_rock",
+		"displayName": "block.wilds.volcanic_rock.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/volcanic_rock"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "volcanic_rock_with_magma",
+		"displayName": "block.wilds.volcanic_rock_with_magma.name",
+		"tags": [
+			"stone",
+			"light"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/volcanic_rock_with_magma",
+			"light": 3
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "frosted_snowblock",
+		"displayName": "block.wilds.frosted_snowblock.name",
+		"tags": [
+			"sand",
+			"terrain"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/frosted_snowblock"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0.6,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "frosted_ice",
+		"displayName": "block.wilds.frosted_ice.name",
+		"tags": [
+			"ice"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/frosted_ice"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "frosted_cave_ice_illuminating",
+		"displayName": "block.wilds.frosted_cave_ice_illuminating.name",
+		"tags": [
+			"ice"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/frosted_cave_ice_illuminating",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "frosted_icicle_floor",
+		"displayName": "block.wilds.frosted_icicle_floor.name",
+		"tags": [
+			"plant"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/frosted_icicle_floor",
+			"material": "CUTOUT",
+			"light": 9
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "shears",
+			"solid": false
+		},
+		"shape": "cross",
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "bone",
+		"displayName": "block.wilds.bone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/bone_top",
+				"bottom": "wilds:blocks/bone_bottom",
+				"side": "wilds:blocks/bone"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "snowcobble",
+		"displayName": "block.wilds.snowcobble.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/snowcobble"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "sequoia_tree",
+		"displayName": "block.wilds.sequoia_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/sequoia_tree_top",
+				"bottom": "wilds:blocks/sequoia_tree_bottom",
+				"side": "wilds:blocks/sequoia_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "sequoia_wood",
+		"displayName": "block.wilds.sequoia_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/sequoia_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "lava_tree",
+		"displayName": "block.wilds.lava_tree.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/lava_tree_top",
+				"bottom": "wilds:blocks/lava_tree_bottom",
+				"side": "wilds:blocks/lava_tree"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "lava_tree_leaves",
+		"displayName": "block.wilds.lava_tree_leaves.name",
+		"tags": [
+			"leaves"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/lava_tree_leaves",
+			"material": "CUTOUT",
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "shears",
+			"drops": {
+				"item": "wilds:lava_tree_leaves",
+				"count": 1,
+				"chance": 0.1
+			}
+		}
+	},
+	{
+		"id": "coral_forest_deep_ocean_lantern",
+		"displayName": "block.wilds.coral_forest_deep_ocean_lantern.name",
+		"tags": [
+			"stone",
+			"light"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/coral_forest_deep_ocean_lantern_top",
+				"bottom": "wilds:blocks/coral_forest_deep_ocean_lantern_bottom",
+				"side": "wilds:blocks/coral_forest_deep_ocean_lantern"
+			},
+			"light": 14
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "pyrite_lantern",
+		"displayName": "block.wilds.pyrite_lantern.name",
+		"tags": [
+			"stone",
+			"light"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/pyrite_lantern",
+			"light": 12
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "bamboo_mosaic_wood",
+		"displayName": "block.wilds.bamboo_mosaic_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/bamboo_mosaic_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "bamboo_wood",
+		"displayName": "block.wilds.bamboo_wood.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "wilds:blocks/bamboo_wood"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ruin_chest",
+		"displayName": "block.wilds.ruin_chest.name",
+		"tags": [
+			"wood",
+			"treasure"
+		],
+		"graphics": {
+			"textures": {
+				"top": "wilds:blocks/chest_top",
+				"bottom": "wilds:blocks/chest_top",
+				"side": "wilds:blocks/chest_side",
+				"south": "wilds:blocks/chest_front",
+				"north": "wilds:blocks/chest_front"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 3,
+			"tool": "axe"
+		},
+		"description": "block.wilds.ruin_chest.description"
+	}
+]

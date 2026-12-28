@@ -1,0 +1,52 @@
+{
+	"id": "warden",
+	"name": "plugin.warden.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "server",
+	"category": "plugin.warden.category",
+	"description": "plugin.warden.description",
+	"dependencies": [
+		"vanilla",
+		"warden_lib"
+	],
+	"tags": [
+		"server",
+		"moderation",
+		"protection"
+	],
+	"settings": [
+		{
+			"id": "filter",
+			"type": "bool",
+			"default": true,
+			"label": "plugin.warden.setting.filter.label",
+			"description": "plugin.warden.setting.filter.description"
+		},
+		{
+			"id": "warnings_mute",
+			"type": "int",
+			"default": 3,
+			"min": 0,
+			"max": 50,
+			"label": "plugin.warden.setting.warnings_mute.label"
+		},
+		{
+			"id": "mute_minutes",
+			"type": "int",
+			"default": 10,
+			"min": 1,
+			"max": 1440,
+			"label": "plugin.warden.setting.mute_minutes.label",
+			"unit": "plugin.warden.setting.mute_minutes.unit"
+		},
+		{
+			"id": "warnings_kick",
+			"type": "int",
+			"default": 5,
+			"min": 0,
+			"max": 50,
+			"label": "plugin.warden.setting.warnings_kick.label"
+		}
+	]
+}

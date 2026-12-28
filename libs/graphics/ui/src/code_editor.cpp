@@ -58,8 +58,20 @@ sdl3::Color CodePalette::Of(TokenKind kind) const noexcept {
 	case TokenKind::Comment: return comment;
 	case TokenKind::Function: return function;
 	case TokenKind::Operator: return operatorColor;
+	case TokenKind::Property: return builtin;
 	default: return text;
 	}
+}
+
+std::shared_ptr<const SyntaxRules> JsonSyntax() {
+	static const std::shared_ptr<const SyntaxRules> rules = [] {
+		auto r = std::make_shared<SyntaxRules>();
+		r->keywords = {"true", "false", "null"};
+		r->quotes = "\"";
+		r->keys = true;
+		return r;
+	}();
+	return rules;
 }
 
 void Tokenize(std::string_view line, const SyntaxRules &rules, bool &inBlock, std::vector<Token> &out) {
@@ -96,7 +108,8 @@ void Tokenize(std::string_view line, const SyntaxRules &rules, bool &inBlock, st
 			while (j < line.size() && line[j] != char(c))
 				j += line[j] == '\\' ? 2u : 1u;
 			const size_t end = std::min(line.size(), j + 1);
-			push(i, end, TokenKind::String);
+			const size_t next = rules.keys ? line.find_first_not_of(" \t", end) : std::string_view::npos;
+			push(i, end, next != std::string_view::npos && line[next] == ':' ? TokenKind::Property : TokenKind::String);
 			i = end;
 			continue;
 		}
@@ -147,6 +160,24 @@ CodeLayout LayoutCode(sdl3::Canvas &canvas, const sdl3::FRect &box, std::string_
 	l.originX = box.x + l.gutter + 6.f - edit.scrollX;
 	l.originY = box.y + 4.f - edit.scrollY;
 	return l;
+}
+
+sdl3::FRect CodeExtent(sdl3::Canvas &canvas, std::string_view text, const CodeEditorOptions &options, float size) {
+	std::string_view longest;
+	size_t most = 0, lines = 0;
+	for (size_t start = 0;; ++lines) {
+		const size_t end = std::min(text.find('\n', start), text.size());
+		const std::string_view row = text.substr(start, end - start);
+		if (const size_t n = TextEdit::CharCount(row, row.size()) + 3 * size_t(std::ranges::count(row, '\t')); n > most) { // tabulation : quatre colonnes
+			most = n;
+			longest = row;
+		}
+		if (end == text.size())
+			break;
+		start = end + 1;
+	}
+	const CodeLayout l = LayoutCode(canvas, {}, text, TextEdit{}, options, size);
+	return {0.f, 0.f, l.gutter + 18.f + canvas.MeasureText(longest, size, sdl3::CanvasFont::Mono), float(lines + 1) * l.lineHeight + 8.f};
 }
 
 void ScrollCodeToCaret(sdl3::Canvas &canvas, const CodeLayout &l, std::string_view text, TextEdit &edit) {

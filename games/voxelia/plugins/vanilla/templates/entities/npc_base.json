@@ -1,0 +1,24 @@
+{
+ "type": "entity_template",
+ "id": "npc_base",
+ "template": "vanilla:creature_base",
+ "tags": [
+  "npc",
+  "friendly"
+ ],
+ "behaviors": [
+  "wander",
+  "float"
+ ],
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7.0,
+  "gravityScale": 1.0,
+  "friction": 0.0,
+  "flies": false,
+  "swims": false,
+  "pushable": true,
+  "collidesWithEntities": true
+ }
+}

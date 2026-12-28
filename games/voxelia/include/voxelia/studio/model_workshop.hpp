@@ -1,7 +1,7 @@
 #pragma once
 // Voxelia Studio — phase 2 : atelier de modélisation (inspiré de Blockbench).
 //
-//  - Catalogue : toutes les formes 3D déclarées par les mods (nodebox, croix, modèles json,
+//  - Catalogue : toutes les formes 3D déclarées par les plugins (nodebox, croix, modèles json,
 //    rigs, .obj, .b3d), lu en arrière-plan.
 //  - Document : un modèle `voxel::Model` ouvert depuis sa définition JSON (ou son fichier de
 //    maillage), avec sa texture, annulation / rétablissement, enregistrement qui ne remplace
@@ -22,6 +22,7 @@
 #include <sdl3/render/image_ops.hpp>
 #include <jobs/jobs.hpp>
 #include <sdl3/render/render.hpp>
+#include <ui/form.hpp>
 #include <ui/ui.hpp>
 #include <voxel/model.hpp>
 
@@ -32,11 +33,11 @@ namespace voxelia::studio {
 /// Nature d'une entrée du catalogue.
 enum class ModelKind : uint8_t { Block, Model };
 
-/// Forme 3D trouvée dans les fichiers d'un mod.
+/// Forme 3D trouvée dans les fichiers d'un plugin.
 struct ModelEntry {
-	std::string id;	   // « core:lamp »
+	std::string id;	   // « vanilla:lamp »
 	std::string label; // nom affiché (via i18n::Localize)
-	std::string mod;
+	std::string plugin;
 	ModelKind kind = ModelKind::Block;
 	voxel::ModelFormat format = voxel::ModelFormat::Nodebox;
 	fs::path file;			 // JSON de la définition
@@ -53,8 +54,8 @@ struct ModelCatalog {
 	size_t files = 0;
 };
 
-/// Parcourt les JSON des mods (thread de chargement : lecture de fichiers seulement).
-[[nodiscard]] ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &mods);
+/// Parcourt les JSON des plugins (thread de chargement : lecture de fichiers seulement).
+[[nodiscard]] ModelCatalog ScanModels(const std::vector<std::pair<std::string, fs::path>> &plugins);
 
 using OpenFileFn = std::function<void(const fs::path &, const std::string &)>;
 
@@ -71,18 +72,14 @@ public:
 
 	// Panneaux (onglets du dock).
 	void PresentCatalog(ui::Ui &ui, ui::Context &u, const sdl3::FRect &r, float dt);
-	void DrawView(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
-	void DrawParts(ui::Context &u, const sdl3::FRect &r);
-	void DrawElement(ui::Context &u, const sdl3::FRect &r, const OpenFileFn &openFile);
-	void DrawAnimation(ui::Context &u, const sdl3::FRect &r);
-	/// Peinture de la texture du document (ou d'une texture ouverte seule) ; faux si
-	/// aucune image n'est ouverte (le Studio affiche alors son aperçu en lecture seule).
-	bool DrawPaint(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
-	void DrawPaintSide(ui::Context &u, const sdl3::FRect &r);
-	/// Éditeur UV : texture et dépliage des boîtes de la partie sélectionnée.
-	bool DrawUv(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
-	void DrawFaceUv(ui::Context &u, const sdl3::FRect &r, const sdl3::FRect &pic, float sx, float sy);
-	void DrawImageAnimation(ui::Context &u, const sdl3::FRect &r, float y);
+	void View(ui::Form &f, sdl3::Renderer &ren);
+	void Parts(ui::Form &f);
+	void Element(ui::Form &f, const OpenFileFn &openFile);
+	void Timeline(ui::Form &f);
+	/// Peinture de la texture du document (ou d'une texture ouverte seule) ; faux si aucune image n'est ouverte.
+	bool Paint(ui::Form &f, sdl3::Renderer &ren);
+	/// Éditeur UV : texture et dépliage des boîtes de la partie sélectionnée ; faux sans document ni image.
+	bool Uv(ui::Form &f, sdl3::Renderer &ren);
 
 	/// Ouvre une texture de bloc seule pour la peindre (fichier PNG source).
 	bool OpenImage(const fs::path &png, std::string textureName);
@@ -96,13 +93,18 @@ public:
 	bool ImportTexture(const fs::path &png);
 	/// Crée une **variante de bloc** depuis le modèle ouvert : aplatit ses boîtes en
 	/// nodebox, y associe une texture et la mécanique (`interact.toggle`), et l'écrit
-	/// dans `<mod>/blocks/studio_blocks.json`. `blockName` (non qualifié) et
+	/// dans `<plugin>/blocks/studio_blocks.json`. `blockName` (non qualifié) et
 	/// `blockTexture` sont lus dans l'état du panneau.
 	bool CreateBlock();
 	[[nodiscard]] bool HasDocument() const noexcept;
-	/// Relit le catalogue (fichiers des mods modifiés).
+	/// Relit le catalogue (fichiers des plugins modifiés).
 	void ReloadCatalog();
 	[[nodiscard]] bool HasImage() const noexcept;
+	/// Modèle ou image modifiés et pas enregistrés.
+	[[nodiscard]] bool Dirty() const noexcept;
+	[[nodiscard]] std::vector<std::string> Unsaved() const;
+	[[nodiscard]] bool CanUndo() const noexcept;
+	[[nodiscard]] bool CanRedo() const noexcept;
 	/// Dernier clic dans un panneau de l'atelier (Ctrl+S / Ctrl+Z s'y appliquent).
 	[[nodiscard]] bool Focused() const noexcept { return m_focused; }
 	void SetFocused(bool f) noexcept { m_focused = f; }
@@ -115,6 +117,16 @@ public:
 	struct Impl;
 
 private:
+	void PaintSide(ui::Form &f);
+	void FaceUv(ui::Form &f);
+	void ImageAnimation(ui::Form &f);
+	// Surfaces dessinées.
+	void DrawView(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
+	void DrawPaint(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
+	void DrawUv(ui::Context &u, const sdl3::FRect &r, sdl3::Renderer &ren);
+	void DrawFaceUv(ui::Context &u, const sdl3::FRect &r, const sdl3::FRect &pic, float sx, float sy);
+	void DrawTracks(ui::Context &u, const sdl3::FRect &r);
+
 	App &m_app;
 	std::unique_ptr<Impl> m_impl;
 	bool m_focused = false;

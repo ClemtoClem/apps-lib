@@ -1,0 +1,7 @@
+[
+ {"type": "smelting", "id": "smelt_venison", "input": "wildlife:venison", "result": "wildlife:cooked_venison"},
+ {"type": "smelting", "id": "smelt_boar_meat", "input": "wildlife:boar_meat", "result": "wildlife:cooked_boar_meat"},
+ {"type": "recipe", "id": "wildlife_leather_from_deer_pelt", "category": "misc", "ingredients": ["wildlife:deer_pelt"], "result": {"item": "vanilla:leather", "count": 2}},
+ {"type": "recipe", "id": "wildlife_leather_from_boar_pelt", "category": "misc", "ingredients": ["wildlife:boar_pelt"], "result": {"item": "vanilla:leather", "count": 3}},
+ {"type": "recipe", "id": "wildlife_arrows_owl_feather", "category": "combat", "pattern": ["F", "S", "P"], "key": {"F": "vanilla:flint", "S": "vanilla:stick", "P": "wildlife:owl_feather"}, "result": {"item": "vanilla:arrow", "count": 4}}
+]

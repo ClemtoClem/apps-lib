@@ -1,0 +1,30 @@
+{
+	"type": "model",
+	"id": "song_bird",
+	"format": "b3d",
+	"path": "models/song_bird.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 100,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 110,
+			"to": 130,
+			"fps": 40,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 140,
+			"to": 160,
+			"fps": 40,
+			"loop": true
+		}
+	]
+}

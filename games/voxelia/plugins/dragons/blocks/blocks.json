@@ -1,0 +1,602 @@
+[
+	{
+		"id": "fire_stone",
+		"displayName": "block.dragons.fire_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "fire_bricks",
+		"displayName": "block.dragons.fire_bricks.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "fire_soil",
+		"displayName": "block.dragons.fire_soil.name",
+		"tags": [
+			"soil"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_soil"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "fire_log",
+		"displayName": "block.dragons.fire_log.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "dragons:blocks/fire_log_top",
+				"bottom": "dragons:blocks/fire_log_top",
+				"side": "dragons:blocks/fire_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "fire_planks",
+		"displayName": "block.dragons.fire_planks.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "fire_bones",
+		"displayName": "block.dragons.fire_bones.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_bones"
+		},
+		"sounds": "vanilla:gravel",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "pickaxe",
+			"drops": {
+				"item": "dragons:dragon_bone",
+				"count": 2
+			}
+		}
+	},
+	{
+		"id": "fire_dragonstone",
+		"displayName": "block.dragons.fire_dragonstone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_dragonstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "fire_dragonstone_bricks",
+		"displayName": "block.dragons.fire_dragonstone_bricks.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/fire_dragonstone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "egg_fire_black",
+		"displayName": "block.dragons.egg_fire_black.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_fire_black"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_fire_black",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_fire_black.description"
+	},
+	{
+		"id": "egg_fire_bronze",
+		"displayName": "block.dragons.egg_fire_bronze.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_fire_bronze"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_fire_bronze",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_fire_bronze.description"
+	},
+	{
+		"id": "egg_fire_green",
+		"displayName": "block.dragons.egg_fire_green.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_fire_green"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_fire_green",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_fire_green.description"
+	},
+	{
+		"id": "egg_fire_red",
+		"displayName": "block.dragons.egg_fire_red.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_fire_red"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_fire_red",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_fire_red.description"
+	},
+	{
+		"id": "egg_fire_gold",
+		"displayName": "block.dragons.egg_fire_gold.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_fire_gold"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_fire_gold",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_fire_gold.description"
+	},
+	{
+		"id": "ice_stone",
+		"displayName": "block.dragons.ice_stone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ice_bricks",
+		"displayName": "block.dragons.ice_bricks.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2.5,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ice_soil",
+		"displayName": "block.dragons.ice_soil.name",
+		"tags": [
+			"soil"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_soil"
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": 0.8,
+			"tool": "shovel"
+		}
+	},
+	{
+		"id": "ice_log",
+		"displayName": "block.dragons.ice_log.name",
+		"tags": [
+			"wood",
+			"logs"
+		],
+		"graphics": {
+			"textures": {
+				"top": "dragons:blocks/ice_log_top",
+				"bottom": "dragons:blocks/ice_log_top",
+				"side": "dragons:blocks/ice_log"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ice_planks",
+		"displayName": "block.dragons.ice_planks.name",
+		"tags": [
+			"wood",
+			"planks"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 2.0,
+			"tool": "axe"
+		}
+	},
+	{
+		"id": "ice_bones",
+		"displayName": "block.dragons.ice_bones.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_bones"
+		},
+		"sounds": "vanilla:gravel",
+		"gameplay": {
+			"hardness": 1,
+			"tool": "pickaxe",
+			"drops": {
+				"item": "dragons:dragon_bone",
+				"count": 2
+			}
+		}
+	},
+	{
+		"id": "ice_dragonstone",
+		"displayName": "block.dragons.ice_dragonstone.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_dragonstone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ice_dragonstone_bricks",
+		"displayName": "block.dragons.ice_dragonstone_bricks.name",
+		"tags": [
+			"stone"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/ice_dragonstone_bricks"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 4,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "egg_ice_light_blue",
+		"displayName": "block.dragons.egg_ice_light_blue.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_ice_light_blue"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_ice_light_blue",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_ice_light_blue.description"
+	},
+	{
+		"id": "egg_ice_sapphire",
+		"displayName": "block.dragons.egg_ice_sapphire.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_ice_sapphire"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_ice_sapphire",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_ice_sapphire.description"
+	},
+	{
+		"id": "egg_ice_slate",
+		"displayName": "block.dragons.egg_ice_slate.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_ice_slate"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_ice_slate",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_ice_slate.description"
+	},
+	{
+		"id": "egg_ice_white",
+		"displayName": "block.dragons.egg_ice_white.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_ice_white"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_ice_white",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_ice_white.description"
+	},
+	{
+		"id": "egg_ice_silver",
+		"displayName": "block.dragons.egg_ice_silver.name",
+		"tags": [
+			"dragon_egg"
+		],
+		"graphics": {
+			"texture": "dragons:blocks/egg_ice_silver"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 2,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/egg.obj",
+		"icon": "dragons:items/egg_ice_silver",
+		"physics": {
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.25,
+						-0.5,
+						-0.25,
+						0.25,
+						0.1,
+						0.25
+					]
+				]
+			}
+		},
+		"description": "block.dragons.egg_ice_silver.description"
+	}
+]

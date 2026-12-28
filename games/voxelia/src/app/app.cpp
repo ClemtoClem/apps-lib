@@ -2,9 +2,10 @@
 // monde animé derrière les menus, musique. Le point d'entrée (main.cpp) n'appelle
 // que `voxelia::Run` : le reste est lié aussi aux tests.
 //
-//   voxelia [--world DOSSIER] [--new] [--seed N] [--generator MOD:ID] [--mods DIR] [--data DIR] [--frames N]
+//   voxelia [--world DOSSIER] [--new] [--seed N] [--generator MOD:ID] [--plugins DIR] [--data DIR] [--frames N]
 //           [--screenshot FICHIER] [--screen ÉCRAN] [--exec "commande"] [--studio] [--open FICHIER] [--studio-tab ID] [--no-vsync]
 #include <algorithm>
+#include <ranges>
 #include <chrono>
 #include <cstdio>
 #include <format>
@@ -41,7 +42,7 @@ Options ParseArgs(int argc, char **argv) {
 		if (a == "--world") o.world = next();
 		else if (a == "--new") o.fresh = true;
 		else if (a == "--seed") { o.seed = std::strtoull(next().c_str(), nullptr, 10); o.seedSet = true; }
-		else if (a == "--mods") o.mods = next();
+		else if (a == "--plugins") o.plugins = next();
 		else if (a == "--generator" || a.starts_with("--generator=")) o.generator = a.starts_with("--generator=") ? std::string(a.substr(12)) : next();
 		else if (a == "--data") o.data = next();
 		else if (a.starts_with("--lang=")) o.language = std::string(a.substr(7));
@@ -51,6 +52,7 @@ Options ParseArgs(int argc, char **argv) {
 		else if (a == "--exec") o.exec.push_back(next());
 		else if (a == "--no-input") o.noInput = true;
 		else if (a == "--check") o.check = true;
+		else if (a == "--test-plugins") o.testPlugins = next();
 		else if (a == "--i18n-dump") o.i18nDump = next();
 		else if (a == "--hold") { o.hold = next(); o.noInput = true; }
 		else if (a == "--studio") o.studio = true;
@@ -74,9 +76,9 @@ Options ParseArgs(int argc, char **argv) {
 			Content().ApplyLanguage(o.language); // seulement les catalogues du jeu
 			const std::string_view folder = ui::Tr("app.help.folder"), text = ui::Tr("app.help.text"), address = ui::Tr("app.help.address"), name = ui::Tr("app.help.name"),
 								   passwords = ui::Tr("app.help.passwords");
-			std::puts(std::vformat(R"(voxelia [--world {0}] [--new] [--seed N] [--generator MOD:ID] [--mods {0}] [--data {0}] [--lang=fr|en|ja|zh-CN] [--frames N] [--screenshot F.png]
-        [--screen main|new|worlds|world|mods|mod|modsettings|settings|pause] [--exec CMD] [--studio] [--servers] [--open F]
-        [--studio-tab ID|3d] [--editor] [--check] [--i18n-dump F] [--no-input] [--no-vsync]
+			std::puts(std::vformat(R"(voxelia [--world {0}] [--new] [--seed N] [--generator MOD:ID] [--plugins {0}] [--data {0}] [--lang=fr|en|ja|zh-CN] [--frames N] [--screenshot F.png]
+        [--screen main|new|worlds|world|plugins|plugin|pluginsettings|settings|pause] [--exec CMD] [--studio] [--servers] [--open F]
+        [--studio-tab ID|3d] [--editor] [--check] [--test-plugins A,B [--exec CMD | --exec "wait N"]] [--i18n-dump F] [--no-input] [--no-vsync]
         [--click x,y[,right|middle][,shift]] [--drag x0,y0,x1,y1] [--type {1}] [--key ctrl+shift+c]
         [--hold primary,secondary,use,jump,sprint,crouch,forward,back,left,right]
         [--server {0} [--port N]] [--join {2}[:PORT] --name {3} [--role visitor|survival|creative|developer|admin]]
@@ -86,7 +88,7 @@ Options ParseArgs(int argc, char **argv) {
 			std::exit(0);
 		}
 	}
-	o.mods = sdl3::filesystem::LocateResource(o.mods.string()); // lancement depuis n'importe quel dossier
+	o.plugins = sdl3::filesystem::LocateResource(o.plugins.string()); // lancement depuis n'importe quel dossier
 	return o;
 }
 
@@ -141,8 +143,9 @@ void App::ReloadContentIfNeeded() {
 	if (!contentDirty)
 		return;
 	background.reset();
-	content.Load(opt.mods, settings.disabledMods, pool);
-	audio.IndexSounds(content.mods);
+	content.connectedTextures = settings.connectedGlass;
+	content.Load(opt.plugins, PluginChoice(), pool);
+	audio.IndexSounds(content.plugins);
 	content.UploadTextures(*renderer);
 	contentDirty = false;
 }
@@ -167,7 +170,7 @@ bool App::StartGame(const std::string &folder, const std::optional<WorldSettings
 			ws.seed = opt.seedSet ? opt.seed : core::Mix64(sdl3::GetTicksMS()) % 1000000000;
 		}
 	}
-	game = std::make_unique<Game>(content, settings, modSettings, pool, renderer.get(), Ui());
+	game = std::make_unique<Game>(content, settings, pluginSettings, pool, renderer.get(), Ui());
 	if (!game->Open(dir, ws)) {
 		Ui().Notify(i18n::Fmt("app.error.open_world", folder), Ui().Style().danger);
 		ResetGame();
@@ -201,9 +204,9 @@ void App::UpdateClient(double now) {
 		std::error_code ec;
 		fs::remove_all(dir, ec);
 		fs::create_directories(dir, ec);
-		game = std::make_unique<Game>(content, settings, modSettings, pool, renderer.get(), Ui());
+		game = std::make_unique<Game>(content, settings, pluginSettings, pool, renderer.get(), Ui());
 		GameOptions o;
-		o.scripts = false; // les mods tournent sur le serveur
+		o.plugins = false; // les plugins tournent sur le serveur
 		o.persistent = false;
 		o.link = client.get();
 		o.maxViewDistance = client->ViewDistance();
@@ -244,7 +247,8 @@ void App::ApplyHotReload() {
 		// Blocs redéfinis dans le même registre (identifiants stables), textures et tables
 		// de maillage refaites, chunks remaillés : le monde reste ouvert.
 		content.ReloadDefinitions(pool);
-		ApplyLanguage(); // catalogues i18n des mods rechargés comme les autres JSON
+		audio.IndexSounds(content.plugins);
+		ApplyLanguage(); // catalogues i18n des plugins rechargés comme les autres JSON
 		content.UploadTextures(*renderer);
 		for (Game *g : {game.get(), background.get()})
 			if (g) {
@@ -258,10 +262,13 @@ void App::ApplyHotReload() {
 			content.UploadTextures(*renderer);
 		parts.push_back(i18n::Msg("app.reload.textures", ch.textures.size(), layers));
 	}
-	if (!ch.scripts.empty()) {
-		if (game && game->Scripts())
-			game->ReloadScripts(); // hooks, systèmes et commandes ; entités et blocs conservés
-		parts.push_back(i18n::Msg("app.reload.scripts", ch.scripts.size()));
+	if (!ch.sources.empty()) {
+		std::vector<fs::path> dirs;
+		for (const voxel::PluginInfo &m : content.plugins.Plugins())
+			if (std::ranges::any_of(ch.sources, [&](const fs::path &p) { return p.generic_string().starts_with(m.directory.generic_string() + "/"); }))
+				dirs.push_back(m.directory);
+		BuildPlugins(dirs);
+		parts.push_back(i18n::Msg("app.reload.sources", ch.sources.size()));
 	}
 	if (!ch.models.empty() || !ch.definitions.empty()) {
 		// Rigs des créatures et modèles articulés rechargés (édition dans le Studio) :
@@ -277,7 +284,7 @@ void App::ApplyHotReload() {
 		studio->FilesChanged(ch);
 	std::string files;
 	size_t listed = 0;
-	for (const auto *list : {&ch.scripts, &ch.definitions, &ch.textures, &ch.models})
+	for (const auto *list : {&ch.sources, &ch.definitions, &ch.textures, &ch.models})
 		for (const fs::path &p : *list)
 			if (listed++ < 3)
 				files += (files.empty() ? "" : ", ") + p.filename().string();
@@ -295,6 +302,32 @@ void App::ApplyHotReload() {
 	reloadLog.push_back(msg);
 	if (reloadLog.size() > 50)
 		reloadLog.erase(reloadLog.begin());
+}
+
+void App::BuildPlugins(const std::vector<fs::path> &pluginDirs, bool test) {
+	if (builder.Running()) {
+		for (const fs::path &dir : pluginDirs)
+			if (std::ranges::find(pendingBuilds, dir) == pendingBuilds.end())
+				pendingBuilds.push_back(dir);
+		return;
+	}
+	if (auto commands = PluginBuildCommands(pluginDirs, test); !commands.empty())
+		builderCompiles = builder.Start(std::move(commands));
+}
+
+void App::UpdateBuilder() {
+	if (builder.Poll() && std::exchange(builderCompiles, false)) {
+		const std::string message = i18n::Msg(builder.Succeeded() ? "plugin.log.built" : "plugin.log.build_errors");
+		if (builder.Succeeded() && game && game->PluginsHost())
+			game->ReloadPlugins(); // hooks, systèmes et commandes ; entités et blocs conservés
+		if (game)
+			game->Log(message);
+		Ui().Notify(i18n::Localize(message), builder.Succeeded() ? Ui().Style().success : Ui().Style().danger);
+		if (studio)
+			studio->BuildFinished();
+	}
+	if (!builder.Running() && !pendingBuilds.empty())
+		BuildPlugins(std::exchange(pendingBuilds, {}));
 }
 
 void App::LeaveGame() {
@@ -322,7 +355,7 @@ void App::EnsureBackground() {
 	}
 	if (background)
 		return;
-	// Aperçu du menu : monde partiel (surface seule), sans entités ni scripts,
+	// Aperçu du menu : monde partiel (surface seule), sans entités ni plugins,
 	// régénéré à chaque lancement (jamais sauvegardé).
 	WorldSettings ws;
 	ws.name = "menu";
@@ -334,9 +367,9 @@ void App::EnsureBackground() {
 	const fs::path dir = opt.data / "menu_background";
 	std::error_code ec;
 	fs::remove_all(dir, ec);
-	background = std::make_unique<Game>(content, settings, modSettings, pool, renderer.get(), Ui());
+	background = std::make_unique<Game>(content, settings, pluginSettings, pool, renderer.get(), Ui());
 	GameOptions o;
-	o.scripts = false;
+	o.plugins = false;
 	o.persistent = false;
 	o.cinematic = true;
 	o.preview = true; // seulement une partie du monde (surface), sans entités
@@ -356,6 +389,15 @@ void App::ApplySettings() {
 	audio.SetVolumes(settings.masterVolume, settings.musicVolume, settings.effectsVolume);
 	audio.SetShuffle(settings.shuffleMusic);
 	Canvas().SetScale(displayScale * std::clamp(settings.uiScale, 0.5f, 2.f));
+	if (content.connectedTextures != settings.connectedGlass) {
+		content.connectedTextures = settings.connectedGlass;
+		content.meshContext = voxel::MeshContext::Build(content.blocks, content.connectedTextures);
+		for (Game *g : {game.get(), background.get()})
+			if (g) {
+				g->World().SetMeshContext(content.meshContext);
+				g->World().RemeshAll();
+			}
+	}
 	if (game)
 		game->ApplySettings();
 	if (background)
@@ -383,13 +425,36 @@ void App::OpenServers() {
 		CaptureMouse(false);
 }
 
-void App::ToggleMod(const voxel::ModInfo &m, bool enabled) {
-	if (enabled)
-		settings.disabledMods.erase(m.id);
-	else
-		settings.disabledMods.insert(m.id);
+voxel::PluginSelection App::PluginChoice() const { return Content::Selection(settings.disabledPlugins, settings.game, opt.check); }
+
+std::vector<voxel::PluginInfo> App::PluginPlan() const {
+	std::vector<voxel::PluginInfo> plan = content.plugins.Plugins();
+	voxel::ResolvePlugins(plan, PluginChoice());
+	return plan;
+}
+
+void App::TogglePlugin(const std::string &id, bool enabled) {
+	const std::vector<voxel::PluginInfo> before = PluginPlan();
+	voxel::PluginSelection choice = PluginChoice();
+	voxel::SelectPlugin(before, choice, id, enabled);
+	settings.disabledPlugins = std::move(choice.disabled);
+	settings.game = std::move(choice.game);
 	contentDirty = true;
+	formsDirty = true;
 	settings.Save(settingsFile);
+	// Un choix peut en entraîner d'autres (dépendances, jeu remplacé) : on les nomme.
+	std::string on, off;
+	for (const voxel::PluginInfo &p : PluginPlan()) {
+		const auto old = std::ranges::find(before, p.id, &voxel::PluginInfo::id);
+		if (p.id != id && old != before.end() && old->enabled != p.enabled) {
+			std::string &list = p.enabled ? on : off;
+			list += (list.empty() ? "" : ", ") + p.name;
+		}
+	}
+	if (!on.empty())
+		Ui().Notify(i18n::Fmt("ui.plugins.also_enabled", on), Ui().Style().info);
+	if (!off.empty())
+		Ui().Notify(i18n::Fmt("ui.plugins.also_disabled", off), Ui().Style().warning);
 }
 
 void App::ToggleStudio() {
@@ -608,8 +673,8 @@ void HandleEvents(App &app) {
 				app.audio.SetVolumes(app.settings.masterVolume, app.settings.musicVolume, app.settings.effectsVolume);
 				app.screen = app.settingsReturn;
 				break;
-			case Screen::ModDetail: app.screen = Screen::Mods; break;
-			case Screen::ModSettings: app.screen = app.modReturn; break;
+			case Screen::PluginDetail: app.screen = Screen::Plugins; break;
+			case Screen::PluginSettings: app.screen = app.pluginReturn; break;
 			case Screen::WorldSettings: app.screen = app.game ? Screen::Paused : Screen::Worlds; break;
 			case Screen::Features: app.screen = app.game ? Screen::Paused : Screen::Main; break;
 			case Screen::Skins: app.screen = app.skinReturn; break;
@@ -623,7 +688,7 @@ void HandleEvents(App &app) {
 	};
 	shortcuts();
 
-	// Fenêtre modale ouverte ou fermée par un script (formulaire) : souris libérée / reprise.
+	// Fenêtre modale ouverte ou fermée par un plugin (formulaire) : souris libérée / reprise.
 	if (app.game && app.screen == Screen::Playing) {
 		const bool modal = app.game->ModalOpen();
 		if (modal != app.modalShown) {
@@ -673,18 +738,23 @@ void HandleEvents(App &app) {
 		const PlayerInput oneShots = p;
 		p = PlayerInput{};
 		p.gesture = oneShots.gesture;
+		p.cycleCamera = oneShots.cycleCamera;
 		p.pickBlock = oneShots.pickBlock;
 		p.drop = oneShots.drop;
 		p.dropStack = oneShots.dropStack;
 		p.primary = oneShots.primary;
 		p.secondary = oneShots.secondary;
 		p.use = oneShots.use;
-		const std::string &h = app.opt.hold; // --hold : touches maintenues par l'essai automatique
-		if (!h.empty() && app.screen == Screen::Playing) {
+		const std::string &h = app.opt.hold; // --hold : touches maintenues par l'essai automatique, une fois les --exec appliqués
+		if (!h.empty() && app.screen == Screen::Playing && app.execDone && ++app.holdFrame > 30) {
 			const auto held = [&h](std::string_view action) { return h.find(action) != std::string::npos; };
 			p.primary = held("primary");
 			p.secondary = held("secondary");
 			p.use = held("use");
+			if (const size_t at = h.find("use:"); at != std::string::npos) { // « use:2 » : deux pressions, une par seconde
+				const int frame = app.holdFrame - 31;
+				p.use = frame / 60 < std::atoi(h.c_str() + at + 4) && frame % 60 < 6;
+			}
 			p.jump = held("jump");
 			p.sprint = held("sprint");
 			p.crouch = held("crouch");
@@ -697,19 +767,19 @@ void HandleEvents(App &app) {
 /// Écran demandé en ligne de commande (captures automatisées de chaque menu).
 void SelectScreen(App &app, const std::string &name) {
 	app.draft = app.settings;
-	app.modDraft = app.modSettings;
-	for (const auto &m : app.content.mods.Mods())
+	app.pluginDraft = app.pluginSettings;
+	for (const auto &m : app.content.plugins.Plugins())
 		if (!m.settings.empty())
-			app.selectedMod = m.id;
-	app.newWorld = WorldSettings{};
+			app.selectedPlugin = m.id;
+	app.PrepareNewWorld();
 	app.newSeedText = "257417211";
 	if (const auto worlds = app.ListWorlds(); !worlds.empty()) {
 		app.editWorldFolder = worlds.front().first;
 		app.editWorld = worlds.front().second;
 	}
 	const std::pair<std::string_view, Screen> map[] = {{"main", Screen::Main},		 {"new", Screen::NewWorld},		   {"worlds", Screen::Worlds},
-													   {"world", Screen::WorldSettings}, {"mods", Screen::Mods},			   {"mod", Screen::ModDetail},
-													   {"modsettings", Screen::ModSettings}, {"settings", Screen::Settings}, {"skins", Screen::Skins},
+													   {"world", Screen::WorldSettings}, {"plugins", Screen::Plugins},			   {"plugin", Screen::PluginDetail},
+													   {"pluginsettings", Screen::PluginSettings}, {"settings", Screen::Settings}, {"skins", Screen::Skins},
 													   {"pause", Screen::Paused}, {"features", Screen::Features}, {"multiplayer", Screen::Multiplayer}};
 	for (const auto &[key, s] : map)
 		if (name == key && ((s != Screen::Paused && s != Screen::Features) || app.game)) {
@@ -720,6 +790,17 @@ void SelectScreen(App &app, const std::string &name) {
 }
 
 } // namespace
+
+void App::PrepareNewWorld() {
+	newWorld = WorldSettings{};
+	newWorld.name = std::string(ui::Tr("newworld.name.example"));
+	newWorld.seed = core::Mix64(sdl3::GetTicksMS() * 7919) % 1000000000;
+	newSeedText = std::to_string(newWorld.seed);
+	// Un jeu actif vient avec son terrain : proposé d'office, il reste modifiable.
+	for (const voxel::PluginInfo &m : content.plugins.Plugins())
+		if (m.enabled && m.kind == voxel::PluginKind::Game && !m.generators.empty())
+			UsePluginGenerator(newWorld, m.generators.front());
+}
 
 /// --no-input : la vraie souris et le vrai clavier ne touchent à rien, seuls passent les gestes simulés.
 static bool SDLCALL OnlySimulatedInput(void *, SDL_Event *e) {
@@ -737,7 +818,7 @@ static bool SDLCALL OnlySimulatedInput(void *, SDL_Event *e) {
 
 void App::SimulateClicks() {
 	constexpr int kFirst = 120, kEach = 12; // images avant le premier geste, puis entre deux
-	if (clickIndex >= opt.clicks.size() || (opt.world.empty() && opt.join.empty() ? false : !execDone))
+	if (clickIndex >= opt.clicks.size() || (opt.world.empty() && opt.join.empty() && !opt.fresh ? false : !execDone))
 		return;
 	const int step = ++clickFrame - kFirst - int(clickIndex) * kEach;
 	if (step < 0)
@@ -855,21 +936,24 @@ bool App::OnInit() {
 		return false;
 
 	SetSceneVisible(false);
-	content.Load(opt.mods, settings.disabledMods, pool);
-	ApplyLanguage(); // catalogues des mods chargés : superposition à chaud, sans redémarrage
+	content.connectedTextures = settings.connectedGlass;
+	content.Load(opt.plugins, PluginChoice(), pool);
+	ApplyLanguage(); // catalogues des plugins chargés : superposition à chaud, sans redémarrage
 	content.UploadTextures(*renderer);
-	const fs::path coreMod = opt.mods / "core";
-	audio.Init(coreMod / "sounds" / "musics", coreMod / "sounds" / "UI");
-	audio.IndexSounds(content.mods);
-	if (!opt.i18nDump.empty()) { // --i18n-dump : textes visibles des mods (clé → texte du JSON), puis sortie
+	const fs::path corePlugin = opt.plugins / "vanilla";
+	audio.Init(corePlugin / "sounds" / "musics", corePlugin / "sounds" / "UI");
+	audio.IndexSounds(content.plugins);
+	if (!opt.i18nDump.empty()) { // --i18n-dump : textes visibles des plugins (clé → texte du JSON), puis sortie
 		const dataio::NodePtr texts = dataio::Node::MakeObject();
 		for (const auto &[key, text] : content.sourceTexts)
 			texts->Set(key, dataio::Node::MakeString(text));
 		std::ofstream(opt.i18nDump, std::ios::binary) << dataio::WriteJson(texts, 1).CStr() << '\n';
 		RequestQuit();
 	}
-	if (opt.check) { // --check : erreurs des mods, une par ligne, puis sortie
-		const auto problems = content.Check([this](std::string_view id) { return audio.ResolveSound(id).has_value(); });
+	if (opt.check) { // --check : erreurs des plugins, une par ligne, puis sortie
+		auto problems = content.Check([this](std::string_view id) { return audio.ResolveSound(id).has_value(); });
+		for (Content::PluginProblem &p : Content::CheckPlugins(content.plugins.Plugins()))
+			problems.push_back(std::move(p.message));
 		for (const std::string &p : problems)
 			std::puts(i18n::Localize(p).c_str());
 		std::puts(i18n::TrN("app.check.problems", int64_t(problems.size())).c_str());
@@ -888,10 +972,10 @@ bool App::OnInit() {
 			ws.name = folder;
 			ws.seed = opt.seedSet ? opt.seed : core::Mix64(sdl3::GetTicksMS()) % 1000000000;
 			if (!opt.generator.empty()) {
-				if (const voxel::ModGenerator *g = FindModGenerator(content.mods, opt.generator))
-					UseModGenerator(ws, *g);
+				if (const voxel::PluginGenerator *g = FindPluginGenerator(content.plugins, opt.generator))
+					UsePluginGenerator(ws, *g);
 				else
-					core::log::Warn("--generator : générateur « {} » non déclaré par un mod activé", opt.generator);
+					core::log::Warn("--generator : générateur « {} » non déclaré par un plugin activé", opt.generator);
 			}
 			fresh = ws;
 		}
@@ -994,8 +1078,9 @@ void App::OnUpdate(double frameSeconds) {
 	}
 	if (client && game && game->Remote())
 		client->SendInput(now);
-	hotReload.Update(content.mods, pool);
+	hotReload.Update(content.plugins, pool);
 	ApplyHotReload();
+	UpdateBuilder();
 	audio.Update(dt);
 	{ // sons des entités (émetteurs), spatialisés autour de la caméra du joueur
 		static std::vector<SoundSource> sources;
@@ -1062,7 +1147,7 @@ int Run(int argc, char **argv) {
 	if (!app.opt.server.empty()) {
 		net::ServerOptions o;
 		o.directory = app.opt.server;
-		o.mods = app.opt.mods;
+		o.plugins = app.opt.plugins;
 		o.port = app.opt.port;
 		o.language = app.opt.language;
 		int code = 75;
@@ -1070,17 +1155,23 @@ int Run(int argc, char **argv) {
 			code = net::RunServer(o);
 		return code;
 	}
+	if (!app.opt.testPlugins.empty()) {
+		std::vector<std::string> ids;
+		for (const auto part : std::views::split(app.opt.testPlugins, ','))
+			ids.emplace_back(std::string_view(part));
+		return TestPlugins(app.opt.plugins, ids, app.opt.language, app.opt.exec);
+	}
 	// Réglages dans le dossier de configuration (~/.config/apps-lib/voxelia/, repris de l'ancien
 	// emplacement), sauf dossier de données imposé par --data (installation portable, tests).
 	if (app.opt.data == std::filesystem::path(sdl3::filesystem::AppDataDir("voxelia").c_str())) {
 		app.settingsFile = sdl3::filesystem::AppConfigFile("voxelia", "settings.json").c_str();
-		app.modSettingsFile = sdl3::filesystem::AppConfigFile("voxelia", "mod_settings.json").c_str();
+		app.pluginSettingsFile = sdl3::filesystem::AppConfigFile("voxelia", "mod_settings.json").c_str();
 	} else {
 		app.settingsFile = app.opt.data / "settings.json";
-		app.modSettingsFile = app.opt.data / "mod_settings.json";
+		app.pluginSettingsFile = app.opt.data / "mod_settings.json";
 	}
 	app.settings = Settings::Load(app.settingsFile);
-	app.modSettings.Load(app.modSettingsFile);
+	app.pluginSettings.Load(app.pluginSettingsFile);
 	if (app.opt.vsyncOverride)
 		app.settings.vsync = app.opt.vsync;
 

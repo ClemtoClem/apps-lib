@@ -1,0 +1,44 @@
+{
+	"type": "model",
+	"id": "horned_owl",
+	"format": "b3d",
+	"path": "models/horned_owl.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 60,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "fly",
+			"from": 71,
+			"to": 89,
+			"fps": 30,
+			"loop": true
+		},
+		{
+			"name": "glide",
+			"from": 101,
+			"to": 119,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "attack",
+			"from": 131,
+			"to": 149,
+			"fps": 20,
+			"loop": false
+		},
+		{
+			"name": "eat",
+			"from": 161,
+			"to": 179,
+			"fps": 20,
+			"loop": true
+		}
+	]
+}

@@ -1,0 +1,70 @@
+{
+ "type": "creature",
+ "id": "parrot",
+ "template": "vanilla:animal_passive",
+ "displayName": "entity.vanilla.parrot.name",
+ "description": "entity.vanilla.parrot.description",
+ "tags": [
+  "animal",
+  "passive"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:parrot",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:bird_mob"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/parrot/parrot"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.5,
+   "y": 0.9,
+   "z": 0.5
+  },
+  "collider": [
+   0.5,
+   0.9,
+   0.5
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 6,
+ "behaviors": [
+  "wander",
+  {
+   "id": "hop",
+   "interval": 1.4
+  },
+  "float"
+ ],
+ "drops": [
+  [
+   "vanilla:feather",
+   2
+  ]
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:jungle",
+   "vanilla:bamboo_jungle"
+  ],
+  "chance": 0.008,
+  "max": 3,
+  "onBlocks": [
+   "vanilla:grass"
+  ],
+  "night": false
+ },
+ "xp": 1
+}

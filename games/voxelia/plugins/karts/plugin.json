@@ -1,0 +1,18 @@
+{
+	"id": "karts",
+	"name": "plugin.karts.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"priority": 6,
+	"category": "plugin.karts.category",
+	"description": "plugin.karts.description",
+	"dependencies": [
+		"vanilla",
+		"race"
+	],
+	"tags": [
+		"vehicle",
+		"kart",
+		"race"
+	]
+}

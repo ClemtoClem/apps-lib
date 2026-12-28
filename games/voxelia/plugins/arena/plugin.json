@@ -1,0 +1,46 @@
+{
+	"id": "arena",
+	"name": "plugin.arena.name",
+	"author": "voxelia",
+	"version": "1.0.0",
+	"kind": "server_game",
+	"priority": 5,
+	"category": "plugin.arena.category",
+	"description": "plugin.arena.description",
+	"dependencies": [
+		"vanilla",
+		"toolkit"
+	],
+	"tags": [
+		"pvp",
+		"arena",
+		"server"
+	],
+	"settings": [
+		{
+			"id": "players",
+			"type": "int",
+			"default": 2,
+			"min": 1,
+			"max": 32,
+			"label": "plugin.arena.setting.players.label"
+		},
+		{
+			"id": "duration",
+			"type": "int",
+			"default": 300,
+			"min": 30,
+			"max": 3600,
+			"label": "plugin.arena.setting.duration.label",
+			"unit": "plugin.arena.setting.duration.unit"
+		},
+		{
+			"id": "goal",
+			"type": "int",
+			"default": 15,
+			"min": 0,
+			"max": 200,
+			"label": "plugin.arena.setting.goal.label"
+		}
+	]
+}

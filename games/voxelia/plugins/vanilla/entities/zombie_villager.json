@@ -1,0 +1,77 @@
+{
+ "type": "creature",
+ "id": "zombie_villager",
+ "template": "vanilla:undead_monster",
+ "displayName": "entity.vanilla.zombie_villager.name",
+ "description": "entity.vanilla.zombie_villager.description",
+ "tags": [
+  "monster",
+  "undead",
+  "hostile"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "vanilla:zombie_villager",
+  "scale": 1.0,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "vanilla:entities/zombie_villager/zombie_villager",
+   "vanilla:entities/zombie_villager/zombie_farmer",
+   "vanilla:entities/zombie_villager/zombie_librarian",
+   "vanilla:entities/zombie_villager/zombie_smith"
+  ],
+  "sounds": {
+   "idle": "vanilla:zombie_idle",
+   "hurt": "vanilla:zombie_hurt"
+  }
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.8,
+  "jumpSpeed": 7
+ },
+ "health": 20,
+ "behaviors": [
+  "vanilla:burn_in_daylight",
+  {
+   "id": "vanilla:chase",
+   "range": 20,
+   "speed": 2.2,
+   "damage": 3
+  },
+  "wander"
+ ],
+ "drops": [
+  [
+   "vanilla:rotten_flesh",
+   1
+  ],
+  [
+   "vanilla:emerald",
+   1
+  ]
+ ],
+ "spawn": {
+  "chance": 0.003,
+  "max": 2,
+  "night": true
+ },
+ "xp": 6
+}

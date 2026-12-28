@@ -1,5 +1,5 @@
 /* @file tests/test_events_manager.cpp */
-// Tests du type `Trigger` / `TriggerState` (en-tête uniquement, sans SDL_Init).
+// Tests du type `Trigger` / `TriggerState` et de la demande d'arrêt (`IsQuitRequested`).
 
 #include "test.hpp"
 #include <sdl3/sdl3.hpp>
@@ -63,4 +63,32 @@ TEST(touchpad_finger_defaults) {
 	CHECK(f.finger == 0);
 	CHECK(f.x == 0.f && f.y == 0.f);
 	CHECK(f.pressure == 0.f);
+}
+
+TEST(quit_follows_main_window) {
+	// Fermer une fenêtre secondaire n'est pas une demande d'arrêt ; fermer la principale en est une.
+	CHECK(SDL_InitSubSystem(SDL_INIT_EVENTS));
+	const auto closeRequest = [](sdl3::WindowID id) {
+		SDL_Event e{};
+		e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+		e.window.windowID = id;
+		CHECK(SDL_PushEvent(&e));
+	};
+	sdl3::EventsManager events;
+	closeRequest(7);
+	events.Poll();
+	CHECK(events.IsQuitRequested()); // sans fenêtre principale : n'importe laquelle
+	events.SetMainWindow(3);
+	closeRequest(7);
+	events.Poll();
+	CHECK(!events.IsQuitRequested());
+	closeRequest(3);
+	events.Poll();
+	CHECK(events.IsQuitRequested());
+	SDL_Event quit{};
+	quit.type = SDL_EVENT_QUIT;
+	CHECK(SDL_PushEvent(&quit));
+	events.Poll();
+	CHECK(events.IsQuitRequested());
+	SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }

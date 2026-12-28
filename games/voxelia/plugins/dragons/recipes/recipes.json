@@ -1,0 +1,318 @@
+[
+	{
+		"type": "recipe",
+		"id": "fire_sword",
+		"category": "tools",
+		"pattern": [
+			"I",
+			"I",
+			"B"
+		],
+		"key": {
+			"I": "dragons:fire_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "fire_sword",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_pickaxe",
+		"category": "tools",
+		"pattern": [
+			"III",
+			" B ",
+			" B "
+		],
+		"key": {
+			"I": "dragons:fire_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "fire_pickaxe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_axe",
+		"category": "tools",
+		"pattern": [
+			"II",
+			"IB",
+			" B"
+		],
+		"key": {
+			"I": "dragons:fire_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "fire_axe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_shovel",
+		"category": "tools",
+		"pattern": [
+			"I",
+			"B",
+			"B"
+		],
+		"key": {
+			"I": "dragons:fire_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "fire_shovel",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_steel_ingot",
+		"category": "materials",
+		"ingredients": [
+			"vanilla:iron_ingot",
+			"vanilla:iron_ingot",
+			"dragons:fire_scales",
+			"dragons:dragon_bone"
+		],
+		"result": {
+			"item": "fire_steel_ingot",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_dragonstone",
+		"category": "building",
+		"pattern": [
+			"SSS",
+			"SES",
+			"SSS"
+		],
+		"key": {
+			"S": "vanilla:stone_bricks",
+			"E": "dragons:fire_scales"
+		},
+		"result": {
+			"item": "fire_dragonstone",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_dragonstone_bricks",
+		"category": "building",
+		"pattern": [
+			"DD",
+			"DD"
+		],
+		"key": {
+			"D": "dragons:fire_dragonstone"
+		},
+		"result": {
+			"item": "fire_dragonstone_bricks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_bricks",
+		"category": "building",
+		"pattern": [
+			"DD",
+			"DD"
+		],
+		"key": {
+			"D": "dragons:fire_stone"
+		},
+		"result": {
+			"item": "fire_bricks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "fire_planks",
+		"category": "building",
+		"ingredients": [
+			"dragons:fire_log"
+		],
+		"result": {
+			"item": "fire_planks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_sword",
+		"category": "tools",
+		"pattern": [
+			"I",
+			"I",
+			"B"
+		],
+		"key": {
+			"I": "dragons:ice_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "ice_sword",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_pickaxe",
+		"category": "tools",
+		"pattern": [
+			"III",
+			" B ",
+			" B "
+		],
+		"key": {
+			"I": "dragons:ice_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "ice_pickaxe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_axe",
+		"category": "tools",
+		"pattern": [
+			"II",
+			"IB",
+			" B"
+		],
+		"key": {
+			"I": "dragons:ice_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "ice_axe",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_shovel",
+		"category": "tools",
+		"pattern": [
+			"I",
+			"B",
+			"B"
+		],
+		"key": {
+			"I": "dragons:ice_steel_ingot",
+			"B": "dragons:dragon_bone"
+		},
+		"result": {
+			"item": "ice_shovel",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_steel_ingot",
+		"category": "materials",
+		"ingredients": [
+			"vanilla:iron_ingot",
+			"vanilla:iron_ingot",
+			"dragons:ice_scales",
+			"dragons:dragon_bone"
+		],
+		"result": {
+			"item": "ice_steel_ingot",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_dragonstone",
+		"category": "building",
+		"pattern": [
+			"SSS",
+			"SES",
+			"SSS"
+		],
+		"key": {
+			"S": "vanilla:stone_bricks",
+			"E": "dragons:ice_scales"
+		},
+		"result": {
+			"item": "ice_dragonstone",
+			"count": 8
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_dragonstone_bricks",
+		"category": "building",
+		"pattern": [
+			"DD",
+			"DD"
+		],
+		"key": {
+			"D": "dragons:ice_dragonstone"
+		},
+		"result": {
+			"item": "ice_dragonstone_bricks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_bricks",
+		"category": "building",
+		"pattern": [
+			"DD",
+			"DD"
+		],
+		"key": {
+			"D": "dragons:ice_stone"
+		},
+		"result": {
+			"item": "ice_bricks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "ice_planks",
+		"category": "building",
+		"ingredients": [
+			"dragons:ice_log"
+		],
+		"result": {
+			"item": "ice_planks",
+			"count": 4
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "dragonbinder",
+		"category": "tools",
+		"pattern": [
+			" B ",
+			"BEB",
+			" B "
+		],
+		"key": {
+			"B": "dragons:dragon_bone",
+			"E": "vanilla:ender_pearl"
+		},
+		"result": {
+			"item": "dragonbinder",
+			"count": 1
+		}
+	}
+]

@@ -1,0 +1,17 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"dimension.nowhere.nowhere.description": "Une plaine blanche et sans fin, noyée dans la brume. Des arches de lumière en ramènent.",
+		"dimension.nowhere.nowhere.name": "Nulle Part",
+		"plugin.nowhere.category": "dimension",
+		"plugin.nowhere.command.description": "Part pour Nulle Part",
+		"plugin.nowhere.description": "Une dimension vide et brumeuse. Des arches de lumière, une par région, ramènent là d'où l'on vient. D'autres plugins peuvent y envoyer les joueurs.",
+		"plugin.nowhere.msg.closed": "Impossible d'y aller d'ici.",
+		"plugin.nowhere.msg.subtitle": "Cherchez une arche de lumière",
+		"plugin.nowhere.msg.title": "Nulle Part",
+		"plugin.nowhere.name": "Nulle Part",
+		"generator.nowhere.nowhere.name": "Nulle Part",
+		"generator.nowhere.nowhere.description": "Dunes blanches et arches de lumière."
+	}
+}

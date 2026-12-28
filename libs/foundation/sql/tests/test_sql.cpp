@@ -41,6 +41,18 @@ TEST(Sql_UpdateDeleteLikeInBetween) {
 	CHECK_EQ(db.Execute("SELECT COUNT(*) FROM cfg").Value().At(0, 0).AsInt(), 3);
 }
 
+TEST(Sql_ColumnNamedCount) {
+	sql::Database db;
+	REQUIRE(db.ExecuteScript("CREATE TABLE warnings (who TEXT PRIMARY KEY, count INT); INSERT INTO warnings (who, count) VALUES ('Bob', 3);").IsOk());
+	const auto one = db.Execute("SELECT count FROM warnings WHERE who = 'Bob'");
+	REQUIRE(one.IsOk());
+	CHECK_EQ(one.Value().At(0, 0).AsInt(), 3);
+	const auto two = db.Execute("SELECT who, count FROM warnings");
+	REQUIRE(two.IsOk());
+	CHECK_EQ(two.Value().At(0, 1).AsInt(), 3);
+	CHECK_EQ(db.Execute("SELECT COUNT(*) FROM warnings").Value().At(0, 0).AsInt(), 1);
+}
+
 TEST(Sql_PreparedAndSnapshot) {
 	sql::Database db;
 	REQUIRE(db.Execute("CREATE TABLE ev (id INT PRIMARY KEY, tick INT INDEX, type TEXT, payload BLOB)").IsOk());

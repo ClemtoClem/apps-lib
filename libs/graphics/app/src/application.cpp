@@ -161,6 +161,7 @@ bool Application::Init() {
 		return false;
 	}
 	m_window.emplace(std::move(window.Value()));
+	m_events.SetMainWindow(m_window->GetId()); // fermer une fenêtre secondaire n'arrête pas l'application
 	m_window->SetMinimumSize(m_config.minWidth, m_config.minHeight);
 	m_window->SetPosition(m_config.winX, m_config.winY);
 	m_window->StartTextInput(); // évènements de saisie de texte (champs, chiffres, accents)

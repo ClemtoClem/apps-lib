@@ -1,0 +1,37 @@
+{
+	"type": "model",
+	"id": "rat",
+	"format": "b3d",
+	"path": "models/rat.b3d",
+	"unitsPerBlock": 1,
+	"clips": [
+		{
+			"name": "idle",
+			"from": 1,
+			"to": 39,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "walk",
+			"from": 51,
+			"to": 69,
+			"fps": 20,
+			"loop": true
+		},
+		{
+			"name": "sprint",
+			"from": 81,
+			"to": 99,
+			"fps": 45,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"from": 111,
+			"to": 119,
+			"fps": 20,
+			"loop": true
+		}
+	]
+}

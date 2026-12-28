@@ -1,7 +1,7 @@
 #pragma once
 // Voxelia Studio — panneaux de la phase 1 (architecture unifiée moteur + studio) :
 // espaces de travail (dispositions du dock), World Outliner (entités vivantes de l'ECS),
-// propriétés d'entité modifiables à la volée, gestionnaire de mods.
+// propriétés d'entité modifiables à la volée, gestionnaire de plugins.
 //
 // Le Studio n'a aucune copie du monde : ces panneaux lisent et écrivent directement les
 // composants de la partie en cours, sur le thread principal, entre deux mises à jour.
@@ -18,6 +18,7 @@
 #include <core/result.hpp>
 #include <jobs/jobs.hpp>
 #include <ui/dock.hpp>
+#include <ui/form.hpp>
 #include <ui/retained.hpp>
 #include <ui/ui.hpp>
 #include <voxel/inspect.hpp>
@@ -28,10 +29,6 @@ namespace voxelia::studio {
 
 // ── Panneaux et espaces de travail ─────────────────────────────────────────
 
-
-/// Tous les panneaux que le dock peut accueillir ; chacun s'affiche dans n'importe
-/// quelle région (les onglets se déplacent d'une région à l'autre par glisser-déposer).
-[[nodiscard]] const std::vector<ui::DockTab> &PanelCatalog();
 
 /// Espace de travail du Studio (structure commune : `ui::DockWorkspace`).
 using Workspace = ui::DockWorkspace;
@@ -103,6 +100,10 @@ void PresentPerformance(ui::Ui &ui, const sdl3::FRect &r, PerfState &st, App &ap
 
 /// Éditeur nodal des mécanismes : entités en nœuds, joints en liens (glisser d'une sortie
 /// vers une entité pour créer un joint), réglages du lien sélectionné, démonstrations.
+struct MechanismEvent {
+	ecs::Entity select; // entité à sélectionner (clic sur un nœud)
+	bool focus = false;
+};
 struct MechanismState {
 	std::vector<std::pair<uint64_t, math::FVector2>> nodes; // Uid → position dans le graphe
 	float panX = 0, panY = 0;
@@ -113,14 +114,12 @@ struct MechanismState {
 	int selJoint = -1;
 	bool panning = false;
 	float lastX = 0, lastY = 0;
+	// Lus par le graphe, dessiné après la description.
+	Game *game = nullptr;
+	ecs::Entity selected;
+	std::optional<MechanismEvent> event;
 };
-
-struct MechanismEvent {
-	ecs::Entity select; // entité à sélectionner (clic sur un nœud)
-	bool focus = false;
-};
-
-std::optional<MechanismEvent> DrawMechanisms(ui::Context &u, const sdl3::FRect &r, MechanismState &st, Game &game, ecs::Entity selected);
+std::optional<MechanismEvent> Mechanisms(ui::Form &f, MechanismState &st, Game &game, ecs::Entity selected);
 
 /// Démonstration : cabine d'ascenseur sur poulie avec contrepoids, porte coulissante,
 /// lumière et son ; posée devant `origin`. Retourne la cabine.
@@ -128,25 +127,25 @@ ecs::Entity BuildDemoElevator(Game &game, const math::FVector3 &origin, const st
 /// Démonstration : porte sur charnière (moteur) devant `origin`.
 ecs::Entity BuildDemoDoor(Game &game, const math::FVector3 &origin);
 
-// ── Gestionnaire de mods ───────────────────────────────────────────────────
+// ── Gestionnaire de plugins ───────────────────────────────────────────────────
 
 using OpenFileFn = std::function<void(const fs::path &, const std::string &)>;
 
-/// Contenu du dossier des mods, relevé en arrière-plan.
-struct ModsSnapshot {
+/// Contenu du dossier des plugins, relevé en arrière-plan.
+struct PluginsSnapshot {
 	uint64_t signature = 0;			// chemins, tailles et dates des fichiers du dossier
-	std::vector<voxel::ModInfo> mods; // mods découverts (mod.json lus sur le thread de fond)
+	std::vector<voxel::PluginInfo> plugins; // plugins découverts (plugin.json lus sur le thread de fond)
 };
 
-/// Surveillance du dossier des mods sur un thread de fond (`jobs::ThreadPool`) : parcours
-/// des fichiers et lecture des `mod.json` hors du thread de l'interface. Un mod ajouté,
+/// Surveillance du dossier des plugins sur un thread de fond (`jobs::ThreadPool`) : parcours
+/// des fichiers et lecture des `plugin.json` hors du thread de l'interface. Un plugin ajouté,
 /// retiré ou modifié produit un nouvel instantané, qui met à jour l'interface.
-class ModWatcher {
+class PluginWatcher {
 public:
 	/// Lance au plus un balayage toutes les `periodMs` ; vrai quand un instantané différent
 	/// du précédent vient d'arriver (`Latest`).
-	bool Update(jobs::ThreadPool &pool, const fs::path &dir, const std::set<std::string> &disabled, uint64_t now, uint64_t periodMs = 1000);
-	[[nodiscard]] const ModsSnapshot *Latest() const noexcept { return m_version ? &m_latest : nullptr; }
+	bool Update(jobs::ThreadPool &pool, const fs::path &dir, const voxel::PluginSelection &selection, uint64_t now, uint64_t periodMs = 1000);
+	[[nodiscard]] const PluginsSnapshot *Latest() const noexcept { return m_version ? &m_latest : nullptr; }
 	/// Nombre d'instantanés différents reçus (clé de reconstruction des panneaux).
 	[[nodiscard]] uint64_t Version() const noexcept { return m_version; }
 	/// Attend la fin d'un balayage en cours (fermeture du Studio).
@@ -154,43 +153,43 @@ public:
 
 private:
 	struct Scan {
-		ModsSnapshot snapshot;
+		PluginsSnapshot snapshot;
 		bool unchanged = false; // même signature que l'instantané connu : rien à relire
 	};
 	jobs::AsyncValue<Scan> m_scan;
-	ModsSnapshot m_latest;
+	PluginsSnapshot m_latest;
 	uint64_t m_next = 0, m_version = 0;
 };
 
-/// Reporte un instantané dans le contenu du jeu : hors partie, la liste des mods est mise à
+/// Reporte un instantané dans le contenu du jeu : hors partie, la liste des plugins est mise à
 /// jour et le contenu sera rechargé au prochain monde ; en partie, le contenu reste figé.
 /// Retourne un message d'état (vide si rien n'a changé).
-std::string ApplyModsSnapshot(App &app, const ModsSnapshot &snapshot);
+std::string ApplyPluginsSnapshot(App &app, const PluginsSnapshot &snapshot);
 
-/// Panneau « Mods » retenu : statistiques, rechargement à chaud, une carte par mod (activation,
+/// Panneau « Plugins » retenu : statistiques, rechargement à chaud, une carte par plugin (activation,
 /// description, contenu, dépendances, fichiers à ouvrir dans l'éditeur). Reconstruit quand la
 /// surveillance du dossier, l'activation ou l'état du contenu changent.
 /// Fichier demandé par un bouton du panneau (ouvert ensuite dans l'éditeur par le Studio : les
 /// rappels du panneau survivent à l'image, ils ne capturent donc que des données durables).
-struct ModFileRequest {
+struct PluginFileRequest {
 	fs::path file;
-	std::string mod;
+	std::string plugin;
 };
-struct ModsPanelState {
-	std::optional<ModFileRequest> request;
-	bool createMod = false; // demande d'ouverture du dialogue « Nouveau mod »
+struct PluginsPanelState {
+	std::optional<PluginFileRequest> request;
+	bool createPlugin = false; // demande d'ouverture du dialogue « Nouveau plugin »
 };
-std::optional<ModFileRequest> PresentMods(ui::Ui &ui, const sdl3::FRect &r, ModsPanelState &st, App &app, const ModWatcher &watcher, float dt);
+std::optional<PluginFileRequest> PresentPlugins(ui::Ui &ui, const sdl3::FRect &r, PluginsPanelState &st, App &app, const PluginWatcher &watcher, float dt);
 
-// ── Création d'un mod de départ ────────────────────────────────────────────
-/// Identifiant de mod valide : minuscules, chiffres, « _ » ou « - », hors « core ».
-[[nodiscard]] bool ValidModId(std::string_view id) noexcept;
-/// Crée dans `modsDir/<id>` un mod fonctionnel prêt à être édité : `mod.json`, `config.json`,
+// ── Création d'un plugin de départ ────────────────────────────────────────────
+/// Identifiant de plugin valide : minuscules, chiffres, « _ » ou « - », hors « vanilla ».
+[[nodiscard]] bool ValidPluginId(std::string_view id) noexcept;
+/// Crée dans `pluginsDir/<id>` un plugin fonctionnel prêt à être édité : `plugin.json`, `config.json`,
 /// bloc avec texture procédurale (`blocks/starter_block.json`, `textures/assets.json`),
-/// recette et script d'exemple (`init.script`). Échoue si l'identifiant est invalide ou si
+/// recette et code C++ d'exemple (`plugin.toml`, `src/main.cpp`). Échoue si l'identifiant est invalide ou si
 /// le dossier existe déjà.
-[[nodiscard]] Result<fs::path, std::string> CreateStarterMod(const fs::path &modsDir, std::string_view id, std::string_view name,
-															 std::string_view description, std::string_view author = {}, std::string_view version = "0.1.0");
+[[nodiscard]] Result<fs::path, std::string> CreateStarterPlugin(const fs::path &pluginsDir, std::string_view id, std::string_view name,
+															 std::string_view description, std::string_view author = {}, std::string_view version = "0.1.0", std::string_view kind = "normal");
 /// Panneau « Monde » retenu (heure + actions), présenté dans le dock.
 [[nodiscard]] ui::WidgetBuilder BuildWorldPanel(App &app);
 /// Synchronise le curseur d'heure du panneau « Monde ».

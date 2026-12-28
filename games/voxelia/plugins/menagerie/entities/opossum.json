@@ -1,0 +1,62 @@
+{
+	"type": "creature",
+	"id": "opossum",
+	"displayName": "entity.menagerie.opossum.name",
+	"description": "entity.menagerie.opossum.description",
+	"tags": [
+		"animal"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:opossum",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/opossum/grey"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.45,
+			"y": 0.45,
+			"z": 0.45
+		},
+		"collider": [
+			0.45,
+			0.45,
+			0.45
+		]
+	},
+	"physics": {
+		"mass": 27.3,
+		"maxSpeed": 1.6,
+		"jumpSpeed": 7
+	},
+	"health": 5,
+	"behaviors": [
+		{
+			"id": "menagerie:play_dead",
+			"range": 4
+		},
+		"wander",
+		"float"
+	],
+	"xp": 2,
+	"spawn": {
+		"biomes": [
+			"vanilla:forest",
+			"vanilla:birch_forest",
+			"vanilla:autumn_forest",
+			"vanilla:dark_forest",
+			"vanilla:swamp",
+			"vanilla:mangrove_swamp"
+		],
+		"chance": 0.006,
+		"max": 2,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

@@ -121,13 +121,6 @@ std::optional<std::vector<std::string>> Fields(std::string_view s) {
 	return out;
 }
 
-/// Identifiant `section.nom` (et non un texte source).
-bool LooksLikeKey(std::string_view text) noexcept {
-	return text.find('.') != std::string_view::npos && !text.ends_with('.') && std::ranges::all_of(text, [](char c) {
-			   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == ':' || c == '/';
-		   });
-}
-
 std::string_view Primary(std::string_view code) noexcept { return code.substr(0, code.find_first_of("-_")); }
 
 /// Conventions d'écriture d'une langue (extrait du CLDR).
@@ -296,17 +289,28 @@ bool FileExists(const std::filesystem::path &path) {
 
 } // namespace
 
+bool ValidLanguageCode(std::string_view code) noexcept { return IsLanguageCode(code); }
+
+std::span<const KnownLanguage> KnownLanguages() noexcept {
+	static constexpr KnownLanguage kNames[] = {
+		{"fr", "Français"}, {"en", "English"}, {"es", "Español"}, {"de", "Deutsch"}, {"it", "Italiano"},
+		{"pt", "Português"}, {"pt-BR", "Português (Brasil)"}, {"nl", "Nederlands"}, {"pl", "Polski"}, {"cs", "Čeština"},
+		{"sk", "Slovenčina"}, {"hu", "Magyar"}, {"ro", "Română"}, {"hr", "Hrvatski"}, {"sl", "Slovenščina"},
+		{"lt", "Lietuvių"}, {"lv", "Latviešu"}, {"et", "Eesti"}, {"sv", "Svenska"}, {"da", "Dansk"},
+		{"nb", "Norsk bokmål"}, {"fi", "Suomi"}, {"is", "Íslenska"}, {"ga", "Gaeilge"}, {"br", "Brezhoneg"},
+		{"oc", "Occitan"}, {"ca", "Català"}, {"gl", "Galego"}, {"eu", "Euskara"}, {"eo", "Esperanto"},
+		{"tr", "Türkçe"}, {"vi", "Tiếng Việt"}, {"id", "Bahasa Indonesia"}, {"sw", "Kiswahili"}, {"el", "Ελληνικά"},
+		{"ru", "Русский"}, {"uk", "Українська"}, {"bg", "Български"}, {"sr", "Српски"}, {"ja", "日本語"},
+		{"zh-CN", "简体中文"}, {"zh-TW", "繁體中文"}, {"zh", "简体中文"}, {"ko", "한국어"}, {"ar", "العربية"},
+	};
+	return kNames;
+}
+
 std::string LanguageName(std::string_view code) {
 	const std::string_view primary = code.substr(0, code.find_first_of("-_"));
-	static constexpr std::pair<std::string_view, std::string_view> kNames[] = {
-		{"fr", "Français"}, {"en", "English"}, {"de", "Deutsch"}, {"es", "Español"},
-		{"it", "Italiano"}, {"pt", "Português"}, {"nl", "Nederlands"}, {"ja", "日本語"},
-		{"zh", "简体中文"}, {"ko", "한국어"}, {"ru", "Русский"}, {"pl", "Polski"},
-		{"ar", "العربية"}, {"tr", "Türkçe"}, {"sv", "Svenska"}, {"uk", "Українська"},
-	};
-	for (const auto &[key, name] : kNames)
-		if (primary == key)
-			return std::string(name);
+	for (const std::string_view wanted : {code, primary})
+		if (const auto it = std::ranges::find(KnownLanguages(), wanted, &KnownLanguage::code); it != KnownLanguages().end())
+			return std::string(it->name);
 	return std::string(code);
 }
 
@@ -486,9 +490,19 @@ std::vector<std::filesystem::path> LanguageFiles(const std::filesystem::path &di
 	return files;
 }
 
-std::vector<LanguageInfo> DiscoverLanguages(const std::filesystem::path &directory, std::string_view source) {
+/// Fichiers de langue des dossiers, un par code : le premier dossier qui l'a l'emporte.
+static std::vector<std::filesystem::path> LanguageFilesOf(const std::filesystem::path &directory, std::span<const std::filesystem::path> overlays) {
+	std::vector<std::filesystem::path> files = LanguageFiles(directory);
+	for (const std::filesystem::path &overlay : overlays)
+		for (std::filesystem::path &file : LanguageFiles(overlay))
+			if (std::ranges::none_of(files, [&](const auto &f) { return f.stem() == file.stem(); }))
+				files.push_back(std::move(file));
+	return files;
+}
+
+std::vector<LanguageInfo> DiscoverLanguages(const std::filesystem::path &directory, std::string_view source, std::span<const std::filesystem::path> overlays) {
 	std::vector<LanguageInfo> out;
-	for (const std::filesystem::path &file : LanguageFiles(directory)) {
+	for (const std::filesystem::path &file : LanguageFilesOf(directory, overlays)) {
 		LanguageInfo info;
 		info.code = file.stem().string();
 		std::string text;
@@ -551,7 +565,7 @@ Catalog BuildCatalog(CatalogRequest request) {
 	if (!IsLanguageCode(request.code)) // code de langue, jamais un chemin
 		return catalog;
 	Table table;
-	std::string language;
+	std::string language, languageCode;
 	const auto merge = [&](const std::filesystem::path &directory, std::string_view code) {
 		const std::filesystem::path path = directory / (std::string(code) + ".json");
 		if (!FileExists(path))
@@ -575,8 +589,10 @@ Catalog BuildCatalog(CatalogRequest request) {
 			else
 				catalog.problems.push_back(std::format("{} : champs différents pour « {} »", path.string(), key));
 		}
-		if (directory == request.directory)
+		if (directory == request.directory || language.empty() || code != languageCode) {
 			language = parsed.Value().language;
+			languageCode = code;
+		}
 		return true;
 	};
 	std::vector<std::string> layers;
@@ -589,9 +605,10 @@ Catalog BuildCatalog(CatalogRequest request) {
 	}
 	bool found = false;
 	for (const std::string &code : layers) {
+		found = false; // seule compte la langue demandée, lue en dernier
 		for (const std::filesystem::path &overlay : request.overlays)
-			(void)merge(overlay, code);
-		found = merge(request.directory, code);
+			found = merge(overlay, code) || found; // une langue peut venir d'un plugin seul
+		found = merge(request.directory, code) || found;
 	}
 	catalog.ok = found;
 	if (pseudo) {
@@ -621,8 +638,11 @@ bool InstallCatalog(Catalog &&catalog) {
 	}
 	GlobalState &state = State();
 	const CatalogRequest &request = catalog.request;
-	if (state.directory != request.directory || state.languages.size() != LanguageFiles(request.directory).size())
-		state.languages = DiscoverLanguages(request.directory, request.source.empty() ? "fr" : request.source);
+	const std::string_view source = request.source.empty() ? std::string_view("fr") : std::string_view(request.source);
+	const auto files = LanguageFilesOf(request.directory, request.overlays);
+	if (state.directory != request.directory || state.languages.size() != files.size() ||
+		!std::ranges::all_of(files, [&](const auto &f) { return std::ranges::contains(state.languages, f.stem().string(), &LanguageInfo::code); }))
+		state.languages = DiscoverLanguages(request.directory, source, request.overlays);
 	state.current = request.code;
 	state.directory = request.directory;
 	state.source = request.source;
@@ -890,6 +910,23 @@ std::string Localize(std::string_view text) {
 		return std::string(text);
 	size_t at = 0;
 	return LocalizeUntil(text, at, 0);
+}
+
+bool LooksLikeKey(std::string_view text) noexcept {
+	if (text.empty() || text.front() < 'a' || text.front() > 'z' || text.back() == '.')
+		return false;
+	bool dot = false;
+	for (size_t i = 0; i < text.size(); ++i) {
+		const char c = text[i];
+		if (c == '.') {
+			if (text[i + 1] == '.')
+				return false;
+			dot = true;
+		} else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '/')) {
+			return false;
+		}
+	}
+	return dot;
 }
 
 std::string StripControls(std::string_view text) {

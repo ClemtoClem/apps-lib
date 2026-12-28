@@ -1,0 +1,77 @@
+{
+	"type": "creature",
+	"id": "song_bird",
+	"displayName": "entity.menagerie.song_bird.name",
+	"description": "entity.menagerie.song_bird.description",
+	"tags": [
+		"animal",
+		"bird"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:song_bird",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/song_bird/cardinal",
+			"menagerie:entities/song_bird/bluebird",
+			"menagerie:entities/song_bird/goldfinch"
+		],
+		"sounds": {
+			"idle": "menagerie:song_bird_idle"
+		}
+	},
+	"collision": {
+		"size": {
+			"x": 0.3,
+			"y": 0.35,
+			"z": 0.3
+		},
+		"collider": [
+			0.3,
+			0.35,
+			0.3
+		]
+	},
+	"physics": {
+		"mass": 9.4,
+		"maxSpeed": 2.6,
+		"jumpSpeed": 7,
+		"flies": true,
+		"gravityScale": 0
+	},
+	"health": 2,
+	"behaviors": [
+		{
+			"id": "menagerie:flutter",
+			"flock": true
+		},
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"drops": [
+		[
+			"vanilla:feather",
+			1
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:forest",
+			"vanilla:birch_forest",
+			"vanilla:autumn_forest",
+			"vanilla:dark_forest",
+			"vanilla:plains",
+			"vanilla:meadow",
+			"vanilla:flower_forest"
+		],
+		"chance": 0.006,
+		"max": 5,
+		"onBlocks": [
+			"vanilla:grass"
+		]
+	}
+}

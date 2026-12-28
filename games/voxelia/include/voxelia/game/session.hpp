@@ -10,7 +10,7 @@
 
 #include <ecs/ecs.hpp>
 #include <math/math.hpp>
-#include <script/script.hpp>
+#include <voxelia/plugins/value.hpp>
 #include <sdl3/render/canvas.hpp>
 #include <voxel/types.hpp>
 
@@ -33,7 +33,7 @@ public:
 	virtual void Ambient(ecs::Entity to, std::string_view sound, float volume, std::string_view channel, bool loop, float fadeIn, float fadeOut, bool music) = 0;
 	virtual void StopAmbient(ecs::Entity to, std::string_view channel, float fadeOut) = 0;
 	virtual void Particles(const math::IVec3 &at, voxel::BlockId block, int count, float speed, float size, float life) = 0;
-	virtual void OpenUi(ecs::Entity to, std::string_view kind, const script::Value &spec) = 0;
+	virtual void OpenUi(ecs::Entity to, std::string_view kind, const Value &spec) = 0;
 	virtual void CloseUi(ecs::Entity to) = 0;
 	virtual void Highlight(ecs::Entity to, std::string_view id, const math::FVector3 &min, const math::FVector3 &max, sdl3::Color color) = 0; // couleur transparente : effacer
 	virtual void Swing(const math::IVec3 &root, voxel::BlockId from, uint8_t orient) = 0;
@@ -60,9 +60,9 @@ public:
 	virtual ~ClientLink() = default;
 	virtual void Craft(std::string_view recipe) = 0;
 	virtual void InventoryChanged() = 0; // l'inventaire local a été réarrangé
-	virtual void SlotsChanged(const script::Value &items) = 0;
+	virtual void SlotsChanged(const Value &items) = 0;
 	virtual void SlotsClosed() = 0;
-	virtual void FormSubmit(std::string_view form, const script::Value &values) = 0;
+	virtual void FormSubmit(std::string_view form, const Value &values) = 0;
 	virtual void FormClosed(std::string_view form) = 0;
 	virtual void Command(std::string_view line) = 0; // commande ou message de discussion
 	virtual void DropItem(uint32_t item, int count) = 0;

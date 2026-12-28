@@ -1,0 +1,923 @@
+// Cultures : stades de croissance (ticks aléatoires sur terre labourée).
+[
+	{
+		"id": "wheat_0",
+		"displayName": "block.vanilla.wheat_0.name",
+		"description": "block.vanilla.wheat_0.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_1",
+		"displayName": "block.vanilla.wheat_1.name",
+		"description": "block.vanilla.wheat_1.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_2",
+		"displayName": "block.vanilla.wheat_2.name",
+		"description": "block.vanilla.wheat_2.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_3",
+		"displayName": "block.vanilla.wheat_3.name",
+		"description": "block.vanilla.wheat_3.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_4",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_4",
+		"displayName": "block.vanilla.wheat_4.name",
+		"description": "block.vanilla.wheat_4.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage4",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_5",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_5",
+		"displayName": "block.vanilla.wheat_5.name",
+		"description": "block.vanilla.wheat_5.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage5",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_6",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_6",
+		"displayName": "block.vanilla.wheat_6.name",
+		"description": "block.vanilla.wheat_6.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage6",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:wheat_7",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "wheat_7",
+		"displayName": "block.vanilla.wheat_7.name",
+		"description": "block.vanilla.wheat_7.description",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:wheat_stage7",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:wheat",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		}
+	},
+	{
+		"id": "carrots_0",
+		"displayName": "block.vanilla.carrots_0.name",
+		"description": "block.vanilla.carrots_0.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:carrots_stage0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:carrot",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:carrots_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "carrots_1",
+		"displayName": "block.vanilla.carrots_1.name",
+		"description": "block.vanilla.carrots_1.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:carrots_stage1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:carrot",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:carrots_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "carrots_2",
+		"displayName": "block.vanilla.carrots_2.name",
+		"description": "block.vanilla.carrots_2.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:carrots_stage2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:carrot",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:carrots_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "carrots_3",
+		"displayName": "block.vanilla.carrots_3.name",
+		"description": "block.vanilla.carrots_3.description",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:carrots_stage3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:carrot",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		}
+	},
+	{
+		"id": "potatoes_0",
+		"displayName": "block.vanilla.potatoes_0.name",
+		"description": "block.vanilla.potatoes_0.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:potatoes_stage0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:potato",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:potatoes_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "potatoes_1",
+		"displayName": "block.vanilla.potatoes_1.name",
+		"description": "block.vanilla.potatoes_1.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:potatoes_stage1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:potato",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:potatoes_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "potatoes_2",
+		"displayName": "block.vanilla.potatoes_2.name",
+		"description": "block.vanilla.potatoes_2.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:potatoes_stage2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:potato",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:potatoes_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "potatoes_3",
+		"displayName": "block.vanilla.potatoes_3.name",
+		"description": "block.vanilla.potatoes_3.description",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:potatoes_stage3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:potato",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		}
+	},
+	{
+		"id": "beetroots_0",
+		"displayName": "block.vanilla.beetroots_0.name",
+		"description": "block.vanilla.beetroots_0.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:beetroots_stage0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:beetroot_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:beetroots_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beetroots_1",
+		"displayName": "block.vanilla.beetroots_1.name",
+		"description": "block.vanilla.beetroots_1.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:beetroots_stage1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:beetroot_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:beetroots_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beetroots_2",
+		"displayName": "block.vanilla.beetroots_2.name",
+		"description": "block.vanilla.beetroots_2.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:beetroots_stage2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:beetroot_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:beetroots_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "beetroots_3",
+		"displayName": "block.vanilla.beetroots_3.name",
+		"description": "block.vanilla.beetroots_3.description",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:beetroots_stage3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:beetroot",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		}
+	},
+	{
+		"id": "turnips_0",
+		"displayName": "block.vanilla.turnips_0.name",
+		"description": "block.vanilla.turnips_0.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:turnip_stage_0",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:turnip_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:turnips_1",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "turnips_1",
+		"displayName": "block.vanilla.turnips_1.name",
+		"description": "block.vanilla.turnips_1.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:turnip_stage_1",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:turnip_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:turnips_2",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "turnips_2",
+		"displayName": "block.vanilla.turnips_2.name",
+		"description": "block.vanilla.turnips_2.description",
+		"tags": [
+			"plant",
+			"crop"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:turnip_stage_2",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:turnip_seeds",
+				"count": 1
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		},
+		"simulation": {
+			"randomTick": {
+				"chance": 0.25,
+				"replaceWith": "vanilla:turnips_3",
+				"requiresBelow": [
+					"vanilla:farmland"
+				]
+			}
+		}
+	},
+	{
+		"id": "turnips_3",
+		"displayName": "block.vanilla.turnips_3.name",
+		"description": "block.vanilla.turnips_3.description",
+		"tags": [
+			"plant",
+			"crop",
+			"ripe"
+		],
+		"shape": "cross",
+		"graphics": {
+			"texture": "vanilla:turnip_stage_3",
+			"material": "CUTOUT"
+		},
+		"sounds": "vanilla:plant",
+		"gameplay": {
+			"solid": false,
+			"hardness": 0,
+			"drops": {
+				"item": "vanilla:turnip",
+				"count": 2
+			}
+		},
+		"physics": {
+			"solid": false
+		},
+		"placement": {
+			"on": [
+				"vanilla:farmland"
+			]
+		}
+	}
+]

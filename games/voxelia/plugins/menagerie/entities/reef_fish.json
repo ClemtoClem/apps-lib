@@ -1,0 +1,68 @@
+{
+	"type": "creature",
+	"id": "reef_fish",
+	"displayName": "entity.menagerie.reef_fish.name",
+	"description": "entity.menagerie.reef_fish.description",
+	"tags": [
+		"animal",
+		"aquatic"
+	],
+	"shape": {
+		"type": "rig",
+		"template": "menagerie:reef_fish",
+		"scale": 1.0,
+		"yaw": 0.0
+	},
+	"assets": {
+		"skins": [
+			"menagerie:entities/reef_fish/clownfish",
+			"menagerie:entities/reef_fish/blue_tang"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.35,
+			"y": 0.35,
+			"z": 0.35
+		},
+		"collider": [
+			0.35,
+			0.35,
+			0.35
+		]
+	},
+	"physics": {
+		"mass": 12.9,
+		"maxSpeed": 1.8,
+		"jumpSpeed": 7,
+		"swims": true
+	},
+	"health": 4,
+	"behaviors": [
+		"menagerie:shoal",
+		"wander",
+		"float"
+	],
+	"xp": 1,
+	"drops": [
+		[
+			"vanilla:tropical_fish",
+			1
+		]
+	],
+	"spawn": {
+		"biomes": [
+			"vanilla:ocean",
+			"vanilla:beach",
+			"vanilla:mangrove_swamp"
+		],
+		"chance": 0.01,
+		"max": 6,
+		"onBlocks": [
+			"vanilla:sand",
+			"vanilla:gravel",
+			"vanilla:clay"
+		],
+		"water": true
+	}
+}

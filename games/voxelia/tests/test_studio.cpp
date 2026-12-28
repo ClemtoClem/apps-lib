@@ -1,4 +1,4 @@
-// Studio : création d'un mod de départ complet et valide.
+// Studio : création d'un plugin de départ complet et valide.
 #include <cpp-maker/test.hpp>
 
 #include <i18n/i18n.hpp>
@@ -13,86 +13,105 @@
 
 #include <dataio/json.hpp>
 #include <jobs/jobs.hpp>
-#include <script/script.hpp>
 #include <voxel/voxel.hpp>
 
 #include "voxelia/content/content.hpp"
 #include "voxelia/studio/model_tools.hpp"
 #include "voxelia/studio/panels.hpp"
+#include "voxelia/studio/translation_store.hpp"
 
 using namespace voxelia;
 
 namespace {
 namespace fs = std::filesystem;
 
-struct TempMods {
+struct TempPlugins {
 	fs::path root = fs::temp_directory_path() / std::format("voxelia-studio-{}", ::getpid());
-	TempMods() {
+	TempPlugins() {
 		fs::remove_all(root);
 		fs::create_directories(root);
 	}
-	~TempMods() { fs::remove_all(root); }
+	~TempPlugins() { fs::remove_all(root); }
 };
 } // namespace
 
-TEST(Studio_StarterModTemplate) {
-	TempMods t;
-	CHECK(!studio::ValidModId(""));
-	CHECK(!studio::ValidModId("core"));
-	CHECK(!studio::ValidModId("MonMod")); // majuscules refusées
-	CHECK(!studio::ValidModId("../evade"));
-	CHECK(!studio::ValidModId("a b"));
-	CHECK(studio::ValidModId("mon-mod_1"));
+TEST(Studio_StarterPluginTemplate) {
+	TempPlugins t;
+	CHECK(!studio::ValidPluginId(""));
+	CHECK(!studio::ValidPluginId("vanilla"));
+	CHECK(!studio::ValidPluginId("MonPlugin")); // majuscules refusées
+	CHECK(!studio::ValidPluginId("../evade"));
+	CHECK(!studio::ValidPluginId("a b"));
+	CHECK(studio::ValidPluginId("mon-mod_1"));
 
-	auto created = studio::CreateStarterMod(t.root, "mon-mod_1", "Mon mod", "Un mod de test", "Moi", "1.2.3");
+	auto created = studio::CreateStarterPlugin(t.root, "mon-mod_1", "Mon plugin", "Un plugin de test", "Moi", "1.2.3");
 	REQUIRE(created.IsOk());
 	const fs::path dir = created.Value();
-	CHECK(fs::exists(dir / "mod.json"));
+	CHECK(fs::exists(dir / "plugin.json"));
 	CHECK(fs::exists(dir / "config.json"));
 	CHECK(fs::exists(dir / "textures" / "assets.json"));
 	CHECK(fs::exists(dir / "blocks" / "starter_block.json"));
 	CHECK(fs::exists(dir / "recipes" / "starter.json"));
-	CHECK(fs::exists(dir / "init.script"));
+	CHECK(fs::exists(dir / "src" / "main.cpp"));
+	CHECK(fs::exists(dir / "plugin.toml"));
+	// Aucun texte en dur : tout ce que le code affiche a sa clé dans chaque langue du jeu.
+	for (const i18n::LanguageInfo &language : i18n::Languages()) {
+		i18n::Translator texts;
+		REQUIRE(texts.LoadFile(dir / "i18n" / (language.code + ".json")).IsOk());
+		for (const std::string &key : studio::CodeTextKeys(dir / "src"))
+			CHECK(texts.Contains(key));
+		CHECK(texts.Contains("block.mon-mod_1.starter_block.name"));
+	}
 
 	// Refus d'un doublon ou d'un identifiant invalide, sans rien écraser.
-	CHECK(!studio::CreateStarterMod(t.root, "mon-mod_1", "Autre", "", "", "").IsOk());
-	CHECK(!studio::CreateStarterMod(t.root, "Core", "Autre", "", "", "").IsOk());
+	CHECK(!studio::CreateStarterPlugin(t.root, "mon-mod_1", "Autre", "", "", "").IsOk());
+	CHECK(!studio::CreateStarterPlugin(t.root, "Core", "Autre", "", "", "").IsOk());
 
-	// Les fichiers JSON se relisent et le mod est découvert avec ses fichiers.
-	for (const char *rel : {"mod.json", "config.json", "textures/assets.json", "blocks/starter_block.json", "recipes/starter.json"})
+	// Les fichiers JSON se relisent et le plugin est découvert avec ses fichiers.
+	for (const char *rel : {"plugin.json", "config.json", "textures/assets.json", "blocks/starter_block.json", "recipes/starter.json"})
 		CHECK(dataio::LoadJsonFile((dir / rel).string()).IsOk());
-	voxel::ModManager mods;
-	CHECK_EQ(mods.Discover(t.root, {}), size_t{1});
-	const voxel::ModInfo *info = mods.Find("mon-mod_1");
+	voxel::PluginManager plugins;
+	CHECK_EQ(plugins.Discover(t.root, {}), size_t{1});
+	CHECK(plugins.Find("mon-mod_1")->state == voxel::PluginState::MissingDependency); // il lui faut « vanilla »
+	fs::create_directories(t.root / "vanilla");
+	std::ofstream(t.root / "vanilla" / "plugin.json") << R"({"id": "vanilla", "kind": "library"})";
+	CHECK_EQ(plugins.Discover(t.root, {}), size_t{2});
+	const voxel::PluginInfo *info = plugins.Find("mon-mod_1");
 	REQUIRE(info != nullptr);
-	CHECK_EQ(info->name, std::string("Mon mod"));
+	CHECK(info->enabled);
+	CHECK_EQ(info->name, std::string("plugin.mon-mod_1.name")); // le JSON ne contient que des clés
 	CHECK_EQ(info->author, std::string("Moi"));
 	CHECK_EQ(info->version, std::string("1.2.3"));
-	CHECK_EQ(info->scripts.size(), size_t{1});
+	CHECK_EQ(info->sources.size(), size_t{1});
 
 	// Le bloc, sa texture procédurale et sa recette sont exploitables par le moteur.
 	voxel::BlockRegistry blocks;
-	CHECK_EQ(mods.LoadContent(blocks), size_t{1});
+	CHECK_EQ(plugins.LoadContent(blocks), size_t{1});
 	const voxel::BlockId block = blocks.Find("mon-mod_1:starter_block");
 	REQUIRE(block != voxel::kAir);
-	CHECK_EQ(blocks.Get(block).displayName, std::string(i18n::Tr("studio.starter.block.name")));
-	CHECK_EQ(blocks.Get(block).soundGroup, std::string("core:stone"));
-	const auto texture = mods.ResolveTexture("mon-mod_1:starter_block");
+	CHECK_EQ(blocks.Get(block).displayName, std::string("block.mon-mod_1.starter_block.name"));
+	CHECK_EQ(blocks.Get(block).soundGroup, std::string("vanilla:stone"));
+	const auto texture = plugins.ResolveTexture("mon-mod_1:starter_block");
 	REQUIRE(texture.has_value());
 	CHECK(texture->procedural);
 
-	// Le script de départ s'analyse sans erreur.
-	std::ifstream script(dir / "init.script", std::ios::binary);
-	const std::string source((std::istreambuf_iterator<char>(script)), std::istreambuf_iterator<char>());
-	script::Interpreter vm;
-	CHECK(vm.Check(source, "init.script").IsOk());
+	// Le code de départ déclare son point d'entrée, et sa fiche nomme la cible de cpp-maker.
+	const auto read = [](const fs::path &p) {
+		std::ifstream in(p, std::ios::binary);
+		return std::string(std::istreambuf_iterator<char>(in), {});
+	};
+	const std::string source = read(dir / "src" / "main.cpp");
+	CHECK(source.contains("VOXELIA_PLUGIN(Init)"));
+	CHECK(source.contains("\"hello_mon_mod_1\""));
+	CHECK(source.find("studio.starter.") == std::string::npos); // aucun texte sans traduction
+	CHECK(read(dir / "plugin.toml").contains("name = \"mon-mod_1\""));
 }
 
-TEST(Studio_StarterModLoadsWithCore) {
-	TempMods t;
-	const fs::path repoMods = fs::path(__FILE__).parent_path().parent_path() / "mods";
-	fs::create_directory_symlink(repoMods / "core", t.root / "core");
-	REQUIRE(studio::CreateStarterMod(t.root, "starter_test", "Starter", "Mod de test", "Test", "0.1.0").IsOk());
+TEST(Studio_StarterPluginLoadsWithCore) {
+	TempPlugins t;
+	const fs::path repoPlugins = fs::path(__FILE__).parent_path().parent_path() / "plugins";
+	fs::create_directory_symlink(repoPlugins / "vanilla", t.root / "vanilla");
+	REQUIRE(studio::CreateStarterPlugin(t.root, "starter_test", "Starter", "Plugin de test", "Test", "0.1.0").IsOk());
 	jobs::ThreadPool pool{4};
 	Content content;
 	REQUIRE(content.Load(t.root, {}, pool));
@@ -142,36 +161,26 @@ TEST(Studio_ModelCollisionTemplates) {
 	const auto slab = MakeCollisionTemplate(CollisionTemplate::Slab, model);
 	REQUIRE(slab.size() == 1u);
 	CHECK(NearF(slab[0].from.y, -0.5f) && NearF(slab[0].size.y, 0.5f));
-	// Pente +Z : 4 boîtes en escalier montant vers +Z, volume d'un demi-bloc.
-	const auto slope = MakeCollisionTemplate(CollisionTemplate::SlopePosZ, model);
-	REQUIRE(slope.size() == 4u);
-	float volume = 0.f, previousTop = -1.f;
-	for (size_t i = 0; i < slope.size(); ++i) {
-		const voxel::ModelBox &b = slope[i];
-		CHECK(NearF(b.from.x, -0.5f) && NearF(b.size.x, 1.f));
-		CHECK(NearF(b.from.z, -0.5f + 0.25f * float(i)) && NearF(b.size.z, 0.25f));
-		const float top = b.from.y + b.size.y;
-		CHECK(top > previousTop + 1e-4f); // marches croissantes
-		previousTop = top;
-		volume += b.size.x * b.size.y * b.size.z;
+	// Pentes : une vraie boîte triangulaire, l'arête haute enlevée du côté bas.
+	for (const auto &[id, cut, height] : {std::tuple{CollisionTemplate::SlopePosZ, "up north", 1.f}, {CollisionTemplate::SlopeNegZ, "up south", 1.f}, {CollisionTemplate::SlopePosX, "up west", 1.f},
+										  {CollisionTemplate::SlopeNegX, "up east", 1.f}, {CollisionTemplate::SlopeHalf, "up north", 0.5f}, {CollisionTemplate::SlopeQuarter, "up north", 0.25f}}) {
+		const auto slope = MakeCollisionTemplate(id, model);
+		REQUIRE(slope.size() == 1u);
+		CHECK_EQ(voxel::CutName(slope[0].cuts[0]), std::string(cut));
+		CHECK(NearF(slope[0].size.y, height));
+		CHECK(NearF(CutAngle(slope[0], slope[0].cuts[0]), std::atan(height) * math::RAD2DEG));
 	}
-	CHECK(NearF(volume, 0.625f)); // escalier de 4 marches : section pleine par quart de profondeur
-	CHECK(NearF(previousTop, 0.5f));
-	// Pente -Z : miroir de +Z (mêmes hauteurs, tranches de Z inversées) ; pentes X : montent selon X.
-	const auto negZ = MakeCollisionTemplate(CollisionTemplate::SlopeNegZ, model);
-	REQUIRE(negZ.size() == 4u);
-	for (size_t i = 0; i < 4; ++i) {
-		CHECK(NearF(negZ[i].from.y + negZ[i].size.y, slope[i].from.y + slope[i].size.y));
-		CHECK(NearF(negZ[i].from.z, -slope[i].from.z - slope[i].size.z));
-	}
-	const auto posX = MakeCollisionTemplate(CollisionTemplate::SlopePosX, model);
-	REQUIRE(posX.size() == 4u);
-	CHECK(NearF(posX[0].from.x, -0.5f) && NearF(posX[3].from.x, 0.25f));
-	CHECK(posX[3].from.y + posX[3].size.y > posX[0].from.y + posX[0].size.y);
-	const auto negX = MakeCollisionTemplate(CollisionTemplate::SlopeNegX, model);
-	REQUIRE(negX.size() == 4u);
-	CHECK(negX[3].from.y + negX[3].size.y > negX[0].from.y + negX[0].size.y);
-	CHECK(NearF(negX[3].from.y + negX[3].size.y, posX[3].from.y + posX[3].size.y));
+	const auto corner = MakeCollisionTemplate(CollisionTemplate::SlopeCorner, model);
+	REQUIRE(corner.size() == 1u);
+	CHECK(corner[0].cuts[1] != voxel::BoxCut{});
+	// Miroir : la pente se retourne avec sa boîte.
+	voxel::BoxCuts cuts = corner[0].cuts;
+	MirrorCuts(cuts, 2);
+	CHECK_EQ(voxel::CutName(cuts[0]), std::string("up south"));
+	CHECK_EQ(voxel::CutName(cuts[1]), std::string("up west"));
+	// Chaque choix du menu porte un nom lisible par le jeu.
+	for (const voxel::BoxCut &c : CutChoices().subspan(1))
+		CHECK(voxel::CutFromName(voxel::CutName(c)) == std::optional(c));
 	const auto pillar = MakeCollisionTemplate(CollisionTemplate::Pillar, model);
 	REQUIRE(pillar.size() == 1u);
 	CHECK(NearF(pillar[0].size.x, 0.5f) && NearF(pillar[0].size.z, 0.5f) && NearF(pillar[0].size.y, 1.f));
@@ -489,4 +498,127 @@ TEST(ModelTools_BoxGroups) {
 	CHECK_EQ(m.parts[0].boxes.size(), size_t{3});
 	CHECK_EQ(m.parts[0].boxes[0].size.x, 1.f);
 	CHECK_EQ(m.parts[1].boxes.size(), size_t{3});
+}
+
+TEST(Studio_StarterPluginKinds) {
+	TempPlugins t;
+	for (const voxel::PluginKindName &k : voxel::kPluginKinds) {
+		const std::string id = std::format("essai_{}", k.name);
+		const auto made = studio::CreateStarterPlugin(t.root, id, "Essai", "", "", "", k.name);
+		REQUIRE(made.IsOk());
+		CHECK_EQ(fs::exists(made.Value() / "blocks"), !k.serverOnly); // les joueurs ne verraient pas ses blocs
+		CHECK(fs::exists(made.Value() / "src" / "main.cpp"));
+	}
+	fs::create_directories(t.root / "vanilla");
+	std::ofstream(t.root / "vanilla" / "plugin.json") << R"({"id": "vanilla", "kind": "library"})";
+	voxel::PluginManager plugins;
+	CHECK_EQ(plugins.Discover(t.root, Content::Selection({}, "essai_game")), size_t{7});
+	const auto active = [&](std::string_view id) { return plugins.Find(id)->enabled; };
+	CHECK(active("vanilla"));
+	CHECK(active("essai_normal"));
+	CHECK(active("essai_game"));
+	CHECK(!active("essai_library")); // rien ne la demande
+	CHECK(!active("essai_server"));
+	CHECK(!active("essai_server_game"));
+	CHECK(Content::CheckPlugins(plugins.Plugins()).empty());
+	(void)plugins.Discover(t.root, Content::Selection({}, "essai_server_game", true));
+	CHECK(active("essai_server"));
+	CHECK(active("essai_server_game"));
+	CHECK(!active("essai_game")); // un seul jeu, serveur compris
+}
+
+TEST(Content_OptionalDependencyRecipes) {
+	TempPlugins t;
+	const auto write = [&](const std::string &file, std::string_view text) {
+		fs::create_directories((t.root / file).parent_path());
+		std::ofstream(t.root / file) << text;
+	};
+	write("vanilla/plugin.json", R"({"id": "vanilla", "kind": "library"})");
+	write("vanilla/blocks/stone.json", R"([{"id": "stone"}])");
+	write("extra/plugin.json", R"({"id": "extra", "dependencies": ["vanilla"]})");
+	write("extra/blocks/gem.json", R"([{"id": "gem"}])");
+	write("main/plugin.json", R"({"id": "main", "dependencies": ["vanilla"], "optionalDependencies": ["extra"]})");
+	write("main/recipes/a.json", R"([{"type": "recipe", "id": "main:a", "result": "vanilla:stone", "ingredients": ["extra:gem"]},
+		{"type": "recipe", "id": "main:b", "result": "vanilla:stone", "ingredients": ["vanilla:stone"]}])");
+	jobs::ThreadPool pool(2);
+	Content content;
+	REQUIRE(content.Load(t.root, {}, pool));
+	CHECK_EQ(content.recipes.size(), size_t{2});
+	REQUIRE(content.Load(t.root, Content::Selection({"extra"}), pool));
+	CHECK(content.plugins.Find("main")->enabled);
+	CHECK_EQ(content.recipes.size(), size_t{1}); // la recette qui emploie « extra » attend ce plugin
+	for (const std::string &problem : content.Check())
+		CHECK(problem.find("extra:gem") == std::string::npos);
+}
+
+TEST(Content_ImpossibleDependencies) {
+	TempPlugins t;
+	const auto plugin = [&](const std::string &id, const std::string &rest) {
+		fs::create_directories(t.root / id);
+		std::ofstream(t.root / id / "plugin.json") << "{\"id\": \"" << id << "\", " << rest << "}";
+	};
+	plugin("game_a", R"("kind": "game", "dependencies": ["game_b"])");
+	plugin("game_b", R"("kind": "game")");
+	plugin("client", R"("dependencies": ["guard"])");
+	plugin("guard", R"("kind": "server")");
+	plugin("lost", R"("dependencies": ["nowhere"])");
+	voxel::PluginManager plugins;
+	(void)plugins.Discover(t.root, Content::Selection());
+	std::string all;
+	const auto problems = Content::CheckPlugins(plugins.Plugins());
+	for (const Content::PluginProblem &p : problems)
+		all += p.plugin + "=" + p.message + "\n";
+	CHECK_EQ(problems.size(), size_t{3});
+	CHECK(all.find("plugin.problem.two_games") != std::string::npos);
+	CHECK(all.find("plugin.problem.needs_server") != std::string::npos);
+	CHECK(all.find("dependency_missing") != std::string::npos);
+}
+
+// ── Traductions ─────────────────────────────────────────────────────────────
+
+TEST(Studio_TranslationsGatherSaveAndAddLanguages) {
+	TempPlugins t;
+	fs::create_directories(t.root / "i18n");
+	fs::create_directories(t.root / "src");
+	std::ofstream(t.root / "i18n" / "fr.json") << R"({"locale": "fr", "language": "Français", "strings": {"plugin.p.msg.a": "Bonjour {}", "plugin.p.n.other": "{} blocs"}})";
+	std::ofstream(t.root / "src" / "main.cpp") << R"(Say(i18n::Msg("plugin.p.msg.a", x)); Say(i18n::Msg("plugin.p.msg.b")); TrN("plugin.p.n", 3); Foo("plugin.p.no"); Tr("plugin.p.prefix.");)";
+	const auto code = studio::CodeTextKeys(t.root / "src");
+	CHECK((code == std::set<std::string>{"plugin.p.msg.a", "plugin.p.msg.b", "plugin.p.n"}));
+
+	// Une langue nouvelle : un fichier vide par dossier, jamais écrasé ; un code n'est pas un chemin.
+	const std::vector<fs::path> folders{t.root / "i18n", t.root / "autre" / "i18n"};
+	for (const size_t expected : {size_t{2}, size_t{0}}) {
+		const auto created = studio::CreateLanguage("eo", "", folders);
+		REQUIRE(created.IsOk());
+		CHECK_EQ(created.Value(), expected);
+	}
+	CHECK(!studio::CreateLanguage("../eo", "", folders).IsOk());
+
+	const std::vector<i18n::LanguageInfo> languages = i18n::DiscoverLanguages(t.root / "i18n");
+	REQUIRE(languages.size() == 2);
+	CHECK_EQ(languages[1].name, std::string("Esperanto"));
+	studio::TranslationStore store;
+	CHECK(store.Open(t.root / "i18n", languages, {{"block.p.stone.name", "Pierre"}}, code).empty());
+	// Catalogue, définition et code réunis ; « plugin.p.n » existe par sa forme « other ».
+	CHECK((store.Keys() == std::set<std::string, std::less<>>{"block.p.stone.name", "plugin.p.msg.a", "plugin.p.msg.b", "plugin.p.n.other"}));
+	CHECK_EQ(store.Missing("fr"), size_t{2});
+	CHECK_EQ(store.Missing("eo"), size_t{4});
+	CHECK_EQ(store.Reference("block.p.stone.name", "fr"), std::string_view("Pierre"));
+	CHECK_EQ(store.NextMissing("fr", "block.p.stone.name"), std::string("plugin.p.msg.b"));
+	CHECK_EQ(store.NextMissing("fr", "plugin.p.msg.b"), std::string("block.p.stone.name"));
+
+	store.Set("plugin.p.msg.a", "eo", "Saluton");
+	CHECK(store.WrongFields("plugin.p.msg.a", "eo", "fr"));
+	store.Set("plugin.p.msg.a", "eo", "Saluton {}");
+	CHECK(!store.WrongFields("plugin.p.msg.a", "eo", "fr"));
+	store.Set("plugin.p.msg.b", "eo", "x");
+	store.Set("plugin.p.msg.b", "eo", ""); // vide : jamais écrit
+	CHECK(store.Dirty());
+	CHECK(store.Save().empty());
+	CHECK(!store.Dirty());
+	i18n::Translator saved;
+	REQUIRE(saved.LoadFile(t.root / "i18n" / "eo.json").IsOk());
+	CHECK_EQ(saved.Size(), size_t{1});
+	CHECK_EQ(saved.Tr("plugin.p.msg.a"), std::string_view("Saluton {}"));
+	CHECK_EQ(saved.Language(), std::string("Esperanto"));
 }
