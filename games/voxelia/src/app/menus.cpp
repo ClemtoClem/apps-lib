@@ -60,17 +60,10 @@ sdl3::Texture *SkinTexture(App &app, const SkinDef &skin) {
 	return &ins->second;
 }
 
-/// Personnage en 3D d'après un skin : six pavés (tête, torse, bras, jambes) et leurs
-/// calques (chapeau, veste, manches, pantalon), texturés selon le gabarit 64×64
-/// (ou 64×32, membres gauches en miroir), tournés, projetés en perspective sur le
-/// CPU, faces arrière éliminées, triées de l'arrière vers l'avant (algorithme du
-/// peintre) et ombrées selon leur orientation. Glisser à la souris fait tourner le
-/// modèle (inertie) ; au repos, il pivote lentement.
-void DrawSkin3D(App &app, const SkinDef &skin, const Rect &area, float dt, bool interactive) {
-	sdl3::Canvas &c = app.Canvas();
+/// Rotation de l'aperçu du personnage : tiré à la souris, avec inertie ; au repos, il pivote lentement.
+void TurnSkin(App &app, const Rect &area, float dt, bool interactive) {
 	ui::Context &u = app.Ui();
 	App::SkinView &v = app.skinView;
-	// ── Interaction ──────────────────────────────────────────────────────
 	if (interactive) {
 		const auto it = u.Interact(u.MakeId("##skin3d"), area);
 		if (it.held) {
@@ -99,6 +92,18 @@ void DrawSkin3D(App &app, const SkinDef &skin, const Rect &area, float dt, bool 
 			v.pitch += (0.08f - v.pitch) * std::min(1.f, 1.5f * dt);
 		}
 	}
+}
+
+/// Personnage en 3D d'après un skin : six pavés (tête, torse, bras, jambes) et leurs
+/// calques (chapeau, veste, manches, pantalon), texturés selon le gabarit 64×64
+/// (ou 64×32, membres gauches en miroir), tournés, projetés en perspective sur le
+/// CPU, faces arrière éliminées, triées de l'arrière vers l'avant (algorithme du
+/// peintre) et ombrées selon leur orientation. Glisser à la souris fait tourner le
+/// modèle (inertie) ; au repos, il pivote lentement.
+void DrawSkin3D(App &app, const SkinDef &skin, const Rect &area, float dt, bool interactive) {
+	sdl3::Canvas &c = app.Canvas();
+	const App::SkinView &v = app.skinView;
+	TurnSkin(app, area, dt, interactive);
 	sdl3::Texture *tex = SkinTexture(app, skin);
 	if (!tex)
 		return;
@@ -325,33 +330,8 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 							DrawSkin3D(app, *s, area, u.Dt(), true);
 						return;
 					}
-					App::SkinView &v = app.skinView;
-					const auto it = u.Interact(u.MakeId("##skin3d"), area);
-					if (it.held) {
-						if (!v.dragging) {
-							v.dragging = true;
-							v.lastX = u.MouseX();
-							v.lastY = u.MouseY();
-						}
-						const float dx = u.MouseX() - v.lastX, dy = u.MouseY() - v.lastY;
-						v.yaw += dx * 0.012f;
-						v.pitch = std::clamp(v.pitch + dy * 0.008f, -0.7f, 0.7f);
-						v.velocity = u.Dt() > 0 ? std::clamp(dx * 0.012f / u.Dt(), -12.f, 12.f) : 0.f;
-						v.lastX = u.MouseX();
-						v.lastY = u.MouseY();
-						v.idle = 0.f;
-					} else {
-						v.dragging = false;
-					}
-					if (!v.dragging) {
-						v.yaw += v.velocity * u.Dt();
-						v.velocity *= std::exp(-3.5f * u.Dt());
-						v.idle += u.Dt();
-						if (v.idle > 2.5f && std::fabs(v.velocity) < 0.3f) {
-							v.yaw += 0.4f * u.Dt();
-							v.pitch += (0.08f - v.pitch) * std::min(1.f, 1.5f * u.Dt());
-						}
-					}
+					TurnSkin(app, area, u.Dt(), true);
+					const App::SkinView &v = app.skinView;
 					avatar::PreviewCamera cam;
 					cam.yaw = v.yaw;
 					cam.pitch = v.pitch;

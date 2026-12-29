@@ -402,7 +402,7 @@ Status SetColumnWidth(History &history, NodeId table, size_t column, double widt
 	if (column >= g.columns)
 		return Failure(ErrorCode::InvalidValue, "colonne hors du tableau");
 	const std::vector<NodeId> cells = g.Column(column);
-	return Transact(history, "Largeur de colonne", [&]() -> Status {
+	return Transact(history, "undo.column_width", [&]() -> Status {
 		// La mesure retient la première cellule de la colonne qui porte une largeur : la nouvelle
 		// valeur va sur la première, les autres largeurs explicites de la colonne sont retirées.
 		for (size_t i = 1; i < cells.size(); ++i)
@@ -421,7 +421,7 @@ Status DistributeColumns(History &history, NodeId table) {
 	if (auto s = CheckTable(history.Target(), table); !s)
 		return s;
 	const TableGrid g = TableGrid::Of(history.Target(), table);
-	return Transact(history, "Colonnes égales", [&]() -> Status {
+	return Transact(history, "undo.equal_columns", [&]() -> Status {
 		for (const auto &row : g.cells)
 			for (NodeId cell : row)
 				if (history.Target().Find(cell)->Properties().Contains(PropertyId::Width))
@@ -456,7 +456,7 @@ Status ApplyBorders(History &history, NodeId table, BorderPreset preset, double 
 	if (auto s = CheckTable(history.Target(), table); !s)
 		return s;
 	const TableGrid g = TableGrid::Of(history.Target(), table);
-	return Transact(history, "Bordures du tableau", [&]() -> Status {
+	return Transact(history, "undo.table_borders", [&]() -> Status {
 		if (auto s = Exec(history, doc::SetProperty(table, props::BorderWidth, 0.0)); !s) // le quadrillage est porté par les cellules
 			return s;
 		for (size_t r = 0; r < g.rows.size(); ++r)
@@ -493,7 +493,7 @@ Status BandRows(History &history, NodeId table, Color even, Color odd, bool skip
 	if (auto s = CheckTable(history.Target(), table); !s)
 		return s;
 	const TableGrid g = TableGrid::Of(history.Target(), table);
-	return Transact(history, "Lignes alternées", [&]() -> Status {
+	return Transact(history, "undo.banded_rows", [&]() -> Status {
 		// Fond porté par les cellules (BackgroundColor ne cible pas les lignes : un groupe de fond
 		// ne doit pas peindre une ligne entière).
 		for (size_t r = skipHeader ? 1 : 0; r < g.rows.size(); ++r) {
@@ -602,7 +602,7 @@ Status MergeCells(History &history, NodeId table, size_t r0, size_t c0, size_t r
 			inside.push_back(s);
 	}
 	const NodeId anchor = g.cells[r0][c0];
-	return Transact(history, "Fusionner les cellules", [&]() -> Status {
+	return Transact(history, "undo.merge_cells", [&]() -> Status {
 		for (const CellSpan &s : inside) // absorbées : la nouvelle fusion les couvre
 			if (const NodeId cell = g.cells[s.row][s.column]; cell != anchor) {
 				if (auto e = Exec(history, SetProperty(cell, props::RowSpan, int64_t(1))); !e)
@@ -656,7 +656,7 @@ Status SplitCells(History &history, NodeId table, size_t r0, size_t c0, size_t r
 			anchors.push_back(g.cells[s.row][s.column]);
 	if (anchors.empty())
 		return Failure(ErrorCode::Nothing, "aucune cellule fusionnée à séparer");
-	return Transact(history, "Séparer les cellules", [&]() -> Status {
+	return Transact(history, "undo.split_cells", [&]() -> Status {
 		for (NodeId cell : anchors)
 			for (PropertyId p : {PropertyId::RowSpan, PropertyId::ColumnSpan})
 				if (history.Target().Find(cell)->Properties().Contains(p))

@@ -1839,6 +1839,7 @@
                 "server.by.system": "システム",
                 "server.by.console": "コンソール",
                 "server.by.window": "管理ウィンドウ",
+                "server.auto_start": "このウィンドウを開いたときに起動",
                 "server.property.name": "サーバー名",
                 "server.property.motd": "ウェルカムメッセージ",
                 "server.property.rules": "/rules で表示するルール",

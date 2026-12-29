@@ -21,6 +21,7 @@
  * Les propriétaires (`UserId`) relient corps et triangles aux objets de l'application
  * (groupe d'un document, entité ECS : `Entity::Bits()`) ; `kWorld` : décor sans propriétaire.
  */
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -165,7 +166,13 @@ private:
 		math::FVector3 push; ///< sortie du corps
 		UserId user;
 	};
+	/// Cellules de la grille couvertes par une boîte (bornes comprises).
+	struct CellRange {
+		std::array<int64_t, 3> min, max;
+		template <typename Fn> void ForEach(Fn &&fn) const; ///< fn(clé de la cellule)
+	};
 	[[nodiscard]] int64_t CellCoord(float v) const noexcept;
+	[[nodiscard]] CellRange Cells(const math::FAABB &box) const noexcept;
 	[[nodiscard]] static uint64_t CellKey(int64_t x, int64_t y, int64_t z) noexcept;
 	/// Triangles du décor dont la boîte recouvre `box` (sans doublon).
 	void Query(const math::FAABB &box, std::vector<uint32_t> &out) const;

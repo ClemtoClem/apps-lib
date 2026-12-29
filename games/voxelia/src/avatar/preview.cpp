@@ -278,8 +278,8 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 				uint8_t code = 0;
 				for (size_t k = 0; k < 3; ++k) { // inverse de `PackSurface`
 					n[k] = {v[k].nx, v[k].ny, v[k].nz};
-					const float len = std::max(n[k].Length(), 1e-4f), packed = len - 0.5f, whole = std::clamp(std::floor(packed), 0.f, float(SurfaceCode::Count) - 1.f);
-					n[k] = n[k] * (1.f / len), open[k] = std::clamp((packed - whole - 0.05f) / 0.9f, 0.f, 1.f), code = uint8_t(whole);
+					const float len = std::max(n[k].Length(), 1e-4f), packed = len - 0.5f, kind = std::clamp(std::floor(packed), 0.f, float(SurfaceCode::Count) - 1.f);
+					n[k] = n[k] * (1.f / len), open[k] = std::clamp((packed - kind - 0.05f) / 0.9f, 0.f, 1.f), code = uint8_t(kind);
 				}
 				add({FVector3{v[0].x, v[0].y, v[0].z}, FVector3{v[1].x, v[1].y, v[1].z}, FVector3{v[2].x, v[2].y, v[2].z}},
 					{{{v[0].u, v[0].v}, {v[1].u, v[1].v}, {v[2].u, v[2].v}}}, n, open, code, code == uint8_t(SurfaceCode::Outline) ? Skin::Ink : Skin::Atlas, glass);
@@ -397,11 +397,11 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 			}
 			if (dither) {
 				const float b = Bayer(int(px) / (ss * 2), int(py) / (ss * 2));
-				const auto q = [&](float f) { return std::floor(std::clamp(f, 0.f, 1.f) * 7.f + 0.5f + b) / 7.f; };
-				rgb = {q(rgb.r), q(rgb.g), q(rgb.b)};
+				const auto step = [&](float value) { return std::floor(std::clamp(value, 0.f, 1.f) * 7.f + 0.5f + b) / 7.f; };
+				rgb = {step(rgb.r), step(rgb.g), step(rgb.b)};
 			}
 		}
-		const auto q = [](float f) { return uint8_t(std::clamp(f, 0.f, 1.f) * 255.f + 0.5f); };
+		const auto q = [](float value) { return uint8_t(std::clamp(value, 0.f, 1.f) * 255.f + 0.5f); };
 		out[0] = q(rgb.r), out[1] = q(rgb.g), out[2] = q(rgb.b), out[3] = 255;
 	};
 
@@ -419,16 +419,16 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 			if (std::fabs(area) < 1e-6f)
 				return;
 			const float inv = 1.f / area;
-			const int minX = std::max(im.x0, int(std::floor(std::min({t.x[0], t.x[1], t.x[2]})))), maxX = std::min(im.x0 + im.w - 1, int(std::ceil(std::max({t.x[0], t.x[1], t.x[2]}))));
-			const int minY = std::max(y0, int(std::floor(top))), maxY = std::min(y1 - 1, int(std::ceil(bottom)));
+			const int left = std::max(im.x0, int(std::floor(std::min({t.x[0], t.x[1], t.x[2]})))), right = std::min(im.x0 + im.w - 1, int(std::ceil(std::max({t.x[0], t.x[1], t.x[2]}))));
+			const int low = std::max(y0, int(std::floor(top))), high = std::min(y1 - 1, int(std::ceil(bottom)));
 			// Poids des sommets 1 et 2, affines en x et y ; le reste va au sommet 0.
 			const float d1x = (t.y[2] - t.y[0]) * inv, d1y = -(t.x[2] - t.x[0]) * inv, d2x = -(t.y[1] - t.y[0]) * inv, d2y = (t.x[1] - t.x[0]) * inv;
 			constexpr float kEdge = -1e-4f; // une arête partagée ne laisse pas de trou
-			for (int y = minY; y <= maxY; ++y) {
-				const float py = float(y) + 0.5f - t.y[0], px = float(minX) + 0.5f - t.x[0];
+			for (int y = low; y <= high; ++y) {
+				const float py = float(y) + 0.5f - t.y[0], px = float(left) + 0.5f - t.x[0];
 				float w1 = px * d1x + py * d1y, w2 = px * d2x + py * d2y;
-				size_t at = size_t(y - im.y0) * size_t(im.w) + size_t(minX - im.x0);
-				for (int x = minX; x <= maxX; ++x, ++at, w1 += d1x, w2 += d2x) {
+				size_t at = size_t(y - im.y0) * size_t(im.w) + size_t(left - im.x0);
+				for (int x = left; x <= right; ++x, ++at, w1 += d1x, w2 += d2x) {
 					const float w0 = 1.f - w1 - w2;
 					if (w0 < kEdge || w1 < kEdge || w2 < kEdge)
 						continue;

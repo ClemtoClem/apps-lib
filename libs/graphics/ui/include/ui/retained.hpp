@@ -328,6 +328,7 @@ private:
 	float m_pendingDt = 0.f;
 	float m_dt = 0.f;                  ///< durée de l'image courante (répétition des flèches)
 	double m_time = 0;               ///< temps accumulé (double-clic)
+	void SelectRow(Node &n, int row);
 	Node *m_lastClickNode = nullptr; ///< dernier nœud cliqué (double-clic)
 	Node *m_selNode = nullptr;		 ///< texte statique sélectionné (copie)
 	bool m_selDragging = false;		 ///< sélection à la souris en cours

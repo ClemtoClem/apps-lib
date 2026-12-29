@@ -76,11 +76,9 @@ enum class JointStyle : uint8_t { Cubes, Chamfer, Spherical, Floating, Sculpted,
 [[nodiscard]] const char *TemplateId(RigTemplate t) noexcept;
 [[nodiscard]] std::optional<RigTemplate> ParseTemplate(std::string_view id);
 [[nodiscard]] const char *JointStyleId(JointStyle j) noexcept;
-[[nodiscard]] std::optional<JointStyle> ParseJointStyle(std::string_view id);
 [[nodiscard]] const char *GenderId(Gender g) noexcept;
 [[nodiscard]] std::optional<Gender> ParseGender(std::string_view id);
 [[nodiscard]] const char *BodyPlanId(BodyPlan b) noexcept;
-[[nodiscard]] std::optional<BodyPlan> ParseBodyPlan(std::string_view id);
 [[nodiscard]] const char *SpeciesId(Species s) noexcept;
 [[nodiscard]] std::optional<Species> ParseSpecies(std::string_view id);
 
@@ -238,8 +236,6 @@ struct Face {
 /// Micro-expressions ajoutées à l'expression en cours (roue d'émotes).
 enum class MicroExpression : uint8_t { None, WinkLeft, WinkRight, Tongue, BrowRaise, Count };
 [[nodiscard]] const char *MicroExpressionId(MicroExpression m) noexcept;
-[[nodiscard]] std::optional<Expression> ParseExpression(std::string_view id);
-[[nodiscard]] std::optional<MicroExpression> ParseMicroExpression(std::string_view id);
 
 /// État d'entrée des déclencheurs d'expression (durées en secondes restantes ou temps écoulé).
 struct ExpressionInputs {
@@ -280,9 +276,7 @@ enum class LayerMode : uint8_t { Replace, Shell, Socket, Mask, Count };
 enum class BodyAnchor : uint8_t { Head, Torso, Back, ArmRight, ArmLeft, LegRight, LegLeft, Count };
 
 [[nodiscard]] const char *SlotId(Slot s) noexcept;
-[[nodiscard]] std::optional<Slot> ParseSlot(std::string_view id);
 [[nodiscard]] const char *LayerModeId(LayerMode m) noexcept;
-[[nodiscard]] std::optional<LayerMode> ParseLayerMode(std::string_view id);
 [[nodiscard]] const char *BodyAnchorId(BodyAnchor a) noexcept;
 [[nodiscard]] std::optional<BodyAnchor> ParseBodyAnchor(std::string_view id);
 
@@ -333,7 +327,6 @@ struct SocketAttachment {
 enum class AppendixType : uint8_t { Tail, Ears, Horns, Wings, Fins, Tentacles, Wheels, Tracks, RobotTail, Spines, Count };
 
 [[nodiscard]] const char *AppendixId(AppendixType t) noexcept;
-[[nodiscard]] std::optional<AppendixType> ParseAppendix(std::string_view id);
 
 struct Appendix {
 	AppendixType type = AppendixType::Tail;
@@ -398,7 +391,6 @@ struct CustomVoxelLayer {
 /// Volume simple posé sur une partie du corps : de quoi composer une silhouette sans modèle.
 enum class ShapeKind : uint8_t { Box, Cylinder, Disc, Cone, Pyramid, Wedge, Sphere, Capsule, Ring, Count };
 [[nodiscard]] const char *ShapeKindId(ShapeKind k) noexcept;
-[[nodiscard]] std::optional<ShapeKind> ParseShapeKind(std::string_view id);
 
 struct ShapePiece {
 	ShapeKind kind = ShapeKind::Sphere;

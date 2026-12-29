@@ -11,3 +11,6 @@ leak:libpangocairo-1.0.so
 leak:libglib-2.0.so
 leak:libgobject-2.0.so
 leak:libdbus-1.so
+# SDL_net perd ses deux adresses de diffusion à l'ouverture d'une socket UDP (reproduit en C, sans le projet).
+# Visible seulement avec ASAN_OPTIONS=fast_unwind_on_malloc=0 (la bibliothèque n'a pas de pointeur de cadre).
+leak:NET_CreateDatagramSocket

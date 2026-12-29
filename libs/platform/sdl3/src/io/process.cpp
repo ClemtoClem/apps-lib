@@ -87,6 +87,7 @@ Option<IOStreamView> Process::StdoutStream() const noexcept {
 Result<ProcessOutput, StringView> Process::Read() {
     if (!mHandle)
         return Err(StringView("process invalide"));
+    ReleaseTlsAtThreadExit(); // SDL pose une erreur interne même quand la lecture réussit
     size_t size = 0;
     int exitCode = 0;
     void *data = SDL_ReadProcess(mHandle, &size, &exitCode);

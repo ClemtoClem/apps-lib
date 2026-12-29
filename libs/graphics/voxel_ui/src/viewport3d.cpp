@@ -9,29 +9,6 @@
 
 namespace ui {
 
-namespace {
-/// Intersection rayon / AABB (méthode des plaques) ; distance d'entrée, -1 sinon.
-float RayAabb(const math::FVector3 &o, const math::FVector3 &d, const math::FVector3 &mn, const math::FVector3 &mx) {
-	float tmin = 0.f, tmax = 1e30f;
-	for (int a = 0; a < 3; ++a) {
-		const float oa = o[a], da = d[a], mna = mn[a], mxa = mx[a];
-		if (std::fabs(da) < 1e-8f) {
-			if (oa < mna || oa > mxa)
-				return -1.f;
-		} else {
-			float t1 = (mna - oa) / da, t2 = (mxa - oa) / da;
-			if (t1 > t2)
-				std::swap(t1, t2);
-			tmin = std::max(tmin, t1);
-			tmax = std::min(tmax, t2);
-			if (tmin > tmax)
-				return -1.f;
-		}
-	}
-	return tmin;
-}
-} // namespace
-
 Viewport3D::Viewport3D() {
 	m_camera.yaw = 0.6f;
 	m_camera.pitch = -0.55f;
@@ -122,9 +99,8 @@ int Viewport3D::PickGizmoAxis(const math::FVector3 &o, const math::FVector3 &d) 
 	int best = -1;
 	float bestT = 1e30f;
 	for (int i = 0; i < 3; ++i) {
-		const float hit = RayAabb(o, d, bars[i].min, bars[i].max);
-		if (hit >= 0.f && hit < bestT) {
-			bestT = hit;
+		if (const auto hit = math::RayAabbEntry({o, d}, bars[i]); hit && *hit < bestT) {
+			bestT = *hit;
 			best = i;
 		}
 	}

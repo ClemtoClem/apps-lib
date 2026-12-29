@@ -44,22 +44,8 @@ struct CommandRow {
 	bool enabled = true, cheat = false, modified = false, blocked = false;
 };
 
-struct RuleParam {
-	std::string key, label, value;
-	bool isBool = false, isNumber = false;
-	std::vector<std::string> options;
-};
-struct Rule {
-	std::string id, name, description, category;
-	bool enabled = true, modified = false;
-	std::vector<RuleParam> params;
-};
-
 /// Lignes des commandes connues sans serveur en marche (celles des plugins manquent).
 [[nodiscard]] std::vector<CommandRow> CommandRows(const Permissions &permissions);
-/// Ce que le serveur en marche envoie à la fenêtre (JSON), et sa lecture.
-[[nodiscard]] std::string EncodeInfo(const std::vector<CommandRow> &commands, const FeatureRegistry &features);
-bool DecodeInfo(std::string_view json, std::vector<CommandRow> &commands, std::vector<Rule> &rules);
 
 struct Server {
 	std::string id;
@@ -73,7 +59,6 @@ struct Server {
 	std::deque<std::string> console;
 	std::deque<float> tps, memory, players; // une valeur par seconde
 	std::vector<CommandRow> commands;
-	std::vector<Rule> rules; // vide tant que le serveur n'a pas répondu
 	uint64_t revision = 0;	 // quelque chose a changé
 	[[nodiscard]] bool Online() const noexcept { return state == State::Running || state == State::Stopping; }
 
@@ -130,7 +115,7 @@ public:
 	/// Plugins voulus par ce serveur (voir `voxel::ResolvePlugins`).
 	[[nodiscard]] static voxel::PluginSelection PluginChoice(const Server &s);
 	void SetPlugin(Server &s, const std::vector<voxel::PluginInfo> &plugins, std::string_view plugin, bool on); // au prochain démarrage
-	void SetAutoStart(Server &s, bool on);
+	void SetAutoStart(Server &s, bool on); // à l'ouverture de la fenêtre de gestion
 	/// Modifie un compte (rôle, interdiction, liste blanche, mot de passe) d'un serveur arrêté.
 	void SaveAccounts(Server &s);
 	/// Premier port libre parmi les serveurs connus.

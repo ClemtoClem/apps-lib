@@ -102,7 +102,7 @@ DocResult<std::vector<NodeId>> PasteNodes(History &history, const NodeFragment &
 		return Failure(ErrorCode::Nothing, "presse-papiers vide");
 	const bool own = !history.InTransaction();
 	if (own)
-		history.BeginTransaction("Coller");
+		history.BeginTransaction("undo.paste");
 	std::vector<NodeId> created;
 	Status status = Success();
 	for (const NodeFragment::Item &item : fragment.roots) {

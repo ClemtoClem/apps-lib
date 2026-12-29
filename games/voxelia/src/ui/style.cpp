@@ -243,7 +243,7 @@ button.selected:hover { background-color: @accent-hover@; }
 } // namespace
 
 ui::Theme Theme() {
-	ui::Theme t = app::MidnightTheme(); // tailles et textes ; surfaces et accent : palette du menu
+	ui::Theme t = ui::MidnightTheme(); // tailles et textes ; surfaces et accent : palette du menu
 	t.background = kBackdrop;
 	t.panel = sdl3::WithAlpha(kSurface, 245);
 	t.panelBorder = kBorder;

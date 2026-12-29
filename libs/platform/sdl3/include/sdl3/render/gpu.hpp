@@ -443,6 +443,21 @@ public:
 // GpuShader
 // ============================================================================
 
+/// Description d'un shader SPIR-V embarqué, point d'entrée `main`.
+[[nodiscard]] inline GpuShaderCreateInfo SpirvShader(std::span<const unsigned char> code, GpuShaderStage stage, uint32_t samplers, uint32_t uniforms,
+													uint32_t storageBuffers = 0) noexcept {
+    GpuShaderCreateInfo info{};
+    info.code = code.data();
+    info.code_size = code.size();
+    info.entrypoint = "main";
+    info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    info.stage = stage;
+    info.num_samplers = samplers;
+    info.num_uniform_buffers = uniforms;
+    info.num_storage_buffers = storageBuffers;
+    return info;
+}
+
 /// Shader GPU (RAII sur SDL_GPUShader).
 class GpuShader: public DeviceWrapper<SDL_GPUDevice, SDL_GPUShader, SDL_ReleaseGPUShader> {
 public:

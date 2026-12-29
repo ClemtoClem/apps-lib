@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
 
 ## Thèmes
 
-`app::MidnightTheme()` (défaut), `app::LightTheme()` et `app::ContrastTheme()` rendent un
+`ui::MidnightTheme()` (défaut), `ui::LightTheme()` et `ui::ContrastTheme()` rendent un
 `ui::Theme` commun aux applications (example-ui, scribe). Les widgets immédiats de `graphics.ui`
 dérivent leurs fonds des couleurs du thème (boutons, champs, barres de défilement, onglets,
 séparateurs de la disposition ancrable) : un thème clair n'affiche plus de pavés sombres.

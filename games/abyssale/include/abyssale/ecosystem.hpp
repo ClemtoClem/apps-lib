@@ -62,8 +62,6 @@ struct Orbit {
 	float radius = 10.f, height = 8.f, speed = 0.05f, phase = 0.f;
 	bool terrainRelative = true;
 	[[nodiscard]] math::FVector3 At(const Terrain &terrain, float angle) const noexcept;
-	/// Orbite qui passe par `through` à l'instant `time` (centre au-dessus de `pivot`).
-	[[nodiscard]] static Orbit Through(const math::FVector3 &pivot, const math::FVector3 &through, float speed, float time);
 };
 
 /// Plante qui plie sous ce qui la traverse puis se redresse (ressort amorti) : flexion au

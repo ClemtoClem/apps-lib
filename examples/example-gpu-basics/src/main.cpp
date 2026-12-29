@@ -42,17 +42,9 @@ struct CubeUniforms {
 };
 
 /// Shader SPIR-V embarqué (`tools/compile_shaders.sh`).
-std::optional<sdl3::GpuShader> LoadShader(sdl3::GpuDevice &device, std::span<const unsigned char> code, SDL_GPUShaderStage stage, uint32_t samplers,
+std::optional<sdl3::GpuShader> LoadShader(sdl3::GpuDevice &device, std::span<const unsigned char> code, sdl3::GpuShaderStage stage, uint32_t samplers,
 										  uint32_t uniforms) {
-	SDL_GPUShaderCreateInfo info{};
-	info.code = code.data();
-	info.code_size = code.size();
-	info.entrypoint = "main";
-	info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-	info.stage = stage;
-	info.num_samplers = samplers;
-	info.num_uniform_buffers = uniforms;
-	auto shader = device.CreateShader(info);
+	auto shader = device.CreateShader(sdl3::SpirvShader(code, stage, samplers, uniforms));
 	if (!shader) {
 		core::log::Error("shader : {}", shader.Error());
 		return std::nullopt;

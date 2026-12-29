@@ -112,7 +112,7 @@ DocResult<std::vector<Asset>> LoadPackage(const std::filesystem::path &path) {
 	const sql::Table *table = db.GetTable("assets");
 	if (!table)
 		return Failure(ErrorCode::Corrupt, "table « assets » absente");
-	const int id = table->GetSchema().Find("id"), pathCol = table->GetSchema().Find("path"), kindCol = table->GetSchema().Find("kind"),
+	const int pathCol = table->GetSchema().Find("path"), kindCol = table->GetSchema().Find("kind"),
 			  mimeCol = table->GetSchema().Find("mime"), widthCol = table->GetSchema().Find("width"), heightCol = table->GetSchema().Find("height"),
 			  dataCol = table->GetSchema().Find("data");
 	if (pathCol < 0 || kindCol < 0 || dataCol < 0)

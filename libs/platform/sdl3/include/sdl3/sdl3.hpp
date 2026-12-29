@@ -153,5 +153,4 @@
 // Canvas 2D par lots (polices, icônes), contexte graphique (fenêtre + device +
 // renderer) et opérations d'images RGBA8 sur Surface.
 #include "sdl3/render/canvas.hpp"
-#include "sdl3/render/graphics_context.hpp"
 #include "sdl3/render/image_ops.hpp"

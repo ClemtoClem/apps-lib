@@ -155,7 +155,7 @@ std::vector<Line> Disassemble(const uint8_t *data, size_t size, uint64_t address
 	std::vector<Line> out;
 	size_t off = 0;
 	while (off < size) {
-		const auto line = Decode(data + off, size - off, address + off, arch);
+		auto line = Decode(data + off, size - off, address + off, arch);
 		if (line.IsError())
 			break;
 		off += line.Value().size;

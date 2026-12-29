@@ -50,6 +50,20 @@ bool IndexOf(const String &key, size_t &index) {
 
 } // namespace
 
+void Node::Add(const String &key, NodePtr child) {
+	const NodePtr existing = Get(key);
+	if (!existing || !Has(key)) {
+		Set(key, std::move(child));
+	} else if (existing->IsArray()) {
+		existing->Push(std::move(child));
+	} else {
+		auto list = MakeArray();
+		list->Push(existing);
+		list->Push(std::move(child));
+		Set(key, std::move(list));
+	}
+}
+
 void Node::Set(const String &key, NodePtr child) {
 	if (IsArray()) { // indice : remplace l'élément, ou ajoute à la fin
 		size_t i = 0;

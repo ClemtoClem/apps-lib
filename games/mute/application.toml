@@ -1,0 +1,23 @@
+[application]
+name = "mute"
+version = "0.1.0"
+description = "Un jeu d'extraction coopératif en multijoueur où vous devez récupérer et transporter des objets fragiles soumis à la physique sans faire de bruit — ni en les cognant, ni en parlant dans votre micro — sous peine d'alerter les créatures qui traquent la moindre onde sonore dans l'obscurité."
+language = "c++"
+
+[dependencies]
+modules = []         # « layer.module », « module » ou « layer.* »
+pkg_config = []
+system = []
+
+[run]
+args = []            # arguments par défaut de « cpp-maker run »
+
+[package]
+# Icône et métadonnées du paquet (deb, snap, flatpak, rpm, appimage).
+# icon = "assets/icon.svg"          # PNG/SVG, relatif à l'application ou au projet
+# summary = ""                      # défaut : description
+# homepage = "https://example.com"
+# license = "MIT"
+# maintainer = "Nom <email>"
+# id = "org.example.app"            # ID Flatpak (défaut : org.<projet>.<Nom>)
+categories = "Utility"

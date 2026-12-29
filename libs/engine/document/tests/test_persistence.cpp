@@ -102,14 +102,14 @@ void CheckSame(const DocumentView &a, const DocumentView &b) {
 	}
 	CHECK(a.Assets() == b.Assets());
 	for (AssetId id : a.Assets()) {
-		const Asset *x = a.FindAsset(id), *y = b.FindAsset(id);
-		REQUIRE(x != nullptr && y != nullptr);
-		CHECK(x->path == y->path);
-		CHECK(x->kind == y->kind);
-		CHECK(x->mime == y->mime);
-		CHECK_EQ(x->width, y->width);
-		CHECK_EQ(x->height, y->height);
-		CHECK(x->data == y->data);
+		const Asset *left = a.FindAsset(id), *right = b.FindAsset(id);
+		REQUIRE(left != nullptr && right != nullptr);
+		CHECK(left->path == right->path);
+		CHECK(left->kind == right->kind);
+		CHECK(left->mime == right->mime);
+		CHECK_EQ(left->width, right->width);
+		CHECK_EQ(left->height, right->height);
+		CHECK(left->data == right->data);
 	}
 	CHECK_EQ(a.Packages().size(), b.Packages().size());
 	for (size_t i = 0; i < a.Packages().size(); ++i) {

@@ -549,7 +549,7 @@ Status Editor::InsertParagraph(std::string_view text) {
 	size_t position = 0;
 	const NodeId parent = InsertionPoint(position);
 	NodeId created = kNoNode;
-	auto s = Transaction("Insérer un paragraphe", [&]() -> Status {
+	auto s = Transaction("undo.insert_paragraph", [&]() -> Status {
 		created = NewParagraph(parent, position, text);
 		return created == kNoNode ? Failure(ErrorCode::InvalidParent, "insertion impossible ici") : Success();
 	});
@@ -581,7 +581,7 @@ Status Editor::InsertTable(int rows, int columns) {
 	return Success();
 }
 
-Status Editor::InsertImage(ImageResource image) {
+Status Editor::InsertImage(ImageResource image, std::string link) {
 	if (image.width == 0 || image.height == 0 || image.rgba.size() != size_t(image.width) * image.height * 4)
 		return Failure(ErrorCode::InvalidValue, "image invalide");
 	// La ressource n'est pas annulable : elle reste dans le document (non référencée) si
@@ -591,12 +591,14 @@ Status Editor::InsertImage(ImageResource image) {
 	double offset = 0;
 	const NodeId parent = FreeInsertionPoint(position, offset); // zone de dessin : placement libre
 	NodeId created = kNoNode;
-	auto s = Transaction("Insérer une image", [&]() -> Status {
+	auto s = Transaction("undo.insert_image", [&]() -> Status {
 		created = Create(doc::CreateNode(NodeType::Image, parent, position));
 		if (created == kNoNode)
 			return Failure(ErrorCode::InvalidParent, "une image ne peut pas être insérée ici");
 		std::vector<CommandPtr> props;
 		props.push_back(doc::SetProperty(created, props::Resource, int64_t(res)));
+		if (!link.empty())
+			props.push_back(doc::SetProperty(created, props::Link, link));
 		PlaceFreely(created, offset, props);
 		for (CommandPtr &c : props)
 			if (auto r = m_history->Execute(std::move(c)); !r)
@@ -651,28 +653,7 @@ Status Editor::InsertImageAsset(const std::filesystem::path &path) {
 	img.width = w;
 	img.height = h;
 	img.rgba = surface.Value().ToRgba8();
-	const ResourceId res = m_document->AddResource(std::move(img));
-	const std::string link = MakeAssetLink(AssetRef{.package = {}, .path = m_document->FindAsset(assetId)->path});
-	size_t position = 0;
-	double offset = 0;
-	const NodeId parent = FreeInsertionPoint(position, offset);
-	NodeId created = kNoNode;
-	auto s = Transaction("Insérer une image", [&]() -> Status {
-		created = Create(doc::CreateNode(NodeType::Image, parent, position));
-		if (created == kNoNode)
-			return Failure(ErrorCode::InvalidParent, "une image ne peut pas être insérée ici");
-		std::vector<CommandPtr> props;
-		props.push_back(doc::SetProperty(created, props::Resource, int64_t(res)));
-		props.push_back(doc::SetProperty(created, props::Link, link));
-		PlaceFreely(created, offset, props);
-		for (CommandPtr &c : props)
-			if (auto r = m_history->Execute(std::move(c)); !r)
-				return r;
-		return Success();
-	});
-	if (s)
-		m_selection.Select(*m_document, created);
-	return s;
+	return InsertImage(std::move(img), MakeAssetLink(AssetRef{.package = {}, .path = m_document->FindAsset(assetId)->path}));
 }
 
 Status Editor::InsertAssetImage(AssetId assetId) {
@@ -806,7 +787,7 @@ void Editor::PlaceFreely(NodeId created, double offset, std::vector<CommandPtr> 
 
 Status Editor::InsertShape(ShapeKind kind) {
 	NodeId created = kNoNode;
-	auto s = Transaction("Insérer une forme", [&]() -> Status {
+	auto s = Transaction("undo.insert_shape", [&]() -> Status {
 		size_t position = 0;
 		double offset = 0;
 		const NodeId parent = FreeInsertionPoint(position, offset);
@@ -837,7 +818,7 @@ Status Editor::InsertDrawing() {
 	size_t position = 0;
 	const NodeId parent = InsertionPoint(position);
 	NodeId created = kNoNode;
-	auto s = Transaction("Insérer une zone de dessin", [&]() -> Status {
+	auto s = Transaction("undo.insert_canvas", [&]() -> Status {
 		created = Create(doc::CreateNode(NodeType::Drawing, parent, position));
 		if (created == kNoNode)
 			return Failure(ErrorCode::InvalidParent, "une zone de dessin ne peut pas être insérée ici");
@@ -857,7 +838,7 @@ Status Editor::InsertDrawing() {
 
 Status Editor::InsertTextBox() {
 	NodeId created = kNoNode, text = kNoNode;
-	auto s = Transaction("Insérer une zone de texte", [&]() -> Status {
+	auto s = Transaction("undo.insert_text_box", [&]() -> Status {
 		size_t position = 0;
 		double offset = 0;
 		const NodeId parent = FreeInsertionPoint(position, offset);
@@ -930,7 +911,7 @@ Status Editor::InsertPageNumber() {
 	for (NodeId c : m_document->Find(section)->Children())
 		if (m_document->Find(c)->Type() == NodeType::Footer && m_document->Get(c, props::Variant) == HeaderFooterVariant::Default)
 			footer = c;
-	return Transaction("Insérer un numéro de page", [&]() -> Status {
+	return Transaction("undo.insert_page_number", [&]() -> Status {
 		if (footer == kNoNode)
 			footer = Create(doc::CreateNode(NodeType::Footer, section));
 		if (footer == kNoNode)
@@ -1013,7 +994,7 @@ Status Editor::AddRow(bool below) {
 	if (c.row == kNoNode)
 		return Failure(ErrorCode::Nothing, "aucune ligne de tableau sélectionnée");
 	const std::vector<NodeId> sourceCells(m_document->Find(c.row)->Children().begin(), m_document->Find(c.row)->Children().end());
-	return Transaction("Insérer une ligne", [&]() -> Status {
+	return Transaction("undo.insert_row", [&]() -> Status {
 		const NodeId row = Create(doc::CreateNode(NodeType::TableRow, c.table, c.rowIndex + (below ? 1 : 0)));
 		if (row == kNoNode)
 			return Failure(ErrorCode::InvalidParent, "ligne impossible");
@@ -1032,7 +1013,7 @@ Status Editor::AddColumn(bool right) {
 	if (c.cell == kNoNode)
 		return Failure(ErrorCode::Nothing, "aucune cellule sélectionnée");
 	const std::vector<NodeId> rows(m_document->Find(c.table)->Children().begin(), m_document->Find(c.table)->Children().end());
-	return Transaction("Insérer une colonne", [&]() -> Status {
+	return Transaction("undo.insert_column", [&]() -> Status {
 		for (NodeId row : rows) {
 			const auto cells = m_document->Find(row)->Children();
 			const size_t at = std::min(c.column + (right ? 1 : 0), cells.size());
@@ -1077,7 +1058,7 @@ Status Editor::DeleteColumn() {
 	}
 	if (emptyAfter)
 		return Run(doc::DeleteNode(c.table));
-	auto s = Transaction("Supprimer la colonne", [&]() -> Status {
+	auto s = Transaction("undo.delete_column", [&]() -> Status {
 		for (NodeId cell : cells)
 			if (auto r = m_history->Execute(doc::DeleteNode(cell)); !r)
 				return r;
@@ -1141,14 +1122,14 @@ Status Editor::UngroupSelection() {
 		if (m_document->Find(id)->Type() == NodeType::Group)
 			groups.push_back(id);
 	if (!groups.empty())
-		return Transaction("Dissocier", [&]() -> Status {
+		return Transaction("undo.ungroup", [&]() -> Status {
 			for (NodeId g : groups)
 				if (auto s = m_history->Execute(doc::Ungroup(g)); !s)
 					return s;
 			return Success();
 		});
 	// Sinon : les nœuds sélectionnés quittent leurs groupes (hors groupes automatiques de pages).
-	return Transaction("Retirer des groupes", [&]() -> Status {
+	return Transaction("undo.leave_groups", [&]() -> Status {
 		bool any = false;
 		for (NodeId id : m_selection.Nodes()) {
 			const auto memberships = m_document->Find(id)->Groups();
@@ -1169,7 +1150,7 @@ Status Editor::DuplicateSelection() {
 	if (nodes.empty())
 		return Failure(ErrorCode::Nothing, "rien à dupliquer");
 	std::vector<NodeId> copies;
-	auto s = Transaction("Dupliquer", [&]() -> Status {
+	auto s = Transaction("undo.duplicate", [&]() -> Status {
 		for (NodeId id : nodes) {
 			const NodeId copy = Create(doc::Duplicate(id));
 			if (copy == kNoNode)
@@ -1575,7 +1556,7 @@ Status Editor::TypeText(std::string_view utf8) {
 	if (utf8.empty())
 		return Success();
 	if (HasTextRange()) { // la frappe remplace la plage (une seule entrée d'historique)
-		m_history->BeginTransaction("Saisie");
+		m_history->BeginTransaction("undo.typing");
 		auto erased = text::Erase(*m_history, m_anchor, m_caret);
 		auto inserted = erased ? text::Insert(*m_history, erased.Value(), utf8) : DocResult<TextPosition>(Err(erased.Error()));
 		if (!inserted) {
@@ -1629,7 +1610,7 @@ Status Editor::DeleteForward(bool word) {
 Status Editor::Enter() {
 	if (!Editing())
 		return Failure(ErrorCode::Nothing, "aucun curseur de texte");
-	m_history->BeginTransaction("Nouveau paragraphe");
+	m_history->BeginTransaction("undo.new_paragraph");
 	TextPosition at = m_caret;
 	if (HasTextRange()) {
 		auto erased = text::Erase(*m_history, m_anchor, m_caret);
@@ -1654,7 +1635,7 @@ Status Editor::Enter() {
 Status Editor::LineBreak() {
 	if (!Editing())
 		return Failure(ErrorCode::Nothing, "aucun curseur de texte");
-	m_history->BeginTransaction("Saut de ligne");
+	m_history->BeginTransaction("undo.line_break");
 	TextPosition at = m_caret;
 	if (HasTextRange()) { // le saut remplace la plage (une seule entrée d'historique)
 		auto erased = text::Erase(*m_history, m_anchor, m_caret);
@@ -1766,31 +1747,35 @@ Status Editor::Cut(Clip &clip) {
 	return DeleteSelection();
 }
 
+Status Editor::PasteText(std::string name, const TextFragment &fragment) {
+	m_history->BeginTransaction(std::move(name));
+	TextPosition at = m_caret;
+	if (HasTextRange()) {
+		auto erased = text::Erase(*m_history, m_anchor, m_caret);
+		if (!erased) {
+			(void)m_history->Rollback();
+			return Err(erased.Error());
+		}
+		at = erased.Value();
+	}
+	auto pasted = text::Paste(*m_history, at, fragment);
+	if (!pasted) {
+		(void)m_history->Rollback();
+		Changed();
+		return Err(pasted.Error());
+	}
+	(void)m_history->Commit();
+	Changed();
+	PlaceCaret(pasted.Value());
+	return Success();
+}
+
 Status Editor::Paste(const Clip &clip) {
 	if (clip.Empty() && clip.plain.empty())
 		return Failure(ErrorCode::Nothing, "presse-papiers vide");
 	if (Editing() && !clip.isNodes) { // texte : remplace la plage
 		const TextFragment fragment = clip.text.paragraphs.empty() ? TextFragment::FromPlainText(clip.plain) : clip.text;
-		m_history->BeginTransaction("Coller");
-		TextPosition at = m_caret;
-		if (HasTextRange()) {
-			auto erased = text::Erase(*m_history, m_anchor, m_caret);
-			if (!erased) {
-				(void)m_history->Rollback();
-				return Err(erased.Error());
-			}
-			at = erased.Value();
-		}
-		auto pasted = text::Paste(*m_history, at, fragment);
-		if (!pasted) {
-			(void)m_history->Rollback();
-			Changed();
-			return Err(pasted.Error());
-		}
-		(void)m_history->Commit();
-		Changed();
-		PlaceCaret(pasted.Value());
-		return Success();
+		return PasteText("undo.paste", fragment);
 	}
 	// Nœuds (ou texte hors édition : paragraphes) après le bloc courant.
 	NodeFragment nodes = clip.nodes;
@@ -1903,7 +1888,7 @@ Status Editor::ResizeShape(NodeId id, const Rect &rect) {
 		return Failure(ErrorCode::NotFound, "forme absente de la mise en page");
 	const LayoutBox before = *box; // la mise en page peut être remplacée pendant la transaction
 	const double w = std::max(1.0, rect.w), h = std::max(1.0, rect.h);
-	return Transaction("Redimensionner", [&]() -> Status {
+	return Transaction("undo.resize", [&]() -> Status {
 		for (auto [p, v] : {std::pair{PropertyId::Width, w}, std::pair{PropertyId::Height, h}})
 			if (auto s = m_history->Execute(doc::SetProperty(id, p, v)); !s)
 				return s;
@@ -1926,7 +1911,7 @@ Status Editor::MoveShape(NodeId id, double dx, double dy) {
 
 Status Editor::AlignShapes(const std::vector<NodeId> &ids, HorizontalAlign align) {
 	const Presentation *p = Current();
-	return Transaction("Alignement horizontal", [&]() -> Status {
+	return Transaction("undo.horizontal_alignment", [&]() -> Status {
 		for (NodeId id : ids) {
 			const Node *n = m_document->Find(id);
 			if (!n || (n->Type() != NodeType::Shape && n->Type() != NodeType::Image && n->Type() != NodeType::Drawing))
@@ -1994,7 +1979,7 @@ Status Editor::SetRotationOrigin(NodeId id, double pageX, double pageY) {
 		break;
 	case OriginBase::Page: break;
 	}
-	return Transaction("Centre de rotation", [&]() -> Status {
+	return Transaction("undo.rotation_center", [&]() -> Status {
 		if (auto s = m_history->Execute(doc::SetProperty(id, props::RotationOriginX, x)); !s)
 			return s;
 		return m_history->Execute(doc::SetProperty(id, props::RotationOriginY, y));
@@ -2017,7 +2002,7 @@ Status Editor::SetPositionBase(NodeId id, PositionBase base) {
 		oy = box->parentY;
 	}
 	const double x = box->rect.x - ox, y = box->rect.y - oy;
-	return Transaction("Repère de la position", [&]() -> Status {
+	return Transaction("undo.position_reference", [&]() -> Status {
 		if (auto s = m_history->Execute(doc::SetProperty(id, props::PositionReference, base)); !s)
 			return s;
 		if (auto s = m_history->Execute(doc::SetProperty(id, props::PositionX, x)); !s)
@@ -2038,7 +2023,7 @@ Status Editor::SetOriginBase(NodeId id, OriginBase base) {
 		x -= box->parentX;
 		y -= box->parentY;
 	}
-	return Transaction("Repère du centre de rotation", [&]() -> Status {
+	return Transaction("undo.rotation_reference", [&]() -> Status {
 		if (auto s = m_history->Execute(doc::SetProperty(id, props::RotationOriginReference, base)); !s)
 			return s;
 		if (auto s = m_history->Execute(doc::SetProperty(id, props::RotationOriginX, x)); !s)

@@ -5,6 +5,17 @@
 
 namespace gamekit {
 
+std::vector<CurrencyAmount> ReadGrants(const dataio::NodePtr &node) {
+	std::vector<CurrencyAmount> grants;
+	for (const dataio::NodePtr &grant : (*node)["grants"]->AsArray()) {
+		const String currency = String((*grant)["currency"]->AsString());
+		if (currency.empty())
+			continue;
+		grants.push_back({currency, (*grant)["amount"]->AsInt()});
+	}
+	return grants;
+}
+
 DailyCounters::DailyCounters() { m_counts.reserve(kInitialCapacity); }
 
 void DailyCounters::EnsureDay(StringView day) {

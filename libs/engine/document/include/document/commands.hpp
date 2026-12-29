@@ -11,7 +11,7 @@
  *
  *   doc::History history(document);
  *   history.Execute(doc::SetProperty(id, doc::props::Bold, true));
- *   history.BeginTransaction("Insérer un tableau");
+ *   history.BeginTransaction("undo.insert_table");
  *   …                                            // plusieurs commandes, une seule entrée
  *   history.Commit();
  *   history.Undo();
@@ -32,6 +32,7 @@ class Command {
 public:
 	virtual ~Command() = default;
 	/// Libellé affiché dans l'historique.
+	/// Nom de l'action pour « Annuler … » : une clé i18n (« undo.paste »), traduite par l'application.
 	[[nodiscard]] virtual std::string Name() const = 0;
 	/// Exécute (première fois) ou rétablit.
 	virtual Status Apply(Document &document) = 0;

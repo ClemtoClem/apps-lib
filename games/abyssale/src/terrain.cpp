@@ -195,8 +195,6 @@ float Terrain::Height(float x, float z) const noexcept {
 	return Sample(EnsureChunk(cx, cz).height, x - ChunkOrigin(cx), z - ChunkOrigin(cz));
 }
 
-float Terrain::FloorHeight(float x, float z) const noexcept { return FloorHeightAt(x, z, CanyonOpenness(x, z)); }
-
 float Terrain::Openness(float x, float z) const noexcept {
 	const int32_t cx = ChunkOf(x), cz = ChunkOf(z);
 	return Sample(EnsureChunk(cx, cz).open, x - ChunkOrigin(cx), z - ChunkOrigin(cz));

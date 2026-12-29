@@ -314,7 +314,7 @@ public:
 
 		// Assets (images PNG et polices) : table absente tolérée (fichier d'un format antérieur).
 		AssetId maxAsset = 0;
-		if (const sql::Table *assetsTable = db.GetTable("assets")) {
+		if (db.GetTable("assets")) {
 			auto assetsCols = Columns::Of(db, "assets", {"id", "path", "kind", "mime", "width", "height", "data"});
 			if (!assetsCols)
 				return Err(assetsCols.Error());
@@ -350,7 +350,7 @@ public:
 			}
 		}
 		// Paquets.
-		if (const sql::Table *packagesTable = db.GetTable("packages")) {
+		if (db.GetTable("packages")) {
 			auto packagesCols = Columns::Of(db, "packages", {"name", "path", "mode"});
 			if (!packagesCols)
 				return Err(packagesCols.Error());

@@ -55,15 +55,7 @@ protected:
 		for (size_t i = 0; i < kEffects.size(); ++i) {
 			if (kEffects[i].code.empty())
 				continue;
-			SDL_GPUShaderCreateInfo info{};
-			info.code = kEffects[i].code.data();
-			info.code_size = kEffects[i].code.size();
-			info.entrypoint = "main";
-			info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-			info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-			info.num_samplers = 1;
-			info.num_uniform_buffers = 1;
-			auto shader = Gpu()->CreateShader(info);
+			auto shader = Gpu()->CreateShader(sdl3::SpirvShader(kEffects[i].code, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1));
 			if (!shader) {
 				core::log::Error("shader « {} » : {}", kEffects[i].name, shader.Error());
 				return false;

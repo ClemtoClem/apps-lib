@@ -695,18 +695,18 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		const float z = fz - 0.034f;
 		if (expr.expression == Expression::Ko) {
 			for (int s = -1; s <= 1; s += 2) {
-				FrontBar(g, AvatarPart::Head, s * eyeOX - ew, eyeY - eh, s * eyeOX + ew, eyeY + eh, 0.016f, z, glow);
-				FrontBar(g, AvatarPart::Head, s * eyeOX - ew, eyeY + eh, s * eyeOX + ew, eyeY - eh, 0.016f, z, glow);
+				FrontBar(g, AvatarPart::Head, float(s) * eyeOX - ew, eyeY - eh, float(s) * eyeOX + ew, eyeY + eh, 0.016f, z, glow);
+				FrontBar(g, AvatarPart::Head, float(s) * eyeOX - ew, eyeY + eh, float(s) * eyeOX + ew, eyeY - eh, 0.016f, z, glow);
 			}
 		} else if (expr.blink > 0.55f) {
 			for (int s = -1; s <= 1; s += 2)
-				FrontPanel(g, AvatarPart::Head, s * eyeOX - ew, s * eyeOX + ew, eyeY - 0.008f, eyeY + 0.008f, z, glow, 0.006f);
+				FrontPanel(g, AvatarPart::Head, float(s) * eyeOX - ew, float(s) * eyeOX + ew, eyeY - 0.008f, eyeY + 0.008f, z, glow, 0.006f);
 		} else {
 			for (int s = -1; s <= 1; s += 2) {
 				const float h = (expr.expression == Expression::Surprised ? 1.35f : expr.expression == Expression::Focused ? 0.72f : 1.f) * eh;
-				FrontPanel(g, AvatarPart::Head, s * eyeOX - ew, s * eyeOX + ew, eyeY - h, eyeY + h, z, glow, 0.006f);
+				FrontPanel(g, AvatarPart::Head, float(s) * eyeOX - ew, float(s) * eyeOX + ew, eyeY - h, eyeY + h, z, glow, 0.006f);
 				// Reflet de balayage.
-				FrontPanel(g, AvatarPart::Head, s * eyeOX - ew * 0.2f, s * eyeOX + ew * 0.2f, eyeY + h * 0.2f, eyeY + h * 0.7f, z - 0.004f,
+				FrontPanel(g, AvatarPart::Head, float(s) * eyeOX - ew * 0.2f, float(s) * eyeOX + ew * 0.2f, eyeY + h * 0.2f, eyeY + h * 0.7f, z - 0.004f,
 						   whitePaint, 0.004f);
 			}
 		}
@@ -743,11 +743,11 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		// Rien à dessiner : casque fermé ou masque.
 	} else if (mask || skull) {
 		for (int side = -1; side <= 1; side += 2) {
-			const float ex = side * eyeOX;
+			const float ex = float(side) * eyeOX;
 			const Paint socket = skull ? darkPaint : Solid(sdl3::Rgba(18, 20, 26), MaterialType::Glass, PatternType::None, dark, 0.25f);
 			for (int k = 0; k < 2; ++k)
-				FrontPanel(g, AvatarPart::Head, ex - eyeW * (0.9f - k * 0.35f), ex + eyeW * (0.9f - k * 0.35f), eyeY - eyeH * (0.5f - k * 0.28f),
-						   eyeY + eyeH * (0.5f - k * 0.28f), zEye - k * 0.004f, socket, 0.008f);
+				FrontPanel(g, AvatarPart::Head, ex - eyeW * (0.9f - float(k) * 0.35f), ex + eyeW * (0.9f - float(k) * 0.35f), eyeY - eyeH * (0.5f - float(k) * 0.28f),
+						   eyeY + eyeH * (0.5f - float(k) * 0.28f), zEye - float(k) * 0.004f, socket, 0.008f);
 			if (!closed) {
 				const float glowH = e == Expression::Surprised ? 0.65f : 0.35f;
 				FrontPanel(g, AvatarPart::Head, ex - eyeW * 0.45f + lookDX, ex + eyeW * 0.45f + lookDX, eyeY - eyeH * glowH + lookDY,
@@ -763,9 +763,9 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		FrontPanel(g, AvatarPart::Head, -bandX * 0.55f + lookDX, -bandX * 0.25f + lookDX, eyeY + bh * 0.2f, eyeY + bh * 0.65f, zEye - 0.02f, whitePaint, 0.004f);
 	} else {
 		for (int side = -1; side <= 1; side += 2) {
-			const float ex = side * eyeOX;
-			const Paint eyePaint = eyePaintOf(side < 0 ? irisLeft : f.irisColor); // l'œil gauche peut avoir sa couleur
-			const sdl3::Color iris = eyePaint.color;
+			const float ex = float(side) * eyeOX;
+			const Paint ownPaint = eyePaintOf(side < 0 ? irisLeft : f.irisColor); // l'œil gauche peut avoir sa couleur
+			const sdl3::Color ownIris = ownPaint.color;
 			const size_t eyeStart = g.quads.size();
 			const struct Tilt {
 				Geom &g;
@@ -773,8 +773,8 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 				FVector3 c;
 				float angle;
 				~Tilt() { TiltFrom(g, first, c, angle); }
-			} tiltAtEnd{g, eyeStart, {ex, eyeY, 0.f}, side * f.eyeTilt * 0.5f};
-			const bool closed = expr.blink > 0.55f || expr.micro == (side < 0 ? MicroExpression::WinkLeft : MicroExpression::WinkRight);
+			} tiltAtEnd{g, eyeStart, {ex, eyeY, 0.f}, float(side) * f.eyeTilt * 0.5f};
+			const bool shut = expr.blink > 0.55f || expr.micro == (side < 0 ? MicroExpression::WinkLeft : MicroExpression::WinkRight);
 			const float exl = ex - eyeW * 0.5f, exr = ex + eyeW * 0.5f;
 			const float ey0 = eyeY - eyeH * 0.5f, ey1 = eyeY + eyeH * 0.5f;
 			if (e == Expression::Ko) {
@@ -784,7 +784,7 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 			}
 			const bool wink = expr.micro == (side < 0 ? MicroExpression::WinkLeft : MicroExpression::WinkRight);
 			const bool lidded = g.soft && SculptEye(g, a, rg, expr, side, ex, eyeY, eyeW, eyeH, zEye, wink);
-			if (closed && !lidded) {
+			if (shut && !lidded) {
 				const float cy = eyeY - eyeH * 0.1f;
 				FrontBar(g, AvatarPart::Head, exl, cy + (e == Expression::Happy ? -0.012f : 0.f), ex, cy, 0.016f * rg.hs, zEye, darkPaint);
 				FrontBar(g, AvatarPart::Head, ex, cy, exr, cy + (e == Expression::Happy ? -0.012f : 0.f), 0.016f * rg.hs, zEye, darkPaint);
@@ -799,7 +799,7 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 				const float cx = ex + lookDX, cy = eyeY + lookDY;
 				const float sy = e == Expression::Focused || e == Expression::Angry ? 0.22f : 0.32f;
 				FrontPanel(g, AvatarPart::Head, cx - eyeW * 0.65f, cx + eyeW * 0.65f, cy - eyeH * sy - 0.01f, cy + eyeH * sy + 0.01f, zEye, darkPaint, 0.008f);
-				FrontPanel(g, AvatarPart::Head, cx - eyeW * 0.52f, cx + eyeW * 0.52f, cy - eyeH * sy * 0.55f, cy + eyeH * sy * 0.55f, zEye - 0.004f, eyePaint, 0.006f);
+				FrontPanel(g, AvatarPart::Head, cx - eyeW * 0.52f, cx + eyeW * 0.52f, cy - eyeH * sy * 0.55f, cy + eyeH * sy * 0.55f, zEye - 0.004f, ownPaint, 0.006f);
 				break;
 			}
 			case EyeShape::Round: {
@@ -808,7 +808,7 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 				FrontPanel(g, AvatarPart::Head, exl, exr, ey0, ey1, zEye - 0.004f, whitePaint, 0.008f);
 				const float iw = eyeW * 0.56f * bump, ih = eyeH * 0.66f * bump;
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - iw * 0.5f, ex + lookDX + iw * 0.5f, eyeY + lookDY - ih * 0.5f,
-						   eyeY + lookDY + ih * 0.5f, zEye - 0.009f, eyePaint, 0.006f);
+						   eyeY + lookDY + ih * 0.5f, zEye - 0.009f, ownPaint, 0.006f);
 				const float pw = eyeW * 0.25f * expr.pupil;
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - pw * 0.5f, ex + lookDX + pw * 0.5f, eyeY + lookDY - pw * 0.55f,
 						   eyeY + lookDY + pw * 0.55f, zEye - 0.013f, darkPaint, 0.004f);
@@ -819,9 +819,9 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 				FrontPanel(g, AvatarPart::Head, exl, exr, ey0, ey1, zEye - 0.004f, whitePaint, 0.008f);
 				const float iw = eyeW * 0.72f, ih = eyeH * 0.84f;
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - iw * 0.5f, ex + lookDX + iw * 0.5f, eyeY + lookDY - ih * 0.5f,
-						   eyeY + lookDY + ih * 0.5f, zEye - 0.009f, eyePaint, 0.006f);
+						   eyeY + lookDY + ih * 0.5f, zEye - 0.009f, ownPaint, 0.006f);
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - iw * 0.42f, ex + lookDX + iw * 0.42f, eyeY + lookDY - ih * 0.4f,
-						   eyeY + lookDY + ih * 0.1f, zEye - 0.012f, Solid(Shade(iris, 0.35f), eyePaint.mat, PatternType::None, Shade(iris, 0.2f), 0.3f, eyePaint.emission), 0.004f);
+						   eyeY + lookDY + ih * 0.1f, zEye - 0.012f, Solid(Shade(ownIris, 0.35f), ownPaint.mat, PatternType::None, Shade(ownIris, 0.2f), 0.3f, ownPaint.emission), 0.004f);
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - iw * 0.32f, ex + lookDX - iw * 0.05f, eyeY + lookDY + ih * 0.16f,
 						   eyeY + lookDY + ih * 0.42f, zEye - 0.014f, whitePaint, 0.004f);
 				FrontPanel(g, AvatarPart::Head, ex + lookDX + iw * 0.1f, ex + lookDX + iw * 0.25f, eyeY + lookDY - ih * 0.35f,
@@ -835,21 +835,21 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 				FrontPanel(g, AvatarPart::Head, exl, exr, ey0, ey1, zEye - 0.004f, whitePaint, 0.008f);
 				const float colW = eyeW * 0.42f;
 				FrontPanel(g, AvatarPart::Head, ex + lookDX - colW * 0.5f, ex + lookDX + colW * 0.5f, (ey0 + (ey1 - ey0) * 0.55f), ey1, zEye - 0.009f, darkPaint, 0.006f);
-				FrontPanel(g, AvatarPart::Head, ex + lookDX - colW * 0.5f, ex + lookDX + colW * 0.5f, ey0, eyeY - eyeH * 0.02f, zEye - 0.009f, eyePaint, 0.006f);
+				FrontPanel(g, AvatarPart::Head, ex + lookDX - colW * 0.5f, ex + lookDX + colW * 0.5f, ey0, eyeY - eyeH * 0.02f, zEye - 0.009f, ownPaint, 0.006f);
 				FrontPanel(g, AvatarPart::Head, ex + lookDX + colW * 0.2f, ex + lookDX + colW * 0.55f, eyeY, eyeY + eyeH * 0.22f, zEye - 0.012f, whitePaint, 0.004f);
 				break;
 			}
 			case EyeShape::Cross: {
 				const float cx = ex + lookDX, cy = eyeY + lookDY;
 				const float k = eyeW * 0.65f, kh = eyeH * 0.7f;
-				FrontBar(g, AvatarPart::Head, cx - k, cy - kh, cx + k, cy + kh, 0.02f * rg.hs, zEye, eyePaint);
-				FrontBar(g, AvatarPart::Head, cx - k, cy + kh, cx + k, cy - kh, 0.02f * rg.hs, zEye, eyePaint);
+				FrontBar(g, AvatarPart::Head, cx - k, cy - kh, cx + k, cy + kh, 0.02f * rg.hs, zEye, ownPaint);
+				FrontBar(g, AvatarPart::Head, cx - k, cy + kh, cx + k, cy - kh, 0.02f * rg.hs, zEye, ownPaint);
 				break;
 			}
 			case EyeShape::Heart: {
 				const float cx = ex + lookDX, cy = eyeY + lookDY;
 				const float k = eyeW * 0.46f, kh = eyeH * 0.46f;
-				const Paint hp = Solid(f.irisColor, MaterialType::Plastic, PatternType::None, Shade(f.irisColor, 0.7f), 0.35f, eyePaint.emission);
+				const Paint hp = Solid(f.irisColor, MaterialType::Plastic, PatternType::None, Shade(f.irisColor, 0.7f), 0.35f, ownPaint.emission);
 				FrontPanel(g, AvatarPart::Head, cx - k, cx - k * 0.1f, cy, cy + kh * 1.1f, zEye, hp, 0.008f);
 				FrontPanel(g, AvatarPart::Head, cx + k * 0.1f, cx + k, cy, cy + kh * 1.1f, zEye, hp, 0.008f);
 				FrontPanel(g, AvatarPart::Head, cx - k * 0.72f, cx + k * 0.72f, cy - kh * 0.55f, cy + kh * 0.35f, zEye, hp, 0.008f);
@@ -961,12 +961,12 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		case MouthShape::Fang:
 			FrontPanel(g, AvatarPart::Head, -mw * 0.75f, mw * 0.75f, my - 0.015f, my + 0.015f, zM, darkPaint, 0.008f);
 			for (int s = -1; s <= 1; s += 2)
-				FrontBar(g, AvatarPart::Head, s * mw * 0.38f, my - 0.01f, s * mw * 0.38f, my - 0.065f, 0.02f * rg.hs, zM - 0.004f, whitePaint);
+				FrontBar(g, AvatarPart::Head, float(s) * mw * 0.38f, my - 0.01f, float(s) * mw * 0.38f, my - 0.065f, 0.02f * rg.hs, zM - 0.004f, whitePaint);
 			break;
 		case MouthShape::Grin:
 			FrontPanel(g, AvatarPart::Head, -mw * 0.8f, mw * 0.8f, my - 0.032f, my + 0.025f, zM, darkPaint, 0.008f);
 			for (int k = -2; k <= 2; ++k)
-				FrontPanel(g, AvatarPart::Head, k * mw * 0.28f - 0.01f, k * mw * 0.28f + 0.01f, my - 0.012f, my + 0.02f, zM - 0.004f, whitePaint, 0.006f);
+				FrontPanel(g, AvatarPart::Head, float(k) * mw * 0.28f - 0.01f, float(k) * mw * 0.28f + 0.01f, my - 0.012f, my + 0.02f, zM - 0.004f, whitePaint, 0.006f);
 			break;
 		default: break;
 		}
@@ -993,7 +993,7 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		const float chin = hh * 0.10f;
 		FrontPanel(g, AvatarPart::Head, -hw * 0.72f, hw * 0.72f, chin - (f.beard == BeardStyle::Long ? 0.12f : 0.02f), hh * 0.25f, fz - 0.012f, bp, 0.016f);
 		for (int side = -1; side <= 1; side += 2)
-			FrontPanel(g, AvatarPart::Head, side * hw * 0.86f - 0.025f, side * hw * 0.86f + 0.025f, hh * 0.22f, hh * 0.44f, fz - 0.008f, bp, 0.008f);
+			FrontPanel(g, AvatarPart::Head, float(side) * hw * 0.86f - 0.025f, float(side) * hw * 0.86f + 0.025f, hh * 0.22f, hh * 0.44f, fz - 0.008f, bp, 0.008f);
 		if (f.beard == BeardStyle::Goatee)
 			AddBoxC(g, AvatarPart::Head, -0.045f * rg.hs, chin - 0.07f * rg.hs, fz - 0.02f, 0.045f * rg.hs, hh * 0.24f, fz - 0.002f, bp);
 		if (f.beard == BeardStyle::Braided) {
@@ -1051,7 +1051,7 @@ void BuildHair(Geom &g, const Appearance &a, const RigGeom &rg) {
 			FrontPanel(g, AvatarPart::Head, -capX * 0.9f, -capX * 0.2f, hh * 0.76f, capY0 + 0.005f, fz - 0.012f, trim, 0.018f);
 			FrontPanel(g, AvatarPart::Head, -capX * 0.12f, capX * 0.55f, hh * 0.80f, capY0 + 0.005f, fz - 0.012f, trim, 0.018f);
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * hw - 0.018f, hh * 0.34f, -hd * 0.55f, side * hw + 0.018f, hh * 0.8f, hd * 0.72f, trim);
+				AddBoxC(g, AvatarPart::Head, float(side) * hw - 0.018f, hh * 0.34f, -hd * 0.55f, float(side) * hw + 0.018f, hh * 0.8f, hd * 0.72f, trim);
 			break;
 		case HairStyle::Spiky:
 			cap();
@@ -1093,12 +1093,12 @@ void BuildHair(Geom &g, const Appearance &a, const RigGeom &rg) {
 						capY1 + (0.13f + float(k) * 0.02f) * rg.hs, -hd * 0.35f + float(k) * hd * 0.38f, Solid(f.hairColor, MaterialType::Emissive, PatternType::None,
 																																	 Shade(f.hairColor, 0.7f), 0.5f, 0.7f));
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * hw - 0.012f, hh * 0.5f, -hd * 0.3f, side * hw + 0.012f, hh * 0.8f, hd * 0.6f, trim);
+				AddBoxC(g, AvatarPart::Head, float(side) * hw - 0.012f, hh * 0.5f, -hd * 0.3f, float(side) * hw + 0.012f, hh * 0.8f, hd * 0.6f, trim);
 			break;
 		case HairStyle::Afro:
 			AddEllipsoid(g, AvatarPart::Head, {0, hh * 0.72f, 0.06f * rg.hs}, {capX * 1.5f, hh * 0.62f, capZ * 1.22f}, hp, 12, 7, -0.55f, 1.f);
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * hw - 0.02f, hh * 0.25f, -hd * 0.5f, side * (hw + 0.09f * rg.hs), hh * 0.7f, hd * 0.7f, trim);
+				AddBoxC(g, AvatarPart::Head, float(side) * hw - 0.02f, hh * 0.25f, -hd * 0.5f, float(side) * (hw + 0.09f * rg.hs), hh * 0.7f, hd * 0.7f, trim);
 			break;
 		case HairStyle::Flame:
 			cap();
@@ -1112,7 +1112,7 @@ void BuildHair(Geom &g, const Appearance &a, const RigGeom &rg) {
 			break;
 		case HairStyle::Antenna:
 			for (int side = -1; side <= 1; side += 2) {
-				const float ax = side * 0.12f * rg.hs;
+				const float ax = float(side) * 0.12f * rg.hs;
 				AddBoxC(g, AvatarPart::Head, ax - 0.012f * rg.hs, capY1 - 0.01f, -0.01f, ax + 0.012f * rg.hs, capY1 + 0.22f * rg.hs, 0.01f,
 						Solid(PaletteAt(a, "metal").color, MaterialType::Metallic, PatternType::None, Shade(PaletteAt(a, "metal").color, 0.7f), 0.3f));
 				AddBoxC(g, AvatarPart::Head, ax - 0.03f * rg.hs, capY1 + 0.2f * rg.hs, -0.025f * rg.hs, ax + 0.03f * rg.hs, capY1 + 0.28f * rg.hs, 0.025f * rg.hs,
@@ -1345,14 +1345,14 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 		AddBoxC(g, AvatarPart::Head, -0.035f, hh + ex + 0.01f, -0.035f, 0.035f, hh + ex + 0.12f, 0.035f, accent);
 		if (cyber) {
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * (hw + ex) - 0.02f, hh * 0.48f, -0.05f, side * (hw + ex) + 0.03f, hh * 0.66f, 0.05f, accent);
+				AddBoxC(g, AvatarPart::Head, float(side) * (hw + ex) - 0.02f, hh * 0.48f, -0.05f, float(side) * (hw + ex) + 0.03f, hh * 0.66f, 0.05f, accent);
 		}
 	} else if (shape == "hood") {
 		const float ex = margin + 0.03f;
 		AddBoxC(g, AvatarPart::Head, -hw - ex, hh * 0.25f, hd * 0.05f, hw + ex, hh + ex + 0.03f, hd + ex, main, sway * 0.3f, 0x3F, ph);
 		AddBoxC(g, AvatarPart::Head, -hw - ex, hh * 0.78f, -hd - ex * 0.6f, hw + ex, hh + ex + 0.03f, hd + ex, main, sway * 0.3f, 0x3F, ph);
 		for (int side = -1; side <= 1; side += 2)
-			AddBoxC(g, AvatarPart::Head, side * hw, hh * 0.25f, -hd * 0.5f, side * (hw + ex), hh * 0.85f, hd + ex, main, sway * 0.3f, 0x3F, ph);
+			AddBoxC(g, AvatarPart::Head, float(side) * hw, hh * 0.25f, -hd * 0.5f, float(side) * (hw + ex), hh * 0.85f, hd + ex, main, sway * 0.3f, 0x3F, ph);
 		// Capuche retombant sur les épaules.
 		AddBoxC(g, AvatarPart::Body, -0.3f * rg.sw, by - 0.12f, hd * 0.2f, 0.3f * rg.sw, by + 0.05f, rg.TorsoDepth() + 0.12f, dark, sway * 0.6f, 0x3F, ph);
 	} else if (shape == "halo") {
@@ -1373,13 +1373,13 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			const float h = gog ? 0.09f * rg.hs : 0.058f * rg.hs;
 			const float y = gog ? hh * 0.78f : ey;
 			for (int side = -1; side <= 1; side += 2) {
-				FrontPanel(g, AvatarPart::Head, side * ox - w, side * ox + w, y - h, y + h, z,
+				FrontPanel(g, AvatarPart::Head, float(side) * ox - w, float(side) * ox + w, y - h, y + h, z,
 						   Solid(sun ? sdl3::Rgba(18, 22, 30) : (gog ? PaletteAt(a, "metal").color : sdl3::Rgba(180, 220, 240)),
 								  sun || gog ? MaterialType::Glass : MaterialType::Glass, PatternType::None, sdl3::Rgba(20, 28, 40), 0.25f), 0.02f);
-				FrontPanel(g, AvatarPart::Head, side * ox - w - 0.012f, side * ox + w + 0.012f, y + h, y + h + 0.018f, z, main, 0.012f);
-				FrontPanel(g, AvatarPart::Head, side * ox - w - 0.012f, side * ox + w + 0.012f, y - h - 0.018f, y - h, z, main, 0.012f);
+				FrontPanel(g, AvatarPart::Head, float(side) * ox - w - 0.012f, float(side) * ox + w + 0.012f, y + h, y + h + 0.018f, z, main, 0.012f);
+				FrontPanel(g, AvatarPart::Head, float(side) * ox - w - 0.012f, float(side) * ox + w + 0.012f, y - h - 0.018f, y - h, z, main, 0.012f);
 				if (gog)
-					FrontPanel(g, AvatarPart::Head, side * ox - w * 0.6f, side * ox + w * 0.1f, y - h * 0.5f, y + h * 0.6f, z - 0.012f,
+					FrontPanel(g, AvatarPart::Head, float(side) * ox - w * 0.6f, float(side) * ox + w * 0.1f, y - h * 0.5f, y + h * 0.6f, z - 0.012f,
 							   Solid(PaletteAt(a, "glow").color, MaterialType::Emissive, PatternType::None, PaletteAt(a, "glow").color, 0.2f, 1.4f), 0.006f);
 			}
 			FrontPanel(g, AvatarPart::Head, -ox + w * 0.7f, ox - w * 0.7f, y - 0.016f, y + 0.016f, z, main, 0.015f);
@@ -1387,9 +1387,9 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			const float r = 0.07f * rg.hs;
 			FrontPanel(g, AvatarPart::Head, ox - r, ox + r, ey - r, ey + r, z, Solid(sdl3::Rgba(190, 230, 250), MaterialType::Glass, PatternType::None, sdl3::Rgba(60, 90, 110), 0.2f), 0.015f);
 			for (int k = 0; k < 8; ++k) {
-				const float a = float(k) / 8.f * kPi * 2.f;
-				AddBoxC(g, AvatarPart::Head, ox + std::cos(a) * r - 0.012f, ey + std::sin(a) * r - 0.012f, z - 0.018f, ox + std::cos(a) * r + 0.012f,
-						ey + std::sin(a) * r + 0.012f, z + 0.002f, accent);
+				const float turn = float(k) / 8.f * kPi * 2.f;
+				AddBoxC(g, AvatarPart::Head, ox + std::cos(turn) * r - 0.012f, ey + std::sin(turn) * r - 0.012f, z - 0.018f, ox + std::cos(turn) * r + 0.012f,
+						ey + std::sin(turn) * r + 0.012f, z + 0.002f, accent);
 			}
 			FrontBar(g, AvatarPart::Head, ox + r, ey - r, ox + r + 0.09f, ey - r - 0.22f, 0.012f, z, accent);
 		} else if (shape == "visor") {
@@ -1397,17 +1397,17 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 					   Solid(PaletteAt(a, "glow").color, MaterialType::Emissive, PatternType::None, PaletteAt(a, "glow").color, 0.2f, 2.f), 0.02f);
 			FrontPanel(g, AvatarPart::Head, -ox - 0.09f * rg.hs, ox + 0.09f * rg.hs, ey + 0.045f * rg.hs, ey + 0.065f * rg.hs, z, main, 0.02f);
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * (hw + 0.015f) - 0.02f, ey - 0.025f, -0.02f, side * (hw + 0.015f) + 0.02f, ey + 0.025f, 0.06f, main);
+				AddBoxC(g, AvatarPart::Head, float(side) * (hw + 0.015f) - 0.02f, ey - 0.025f, -0.02f, float(side) * (hw + 0.015f) + 0.02f, ey + 0.025f, 0.06f, main);
 		} else if (shape == "respirator") {
 			AddBoxC(g, AvatarPart::Head, -0.11f * rg.hs, hh * 0.14f, -hd - 0.07f, 0.11f * rg.hs, hh * 0.42f, -hd + 0.02f, main);
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Head, side * 0.14f * rg.hs - 0.045f, hh * 0.18f, -hd - 0.08f, side * 0.14f * rg.hs + 0.045f, hh * 0.36f, -hd + 0.02f, accent);
+				AddBoxC(g, AvatarPart::Head, float(side) * 0.14f * rg.hs - 0.045f, hh * 0.18f, -hd - 0.08f, float(side) * 0.14f * rg.hs + 0.045f, hh * 0.36f, -hd + 0.02f, accent);
 			FrontPanel(g, AvatarPart::Head, -0.055f, 0.055f, hh * 0.23f, hh * 0.32f, -hd - 0.085f, dark, 0.01f);
 		} else if (shape == "oni") {
 			AddBoxC(g, AvatarPart::Head, -hw * 0.9f, hh * 0.08f, -hd - 0.06f, hw * 0.9f, hh * 0.86f, -hd + 0.04f, main);
 			for (int side = -1; side <= 1; side += 2) {
-				FrontBar(g, AvatarPart::Head, side * ox - 0.05f, ey - 0.006f, side * ox + 0.05f, ey + 0.02f, 0.022f, -hd - 0.075f, dark);
-				FrontBar(g, AvatarPart::Head, side * 0.1f, hh * 0.86f, side * 0.16f, hh + 0.14f, 0.035f, -hd - 0.04f, accent);
+				FrontBar(g, AvatarPart::Head, float(side) * ox - 0.05f, ey - 0.006f, float(side) * ox + 0.05f, ey + 0.02f, 0.022f, -hd - 0.075f, dark);
+				FrontBar(g, AvatarPart::Head, float(side) * 0.1f, hh * 0.86f, float(side) * 0.16f, hh + 0.14f, 0.035f, -hd - 0.04f, accent);
 			}
 			FrontPanel(g, AvatarPart::Head, -0.07f, 0.07f, hh * 0.16f, hh * 0.24f, -hd - 0.075f, dark, 0.012f);
 		} else if (shape == "eyepatch") {
@@ -1428,7 +1428,7 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 		} else if (shape == "collar") {
 			AddBoxC(g, AvatarPart::Body, -0.16f * rg.sw, ny, -rg.TorsoDepth() - 0.03f, 0.16f * rg.sw, ny + 0.09f, rg.TorsoDepth() + 0.03f, main);
 			for (int side = -1; side <= 1; side += 2)
-				FrontPanel(g, AvatarPart::Head, side * 0.09f * rg.sw - 0.06f, side * 0.09f * rg.sw + 0.06f, hh * 0.0f, hh * 0.1f, -hd - 0.06f, accent, 0.03f);
+				FrontPanel(g, AvatarPart::Head, float(side) * 0.09f * rg.sw - 0.06f, float(side) * 0.09f * rg.sw + 0.06f, hh * 0.0f, hh * 0.1f, -hd - 0.06f, accent, 0.03f);
 		} else if (shape == "necklace") {
 			AddBoxC(g, AvatarPart::Body, -0.13f * rg.sw, by - 0.035f, -rg.TorsoDepth() - 0.025f, 0.13f * rg.sw, by - 0.02f, -rg.TorsoDepth() + 0.01f, accent);
 			AddBoxC(g, AvatarPart::Body, -0.03f, by - 0.12f, -rg.TorsoDepth() - 0.035f, 0.03f, by - 0.04f, -rg.TorsoDepth() + 0.005f,
@@ -1465,7 +1465,7 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			for (AvatarPart p : {AvatarPart::LegRight, AvatarPart::LegLeft})
 				legBox(p, rg.legBottom, rg.legTop, margin * 0.6f, main);
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Body, side * 0.1f * rg.sw - 0.018f, 0.05f, -rg.TorsoDepth() - margin - 0.02f, side * 0.1f * rg.sw + 0.018f, by * 0.92f,
+				AddBoxC(g, AvatarPart::Body, float(side) * 0.1f * rg.sw - 0.018f, 0.05f, -rg.TorsoDepth() - margin - 0.02f, float(side) * 0.1f * rg.sw + 0.018f, by * 0.92f,
 						-rg.TorsoDepth() - margin + 0.01f, accent);
 		}
 	} else if (shape == "jacket" || shape == "jacket_shell" || shape == "hoodie" || shape == "vest" || shape == "tunic" || shape == "chestplate" ||
@@ -1517,14 +1517,14 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			FrontPanel(g, AvatarPart::Body, -0.06f, 0.06f, by * 0.78f, by * 0.9f, -rg.TorsoDepth() - extra - 0.02f, accent, 0.015f);
 		} else if (shape == "overalls") {
 			for (int side = -1; side <= 1; side += 2)
-				FrontPanel(g, AvatarPart::Body, side * 0.12f * rg.sw - 0.02f, side * 0.12f * rg.sw + 0.02f, by * 0.4f, by * 0.95f, -rg.TorsoDepth() - extra - 0.015f, accent, 0.012f);
+				FrontPanel(g, AvatarPart::Body, float(side) * 0.12f * rg.sw - 0.02f, float(side) * 0.12f * rg.sw + 0.02f, by * 0.4f, by * 0.95f, -rg.TorsoDepth() - extra - 0.015f, accent, 0.012f);
 			FrontPanel(g, AvatarPart::Body, -0.14f * rg.sw, 0.14f * rg.sw, by * 0.3f, by * 0.7f, -rg.TorsoDepth() - extra - 0.02f, accent, 0.015f);
 		} else if (shape == "sash") {
 			AddBoxC(g, AvatarPart::Body, -0.26f * rg.sw - extra, by * 0.42f, -rg.TorsoDepth() - extra, 0.26f * rg.sw + extra, by * 0.55f, rg.TorsoDepth() + extra, accent);
 			AddBoxC(g, AvatarPart::Body, 0.16f * rg.sw, by * 0.2f, rg.TorsoDepth() + 0.02f, 0.26f * rg.sw, by * 0.5f, rg.TorsoDepth() + 0.09f, main, sway, 0x3F, ph);
 		} else if (shape == "harness") {
 			for (int side = -1; side <= 1; side += 2)
-				FrontPanel(g, AvatarPart::Body, side * 0.13f * rg.sw - 0.025f, side * 0.13f * rg.sw + 0.025f, 0.02f, by * 0.95f, -rg.TorsoDepth() - extra - 0.015f, accent, 0.012f);
+				FrontPanel(g, AvatarPart::Body, float(side) * 0.13f * rg.sw - 0.025f, float(side) * 0.13f * rg.sw + 0.025f, 0.02f, by * 0.95f, -rg.TorsoDepth() - extra - 0.015f, accent, 0.012f);
 			AddBoxC(g, AvatarPart::Body, -0.25f * rg.waist - extra, 0.01f, -rg.TorsoDepth() - extra - 0.01f, 0.25f * rg.waist + extra, 0.09f, rg.TorsoDepth() + extra + 0.01f, accent);
 			FrontPanel(g, AvatarPart::Body, -0.035f, 0.035f, 0.02f, 0.075f, -rg.TorsoDepth() - extra - 0.03f, Solid(PaletteAt(a, "metal").color, MaterialType::Metallic));
 		}
@@ -1551,7 +1551,7 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			AddBoxC(g, AvatarPart::Body, -w * 0.8f * rg.sw, y1 - 0.06f, bz + 0.01f, w * 0.8f * rg.sw, y1 + 0.02f, bz + d + 0.02f, accent);
 			if (shape == "jetpack") {
 				for (int side = -1; side <= 1; side += 2)
-					AddBoxC(g, AvatarPart::Body, side * 0.13f * rg.sw - 0.04f, y0 - 0.08f, bz + 0.02f, side * 0.13f * rg.sw + 0.04f, y0 + 0.02f, bz + d - 0.02f,
+					AddBoxC(g, AvatarPart::Body, float(side) * 0.13f * rg.sw - 0.04f, y0 - 0.08f, bz + 0.02f, float(side) * 0.13f * rg.sw + 0.04f, y0 + 0.02f, bz + d - 0.02f,
 							Solid(PaletteAt(a, "glow").color, MaterialType::Emissive, PatternType::None, PaletteAt(a, "glow").color, 0.2f, 1.5f));
 			}
 			if (shape == "backpack") {
@@ -1595,7 +1595,7 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 		FrontPanel(g, AvatarPart::Body, -0.045f, 0.045f, y + 0.01f, y + h - 0.01f, -rg.TorsoDepth() - margin - 0.015f, accent, 0.018f);
 		if (shape == "utility_belt" || shape == "holster") {
 			for (int side = -1; side <= 1; side += 2)
-				AddBoxC(g, AvatarPart::Body, side * (w * 0.72f) - 0.045f, y - 0.025f, -rg.TorsoDepth() * 0.6f, side * (w * 0.72f) + 0.045f, y + h + 0.02f, 0.02f, accent);
+				AddBoxC(g, AvatarPart::Body, float(side) * (w * 0.72f) - 0.045f, y - 0.025f, -rg.TorsoDepth() * 0.6f, float(side) * (w * 0.72f) + 0.045f, y + h + 0.02f, 0.02f, accent);
 		}
 		if (shape == "sash_belt")
 			AddBoxC(g, AvatarPart::Body, -w * 0.9f, y - 0.04f, rg.TorsoDepth() + 0.02f, -w * 0.55f, y + 0.08f, rg.TorsoDepth() + 0.09f, accent, sway, 0x3F, ph);
@@ -1622,7 +1622,7 @@ void BuildPartGeometry(Geom &g, const Appearance &a, const AvatarLayer &l, const
 			for (AvatarPart p : {AvatarPart::LegRight, AvatarPart::LegLeft})
 				legBox(p, rg.legBottom + 0.03f, rg.legTop - 0.02f, margin * 0.7f, main);
 			for (int side = -1; side <= 1; side += 2)
-				FrontPanel(g, AvatarPart::LegRight, side * 0.03f - 0.015f, side * 0.03f + 0.015f, rg.legBottom * 0.85f, -0.08f, -rg.legHalf - margin * 0.8f, accent, 0.012f);
+				FrontPanel(g, AvatarPart::LegRight, float(side) * 0.03f - 0.015f, float(side) * 0.03f + 0.015f, rg.legBottom * 0.85f, -0.08f, -rg.legHalf - margin * 0.8f, accent, 0.012f);
 		} else {
 			for (AvatarPart p : {AvatarPart::LegRight, AvatarPart::LegLeft}) {
 				const float w = rg.legHalf + margin;
@@ -1710,7 +1710,7 @@ void BuildSocketGeometry(Geom &g, const Appearance &a, const SocketAttachment &s
 			AddBoxC(g, AvatarPart::Body, x - 0.09f, y, -0.09f, x + 0.09f, y + 0.16f, 0.09f, main);
 			AddBoxC(g, AvatarPart::Body, x - 0.075f, y + 0.16f, -0.08f, x + 0.075f, y + 0.29f, 0.06f, main);
 			for (int sgn = -1; sgn <= 1; sgn += 2)
-				AddBoxC(g, AvatarPart::Body, x + sgn * 0.04f - 0.02f, y + 0.29f, -0.04f, x + sgn * 0.04f + 0.02f, y + 0.36f, 0.02f, accent);
+				AddBoxC(g, AvatarPart::Body, x + float(sgn) * 0.04f - 0.02f, y + 0.29f, -0.04f, x + float(sgn) * 0.04f + 0.02f, y + 0.36f, 0.02f, accent);
 			AddBoxC(g, AvatarPart::Body, x - 0.05f, y + 0.21f, -0.085f, x - 0.015f, y + 0.235f, -0.07f, Solid(PaletteAt(a, "glow").color, MaterialType::Emissive));
 			AddBoxC(g, AvatarPart::Body, x + 0.015f, y + 0.21f, -0.085f, x + 0.05f, y + 0.235f, -0.07f, Solid(PaletteAt(a, "glow").color, MaterialType::Emissive));
 			AddBoxC(g, AvatarPart::Body, x + side * 0.06f, y + 0.02f, 0.05f, x + side * 0.12f, y + 0.14f, 0.1f, accent);
@@ -1741,22 +1741,6 @@ Anchor AnchorAt(const RigGeom &rg, BodyAnchor a) {
 	case BodyAnchor::LegLeft: return {rg.HumanLegs() ? BoneId(AvatarPart::LegLeft) : BoneId(kLower), {0.f, rg.legBottom * 0.5f, 0.f}};
 	default: return {AvatarPart::Body, {0.f, rg.bodyTop * 0.5f, 0.f}};
 	}
-}
-
-FVector3 RotEuler(FVector3 v, const FVector3 &r) {
-	if (r.x != 0.f) {
-		const float c = std::cos(r.x), s = std::sin(r.x);
-		v = {v.x, v.y * c - v.z * s, v.y * s + v.z * c};
-	}
-	if (r.y != 0.f) {
-		const float c = std::cos(r.y), s = std::sin(r.y);
-		v = {v.x * c + v.z * s, v.y, -v.x * s + v.z * c};
-	}
-	if (r.z != 0.f) {
-		const float c = std::cos(r.z), s = std::sin(r.z);
-		v = {v.x * c - v.y * s, v.x * s + v.y * c, v.z};
-	}
-	return v;
 }
 
 BodyAnchor Mirrored(BodyAnchor a) {
@@ -1804,13 +1788,13 @@ void BuildShape(Geom &g, const Appearance &a, const ShapePiece &sp, const RigGeo
 		for (size_t i = first; i < g.quads.size(); ++i) {
 			Quad &q = g.quads[i];
 			for (FVector3 &p : q.p) {
-				p = RotEuler(FVector3{p.x * size.x, p.y * size.y, p.z * size.z}, rot) + at;
+				p = math::RotateEulerXYZ(FVector3{p.x * size.x, p.y * size.y, p.z * size.z}, rot) + at;
 				if (copy)
 					p.x = -p.x;
 				p = p + an.at;
 			}
 			for (FVector3 &n : q.n) {
-				n = RotEuler(FVector3{n.x / std::max(size.x, 0.01f), n.y / std::max(size.y, 0.01f), n.z / std::max(size.z, 0.01f)}, rot).Normalized();
+				n = math::RotateEulerXYZ(FVector3{n.x / std::max(size.x, 0.01f), n.y / std::max(size.y, 0.01f), n.z / std::max(size.z, 0.01f)}, rot).Normalized();
 				if (copy)
 					n.x = -n.x;
 			}
@@ -1960,7 +1944,7 @@ void CullHidden(Geom &g, const std::vector<Hider> &hiders) {
 
 BoneMatrix Rotation(const FVector3 &r) {
 	BoneMatrix m;
-	m.x = RotEuler({1, 0, 0}, r), m.y = RotEuler({0, 1, 0}, r), m.z = RotEuler({0, 0, 1}, r);
+	m.x = math::RotateEulerXYZ({1, 0, 0}, r), m.y = math::RotateEulerXYZ({0, 1, 0}, r), m.z = math::RotateEulerXYZ({0, 0, 1}, r);
 	return m;
 }
 /// a ∘ b.

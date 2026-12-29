@@ -770,17 +770,6 @@ sdl3::MeshData Manta() {
 	return m;
 }
 
-sdl3::MeshData Mote() {
-	sdl3::MeshData m;
-	const FVector3 p[6] = {{1.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}, {0.f, 0.f, -1.f}};
-	for (const FVector3 &v : p)
-		Vertex(m, v, v, {0.5f, 0.5f});
-	const uint32_t faces[8][3] = {{0, 2, 4}, {4, 2, 1}, {1, 2, 5}, {5, 2, 0}, {4, 3, 0}, {1, 3, 4}, {5, 3, 1}, {0, 3, 5}};
-	for (const auto &f : faces)
-		Tri(m, f[0], f[1], f[2]);
-	return m;
-}
-
 sdl3::MeshData Shaft() {
 	sdl3::MeshData m;
 	for (int plane = 0; plane < 2; ++plane) {

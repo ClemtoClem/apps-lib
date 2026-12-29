@@ -15,6 +15,7 @@
 #include <archive/archive_deflate.hpp>
 #include <core/hash.hpp>
 #include <dataio/base64.hpp>
+#include <math/color.hpp>
 #include <sdl3/render/canvas.hpp>
 
 #include "voxelia/avatar/geometry.hpp"
@@ -60,23 +61,11 @@ int HexDigit(char c) {
 	return -1;
 }
 
-int ToByte(float v) { return std::clamp(int(std::lround(v * 255.f)), 0, 255); }
-float FromByte(uint8_t v) { return float(v) / 255.f; }
 
-sdl3::Color HsvColor(float h, float s, float v, uint8_t a = 255) {
-	h = h - std::floor(h);
-	const float hh = h * 6.f;
-	const float c = v * s, x = c * (1.f - std::fabs(std::fmod(hh, 2.f) - 1.f)), m = v - c;
-	float r = 0, g = 0, b = 0;
-	switch (int(hh)) {
-	case 0: r = c, g = x; break;
-	case 1: r = x, g = c; break;
-	case 2: g = c, b = x; break;
-	case 3: g = x, b = c; break;
-	case 4: r = x, b = c; break;
-	default: r = c, b = x; break;
-	}
-	return sdl3::Rgba(uint8_t(ToByte(r + m)), uint8_t(ToByte(g + m)), uint8_t(ToByte(b + m)), a);
+/// Teinte `h` en tours (0 à 1, circulaire), saturation et valeur de 0 à 1.
+sdl3::Color HsvColor(float h, float s, float v) {
+	const math::Color c = math::HsvToColor({h * 360.f, s * 100.f, v * 100.f});
+	return sdl3::Rgba(c.r, c.g, c.b);
 }
 
 std::string Str(const NodePtr &node, std::string_view key, std::string_view def = {}) {
@@ -98,13 +87,6 @@ int Int(const NodePtr &node, std::string_view key, int def = 0) {
 		return def;
 	if (const NodePtr n = node->Get(std::string(key)); n)
 		return int(n->AsInt(def));
-	return def;
-}
-float Float(const NodePtr &node, std::string_view key, float def = 0.f) {
-	if (!node)
-		return def;
-	if (const NodePtr n = node->Get(std::string(key)); n)
-		return n->AsFloat(def);
 	return def;
 }
 
@@ -374,12 +356,6 @@ const char *JointStyleId(JointStyle j) noexcept {
 	default: return "cubes";
 	}
 }
-std::optional<JointStyle> ParseJointStyle(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(JointStyle::Count); ++i)
-		if (id == JointStyleId(JointStyle(i)))
-			return JointStyle(i);
-	return std::nullopt;
-}
 
 const char *GenderId(Gender g) noexcept {
 	switch (g) {
@@ -480,19 +456,6 @@ const char *OrnamentShapeId(OrnamentShape s) noexcept {
 	}
 }
 const char *OrnamentSideId(OrnamentSide s) noexcept { return s == OrnamentSide::Right ? "right" : s == OrnamentSide::Left ? "left" : "both"; }
-
-std::optional<BodyPlan> ParseBodyPlan(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(BodyPlan::Count); ++i)
-		if (id == BodyPlanId(BodyPlan(i)))
-			return BodyPlan(i);
-	if (id == "spider" || id == "arachne")
-		return BodyPlan::Arachnid;
-	if (id == "bird")
-		return BodyPlan::Avian;
-	if (id == "lizard" || id == "dragon")
-		return BodyPlan::Reptilian;
-	return std::nullopt;
-}
 
 const char *SpeciesId(Species s) noexcept {
 	switch (s) {
@@ -609,12 +572,6 @@ const char *ExpressionId(Expression e) noexcept {
 	default: return "neutral";
 	}
 }
-std::optional<Expression> ParseExpression(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(Expression::Count); ++i)
-		if (id == ExpressionId(Expression(i)))
-			return Expression(i);
-	return std::nullopt;
-}
 const char *MicroExpressionId(MicroExpression m) noexcept {
 	switch (m) {
 	case MicroExpression::WinkLeft: return "wink_left";
@@ -624,21 +581,9 @@ const char *MicroExpressionId(MicroExpression m) noexcept {
 	default: return "none";
 	}
 }
-std::optional<MicroExpression> ParseMicroExpression(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(MicroExpression::Count); ++i)
-		if (id == MicroExpressionId(MicroExpression(i)))
-			return MicroExpression(i);
-	return std::nullopt;
-}
 const char *ShapeKindId(ShapeKind k) noexcept {
 	static constexpr const char *kIds[] = {"box", "cylinder", "disc", "cone", "pyramid", "wedge", "sphere", "capsule", "ring"};
 	return uint8_t(k) < uint8_t(ShapeKind::Count) ? kIds[uint8_t(k)] : "box";
-}
-std::optional<ShapeKind> ParseShapeKind(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(ShapeKind::Count); ++i)
-		if (id == ShapeKindId(ShapeKind(i)))
-			return ShapeKind(i);
-	return std::nullopt;
 }
 const char *HairStyleId(HairStyle h) noexcept {
 	switch (h) {
@@ -697,12 +642,6 @@ const char *SlotId(Slot s) noexcept {
 	default: return "torso";
 	}
 }
-std::optional<Slot> ParseSlot(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(Slot::Count); ++i)
-		if (id == SlotId(Slot(i)))
-			return Slot(i);
-	return std::nullopt;
-}
 const char *LayerModeId(LayerMode m) noexcept {
 	switch (m) {
 	case LayerMode::Replace: return "replace";
@@ -711,12 +650,6 @@ const char *LayerModeId(LayerMode m) noexcept {
 	case LayerMode::Mask: return "mask";
 	default: return "shell";
 	}
-}
-std::optional<LayerMode> ParseLayerMode(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(LayerMode::Count); ++i)
-		if (id == LayerModeId(LayerMode(i)))
-			return LayerMode(i);
-	return std::nullopt;
 }
 const char *BodyAnchorId(BodyAnchor a) noexcept {
 	switch (a) {
@@ -750,12 +683,6 @@ const char *AppendixId(AppendixType t) noexcept {
 	case AppendixType::Spines: return "spines";
 	default: return "tail";
 	}
-}
-std::optional<AppendixType> ParseAppendix(std::string_view id) {
-	for (uint8_t i = 0; i < uint8_t(AppendixType::Count); ++i)
-		if (id == AppendixId(AppendixType(i)))
-			return AppendixType(i);
-	return std::nullopt;
 }
 
 // ══════════════════════════════════════════════════════════════════════════

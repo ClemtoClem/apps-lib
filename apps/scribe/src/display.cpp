@@ -47,20 +47,9 @@ void DrawText(sdl3::Canvas &canvas, const doc::DrawCommand &c, const PageView &p
 	if (const float canvasWidth = canvas.MeasureText(c.text, sizePx, face.font); canvasWidth > engineWidth * 1.02f && canvasWidth > 0)
 		drawPx = std::max(kMinTextPixels, sizePx * engineWidth / canvasWidth);
 	const float top = baseline - drawPx * float(face.ascent / 1000.0);
-	size_t start = 0;
-	while (start < c.text.size()) {
-		while (start < c.text.size() && c.text[start] == ' ')
-			++start;
-		if (start >= c.text.size())
-			break;
-		size_t end = c.text.find(' ', start);
-		if (end == std::string::npos)
-			end = c.text.size();
-		const double offset = c.font.TextWidth(std::string_view(c.text).substr(0, start), c.size);
-		canvas.Text(page.rect.x + float(c.rect.x + offset) * page.scale, top, std::string_view(c.text).substr(start, end - start), color, drawPx,
-					face.font);
-		start = end;
-	}
+	doc::ForEachWord(c.text, c.font, c.size, [&](double offset, std::string_view word) {
+		canvas.Text(page.rect.x + float(c.rect.x + offset) * page.scale, top, word, color, drawPx, face.font);
+	});
 }
 
 } // namespace

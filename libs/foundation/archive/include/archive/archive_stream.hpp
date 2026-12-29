@@ -452,6 +452,10 @@ public:
 
 	[[nodiscard]] bool HasEncryptedEntries() const noexcept;
 	[[nodiscard]] Option<size_t> Find(const String& path) const;
+
+protected:
+	/// Complète `linkTarget` des liens symboliques dont la cible est le contenu de l'entrée.
+	void ReadLinkTargets(std::vector<EntryInfo>& entries, const ReadOptions& options);
 };
 
 /// Écrivain d'archive : sérialise un arbre complet dans un flux.

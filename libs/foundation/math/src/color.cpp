@@ -29,6 +29,19 @@ float HueOf(float r, float g, float b, float mx, float d) noexcept {
 	return h < 0.f ? h + 360.f : h;
 }
 
+/// Couleur pure de teinte `h` (degrés, 0 à 360) et de chroma `c`, éclaircie de `m`.
+Color HueColor(float h, float c, float m) noexcept {
+	const float x = c * (1.f - std::fabs(std::fmod(h / 60.f, 2.f) - 1.f));
+	float r = 0.f, g = 0.f, b = 0.f;
+	if (h < 60.f) { r = c; g = x; }
+	else if (h < 120.f) { r = x; g = c; }
+	else if (h < 180.f) { g = c; b = x; }
+	else if (h < 240.f) { g = x; b = c; }
+	else if (h < 300.f) { r = x; b = c; }
+	else { r = c; b = x; }
+	return {ToByte((r + m) * 255.f), ToByte((g + m) * 255.f), ToByte((b + m) * 255.f)};
+}
+
 int HexDigit(char c) noexcept {
 	if (c >= '0' && c <= '9')
 		return c - '0';
@@ -71,16 +84,7 @@ Color HsvToColor(Hsv hsv) noexcept {
 	const float s = Clamp(hsv.saturation, 0.f, 100.f) / 100.f;
 	const float v = Clamp(hsv.brightness, 0.f, 100.f) / 100.f;
 	const float c = v * s;
-	const float x = c * (1.f - std::fabs(std::fmod(h / 60.f, 2.f) - 1.f));
-	const float m = v - c;
-	float r = 0.f, g = 0.f, b = 0.f;
-	if (h < 60.f) { r = c; g = x; }
-	else if (h < 120.f) { r = x; g = c; }
-	else if (h < 180.f) { g = c; b = x; }
-	else if (h < 240.f) { g = x; b = c; }
-	else if (h < 300.f) { r = x; b = c; }
-	else { r = c; b = x; }
-	return {ToByte((r + m) * 255.f), ToByte((g + m) * 255.f), ToByte((b + m) * 255.f)};
+	return HueColor(h, c, v - c);
 }
 
 Hsl ColorToHsl(Color c) noexcept {
@@ -97,16 +101,7 @@ Color HslToColor(Hsl hsl) noexcept {
 	const float s = Clamp(hsl.saturation, 0.f, 1.f);
 	const float l = Clamp(hsl.lightness, 0.f, 1.f);
 	const float c = (1.f - std::fabs(2.f * l - 1.f)) * s;
-	const float x = c * (1.f - std::fabs(std::fmod(h / 60.f, 2.f) - 1.f));
-	const float m = l - c * 0.5f;
-	float r = 0.f, g = 0.f, b = 0.f;
-	if (h < 60.f) { r = c; g = x; }
-	else if (h < 120.f) { r = x; g = c; }
-	else if (h < 180.f) { g = c; b = x; }
-	else if (h < 240.f) { g = x; b = c; }
-	else if (h < 300.f) { r = x; b = c; }
-	else { r = c; b = x; }
-	return {ToByte((r + m) * 255.f), ToByte((g + m) * 255.f), ToByte((b + m) * 255.f)};
+	return HueColor(h, c, l - c * 0.5f);
 }
 
 Color ColorGradient::Sample(float location) const noexcept {

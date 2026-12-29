@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -41,5 +42,27 @@ bool SaveJsonFile(const std::string &path, const NodePtr &value, int indent = 2)
 [[nodiscard]] std::optional<String> ReplaceJsonArrayElement(StringView text, size_t index, const NodePtr &value);
 /// Ajoute `value` à la fin du tableau racine (même indentation que le dernier élément).
 [[nodiscard]] std::optional<String> AppendJsonArrayElement(StringView text, const NodePtr &value);
+/// Tableau modifié et position de l'élément écrit.
+struct JsonUpsert {
+	String text;
+	size_t index = 0;
+};
+/// Remplace l'élément du tableau racine de même champ `id` que `value`, sinon l'ajoute à la fin.
+[[nodiscard]] std::optional<JsonUpsert> UpsertJsonArrayElement(StringView text, const NodePtr &value);
+
+/// Lit le champ `key` de `node` dans `value` (booléen, nombre ou texte) ; absent ou d'un autre type : inchangé.
+template <typename T> void ReadField(const NodePtr &node, const char *key, T &value) {
+	const NodePtr field = node->Get(key);
+	if (!field)
+		return;
+	if constexpr (std::is_same_v<T, bool>)
+		value = field->AsBool(value);
+	else if constexpr (std::is_integral_v<T>)
+		value = static_cast<T>(field->AsInt(static_cast<int64_t>(value)));
+	else if constexpr (std::is_floating_point_v<T>)
+		value = static_cast<T>(field->AsNumber(static_cast<double>(value)));
+	else
+		value = std::string(field->AsString(value));
+}
 
 } // namespace dataio

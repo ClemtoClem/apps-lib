@@ -1098,6 +1098,25 @@ bool Reconcile(Node &now, const Node *old, const std::unordered_map<std::string,
 
 } // namespace
 
+/// Sélectionne la ligne `row` (liste ou tableau) ; un double clic l'active.
+void Ui::SelectRow(Node &n, int row) {
+	if (n.modelView.multiSelect) {
+		std::set<int> &rows = n.modelView.selectedRows;
+		if (!m_events->Shift())
+			rows = {row};
+		else if (rows.erase(row) == 0)
+			rows.insert(row);
+	}
+	n.selectedIndex = row;
+	if (n.modelView.onSelect)
+		n.modelView.onSelect(row);
+	const bool twice = m_lastClickNode == &n && m_time - m_lastClickTime < 0.4;
+	m_lastClickNode = &n;
+	m_lastClickTime = m_time;
+	if (twice && n.modelView.onActivate)
+		n.modelView.onActivate(row);
+}
+
 void Ui::FollowNodes(const std::unordered_map<const Node *, Node *> &moved) {
 	const auto remap = [&](Node *n) -> Node * {
 		const auto it = n ? moved.find(n) : moved.end();
@@ -3641,22 +3660,7 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 				const int idx = int((m_mouseY - n.content.y + n.scroll.y) / rowH);
 				if (idx < 0 || size_t(idx) >= total)
 					break;
-				if (n.modelView.multiSelect) {
-					if (m_events->Shift()) {
-						if (n.modelView.selectedRows.count(idx)) n.modelView.selectedRows.erase(idx);
-						else n.modelView.selectedRows.insert(idx);
-					} else {
-						n.modelView.selectedRows = {idx};
-					}
-				}
-				n.selectedIndex = idx;
-				if (n.modelView.onSelect)
-					n.modelView.onSelect(idx);
-				const bool dbl = (m_lastClickNode == &n) && (m_time - m_lastClickTime < 0.4);
-				m_lastClickNode = &n;
-				m_lastClickTime = m_time;
-				if (dbl && n.modelView.onActivate)
-					n.modelView.onActivate(idx);
+				SelectRow(n, idx);
 				break;
 			}
 			case WidgetKind::TreeView: {
@@ -3717,22 +3721,7 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 						break;
 					const std::vector<size_t> &order = TableOrder(n.modelView);
 					const int idx = size_t(shown) < order.size() ? int(order[size_t(shown)]) : shown; // ligne du modèle
-					if (n.modelView.multiSelect) {
-						if (m_events->Shift()) {
-							if (n.modelView.selectedRows.count(idx)) n.modelView.selectedRows.erase(idx);
-							else n.modelView.selectedRows.insert(idx);
-						} else {
-							n.modelView.selectedRows = {idx};
-						}
-					}
-					n.selectedIndex = idx;
-					if (n.modelView.onSelect)
-						n.modelView.onSelect(idx);
-					const bool dbl = (m_lastClickNode == &n) && (m_time - m_lastClickTime < 0.4);
-					m_lastClickNode = &n;
-					m_lastClickTime = m_time;
-					if (dbl && n.modelView.onActivate)
-						n.modelView.onActivate(idx);
+					SelectRow(n, idx);
 				}
 				break;
 			}

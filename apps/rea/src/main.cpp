@@ -334,10 +334,10 @@ private:
 			{std::string(i18n::Tr("menu.goto")), "Ctrl+G", m_loaded, false},
 		};
 		const ui::BarMenu menus[] = {
-			{std::string(i18n::Tr("menu.file")), file},
-			{std::string(i18n::Tr("menu.navigation")), nav},
-			{std::string(i18n::Tr("menu.architecture")), arch},
-			{std::string(i18n::Tr("menu.export")), exportMenu},
+			{i18n::Tr("menu.file"), file},
+			{i18n::Tr("menu.navigation"), nav},
+			{i18n::Tr("menu.architecture"), arch},
+			{i18n::Tr("menu.export"), exportMenu},
 		};
 
 		const sdl3::FRect bar = u.Next(24);

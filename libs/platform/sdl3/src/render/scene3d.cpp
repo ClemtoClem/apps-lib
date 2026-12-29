@@ -58,29 +58,6 @@ math::FVector3 Transform::InverseTransformPoint(const math::FVector3 &p) const n
 	return InverseTransformDirection(p - position);
 }
 
-std::optional<float> IntersectRayAabb(const math::FRay &ray, const math::FAABB &box) noexcept {
-	float tMin = 0.f, tMax = 1e30f;
-	const float o[3] = {ray.origin.x, ray.origin.y, ray.origin.z};
-	const float d[3] = {ray.dir.x, ray.dir.y, ray.dir.z};
-	const float lo[3] = {box.min.x, box.min.y, box.min.z};
-	const float hi[3] = {box.max.x, box.max.y, box.max.z};
-	for (int i = 0; i < 3; ++i) {
-		if (std::abs(d[i]) < 1e-12f) {
-			if (o[i] < lo[i] || o[i] > hi[i])
-				return std::nullopt;
-			continue;
-		}
-		float t0 = (lo[i] - o[i]) / d[i], t1 = (hi[i] - o[i]) / d[i];
-		if (t0 > t1)
-			std::swap(t0, t1);
-		tMin = std::max(tMin, t0);
-		tMax = std::min(tMax, t1);
-		if (tMin > tMax)
-			return std::nullopt;
-	}
-	return tMin;
-}
-
 math::FRay Camera3D::ScreenRay(float u, float v, float aspect) const noexcept {
 	const math::FVector3 forward = (target - position).Normalized();
 	const math::FVector3 right = forward.Cross(up).Normalized();

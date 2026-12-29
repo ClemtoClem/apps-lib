@@ -97,20 +97,7 @@ struct Raster {
 		const sdl3::CanvasFont face = Font(c.font);
 		const double ascent = c.font.Ascent(c.size); // points
 		const float top = baseline - float(ascent) * scale;
-		// Mot par mot, aux abscisses des métriques du moteur : les largeurs concordent.
-		size_t start = 0;
-		while (start < c.text.size()) {
-			while (start < c.text.size() && c.text[start] == ' ')
-				++start;
-			if (start >= c.text.size())
-				break;
-			size_t end = c.text.find(' ', start);
-			if (end == std::string::npos)
-				end = c.text.size();
-			const double offset = c.font.TextWidth(std::string_view(c.text).substr(0, start), c.size);
-			canvas.Text(float(c.rect.x + offset) * scale, top, std::string_view(c.text).substr(start, end - start), color, sizePx, face);
-			start = end;
-		}
+		ForEachWord(c.text, c.font, c.size, [&](double offset, std::string_view word) { canvas.Text(float(c.rect.x + offset) * scale, top, word, color, sizePx, face); });
 	}
 
 	void Image(const DrawCommand &c) {

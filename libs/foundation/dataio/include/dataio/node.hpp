@@ -93,6 +93,8 @@ public:
 	// ── Accès Object (clés arbitraires) ────────────────────────────────────────
 
 	void Set(const String &key, NodePtr child);
+	/// Ajoute `child` sous `key` ; une clé répétée (éléments XML de même nom) devient un tableau.
+	void Add(const String &key, NodePtr child);
 
 	[[nodiscard]] NodePtr Get(const String &key) const;
 

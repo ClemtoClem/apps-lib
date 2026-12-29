@@ -739,6 +739,15 @@ void Game::PaintSlot(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &slo
 	}
 }
 
+void Game::PaintHotbarSlot(sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered, float s) {
+	const ItemStack &st = m_slots[i];
+	PaintSlot(c, r, st, hovered, s);
+	if (int(i) == m_hotbarIndex)
+		c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
+	if (hovered && !st.Empty())
+		m_invHoverItem = st.id;
+}
+
 void Game::ApplySlotClick(ItemStack &slot, bool leftClick, bool rightClick, bool shift, bool creativeSource, std::optional<ArmorSlot> armor) {
 	if (!leftClick && !rightClick)
 		return;
@@ -1144,14 +1153,7 @@ ui::WidgetBuilder Game::BuildSurvivalInventory(float s, float width) {
 	}
 	{
 		ui::CellGridOptions o = Grid(9, 9, slot, slot, gap);
-		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
-			ItemStack &st = m_slots[i];
-			PaintSlot(c, r, st, hovered, s);
-			if (int(i) == m_hotbarIndex)
-				c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
-			if (hovered && !st.Empty())
-				m_invHoverItem = st.id;
-		};
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) { PaintHotbarSlot(c, r, i, hovered, s); };
 		o.onClick = [this, click](size_t i, const ui::PointerEvent &e) { click(m_slots[i], e); };
 		bagCol.Child(ui::CellGrid(std::move(o)));
 	}
@@ -1400,14 +1402,7 @@ ui::WidgetBuilder Game::BuildSlotsWindow(float s, float screenW, float screenH) 
 	}
 	{
 		ui::CellGridOptions o = Grid(9, 9, slot, slot, gap);
-		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) {
-			ItemStack &st = m_slots[i];
-			PaintSlot(c, r, st, hovered, s);
-			if (int(i) == m_hotbarIndex)
-				c.StrokeRoundRect(r.Inset(-2.f * s), 5.f * s, m_ui.Style().accent, 2.f);
-			if (hovered && !st.Empty())
-				m_invHoverItem = st.id;
-		};
+		o.paint = [this, s](sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered) { PaintHotbarSlot(c, r, i, hovered, s); };
 		o.onClick = [this, move](size_t i, const ui::PointerEvent &e) {
 			ItemStack &st = m_slots[i];
 			const bool left = e.button == sdl3::MouseButton::Left;

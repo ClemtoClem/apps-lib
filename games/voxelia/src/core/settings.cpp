@@ -1,8 +1,8 @@
 // Voxelia — persistance des réglages globaux, des réglages de monde et des paramètres de plugins.
 #include <algorithm>
-#include <chrono>
 #include <format>
 
+#include <core/clock.hpp>
 #include <core/text_break.hpp>
 #include <core/string.hpp>
 
@@ -47,21 +47,7 @@ template <typename Fn> void VisitSettings(Settings &s, Fn &&f) {
 	f("uploadBudgetMB", s.uploadBudgetMB, parameters::performance::kUploadBudget);
 }
 
-template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, T &v) {
-	const dataio::NodePtr f = j->Get(key);
-	if (!f)
-		return;
-	if constexpr (std::is_same_v<T, bool>)
-		v = f->AsBool(v);
-	else if constexpr (std::is_same_v<T, int>)
-		v = int(f->AsInt(v));
-	else if constexpr (std::is_same_v<T, float>)
-		v = f->AsFloat(v);
-	else if constexpr (std::is_same_v<T, double>)
-		v = f->AsNumber(v);
-	else
-		v = std::string(f->AsString(v));
-}
+using dataio::ReadField;
 
 /// Nombre borné : une valeur hors des bornes du réglage y est ramenée.
 template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, T &v, const math::Parameter<T> &p) {
@@ -219,23 +205,9 @@ const voxel::PluginGenerator *FindPluginGenerator(const voxel::PluginManager &pl
 	return nullptr;
 }
 
-std::string WorldFolderName(std::string_view name) {
-	std::string out;
-	for (const char c : unicode::FoldForSearch(name)) {
-		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
-			out.push_back(c);
-		else if (!out.empty() && out.back() != '-')
-			out.push_back('-');
-	}
-	while (!out.empty() && out.back() == '-')
-		out.pop_back();
-	return out.empty() ? "monde" : out;
-}
+std::string WorldFolderName(std::string_view name) { return unicode::FileSlug(name, "monde"); }
 
-std::string NowText() {
-	const auto now = std::chrono::zoned_time(std::chrono::current_zone(), std::chrono::system_clock::now());
-	return std::format("{:%d/%m/%Y %H:%M}", now.get_local_time());
-}
+std::string NowText() { return core::LocalTimeText("%d/%m/%Y %H:%M"); }
 
 // ── Paramètres des plugins ───────────────────────────────────────────────────
 void PluginSettingsStore::Load(const fs::path &file) {

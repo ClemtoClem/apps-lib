@@ -12,7 +12,7 @@ using sdl3::Rgba;
 
 Palette Night() {
 	Palette p;
-	p.ui = app::MidnightTheme();
+	p.ui = ui::MidnightTheme();
 	p.workspace = Rgba(38, 42, 52);
 	p.panel = Rgba(24, 27, 34);
 	p.sidebar = Rgba(30, 36, 52);
@@ -37,7 +37,7 @@ Palette Night() {
 
 Palette Light() {
 	Palette p;
-	p.ui = app::LightTheme();
+	p.ui = ui::LightTheme();
 	p.workspace = Rgba(206, 211, 220);
 	p.panel = Rgba(247, 248, 251);
 	p.sidebar = Rgba(43, 87, 154);
@@ -62,7 +62,7 @@ Palette Light() {
 
 Palette Contrast() {
 	Palette p;
-	p.ui = app::ContrastTheme();
+	p.ui = ui::ContrastTheme();
 	p.workspace = Rgba(36, 36, 36);
 	p.panel = Rgba(0, 0, 0);
 	p.sidebar = Rgba(0, 0, 0);

@@ -282,9 +282,6 @@ private:
 
 	[[nodiscard]] Option<ArchiveError> ReadHeader(BinaryReader& reader);
 
-	/// Cible des liens symboliques (contenu de l'entrée) ; les entrées chiffrées
-	/// attendent un mot de passe (`SetPassword` relance la résolution).
-	void ResolveLinkTargets();
 
 	ArchiveSource m_source;
 	ReadOptions m_options;

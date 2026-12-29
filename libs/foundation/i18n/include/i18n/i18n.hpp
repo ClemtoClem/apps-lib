@@ -210,9 +210,9 @@ struct SetupOptions {
 	std::string source = "fr";              ///< langue des sources (souvent `fr`)
 	std::string fallback = "en";            ///< langue choisie si aucune langue préférée n'est disponible
 	std::string language;                   ///< langue explicite (`--lang=…`) ; vide : préférences système
-	std::vector<std::string> preferred;     ///< langues préférées (sinon `SystemLanguages()`)
-	std::filesystem::path directory;        ///< répertoire explicite ; vide : découverte automatique
-	std::vector<std::filesystem::path> searchRoots; ///< racines supplémentaires pour la découverte
+	std::vector<std::string> preferred{};     ///< langues préférées (sinon `SystemLanguages()`)
+	std::filesystem::path directory{};        ///< répertoire explicite ; vide : découverte automatique
+	std::vector<std::filesystem::path> searchRoots{}; ///< racines supplémentaires pour la découverte
 };
 
 struct SetupResult {

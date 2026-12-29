@@ -115,7 +115,7 @@ Option<ParseError> XmlDocument::DecodeImpl(const String &content) {
 			auto elemRes = ParseElement(r, tag);
 			if (elemRes.IsError())
 				return Some(elemRes.Error());
-			MergeChild(root, tag, elemRes.Unwrap());
+			root->Add(tag, elemRes.Unwrap());
 		} else {
 			String ignored = ReadText(r); // texte hors élément racine — ignoré
 			(void)ignored;
@@ -352,22 +352,6 @@ Result<NodePtr, ParseError> XmlDocument::ParseAttributes(Reader &r) {
 	return Ok<NodePtr>(attrs);
 }
 
-void XmlDocument::MergeChild(NodePtr parent, const String &key, NodePtr child) {
-	if (!parent->Has(key)) {
-		parent->Set(key, child);
-		return;
-	}
-	auto existing = parent->Get(key);
-	if (existing->IsArray()) {
-		existing->Push(child);
-		return;
-	}
-	auto arr = Node::MakeArray();
-	arr->Push(existing);
-	arr->Push(child);
-	parent->Set(key, arr);
-}
-
 Option<ParseError> XmlDocument::ParseContent(Reader &r, NodePtr parent) {
 	while (true) {
 		r.SkipWs();
@@ -404,7 +388,7 @@ Option<ParseError> XmlDocument::ParseContent(Reader &r, NodePtr parent) {
 			auto childRes = ParseElement(r, childTag);
 			if (childRes.IsError())
 				return Some(childRes.Error());
-			MergeChild(parent, childTag, childRes.Unwrap());
+			parent->Add(childTag, childRes.Unwrap());
 		} else {
 			String text = ReadText(r);
 			bool blank = true;

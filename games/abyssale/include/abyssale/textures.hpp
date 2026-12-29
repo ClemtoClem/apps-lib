@@ -4,7 +4,7 @@
  * @brief Textures procédurales (RGBA8) d'Abyssale : aucune image à livrer.
  *
  * Toutes sont tuilables (bruit périodique obtenu en mélangeant les bords) et générées au
- * démarrage en quelques millisecondes.
+ * démarrage, en parallèle sur le pool de threads.
  */
 #include <cstdint>
 #include <vector>

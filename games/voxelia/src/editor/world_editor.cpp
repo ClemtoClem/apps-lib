@@ -174,24 +174,8 @@ ecs::Entity PickEntity(Game &g, const FVector3 &o, const FVector3 &d, ecs::Entit
 	g.Ecs().MakeQuery<const voxel::Transform, const voxel::Body>().Each([&](ecs::Entity e, const voxel::Transform &t, const voxel::Body &b) {
 		if (e == skip || (t.position - o).LengthSq() > 160.f * 160.f)
 			return;
-		const FVector3 mn = t.position - b.halfExtents, mx = t.position + b.halfExtents;
-		float tmin = 0.f, tmax = 1e30f;
-		for (int a = 0; a < 3; ++a) {
-			if (std::fabs(d[a]) < 1e-8f) {
-				if (o[a] < mn[a] || o[a] > mx[a])
-					return;
-				continue;
-			}
-			float t1 = (mn[a] - o[a]) / d[a], t2 = (mx[a] - o[a]) / d[a];
-			if (t1 > t2)
-				std::swap(t1, t2);
-			tmin = std::max(tmin, t1);
-			tmax = std::min(tmax, t2);
-			if (tmin > tmax)
-				return;
-		}
-		if (tmin < bestT) {
-			bestT = tmin;
+		if (const auto hit = math::RayAabbEntry({o, d}, {t.position - b.halfExtents, t.position + b.halfExtents}); hit && *hit < bestT) {
+			bestT = *hit;
 			best = e;
 		}
 	});

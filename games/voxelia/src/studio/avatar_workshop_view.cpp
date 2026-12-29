@@ -607,7 +607,7 @@ void AvatarWorkshop::DrawHandles(ui::Context &u) {
 		if (axis.LengthSq() < 0.5f || (m_gesture.on && m_gesture.axis >= 0 && m_gesture.axis != k))
 			continue;
 		const bool hot = m_gesture.on ? m_gesture.axis == k : m_hotHandle == k;
-		const sdl3::Color color = hot ? Rgba(255, 236, 120) : kAxis[k];
+		const sdl3::Color color = hot ? Rgba(255, 236, 120) : kAxis[size_t(k)];
 		const float width = hot ? 3.4f : 2.2f;
 		if (rotate) {
 			const auto [x, y] = Around(axis);

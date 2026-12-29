@@ -77,6 +77,16 @@ struct Theme {
 	float radius = 6.f;
 };
 
+/// Thème sombre bleuté commun aux applications (fond nuit, accent bleu).
+[[nodiscard]] Theme MidnightTheme();
+/// Thème clair (fond gris très pâle, panneaux blancs, accent bleu).
+[[nodiscard]] Theme LightTheme();
+/// Thème à contraste élevé (noir, blanc, accent jaune).
+[[nodiscard]] Theme ContrastTheme();
+/// Thème « casual » des jeux : fond indigo, panneaux violets, accent corail,
+/// grands rayons et marges généreuses (adapté au tactile).
+[[nodiscard]] Theme CasualTheme();
+
 using Id = uint64_t;
 
 /// Comportement d'un texte plus large que sa zone.
@@ -597,7 +607,7 @@ private:
 		int current = 0, picked = -1, first = 0; ///< valeur affichée, choix fait, première ligne visible
 		uint64_t openedFrame = 0;
 	} m_choicePopup;
-	void OpenChoiceList(Id self, const Rect &r, std::span<const std::string_view> options, std::string_view value);
+	void OpenChoiceList(Id self, const Rect &r, std::span<const std::string_view> options, int current);
 	/// Saisies en cours des `Choice` éditables (identifiant → texte tapé, non encore validé).
 	std::map<Id, std::string> m_choiceEdits;
 	/// Menu déroulant ouvert d'une barre de menus (dessiné au premier plan dans End()).

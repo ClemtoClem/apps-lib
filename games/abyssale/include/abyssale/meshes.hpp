@@ -68,8 +68,6 @@ inline constexpr std::array<RockShape, 3> kRockShapes{{
 [[nodiscard]] sdl3::MeshData Manta();
 /// Poisson simplifié (même silhouette, ~150 triangles) pour les bancs lointains.
 [[nodiscard]] sdl3::MeshData FishFar();
-/// Particule : octaèdre (vu de partout, très peu de sommets).
-[[nodiscard]] sdl3::MeshData Mote();
 /// Faisceau de lumière : deux plans croisés, v = 0 au sommet (surface), 1 en bas.
 [[nodiscard]] sdl3::MeshData Shaft();
 /// Surface de l'eau : grand plan subdivisé (vu de dessous).

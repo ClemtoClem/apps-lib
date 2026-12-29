@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include <core/string.hpp>
 #include <dataio/node.hpp>
@@ -20,6 +21,9 @@ struct CurrencyAmount {
 	String currency;
 	int64_t amount = 0;
 };
+
+/// Liste `grants` d'un nœud ; les entrées sans devise sont ignorées.
+[[nodiscard]] std::vector<CurrencyAmount> ReadGrants(const dataio::NodePtr &node);
 
 /// Hachage transparent : permet de chercher une clé `String` avec une `StringView`
 /// sans allouer de chaîne temporaire.

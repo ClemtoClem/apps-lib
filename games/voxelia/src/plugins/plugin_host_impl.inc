@@ -228,6 +228,6 @@ std::string PluginHost::RunPluginCommand(const Command &c, const std::vector<std
 	auto r = CallFunction(c.plugin, c.fn, args);
 	if (!r)
 		return r.Error();
-	const Value v = r.Value();
+	const Value &v = r.Value();
 	return v.IsNil() ? std::string() : v.ToString();
 }

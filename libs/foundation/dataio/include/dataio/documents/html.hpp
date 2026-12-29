@@ -66,7 +66,6 @@ private:
 
     [[nodiscard]] static Result<NodePtr, ParseError> ParseAttributes(Reader &r);
 
-    static void MergeChild(NodePtr parent, const String &key, NodePtr child);
 
     [[nodiscard]] static Option<ParseError> ParseContent(Reader &r, NodePtr parent, const String &parentTag);
 

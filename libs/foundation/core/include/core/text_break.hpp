@@ -28,6 +28,10 @@ namespace unicode {
 /// pleine chasse deviennent de l'ASCII et les katakana des hiragana.
 [[nodiscard]] std::string FoldForSearch(std::string_view text);
 
+/// Nom de fichier ou de dossier sûr : minuscules sans accents, chiffres et tirets (« Île d'été » → « ile-d-ete ») ;
+/// `fallback` si rien ne reste.
+[[nodiscard]] std::string FileSlug(std::string_view name, std::string_view fallback);
+
 /// Plus grande limite de caractère ≤ `at`.
 [[nodiscard]] size_t CharBoundary(std::string_view text, size_t at) noexcept;
 

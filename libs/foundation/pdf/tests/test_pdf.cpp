@@ -269,11 +269,11 @@ TEST(Writer, ObjectStreamsProduceSmallerPdf15) {
 		CHECK(std::system(std::format("pdfinfo '{}' > /dev/null 2>&1", path.string()).c_str()) == 0);
 		CHECK(std::system(std::format("pdftotext '{}' '{}' 2>/dev/null", path.string(), txt.string()).c_str()) == 0);
 		std::string text;
-		if (std::FILE *f = std::fopen(txt.string().c_str(), "rb")) {
+		if (std::FILE *file = std::fopen(txt.string().c_str(), "rb")) {
 			char buf[4096];
-			for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;)
+			for (size_t n; (n = std::fread(buf, 1, sizeof buf, file)) > 0;)
 				text.append(buf, n);
-			std::fclose(f);
+			std::fclose(file);
 		}
 		CHECK(text.find("Bonjour le") != std::string::npos);
 		std::filesystem::remove(path);
@@ -729,11 +729,11 @@ TEST(TrueType, SubsetKeepsWindowsUnicodeCmap) {
 		REQUIRE(w.Save(path).IsOk());
 		CHECK(std::system(std::format("pdftotext '{}' '{}' 2>/dev/null", path.string(), txt.string()).c_str()) == 0);
 		std::string text;
-		if (std::FILE *f = std::fopen(txt.string().c_str(), "rb")) {
+		if (std::FILE *file = std::fopen(txt.string().c_str(), "rb")) {
 			char buf[4096];
-			for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;)
+			for (size_t n; (n = std::fread(buf, 1, sizeof buf, file)) > 0;)
 				text.append(buf, n);
-			std::fclose(f);
+			std::fclose(file);
 		}
 		// Les trois glyphes sont retrouvés (l'espacement entre puces/tirets dépend du lecteur).
 		CHECK(text.find("•") != std::string::npos);

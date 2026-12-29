@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <numbers>
 
 namespace math {
@@ -582,6 +583,13 @@ struct FRay {
 	}
 	return true;
 }
+/// Distance d'entrée du rayon dans la boîte, bornée à [0, maxDistance] : 0 si l'origine est dedans, vide sinon.
+[[nodiscard]] inline std::optional<float> RayAabbEntry(const FRay &ray, const FAABB &box, float maxDistance = std::numeric_limits<float>::infinity()) noexcept {
+	float tmin = 0.f, tmax = 0.f;
+	if (!RayAabbIntersection(ray, box, tmin, tmax) || tmax < 0.f || tmin > maxDistance)
+		return std::nullopt;
+	return std::max(tmin, 0.f);
+}
 /// Angle lissé vers une cible sur le plus court arc (`speed` en rad/s).
 struct SmoothAngle {
 	float angle = 0.f, target = 0.f, speed = 0.f;
@@ -597,6 +605,22 @@ struct SmoothAngle {
 		return angle;
 	}
 };
+/// Tourne `v` des angles `r` (radians) autour de X, puis de Y, puis de Z.
+[[nodiscard]] inline FVector3 RotateEulerXYZ(FVector3 v, const FVector3 &r) noexcept {
+	if (r.x != 0.f) {
+		const float c = std::cos(r.x), s = std::sin(r.x);
+		v = {v.x, v.y * c - v.z * s, v.y * s + v.z * c};
+	}
+	if (r.y != 0.f) {
+		const float c = std::cos(r.y), s = std::sin(r.y);
+		v = {v.x * c + v.z * s, v.y, -v.x * s + v.z * c};
+	}
+	if (r.z != 0.f) {
+		const float c = std::cos(r.z), s = std::sin(r.z);
+		v = {v.x * c - v.y * s, v.x * s + v.y * c, v.z};
+	}
+	return v;
+}
 /// Ordre d'application des angles d'Euler (le premier est appliqué en dernier).
 enum class RotationOrder : uint8_t { XYZ, XZY, YZX, YXZ, ZXY, ZYX };
 /// Quaternion d'angles d'Euler (radians) dans l'ordre demandé. `euler` = {pitch (x), yaw (y), roll (z)}.

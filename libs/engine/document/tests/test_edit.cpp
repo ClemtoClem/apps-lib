@@ -165,8 +165,8 @@ TEST(History, CreateUndoRedoKeepsIdsValid) {
 	CHECK_NEAR(f.d.Get(p, props::SpaceAfter), 20.0, 1e-9);
 	CHECK_EQ(f.d.Find(p)->Children().size(), size_t(1));
 	CHECK(h.Undo().IsOk());
-	CHECK(h.UndoName() == "Modifier SpaceAfter");
-	CHECK(h.RedoName() == "Insérer Text");
+	CHECK(h.UndoName() == "undo.set_property");
+	CHECK(h.RedoName() == "undo.insert");
 }
 
 TEST(History, DeleteMoveAndExactRestoration) {

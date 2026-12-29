@@ -172,6 +172,8 @@ void Game::DoTravel(const TravelRequest &request) {
 	}
 	++m_blockRevision;
 	m_lightCenter = {INT32_MIN, 0, 0};
+	m_lightLevel.clear(); // la lumière de l'ancienne dimension ne vaut plus rien ici
+	m_lightSky.clear();
 	m_featureRevision = UINT64_MAX;
 	const std::string saved = m_world->Storage().GetMeta("player");
 	SetupScriptGenerator(false);

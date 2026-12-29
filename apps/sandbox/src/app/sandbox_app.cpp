@@ -34,6 +34,12 @@ struct GizmoAxis {
 };
 constexpr GizmoAxis kGizmoAxes[3] = {{{1.f, 0.f, 0.f}, 220, 50, 50}, {{0.f, 1.f, 0.f}, 50, 90, 230}, {{0.f, 0.f, 1.f}, 40, 170, 60}};
 
+/// Couleur d'une poignée : celle de son axe, jaune quand elle est sous le pointeur.
+sdl3::Color GizmoColor(int axis, bool hovered) {
+	const GizmoAxis &a = kGizmoAxes[axis];
+	return hovered ? sdl3::Rgba(255, 220, 80) : sdl3::Rgba(a.r, a.g, a.b);
+}
+
 } // namespace
 
 void RegisterIcons() {
@@ -271,20 +277,6 @@ void SandboxApp::OnRender(const sdl3::FRect &area, double) {
 }
 
 // ── Icônes SVG des outils (SketchUp) et curseur ──────────────────────────────
-
-sdl3::Texture *SandboxApp::ToolIcon(std::string_view name) {
-	auto [it, inserted] = m_toolIcons.try_emplace(std::string(name));
-	if (inserted) {
-		const std::string path = sdl3::filesystem::LocateResource(std::string("assets/icons/") + std::string(name) + ".svg").string();
-		if (auto parsed = sdl3::Svg::Load(String(path)); parsed.IsOk()) {
-			if (auto surf = parsed->Rasterize(48, 48); surf.IsOk()) {
-				if (auto tex = sdl3::Texture::CreateFromSurface(Renderer(), surf.Value()); tex.IsOk())
-					it->second.emplace(std::move(tex.Value()));
-			}
-		}
-	}
-	return it->second ? &*it->second : nullptr;
-}
 
 void SandboxApp::UpdateToolCursor() {
 	// Curseurs SketchUp chargés une fois (SVG blanc → noir pour les curseurs).
@@ -585,7 +577,7 @@ void SandboxApp::DrawMoveGizmo(const sdl3::FRect &view) {
 		if (!a || !b)
 			continue;
 		const bool hovered = i == m_gizmoAxis;
-		const sdl3::Color col = hovered ? sdl3::Rgba(255, 220, 80) : sdl3::Rgba(kGizmoAxes[i].r, kGizmoAxes[i].g, kGizmoAxes[i].b);
+		const sdl3::Color col = GizmoColor(i, hovered);
 		const float thick = hovered ? 3.5f : 2.5f;
 		c.Line(a->x, a->y, b->x, b->y, col, thick);
 		// Pointe de flèche (deux traits en « V »).
@@ -626,7 +618,7 @@ void SandboxApp::DrawRotateGizmo(const sdl3::FRect &view) {
 	static constexpr math::FVector3 kV[3] = {{0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}, {0.f, 1.f, 0.f}};
 	for (int i = 0; i < 3; ++i) {
 		const bool hovered = i == m_gizmoAxis;
-		const sdl3::Color col = hovered ? sdl3::Rgba(255, 220, 80) : sdl3::Rgba(kGizmoAxes[i].r, kGizmoAxes[i].g, kGizmoAxes[i].b);
+		const sdl3::Color col = GizmoColor(i, hovered);
 		std::array<float, 2 * 49> ring{};
 		size_t n = 0;
 		for (int k = 0; k <= 48; ++k) {
@@ -654,7 +646,7 @@ void SandboxApp::DrawScaleGizmo(const sdl3::FRect &view) {
 		if (!a || !b)
 			continue;
 		const bool hovered = i == m_gizmoAxis;
-		const sdl3::Color col = hovered ? sdl3::Rgba(255, 220, 80) : sdl3::Rgba(kGizmoAxes[i].r, kGizmoAxes[i].g, kGizmoAxes[i].b);
+		const sdl3::Color col = GizmoColor(i, hovered);
 		c.Line(a->x, a->y, b->x, b->y, col, 2.f);
 		const float half = hovered ? 7.f : 5.f;
 		c.FillRect({b->x - half, b->y - half, 2.f * half, 2.f * half}, col);

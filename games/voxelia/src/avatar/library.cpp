@@ -91,7 +91,7 @@ public:
 
 	Kit &Add(polymesh::Mesh m, const V &at = {}, const V &degrees = {}, const V &size = V(1.f)) {
 		for (V &p : m.points)
-			p = build::RotEuler(V{p.x * size.x, p.y * size.y, p.z * size.z}, degrees * (kPi / 180.f)) + at + m_bone - m_origin;
+			p = math::RotateEulerXYZ(V{p.x * size.x, p.y * size.y, p.z * size.z}, degrees * (kPi / 180.f)) + at + m_bone - m_origin;
 		for (polymesh::Face &f : m.faces)
 			f.material = m_material, f.smooth = m_smooth;
 		(void)polymesh::Append(m_mesh, m);

@@ -427,7 +427,7 @@ Result<std::vector<FaceId>, String> Revolve(Model &model, const Vec3 &origin, co
 		auto cap = [&](size_t r, bool up) {
 			if (profile[r].x <= 1e-6f)
 				return;
-			Loop loop = rings[r];
+			const Loop &loop = rings[r];
 			if (Option<FaceId> f = model.AddFaceFromVertices(loop, {}, FaceOptions{options.material}); f.IsSome()) {
 				if ((model.Faces()[f.Unwrap()].normal.Dot(axis) > 0.f) != up)
 					model.FlipFace(f.Unwrap());
@@ -789,6 +789,12 @@ struct CsgNode {
 		if (back)
 			back->Collect(out);
 	}
+	/// Tous les polygones de l'arbre.
+	[[nodiscard]] std::vector<CsgPolygon> All() const {
+		std::vector<CsgPolygon> all;
+		Collect(all);
+		return all;
+	}
 };
 
 std::vector<CsgPolygon> ModelPolygons(const Model &model, const math::FMatrix4 &transform) {
@@ -901,11 +907,7 @@ Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, cons
 		nb.Invert();
 		nb.ClipTo(na);
 		nb.Invert();
-		na.Add([&] {
-			std::vector<CsgPolygon> all;
-			nb.Collect(all);
-			return all;
-		}());
+		na.Add(nb.All());
 		na.Collect(result);
 		break;
 	case BooleanOp::Subtract:
@@ -915,11 +917,7 @@ Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, cons
 		nb.Invert();
 		nb.ClipTo(na);
 		nb.Invert();
-		na.Add([&] {
-			std::vector<CsgPolygon> all;
-			nb.Collect(all);
-			return all;
-		}());
+		na.Add(nb.All());
 		na.Invert();
 		na.Collect(result);
 		break;
@@ -929,11 +927,7 @@ Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, cons
 		nb.Invert();
 		na.ClipTo(nb);
 		nb.ClipTo(na);
-		na.Add([&] {
-			std::vector<CsgPolygon> all;
-			nb.Collect(all);
-			return all;
-		}());
+		na.Add(nb.All());
 		na.Invert();
 		na.Collect(result);
 		break;

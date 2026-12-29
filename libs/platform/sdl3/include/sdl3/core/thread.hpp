@@ -322,23 +322,9 @@ struct ThreadCtx {
 int SDLCALL ThreadTrampoline(void *data);
 } // namespace detail
 
-/// Libère les données locales de fil de SDL (tampon d'erreur de
-/// SDL_SetError, valeurs SDL_SetTLS…) pour le fil APPELANT. SDL le fait seul
-/// pour ses propres fils (sdl3::Thread) ; un fil créé autrement
-/// (std::thread/std::jthread, pool externe) DOIT l'appeler avant de se
-/// terminer, sinon ces allocations fuient — relevé par LeakSanitizer sur les
-/// fils d'émulation et de pompe audio de emulator.
-inline void CleanupTls() noexcept { SDL_CleanupTLS(); }
-
-/// Garde RAII : appelle CleanupTls() à la sortie de portée. À placer en tête
-/// du corps d'un fil qui n'a pas été créé par SDL mais appelle SDL.
-class ForeignThreadScope {
-public:
-	ForeignThreadScope() noexcept = default;
-	ForeignThreadScope(const ForeignThreadScope &) = delete;
-	ForeignThreadScope &operator=(const ForeignThreadScope &) = delete;
-	~ForeignThreadScope() { CleanupTls(); }
-};
+/// À appeler avant de répartir des appels SDL (images, surfaces…) sur plusieurs threads quand `SDL_Init`
+/// n'a pas forcément eu lieu (serveur, tests) : SDL crée son environnement au premier usage, sans verrou.
+inline void PrepareForThreads() { (void)SDL_GetEnvironment(); }
 
 /// Thread SDL (SDL_Thread) : joint par défaut au destructeur.
 class Thread {

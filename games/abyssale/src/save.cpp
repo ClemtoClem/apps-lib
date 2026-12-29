@@ -1,11 +1,10 @@
 #include "abyssale/save.hpp"
 
 #include <algorithm>
-#include <chrono>
-#include <format>
 #include <ranges>
 
-#include <core/string.hpp>
+#include <core/clock.hpp>
+#include <core/text_break.hpp>
 #include <dataio/json.hpp>
 #include <i18n/i18n.hpp>
 
@@ -13,23 +12,7 @@ namespace abyssale {
 
 namespace fs = std::filesystem;
 
-namespace {
-template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, T &v) {
-	const dataio::NodePtr f = j->Get(key);
-	if (!f)
-		return;
-	if constexpr (std::is_same_v<T, bool>)
-		v = f->AsBool(v);
-	else if constexpr (std::is_same_v<T, int>)
-		v = int(f->AsInt(v));
-	else if constexpr (std::is_same_v<T, float>)
-		v = f->AsFloat(v);
-	else if constexpr (std::is_same_v<T, double>)
-		v = f->AsNumber(v);
-	else
-		v = std::string(f->AsString(v));
-}
-} // namespace
+using dataio::ReadField;
 
 std::optional<WorldMeta> WorldMeta::Load(const fs::path &worldDir) {
 	auto r = dataio::LoadJsonFile((worldDir / "world.json").string());
@@ -94,37 +77,8 @@ bool DeleteWorld(const fs::path &worldsDir, const std::string &folder) {
 	return !ec;
 }
 
-std::string WorldFolderName(std::string_view name) {
-	std::string out;
-	for (size_t i = 0; i < name.size();) {
-		const char32_t cp = unicode::DecodeUtf8(name, i);
-		if ((cp >= U'a' && cp <= U'z') || (cp >= U'0' && cp <= U'9'))
-			out.push_back(char(cp));
-		else if (cp >= U'A' && cp <= U'Z')
-			out.push_back(char(cp - U'A' + U'a'));
-		else if (std::u32string_view(U"éèêë").find(cp) != std::u32string_view::npos)
-			out.push_back('e');
-		else if (std::u32string_view(U"àâä").find(cp) != std::u32string_view::npos)
-			out.push_back('a');
-		else if (std::u32string_view(U"îï").find(cp) != std::u32string_view::npos)
-			out.push_back('i');
-		else if (std::u32string_view(U"ôö").find(cp) != std::u32string_view::npos)
-			out.push_back('o');
-		else if (std::u32string_view(U"ùûü").find(cp) != std::u32string_view::npos)
-			out.push_back('u');
-		else if (cp == U'ç')
-			out.push_back('c');
-		else if (!out.empty() && out.back() != '-')
-			out.push_back('-');
-	}
-	while (!out.empty() && out.back() == '-')
-		out.pop_back();
-	return out.empty() ? "monde" : out;
-}
+std::string WorldFolderName(std::string_view name) { return unicode::FileSlug(name, "monde"); }
 
-std::string NowText() {
-	const auto now = std::chrono::zoned_time(std::chrono::current_zone(), std::chrono::system_clock::now());
-	return std::format("{:%d/%m/%Y %H:%M}", now.get_local_time());
-}
+std::string NowText() { return core::LocalTimeText("%d/%m/%Y %H:%M"); }
 
 } // namespace abyssale

@@ -21,8 +21,20 @@ template <class... Args> inline bool SetError(StringView fmt, Args &&...args) {
 }
 #pragma GCC diagnostic pop
 
-/// Lit le dernier message d'erreur SDL.
-inline StringView GetError() { return StringView(SDL_GetError()); }
+/// Rend, à la fin du thread appelant, ce que SDL garde pour lui (tampon d'erreur). SDL ne le fait que
+/// pour les threads qu'elle a créés ; à appeler dans toute fonction utilisable depuis un pool.
+inline void ReleaseTlsAtThreadExit() {
+	struct Cleanup {
+		~Cleanup() { SDL_CleanupTLS(); }
+	};
+	static thread_local const Cleanup cleanup{};
+}
+
+/// Lit le dernier message d'erreur SDL (du thread appelant).
+inline StringView GetError() {
+	ReleaseTlsAtThreadExit();
+	return StringView(SDL_GetError());
+}
 
 /// Efface le dernier message d'erreur SDL.
 inline bool ClearError() { return SDL_ClearError(); }
@@ -45,18 +57,6 @@ Result<bool, Error> CheckError(bool result);
 /// Convertit un résultat (pointeur/handle) en `Result<T, Error>` : Ok si non-nul.
 template <class T> inline Result<T, Error> CheckError(T result) {
 	if (result) return Ok(result);
-	return Err(GetError());
-}
-
-/// Convertit un résultat en `Result<T, Error>` : Ok si `result != invalidValue`.
-template <class T> inline Result<T, Error> CheckError(T result, T invalidValue) {
-	if (result == invalidValue) return Ok(result);
-	return Err(GetError());
-}
-
-/// Convertit un résultat en `Result<T, Error>` : Ok si `result != validValue`.
-template <class T> inline Result<T, Error> CheckErrorIfNot(T result, T validValue) {
-	if (result != validValue) return Ok(result);
 	return Err(GetError());
 }
 

@@ -112,8 +112,8 @@ struct PluginInfo {
 /// Plugins voulus par l'application.
 struct PluginSelection {
 	std::set<std::string> disabled; // plugins normaux coupés
-	std::string game;				// jeu choisi ; vide : aucun
-	std::set<std::string> required; // toujours demandés, même coupés (contenu de base)
+	std::string game{};				// jeu choisi ; vide : aucun
+	std::set<std::string> required{}; // toujours demandés, même coupés (contenu de base)
 	bool server = false;			// serveur : les plugins qui lui sont réservés sont permis
 };
 

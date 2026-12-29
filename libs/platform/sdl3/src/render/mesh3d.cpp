@@ -32,6 +32,20 @@ void GridIndices(std::vector<uint32_t> &out, uint32_t base, int rows, int cols, 
 
 } // namespace
 
+void MeshData::Append(const MeshData &other, const math::FVector3 &offset) {
+	const uint32_t base = uint32_t(vertices.size());
+	const size_t vertexCount = other.vertices.size(), indexCount = other.indices.size(); // `other` peut être ce maillage
+	vertices.reserve(vertices.size() + vertexCount);
+	indices.reserve(indices.size() + indexCount);
+	for (size_t i = 0; i < vertexCount; ++i) {
+		MeshVertex v = other.vertices[i];
+		v.position += offset;
+		vertices.push_back(v);
+	}
+	for (size_t i = 0; i < indexCount; ++i)
+		indices.push_back(base + other.indices[i]);
+}
+
 math::FAABB MeshData::Bounds() const noexcept {
 	if (vertices.empty())
 		return {};

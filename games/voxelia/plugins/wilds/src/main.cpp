@@ -16,7 +16,7 @@ constexpr int kFarthest = 6400;
 
 /// Colonne entourée de son biome sur 40 blocs : on arrive dedans, pas sur sa lisière.
 bool Inside(const std::string &biome, int x, int z) {
-	for (const auto [dx, dz] : {std::pair{0, 0}, {40, 0}, {-40, 0}, {0, 40}, {0, -40}})
+	for (const auto &[dx, dz] : {std::pair{0, 0}, {40, 0}, {-40, 0}, {0, 40}, {0, -40}})
 		if (world::Biome(x + dx, z + dz) != biome)
 			return false;
 	return true;

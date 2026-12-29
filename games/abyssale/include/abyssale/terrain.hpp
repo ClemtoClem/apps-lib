@@ -61,8 +61,6 @@ public:
 
 	/// Altitude du fond (falaise comprise).
 	[[nodiscard]] float Height(float x, float z) const noexcept;
-	/// Altitude du fond hors falaises (plateau + cuvettes).
-	[[nodiscard]] float FloorHeight(float x, float z) const noexcept;
 	/// Normale du fond (différences centrales).
 	[[nodiscard]] math::FVector3 Normal(float x, float z) const noexcept;
 	/// 0 : plateau ou falaise, 1 : fond de canyon (pour la végétation et les placements).

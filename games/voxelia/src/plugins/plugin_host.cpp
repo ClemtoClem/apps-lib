@@ -218,8 +218,6 @@ void PluginHost::ActivatePlugin(const Plugin &p) {
 		p.setState(p.state);
 }
 
-void PluginHost::SetActivePlugin(std::string_view plugin) { m_currentPlugin = std::string(plugin); }
-
 Result<Value, std::string> PluginHost::CallFunction(std::string_view plugin, const Value &fn, std::span<const Value> args) {
 	const auto f = fn.FnPtr();
 	if (!f)

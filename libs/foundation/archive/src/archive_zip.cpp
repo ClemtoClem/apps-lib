@@ -177,7 +177,7 @@ const std::vector<EntryInfo>& ZipReader::Entries() const noexcept {
 
 void ZipReader::SetPassword(const String& password) {
 	m_options.password = password;
-	ResolveLinkTargets();
+	ReadLinkTargets(m_entries, m_options);
 }
 
 Result<ArchiveStream, ArchiveError> ZipReader::OpenEntry(size_t index) {
@@ -549,21 +549,8 @@ Option<ArchiveError> ZipReader::Index() {
 		m_entries.push_back(std::move(entry));
 		m_records.push_back(record);
 	}
-	ResolveLinkTargets();
+	ReadLinkTargets(m_entries, m_options);
 	return NONE;
-}
-
-void ZipReader::ResolveLinkTargets() {
-	for (size_t i = 0; i < m_entries.size(); ++i) {
-		if (m_entries[i].type != EntryType::SYMLINK || m_entries[i].size > 4096 ||
-			!m_entries[i].linkTarget.IsEmpty() ||
-			(m_entries[i].encrypted && m_options.password.IsEmpty()))
-			continue;
-		auto target = Extract(i);
-		if (target.IsOk())
-			m_entries[i].linkTarget = String(
-				reinterpret_cast<const char*>(target.Value().data()), target.Value().size());
-	}
 }
 
 Option<ArchiveError> ZipReader::ParseExtra(const Bytes& extra, detail::zip::Record& record, EntryInfo& entry) {

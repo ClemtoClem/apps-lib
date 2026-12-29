@@ -8,26 +8,11 @@
 namespace voxel {
 
 using math::FVector3;
+using math::RotateEulerXYZ;
 
 namespace {
 
 constexpr float kPi = 3.14159265358979f;
-
-FVector3 RotateEulerXYZ(FVector3 v, const FVector3 &r) noexcept {
-	if (r.x != 0.f) {
-		const float c = std::cos(r.x), s = std::sin(r.x);
-		v = {v.x, v.y * c - v.z * s, v.y * s + v.z * c};
-	}
-	if (r.y != 0.f) {
-		const float c = std::cos(r.y), s = std::sin(r.y);
-		v = {v.x * c + v.z * s, v.y, -v.x * s + v.z * c};
-	}
-	if (r.z != 0.f) {
-		const float c = std::cos(r.z), s = std::sin(r.z);
-		v = {v.x * c - v.y * s, v.x * s + v.y * c, v.z};
-	}
-	return v;
-}
 
 float Smooth(float t) noexcept {
 	t = std::clamp(t, 0.f, 1.f);

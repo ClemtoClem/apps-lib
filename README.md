@@ -15,7 +15,7 @@ Chaque module, application, jeu et exemple a sa propre documentation. Sommaire :
 
 - **Modules** — [foundation](#fondation) · [engine](#moteur) · [platform](#plateforme) · [graphics](#graphique)
 - **Applications** — [profiler](#applications) · [rea](#applications) · [retro](#applications) · [sandbox](#applications) · [scribe](#applications)
-- **Jeux** — [abyssale](#jeux) · [voxelia](#jeux) · [asterix-xxl](#jeux)
+- **Jeux** — [abyssale](#jeux) · [voxelia](#jeux) · [mute](#jeux)
 - **Exemples** — [liste](#exemples)
 
 ---
@@ -87,7 +87,7 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 |---|---|---|
 | [`abyssale`](games/abyssale/README.md) | jardin abyssal sous-marin procédural | contrôles, architecture |
 | [`voxelia`](games/voxelia/README.md) | monde voxel infini, plugins, Studio | voir aussi Applications |
-| [`asterix-xxl`](games/asterix-xxl/README.md) | remake 3D du plateformer GBA *Astérix & Obélix XXL* : 12 niveaux, histoire extraite par REA, physique, modèles `.obj` | contrôles, histoire, assets |
+| [`mute`](games/mute/README.md) | Un jeu d'extraction coopératif en multijoueur où vous devez récupérer et transporter des objets fragiles soumis à la physique sans faire de bruit — ni en les cognant, ni en parlant dans votre micro — sous peine d'alerter les créatures qui traquent la moindre onde sonore dans l'obscurité. | contrôles, histoire, horreur |
 
 ## Exemples
 
@@ -121,6 +121,23 @@ pour la table de correspondance avec l'ancien dépôt SDL3_Wrapper).
 - SDL3 ≥ 3.4 avec SDL3_image, SDL3_ttf, SDL3_mixer, SDL3_net (dépendances du wrapper)
 - Un pilote Vulkan (SDL_GPU, shaders SPIR-V embarqués)
 - `glslc` uniquement pour régénérer les shaders
+- Valgrind:
+```bash
+# Si non installé
+sudo apt install valgrind kcachegrind graphviz
+
+# 1. Lancer le profilage (produit un fichier callgrind.out.<PID>)
+valgrind --tool=callgrind ./mon_programme [args]
+
+# 2. Résumé et annotation dans le terminal
+callgrind_annotate callgrind.out.<PID>
+
+# 3. Exploration graphique (graphe d'appels, hotspots)
+kcachegrind callgrind.out.<PID>
+
+# 4. Contrôle à chaud pendant l'exécution
+callgrind_control -s
+```
 
 Note : lancé depuis le terminal de VSCode installé en snap, un programme SDL peut charger
 la glibc du snap et planter au démarrage (`__libc_pthread_init`). Lancez-le depuis un

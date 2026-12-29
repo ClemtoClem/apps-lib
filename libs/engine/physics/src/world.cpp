@@ -208,7 +208,22 @@ std::optional<float> RayTriangle(const math::FRay &ray, const math::FVector3 &a,
 
 // ── Monde ────────────────────────────────────────────────────────────────────
 
-int64_t World::CellCoord(float v) const noexcept { return int64_t(std::floor(v / m_cell)); }
+int64_t World::CellCoord(float v) const noexcept {
+	const float cell = v / m_cell;
+	const auto i = int64_t(cell); // troncature corrigée : bien moins cher qu'un appel à std::floor
+	return cell < float(i) ? i - 1 : i;
+}
+
+World::CellRange World::Cells(const math::FAABB &box) const noexcept {
+	return {{CellCoord(box.min.x), CellCoord(box.min.y), CellCoord(box.min.z)}, {CellCoord(box.max.x), CellCoord(box.max.y), CellCoord(box.max.z)}};
+}
+
+template <typename Fn> void World::CellRange::ForEach(Fn &&fn) const {
+	for (int64_t x = min[0]; x <= max[0]; ++x)
+		for (int64_t y = min[1]; y <= max[1]; ++y)
+			for (int64_t z = min[2]; z <= max[2]; ++z)
+				fn(CellKey(x, y, z));
+}
 
 uint64_t World::CellKey(int64_t x, int64_t y, int64_t z) noexcept {
 	const auto h = [](int64_t v) { return uint64_t(v) * 0x9E3779B97F4A7C15ull; };
@@ -231,10 +246,7 @@ void World::AddTriangles(std::span<const math::FVector3> vertices, UserId user) 
 			index = uint32_t(m_triangles.size());
 			m_triangles.push_back(t);
 		}
-		for (int64_t x = CellCoord(t.bounds.min.x); x <= CellCoord(t.bounds.max.x); ++x)
-			for (int64_t y = CellCoord(t.bounds.min.y); y <= CellCoord(t.bounds.max.y); ++y)
-				for (int64_t z = CellCoord(t.bounds.min.z); z <= CellCoord(t.bounds.max.z); ++z)
-					m_grid[CellKey(x, y, z)].push_back(index);
+		Cells(t.bounds).ForEach([&](uint64_t key) { m_grid[key].push_back(index); });
 	}
 	m_stamp.resize(m_triangles.size(), 0);
 }
@@ -260,10 +272,7 @@ void World::RemoveTriangles(UserId user) {
 		if (t.dead)
 			continue;
 		m_topY = std::max(m_topY, t.bounds.max.y);
-		for (int64_t x = CellCoord(t.bounds.min.x); x <= CellCoord(t.bounds.max.x); ++x)
-			for (int64_t y = CellCoord(t.bounds.min.y); y <= CellCoord(t.bounds.max.y); ++y)
-				for (int64_t z = CellCoord(t.bounds.min.z); z <= CellCoord(t.bounds.max.z); ++z)
-					m_grid[CellKey(x, y, z)].push_back(uint32_t(i));
+		Cells(t.bounds).ForEach([&](uint64_t key) { m_grid[key].push_back(uint32_t(i)); });
 	}
 }
 
@@ -334,26 +343,24 @@ void World::Query(const math::FAABB &box, std::vector<uint32_t> &out) const {
 		return; // boîte invalide (corps aux coordonnées non finies) : rien à toucher
 	++m_query;
 	// Boîte démesurée : parcourir tous les triangles coûte moins que des millions de cellules.
-	const double cells = double(CellCoord(box.max.x) - CellCoord(box.min.x) + 1) * double(CellCoord(box.max.y) - CellCoord(box.min.y) + 1) *
-						 double(CellCoord(box.max.z) - CellCoord(box.min.z) + 1);
+	const CellRange range = Cells(box);
+	const double cells = double(range.max[0] - range.min[0] + 1) * double(range.max[1] - range.min[1] + 1) * double(range.max[2] - range.min[2] + 1);
 	if (cells > double(1 << 22)) {
 		for (uint32_t t = 0; t < uint32_t(m_triangles.size()); ++t)
 			if (!m_triangles[t].dead && Overlap(box, m_triangles[t].bounds))
 				out.push_back(t);
 		return;
 	}
-	for (int64_t x = CellCoord(box.min.x); x <= CellCoord(box.max.x); ++x)
-		for (int64_t y = CellCoord(box.min.y); y <= CellCoord(box.max.y); ++y)
-			for (int64_t z = CellCoord(box.min.z); z <= CellCoord(box.max.z); ++z) {
-				const auto it = m_grid.find(CellKey(x, y, z));
-				if (it == m_grid.end())
-					continue;
-				for (const uint32_t t : it->second)
-					if (m_stamp[t] != m_query && Overlap(box, m_triangles[t].bounds)) {
-						m_stamp[t] = m_query;
-						out.push_back(t);
-					}
+	range.ForEach([&](uint64_t key) {
+		const auto it = m_grid.find(key);
+		if (it == m_grid.end())
+			return;
+		for (const uint32_t t : it->second)
+			if (m_stamp[t] != m_query && Overlap(box, m_triangles[t].bounds)) {
+				m_stamp[t] = m_query;
+				out.push_back(t);
 			}
+	});
 }
 
 std::optional<World::Contact> World::Deepest(const Body &body) const {

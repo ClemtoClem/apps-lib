@@ -53,7 +53,7 @@ toggle:checked { background-color: #2f9be6; border: 1px solid #8fd3ff; }
 )css";
 
 ui::Theme AeroTheme() {
-	ui::Theme t = app::MidnightTheme();
+	ui::Theme t = ui::MidnightTheme();
 	t.background = sdl3::Rgba(18, 52, 98);
 	t.title = sdl3::Rgba(16, 44, 84, 210);
 	t.panel = sdl3::Rgba(20, 50, 92, 235);

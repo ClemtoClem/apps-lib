@@ -121,16 +121,7 @@ bool App::InitWindow() {
 		return false;
 	m_ui = std::make_unique<ui::Context>(m_canvas, m_events);
 	ui::Theme &theme = m_ui->Style();
-	theme.background = sdl3::Rgba(15, 19, 30);
-	theme.panel = sdl3::Rgba(24, 30, 46, 245);
-	theme.panelBorder = sdl3::Rgba(48, 58, 84);
-	theme.title = sdl3::Rgba(20, 25, 38);
-	theme.accent = sdl3::Rgba(74, 144, 255);
-	theme.accentHover = sdl3::Rgba(110, 168, 255);
-	theme.accentText = sdl3::Rgba(255, 255, 255);
-	theme.widget = sdl3::Rgba(36, 44, 66);
-	theme.widgetHover = sdl3::Rgba(48, 58, 86);
-	theme.widgetActive = sdl3::Rgba(62, 74, 108);
+	theme = ui::MidnightTheme();
 	// Interface retenue (builder + CSS + affichage automatique) : barre d'état.
 	m_retained = std::make_unique<ui::Ui>(m_canvas, m_events);
 	m_retained->SetTheme(theme); // mêmes couleurs que l'interface immédiate

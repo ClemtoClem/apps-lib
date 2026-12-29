@@ -422,4 +422,20 @@ std::optional<String> AppendJsonArrayElement(StringView text, const NodePtr &val
 	return out;
 }
 
+std::optional<JsonUpsert> UpsertJsonArrayElement(StringView text, const NodePtr &value) {
+	const auto parsed = ParseJson(text);
+	if (!parsed || !parsed.Value()->IsArray() || !value)
+		return std::nullopt;
+	const auto &array = *parsed.Value();
+	const auto id = (*value)["id"]->AsString();
+	size_t index = array.Size();
+	for (size_t i = 0; i < array.Size(); ++i)
+		if ((*array[i])["id"]->AsString() == id)
+			index = i;
+	auto out = index < array.Size() ? ReplaceJsonArrayElement(text, index, value) : AppendJsonArrayElement(text, value);
+	if (!out)
+		return std::nullopt;
+	return JsonUpsert{std::move(*out), index};
+}
+
 } // namespace dataio

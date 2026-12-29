@@ -34,12 +34,12 @@ void MoveFrom(Geom &g, std::vector<Guide> &guides, const Mark &from, const FVect
 	g.solids.resize(from.solids); // une boîte tournée ne cache plus rien
 	if (turn.LengthSq() < 1e-10f && shift.LengthSq() < 1e-10f)
 		return;
-	const auto move = [&](FVector3 &p) { p = RotEuler(p - pivot, turn) + pivot + shift; };
+	const auto move = [&](FVector3 &p) { p = math::RotateEulerXYZ(p - pivot, turn) + pivot + shift; };
 	for (size_t i = from.quads; i < g.quads.size(); ++i) {
 		for (FVector3 &p : g.quads[i].p)
 			move(p);
 		for (FVector3 &n : g.quads[i].n)
-			n = RotEuler(n, turn);
+			n = math::RotateEulerXYZ(n, turn);
 	}
 	for (size_t i = from.chains; i < g.chains.size(); ++i)
 		for (FVector3 &p : g.chains[i].rest)
@@ -49,7 +49,7 @@ void MoveFrom(Geom &g, std::vector<Guide> &guides, const Mark &from, const FVect
 			move(p);
 		for (FVector3 &p : guides[i].edge)
 			move(p);
-		guides[i].out = RotEuler(guides[i].out, turn);
+		guides[i].out = math::RotateEulerXYZ(guides[i].out, turn);
 	}
 }
 
@@ -891,7 +891,7 @@ void BuildTail(Geom &g, const Appearance &a, const Appendix &ap, const RigGeom &
 		const auto place = [&](FVector3 p) { // écarte, incline, puis borne au sol
 			const float co = std::cos(fan), si = std::sin(fan);
 			FVector3 q{(p.x * co + p.z * si) * s, p.y * s, (p.z * co - p.x * si) * s};
-			q = root.at + shift + RotEuler(FVector3{q.x, q.y + std::fabs(fan) * 0.05f, q.z}, turn);
+			q = root.at + shift + math::RotateEulerXYZ(FVector3{q.x, q.y + std::fabs(fan) * 0.05f, q.z}, turn);
 			q.y = std::max(q.y, floorY);
 			return q;
 		};

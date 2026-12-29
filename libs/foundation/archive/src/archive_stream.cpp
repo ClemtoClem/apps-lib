@@ -631,6 +631,18 @@ Result<ArchiveStream, ArchiveError> OpenMemorySink(std::shared_ptr<Bytes> target
 
 // ── ArchiveReader ────────────────────────────────────────────────────────────
 
+void ArchiveReader::ReadLinkTargets(std::vector<EntryInfo>& entries, const ReadOptions& options) {
+	for (size_t i = 0; i < entries.size(); ++i) {
+		EntryInfo& entry = entries[i];
+		if (entry.type != EntryType::SYMLINK || entry.size > 4096 || !entry.linkTarget.IsEmpty() ||
+			(entry.encrypted && options.password.IsEmpty()))
+			continue;
+		const auto target = Extract(i);
+		if (target.IsOk())
+			entry.linkTarget = String(reinterpret_cast<const char*>(target.Value().data()), target.Value().size());
+	}
+}
+
 Result<Bytes, ArchiveError> ArchiveReader::Extract(size_t index) {
 	if (index >= Entries().size())
 		return Err(MakeError(ErrorKind::INVALID_ARGUMENT, String("entrée inexistante")));

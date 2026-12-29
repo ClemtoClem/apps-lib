@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
 	config.title = "apps-lib UI smoke";
 	config.width = 720;
 	config.height = 1280;
-	config.theme = app::CasualTheme();
+	config.theme = ui::CasualTheme();
 	config.ParseArgs(argc, argv);
 	return Smoke().Run(config);
 }

@@ -1839,6 +1839,7 @@
                 "server.by.system": "系统",
                 "server.by.console": "控制台",
                 "server.by.window": "管理窗口",
+                "server.auto_start": "打开此窗口时启动",
                 "server.property.name": "服务器名称",
                 "server.property.motd": "欢迎消息",
                 "server.property.rules": "/rules 显示的规则",

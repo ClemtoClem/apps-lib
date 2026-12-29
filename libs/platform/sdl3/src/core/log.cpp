@@ -1,6 +1,8 @@
 // Définitions de sdl3/log.hpp
 #include "sdl3/core/log.hpp"
 
+#include <core/clock.hpp>
+
 namespace sdl3 {
 
 StringView LogPriorityToString(LogPriority p) noexcept {
@@ -24,15 +26,7 @@ StringView LogPriorityToString(LogPriority p) noexcept {
     }
 }
 
-String LogTimestamp() {
-    auto now = std::chrono::system_clock::now();
-    std::time_t tt = std::chrono::system_clock::to_time_t(now);
-    std::tm tmv{};
-    localtime_r(&tt, &tmv);
-    char buf[32];
-    size_t n = std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &tmv);
-    return String(buf, n);
-}
+String LogTimestamp() { return String(core::LocalTimeText("%Y-%m-%d %H:%M:%S")); }
 
 // ── LogRouter ────────────────────────────────────────────────────────────────
 

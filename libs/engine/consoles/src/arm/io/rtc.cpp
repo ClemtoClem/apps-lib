@@ -2,6 +2,7 @@
 
 #include "consoles/arm/core.hpp"
 
+#include <core/clock.hpp>
 #include <ctime>
 
 namespace consoles::arm {
@@ -35,7 +36,7 @@ void Rtc::UpdateRtc(bool cs, bool sck, bool sio) {
 
 void Rtc::UpdateDateTime() {
     std::time_t t    = std::time(nullptr) + std::time_t(m_timeOffset);
-    std::tm    *time = std::localtime(&t);
+    std::tm     date = core::LocalTime(t), *time = &date;
     time->tm_year %= 100;
     time->tm_mon++;
     if (!(m_control & BIT(m_core->IsGbaMode() ? 6 : 1)))
@@ -78,7 +79,7 @@ void Rtc::ApplyPendingDateTime(int first) {
     // Date courante (pour une écriture de l'heure seule), puis octets écrits.
     std::time_t now  = std::time(nullptr);
     std::time_t cur  = now + std::time_t(m_timeOffset);
-    std::tm     tm   = *std::localtime(&cur);
+    std::tm     tm   = core::LocalTime(cur);
     if (first == 0) {
         tm.tm_year = 100 + FromBcd(m_pending[0]);   // 2000-2099
         tm.tm_mon  = FromBcd(m_pending[1] & 0x1F) - 1;

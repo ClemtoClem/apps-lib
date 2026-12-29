@@ -353,7 +353,6 @@ public:
 	[[nodiscard]] std::unordered_map<uint64_t, Puppet> &Puppets() noexcept { return m_puppets; }
 	ecs::Entity EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player, float scale = 1.f);
 	void RemovePuppet(uint64_t id);
-	void ClearPuppets();
 	/// Client : message reçu, vie et temps du serveur.
 	void StartSwing(const math::IVec3 &root, voxel::BlockId from, uint8_t orient);
 	void ReceiveSay(std::string_view text, sdl3::Color color);
@@ -666,6 +665,8 @@ private:
 	/// Case d'inventaire : icône, quantité, survol ; le clic est traité par `ApplySlotClick`.
 	void PaintSlot(sdl3::Canvas &c, const sdl3::FRect &r, const ItemStack &slot, bool hovered, float s, bool creativeSource = false,
 				   std::optional<ArmorSlot> armor = std::nullopt, std::string_view placeholder = {});
+	/// Case de la barre d'accès dans une fenêtre d'inventaire : celle en main est entourée.
+	void PaintHotbarSlot(sdl3::Canvas &c, const sdl3::FRect &r, size_t i, bool hovered, float s);
 	/// Clic sur une case : prendre/poser/échanger, moitié/un, transfert rapide, armure, réserve créative.
 	void ApplySlotClick(ItemStack &slot, bool leftClick, bool rightClick, bool shift, bool creativeSource = false,
 						std::optional<ArmorSlot> armor = std::nullopt);
@@ -716,8 +717,6 @@ private:
 	void EnsureAvatarRig();
 	/// Pose du rig de l'avatar : animation nommée selon l'état, sinon pose procédurale.
 	[[nodiscard]] std::vector<voxel::PartOffset> AvatarRigPose(const voxel::AvatarPose &pose, voxel::AvatarState state, float time) const;
-	/// Poignée GPU du rig d'une entité (téléversé une fois, mis en cache par kind).
-	[[nodiscard]] uint64_t EntityModel(std::string_view kind);
 	/// Clic gauche/droit sur un bloc ou une entité : fonctions des plugins, puis action par défaut.
 	bool ClickBlock(const voxel::RayHit &hit, bool right);
 	[[nodiscard]] Value ClickPayload(bool right) const;
@@ -763,7 +762,6 @@ private:
 	void TrackLanding(bool swimming, bool seated);
 	void EndGroundTracking(bool swimming, bool seated);
 	void UpdatePuppets(float dt);
-	void DrawPuppetPlayers();
 	void DrawNameTags(sdl3::Canvas &c, const sdl3::FRect &area);
 	std::unordered_map<uint64_t, Puppet> m_puppets;
 	Permissions m_permissions;
@@ -1042,6 +1040,8 @@ private:
 	voxel::ParticleSystem m_particles;
 	// Volume de lumière autour de la caméra.
 	static constexpr int kLightVolume = 48;
+	/// Rang de la cellule du volume de lumière qui contient `p` (rien : hors du volume, ou volume pas encore calculé).
+	[[nodiscard]] std::optional<size_t> LightCell(const math::FVector3 &p) const;
 	math::IVec3 m_lightCenter{INT32_MIN, 0, 0};
 	uint64_t m_blockRevision = 0, m_lightRevision = UINT64_MAX;
 	size_t m_lightChunks = 0;

@@ -1298,19 +1298,8 @@ bool Context::Choice(const Rect &r, std::string_view id, int &index, std::span<c
 	if (it.leftClicked) {
 		if (popup.id == self)
 			popup.id = 0; // second clic : referme
-		else {
-			const float itemH = m_theme.rowHeight - 4.f;
-			const int visible = std::min(n, 12);
-			float w = r.w;
-			for (const std::string_view o : options)
-				w = std::max(w, m_canvas->MeasureText(o, m_theme.fontSize) + 28.f);
-			Rect box{r.x, r.Bottom() + 2.f, std::min(w, m_canvas->Width() - 8.f), float(visible) * itemH};
-			if (box.Bottom() > m_canvas->Height() - 4.f) // pas de place dessous : au-dessus
-				box.y = r.y - 2.f - box.h;
-			box.x = std::clamp(box.x, 4.f, std::max(4.f, m_canvas->Width() - box.w - 4.f));
-			popup = ChoicePopup{self, box, std::vector<std::string>(options.begin(), options.end()), index, -1,
-								std::clamp(index - visible / 2, 0, std::max(0, n - visible)), m_frame};
-		}
+		else
+			OpenChoiceList(self, r, options, index);
 	}
 	PopId();
 	return changed;
@@ -1409,17 +1398,17 @@ bool Context::Choice(const Rect &r, std::string_view id, std::string &value, std
 		if (popup.id == self)
 			popup.id = 0;
 		else
-			OpenChoiceList(self, r, options, value);
+			OpenChoiceList(self, r, options, indexOf(value));
 	}
 	// Saisie au clavier : la liste des suggestions s'ouvre dès que le texte tapé diffère.
 	if (choiceOptions.editable && n > 0 && popup.id != self)
 		if (const auto edit = m_choiceEdits.find(fieldId); edit != m_choiceEdits.end() && edit->second != value)
-			OpenChoiceList(self, r, options, value);
+			OpenChoiceList(self, r, options, indexOf(value));
 	PopId();
 	return changed;
 }
 
-void Context::OpenChoiceList(Id self, const Rect &r, std::span<const std::string_view> options, std::string_view value) {
+void Context::OpenChoiceList(Id self, const Rect &r, std::span<const std::string_view> options, int current) {
 	const int n = int(options.size());
 	const float itemH = m_theme.rowHeight - 4.f;
 	const int visible = std::min(n, 12);
@@ -1430,10 +1419,6 @@ void Context::OpenChoiceList(Id self, const Rect &r, std::span<const std::string
 	if (box.Bottom() > m_canvas->Height() - 4.f)
 		box.y = r.y - 2.f - box.h;
 	box.x = std::clamp(box.x, 4.f, std::max(4.f, m_canvas->Width() - box.w - 4.f));
-	int current = -1;
-	for (int i = 0; i < n; ++i)
-		if (options[size_t(i)] == value)
-			current = i;
 	m_choicePopup = ChoicePopup{self, box, std::vector<std::string>(options.begin(), options.end()), current, -1,
 								std::clamp(current - visible / 2, 0, std::max(0, n - visible)), m_frame};
 }

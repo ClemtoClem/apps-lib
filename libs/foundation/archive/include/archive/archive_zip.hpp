@@ -225,9 +225,6 @@ private:
 
 	[[nodiscard]] Option<ArchiveError> Index();
 
-	/// Cible des liens symboliques (contenu de l'entrée) ; les entrées chiffrées
-	/// attendent un mot de passe (`SetPassword` relance la résolution).
-	void ResolveLinkTargets();
 
 	[[nodiscard]] Option<ArchiveError> ParseExtra(const Bytes& extra, detail::zip::Record& record,
 												  EntryInfo& entry);

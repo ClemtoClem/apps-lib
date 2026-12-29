@@ -1,3 +1,4 @@
+#include <array>
 #include <cstring>
 #include "consoles/arm/gpu/gpu.hpp"
 #include "consoles/arm/core.hpp"
@@ -32,18 +33,25 @@ void Gpu::GbaScheduleInit() {
     m_core->Schedule(Task(&m_gbaScanline308Task, 308 * 4));
 }
 
+namespace {
+/// Composante 6 bits → 8 bits (une division par composante et par pixel de moins).
+constexpr std::array<uint8_t, 64> kExpand6 = [] {
+    std::array<uint8_t, 64> t{};
+    for (uint32_t i = 0; i < 64; i++)
+        t[i] = static_cast<uint8_t>(i * 255 / 63);
+    return t;
+}();
+constexpr uint32_t Rgb8(uint8_t r, uint8_t g, uint8_t b) {
+    return 0xFF000000u | uint32_t(b) << 16 | uint32_t(g) << 8 | r;
+}
+} // namespace
+
 uint32_t Gpu::Rgb5ToRgb8(uint32_t color) {
-    uint8_t r = static_cast<uint8_t>((((color >> 0) & 0x1F) << 1) * 255 / 63);
-    uint8_t g = static_cast<uint8_t>((((color >> 5) & 0x1F) << 1) * 255 / 63);
-    uint8_t b = static_cast<uint8_t>((((color >> 10) & 0x1F) << 1) * 255 / 63);
-    return (0xFF << 24) | (b << 16) | (g << 8) | r;
+    return Rgb8(kExpand6[(color << 1) & 0x3E], kExpand6[(color >> 4) & 0x3E], kExpand6[(color >> 9) & 0x3E]);
 }
 
 uint32_t Gpu::Rgb6ToRgb8(uint32_t color) {
-    uint8_t r = static_cast<uint8_t>(((color >> 0) & 0x3F) * 255 / 63);
-    uint8_t g = static_cast<uint8_t>(((color >> 6) & 0x3F) * 255 / 63);
-    uint8_t b = static_cast<uint8_t>(((color >> 12) & 0x3F) * 255 / 63);
-    return (0xFF << 24) | (b << 16) | (g << 8) | r;
+    return Rgb8(kExpand6[color & 0x3F], kExpand6[(color >> 6) & 0x3F], kExpand6[(color >> 12) & 0x3F]);
 }
 
 uint16_t Gpu::Rgb6ToRgb5(uint32_t color) {

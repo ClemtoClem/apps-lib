@@ -159,8 +159,6 @@ private:
 	void SyncToolbar();
 	/// Prépare les textes liés de la barre d'état avant le rendu.
 	void UpdateStatusText();
-	/// Icône SVG d'un outil/forme (SketchUp), rastérisée puis mise en cache. nullptr si absente.
-	sdl3::Texture *ToolIcon(std::string_view name);
 	/// Curseur de la souris selon l'outil actif (crayon pour les outils, flèche pour la sélection).
 	void UpdateToolCursor();
 	void DrawViewportOverlay(const sdl3::FRect &view);
@@ -424,7 +422,6 @@ private:
 	float m_guide2DX = -1e30f, m_guide2DY = -1e30f; ///< guides d'alignement actifs (−1e30 : aucun)
 	std::unordered_map<std::string, std::optional<sdl3::Texture>> m_images;
 	// Icônes SVG des outils (SketchUp) et curseurs, chargés à la demande.
-	std::unordered_map<std::string, std::optional<sdl3::Texture>> m_toolIcons;
 	std::shared_ptr<ui::Image> m_cursorArrow, m_cursorPencil;
 	std::deque<game::GameMessage> m_log; ///< console (les plus anciens retirés au-delà de 1000)
 	bool m_logErrorsOnly = false;

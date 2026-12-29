@@ -12,6 +12,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <core/clock.hpp>
+
 #include "internal.hpp"
 
 namespace stdlib {
@@ -19,9 +21,7 @@ namespace stdlib {
 namespace {
 
 Value LocalDate(double ts) {
-	const auto t = static_cast<std::time_t>(std::floor(ts));
-	std::tm tm{};
-	localtime_r(&t, &tm);
+	const std::tm tm = core::LocalTime(static_cast<std::time_t>(std::floor(ts)));
 	Map m;
 	m.emplace("year", Value(tm.tm_year + 1900));
 	m.emplace("month", Value(tm.tm_mon + 1));
@@ -35,15 +35,7 @@ Value LocalDate(double ts) {
 }
 
 std::string FormatTime(double ts, std::string_view fmt) {
-	const auto t = static_cast<std::time_t>(std::floor(ts));
-	std::tm tm{};
-	localtime_r(&t, &tm);
-	char buf[512];
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wformat-nonliteral" // format choisi par le script (comme strftime en C)
-	const size_t n = std::strftime(buf, sizeof buf, std::string(fmt).c_str(), &tm);
-#pragma GCC diagnostic pop
-	return std::string(buf, n);
+	return core::LocalTimeText(std::string(fmt).c_str(), static_cast<std::time_t>(std::floor(ts)));
 }
 
 double Now() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }

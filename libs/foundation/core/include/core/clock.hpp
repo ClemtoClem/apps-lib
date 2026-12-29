@@ -2,11 +2,13 @@
 /**
  * @file clock.hpp
  * @brief Horloges `std::chrono::steady_clock` : chronomètre et horloge d'images
- *        (dt borné, moyenne glissante exponentielle des FPS).
+ *        (dt borné, moyenne glissante exponentielle des FPS) ; date et heure locales.
  */
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <ctime>
+#include <string>
 
 namespace core {
 
@@ -49,5 +51,10 @@ public:
 	[[nodiscard]] double Elapsed() const noexcept { return m_elapsed; }
 	[[nodiscard]] uint64_t Frame() const noexcept { return m_frame; }
 };
+
+/// Date locale de `t` (sans l'état partagé de `std::localtime`).
+[[nodiscard]] std::tm LocalTime(std::time_t t = std::time(nullptr)) noexcept;
+/// Date locale de `t` au format `strftime` : `"%d/%m/%Y %H:%M"`.
+[[nodiscard]] std::string LocalTimeText(const char *format, std::time_t t = std::time(nullptr));
 
 } // namespace core

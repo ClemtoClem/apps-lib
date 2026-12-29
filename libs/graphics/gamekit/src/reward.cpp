@@ -5,21 +5,6 @@
 
 namespace gamekit {
 
-namespace {
-
-std::vector<CurrencyAmount> ReadGrants(const dataio::NodePtr &node) {
-	std::vector<CurrencyAmount> grants;
-	for (const dataio::NodePtr &grant : (*node)["grants"]->AsArray()) {
-		const String currency = String((*grant)["currency"]->AsString());
-		if (currency.empty())
-			continue;
-		grants.push_back({currency, (*grant)["amount"]->AsInt()});
-	}
-	return grants;
-}
-
-} // namespace
-
 // ── RewardTimer ──────────────────────────────────────────────────────────────
 
 void RewardTimer::Start(int64_t nowSeconds, int64_t durationSeconds) {

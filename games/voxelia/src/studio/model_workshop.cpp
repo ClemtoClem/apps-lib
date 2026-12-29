@@ -1363,15 +1363,8 @@ struct ModelWorkshop::Impl {
 		std::string text = fs::exists(file) ? ReadText(file) : std::format("// {}\n[\n]\n", ui::Tr("studio.model.file_comment.rigs"));
 		dataio::NodePtr def = voxel::RigToJson(rig, dataio::Node::MakeObject());
 		def->Set("id", dataio::Node::MakeString(name));
-		// Remplace un rig du même nom, sinon ajoute.
-		std::optional<std::string> out;
-		if (auto parsed = dataio::ParseJson(text); parsed && parsed.Value()->IsArray())
-			for (size_t i = 0; i < parsed.Value()->Size(); ++i)
-				if ((*(*parsed.Value())[i])["id"]->AsString() == name)
-					out = dataio::ReplaceJsonArrayElement(text, i, def);
-		if (!out)
-			out = dataio::AppendJsonArrayElement(text, def);
-		if (!out || !WriteText(file, *out)) {
+		const auto out = dataio::UpsertJsonArrayElement(text, def); // remplace celui du même nom
+		if (!out || !WriteText(file, out->text)) {
 			status = i18n::Fmt("studio.model.error.write", file.string());
 			return false;
 		}
@@ -1383,10 +1376,7 @@ struct ModelWorkshop::Impl {
 		e.file = file;
 		e.mesh.clear();
 		e.refModel.clear();
-		if (auto parsed = dataio::ParseJson(*out))
-			for (size_t i = 0; i < parsed.Value()->Size(); ++i)
-				if ((*(*parsed.Value())[i])["id"]->AsString() == name)
-					e.index = i;
+			e.index = out->index;
 		rig.id = e.id;
 		doc = Doc{e, std::move(rig), def, false, {}, {}};
 		catalogRequested = false; // le catalogue relira le nouveau fichier
@@ -1518,14 +1508,8 @@ void ModelWorkshop::NewModel(int preset) {
 	dataio::NodePtr def = voxel::RigToJson(rig, dataio::Node::MakeObject());
 	def->Set("id", dataio::Node::MakeString(name));
 	def->Set("displayName", dataio::Node::MakeString(displayName));
-	std::optional<std::string> out;
-	if (auto parsed = dataio::ParseJson(text); parsed && parsed.Value()->IsArray())
-		for (size_t i = 0; i < parsed.Value()->Size(); ++i)
-			if ((*(*parsed.Value())[i])["id"]->AsString() == name)
-				out = dataio::ReplaceJsonArrayElement(text, i, def);
-	if (!out)
-		out = dataio::AppendJsonArrayElement(text, def);
-	if (!out || !WriteText(file, *out)) {
+	const auto out = dataio::UpsertJsonArrayElement(text, def); // remplace celui du même nom
+	if (!out || !WriteText(file, out->text)) {
 		s.status = i18n::Fmt("studio.model.error.write", file.string());
 		return;
 	}
@@ -1535,10 +1519,7 @@ void ModelWorkshop::NewModel(int preset) {
 	e.kind = ModelKind::Model;
 	e.format = voxel::ModelFormat::Rig;
 	e.file = file;
-	if (auto parsed = dataio::ParseJson(*out))
-		for (size_t i = 0; i < parsed.Value()->Size(); ++i)
-			if ((*(*parsed.Value())[i])["id"]->AsString() == name)
-				e.index = i;
+		e.index = out->index;
 	s.doc = Impl::Doc{e, std::move(rig), def, false, {}, {}};
 	s.undo.clear();
 	s.redo.clear();
@@ -1615,15 +1596,8 @@ bool ModelWorkshop::CreateBlock() {
 		in->Set("toggle", dataio::Node::MakeString(name + "_on"));
 		def->Set("interact", std::move(in));
 	}
-	// Remplace une variante du même nom, sinon ajoute.
-	std::optional<std::string> out;
-	if (auto parsed = dataio::ParseJson(text); parsed && parsed.Value()->IsArray())
-		for (size_t i = 0; i < parsed.Value()->Size(); ++i)
-			if ((*(*parsed.Value())[i])["id"]->AsString() == name)
-				out = dataio::ReplaceJsonArrayElement(text, i, def);
-	if (!out)
-		out = dataio::AppendJsonArrayElement(text, def);
-	if (!out || !WriteText(file, *out)) {
+	const auto out = dataio::UpsertJsonArrayElement(text, def); // remplace celui du même nom
+	if (!out || !WriteText(file, out->text)) {
 		s.status = i18n::Fmt("studio.model.error.write", file.string());
 		return false;
 	}
@@ -3921,13 +3895,13 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 				}
 				if (best < 7.f && s.dragAxis < 0 && u.MouseIn(r))
 					hoverAxis = a;
-				const sdl3::Color col = hot || hoverAxis == a ? Rgba(255, 230, 120) : kAxisColors[a];
+				const sdl3::Color col = hot || hoverAxis == a ? Rgba(255, 230, 120) : kAxisColors[size_t(a)];
 				if (pts.size() >= 4)
 					c.Polyline(pts.data(), pts.size() / 2, col, hot || hoverAxis == a ? 3.f : 2.f);
 			} else {
 				if (DistToSegment(u.MouseX(), u.MouseY(), gx, gy, tx, ty) < 8.f && s.dragAxis < 0 && u.MouseIn(r))
 					hoverAxis = a;
-				const sdl3::Color col = hot || hoverAxis == a ? Rgba(255, 230, 120) : kAxisColors[a];
+				const sdl3::Color col = hot || hoverAxis == a ? Rgba(255, 230, 120) : kAxisColors[size_t(a)];
 				c.Line(gx, gy, tx, ty, col, 3.f);
 				if (s.tool == Impl::Tool::Move)
 					c.FillCircle(tx, ty, 6, col);

@@ -13,6 +13,7 @@
 #include <string_view>
 #include <thread>
 
+#include <core/clock.hpp>
 #include <core/log.hpp>
 #include <core/paths.hpp>
 
@@ -250,17 +251,12 @@ std::string Start(const Options &options) {
 		core::log::Error("diagnostics : dossier {} : {}", dir.string(), ec.message());
 		return {};
 	}
-	const std::time_t t = std::time(nullptr);
-	std::tm tm{};
 #if defined(_WIN32)
-	localtime_s(&tm, &t);
 	const long pid = 0;
 #else
-	localtime_r(&t, &tm);
 	const long pid = long(::getpid());
 #endif
-	char stamp[32];
-	std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
+	const std::string stamp = core::LocalTimeText("%Y%m%d-%H%M%S");
 	const std::string app = options.app.empty() ? "app" : options.app;
 	s.base = (dir / std::format("{}_{}_{}", app, stamp, pid)).string();
 	s.options = options;

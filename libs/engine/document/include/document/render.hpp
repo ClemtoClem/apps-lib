@@ -58,6 +58,16 @@ struct DrawCommand {
 	std::vector<double> points;
 };
 
+/// Appelle `draw(décalage, mot)` pour chaque mot de `text`, le décalage (points) étant celui des métriques du
+/// moteur : les largeurs affichées concordent avec la mise en page, quelle que soit la police de rendu.
+template <typename Fn> void ForEachWord(const std::string &text, const pdf::FontRef &font, double size, Fn &&draw) {
+	for (size_t start = text.find_first_not_of(' '); start != std::string::npos;) {
+		const size_t end = std::min(text.find(' ', start), text.size());
+		draw(font.TextWidth(std::string_view(text).substr(0, start), size), std::string_view(text).substr(start, end - start));
+		start = text.find_first_not_of(' ', end);
+	}
+}
+
 struct DisplayList {
 	double width = 0, height = 0;
 	NodeId page = kNoNode;

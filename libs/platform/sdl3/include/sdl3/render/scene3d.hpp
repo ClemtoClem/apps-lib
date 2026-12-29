@@ -42,8 +42,6 @@ struct Transform {
 	[[nodiscard]] math::FVector3 InverseTransformDirection(const math::FVector3 &d) const noexcept;
 };
 
-/// Distance d'entrée d'un rayon dans une boîte (méthode des dalles) ; nullopt sans intersection.
-[[nodiscard]] std::optional<float> IntersectRayAabb(const math::FRay &ray, const math::FAABB &box) noexcept;
 
 /// Caméra de vue 3D. Distincte de `sdl3::Camera` (le périphérique vidéo de SDL).
 struct Camera3D {

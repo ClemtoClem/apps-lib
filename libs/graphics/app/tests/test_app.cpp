@@ -73,7 +73,7 @@ TEST(Config_ParseArgs) {
 }
 
 TEST(Theme_Midnight) {
-	const ui::Theme theme = app::MidnightTheme();
+	const ui::Theme theme = ui::MidnightTheme();
 	CHECK_EQ(theme.accent.b, 255);
 	CHECK(theme.background.r < 40 && theme.background.b < 40);
 	CHECK_EQ(theme.accentText.r, 255); // texte blanc sur l'accent bleu

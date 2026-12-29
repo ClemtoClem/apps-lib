@@ -9,38 +9,35 @@ using namespace gamekit;
 
 namespace {
 
-struct FakeScreen : Screen {
-	explicit FakeScreen(int *alive, bool exit = false, int *exitsOut = nullptr)
-		: m_alive(alive), m_exit(exit), m_exitsOut(exitsOut) {
-		++*m_alive;
-	}
-	~FakeScreen() override { --*m_alive; }
-
-	void OnEnter() override { ++enters; }
-	void OnExit() override {
-		++exits;
-		if (m_exitsOut)
-			++*m_exitsOut;
-	}
-	void Update(double dt) override {
-		++updates;
-		lastDt = dt;
-	}
-	[[nodiscard]] bool WantsExit() const override { return m_exit; }
-
-	int *m_alive;
-	bool m_exit;
-	int *m_exitsOut;
+/// Appels reçus par un écran, tenus hors de lui : la pile détruit l'écran avant que le test ne les lise.
+struct Calls {
+	int alive = 0;
 	int enters = 0;
 	int exits = 0;
 	int updates = 0;
 	double lastDt = 0.0;
 };
 
+struct FakeScreen : Screen {
+	explicit FakeScreen(Calls &calls) : m_calls(calls) { ++m_calls.alive; }
+	~FakeScreen() override { --m_calls.alive; }
+
+	void OnEnter() override { ++m_calls.enters; }
+	void OnExit() override { ++m_calls.exits; }
+	void Update(double dt) override {
+		++m_calls.updates;
+		m_calls.lastDt = dt;
+	}
+	[[nodiscard]] bool WantsExit() const override { return m_exit; }
+
+	Calls &m_calls;
+	bool m_exit = false;
+};
+
 } // namespace
 
 TEST(SceneStack_PushPopReplace) {
-	int alive = 0;
+	Calls first, second, third, refused;
 	{
 		SceneStack stack(2);
 		CHECK(stack.Empty());
@@ -50,65 +47,60 @@ TEST(SceneStack_PushPopReplace) {
 		CHECK_FALSE(stack.Pop());
 		CHECK_FALSE(stack.Replace(nullptr));
 
-		auto first = std::make_unique<FakeScreen>(&alive);
-		FakeScreen *firstRaw = first.get();
-		REQUIRE(stack.Push(std::move(first)));
-		CHECK_EQ(firstRaw->enters, 1);
+		REQUIRE(stack.Push(std::make_unique<FakeScreen>(first)));
+		const Screen *const firstScreen = stack.Top();
+		CHECK_EQ(first.enters, 1);
 		CHECK_EQ(stack.Size(), 1u);
-		CHECK(stack.Top() == firstRaw);
-		CHECK_EQ(alive, 1);
+		CHECK_EQ(first.alive, 1);
 
 		// Seul l'écran du dessus est mis à jour.
-		auto second = std::make_unique<FakeScreen>(&alive);
-		FakeScreen *secondRaw = second.get();
-		REQUIRE(stack.Push(std::move(second)));
+		auto screen = std::make_unique<FakeScreen>(second);
+		FakeScreen *const secondScreen = screen.get();
+		REQUIRE(stack.Push(std::move(screen)));
+		CHECK(stack.Top() == secondScreen);
 		stack.Update(0.25);
-		CHECK_EQ(secondRaw->updates, 1);
-		CHECK_NEAR(secondRaw->lastDt, 0.25, 1e-9);
-		CHECK_EQ(firstRaw->updates, 0);
+		CHECK_EQ(second.updates, 1);
+		CHECK_NEAR(second.lastDt, 0.25, 1e-9);
+		CHECK_EQ(first.updates, 0);
 		CHECK_FALSE(stack.WantsExit());
-		secondRaw->m_exit = true;
+		secondScreen->m_exit = true;
 		CHECK(stack.WantsExit());
 
 		// Capacité atteinte : refus, l'écran refusé n'est pas conservé.
-		CHECK_FALSE(stack.Push(std::make_unique<FakeScreen>(&alive)));
-		CHECK_EQ(alive, 2);
+		CHECK_FALSE(stack.Push(std::make_unique<FakeScreen>(refused)));
+		CHECK_EQ(refused.alive, 0);
+		CHECK_EQ(refused.enters, 0);
 		CHECK_EQ(stack.Size(), 2u);
 
 		// Pop : OnExit puis destruction de l'écran du dessus.
 		REQUIRE(stack.Pop());
-		CHECK_EQ(secondRaw->exits, 1);
-		CHECK_EQ(alive, 1);
-		CHECK(stack.Top() == firstRaw);
+		CHECK_EQ(second.exits, 1);
+		CHECK_EQ(second.alive, 0);
+		CHECK_EQ(first.alive, 1);
+		CHECK(stack.Top() == firstScreen);
 
 		// Replace : sortie de l'ancien, entrée du nouveau.
-		FakeScreen *thirdRaw = nullptr;
-		{
-			auto third = std::make_unique<FakeScreen>(&alive);
-			thirdRaw = third.get();
-			REQUIRE(stack.Replace(std::move(third)));
-		}
-		CHECK_EQ(firstRaw->exits, 1);
-		CHECK_EQ(thirdRaw->enters, 1);
-		CHECK_EQ(alive, 1);
-		CHECK(stack.Top() == thirdRaw);
+		REQUIRE(stack.Replace(std::make_unique<FakeScreen>(third)));
+		CHECK_EQ(first.exits, 1);
+		CHECK_EQ(first.alive, 0);
+		CHECK_EQ(third.enters, 1);
+		CHECK_EQ(third.alive, 1);
+		CHECK_EQ(stack.Size(), 1u);
 
 		stack.Clear();
-		CHECK_EQ(thirdRaw->exits, 1);
+		CHECK_EQ(third.exits, 1);
+		CHECK_EQ(third.alive, 0);
 		CHECK(stack.Empty());
-		CHECK_EQ(alive, 0);
 	}
-	CHECK_EQ(alive, 0);
 
 	// Une pile détruite avec des écrans appelle OnExit et libère tout.
-	alive = 0;
-	int totalExits = 0;
+	Calls last;
 	{
 		SceneStack stack;
 		CHECK_EQ(stack.Capacity(), SceneStack::kDefaultCapacity);
-		REQUIRE(stack.Push(std::make_unique<FakeScreen>(&alive, false, &totalExits)));
-		CHECK_EQ(alive, 1);
+		REQUIRE(stack.Push(std::make_unique<FakeScreen>(last)));
+		CHECK_EQ(last.alive, 1);
 	}
-	CHECK_EQ(alive, 0);
-	CHECK_EQ(totalExits, 1);
+	CHECK_EQ(last.alive, 0);
+	CHECK_EQ(last.exits, 1);
 }

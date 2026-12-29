@@ -264,7 +264,7 @@ std::vector<Index> MirrorTwins(const Mesh &mesh, float reach) {
 // Orientation
 // ══════════════════════════════════════════════════════════════════════════
 
-std::array<float, 3> AnglesOf(const std::array<FVector3, 3> &a) { // Rz · Ry · Rx, comme `RotEuler`
+std::array<float, 3> AnglesOf(const std::array<FVector3, 3> &a) { // Rz · Ry · Rx, comme `math::RotateEulerXYZ`
 	return {std::atan2(a[1].z, a[2].z) * kDegrees, std::asin(std::clamp(-a[0].z, -1.f, 1.f)) * kDegrees, std::atan2(a[0].y, a[0].x) * kDegrees};
 }
 std::array<FVector3, 3> AxesOf(const std::array<float, 3> &degrees) {

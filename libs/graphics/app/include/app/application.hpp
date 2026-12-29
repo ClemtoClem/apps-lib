@@ -54,16 +54,6 @@
 
 namespace app {
 
-/// Thème sombre bleuté commun aux applications (fond nuit, accent bleu).
-[[nodiscard]] ui::Theme MidnightTheme();
-/// Thème clair (fond gris très pâle, panneaux blancs, accent bleu).
-[[nodiscard]] ui::Theme LightTheme();
-/// Thème à contraste élevé (noir, blanc, accent jaune).
-[[nodiscard]] ui::Theme ContrastTheme();
-/// Thème « casual » des jeux : fond indigo, panneaux violets, accent corail,
-/// grands rayons et marges généreuses (adapté au tactile).
-[[nodiscard]] ui::Theme CasualTheme();
-
 struct AppConfig {
 	std::string title = "apps-lib";
 	int width = 1280;
@@ -92,7 +82,7 @@ struct AppConfig {
 	/// avant le dessin 2D (`SceneColor`/`SceneDepth`/`PostColor`, `SetSceneVisible`).
 	/// Implique `gpu`.
 	bool scene = false;
-	ui::Theme theme = MidnightTheme();
+	ui::Theme theme = ui::MidnightTheme();
 	FixedStepClock::Config clock{};
 	/// 0 : illimité ; sinon arrêt après ce nombre d'images (`--frames=N`). Avec
 	/// `recordDirectory`, ce sont les images enregistrées (après l'attente `minSeconds`).

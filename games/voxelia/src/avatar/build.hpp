@@ -90,7 +90,6 @@ void AddSail(Geom &g, BoneId bone, FVector3 a, FVector3 b, FVector3 c, FVector3 
 void AddChamfer(Geom &g, BoneId bone, FVector3 mn, FVector3 mx, const Paint &paint, float cut = 0.28f);
 int AddBone(Geom &g, AvatarPart source, int parent, FVector3 pivot, FVector3 gain, FVector3 rest = {});
 void BuildHead(Geom &g, const Appearance &a, const RigGeom &rg);
-FVector3 RotEuler(FVector3 v, const FVector3 &r);
 
 /// Tube souple ou raide (queue, corne, tentacule, corps de serpent).
 struct TubeStyle {

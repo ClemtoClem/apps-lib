@@ -74,7 +74,6 @@ public:
 	void RunBlockTick(size_t index, int x, int y, int z, const std::string &block);
 
 	[[nodiscard]] bool HasGenerator(std::string_view id) const { return m_generators.contains(id); }
-	[[nodiscard]] std::vector<std::string> GeneratorIds() const;
 	bool RunGenerator(std::string_view id, const voxel::IVec3 &coord, std::span<voxel::BlockId> voxels, uint64_t seed);
 	[[nodiscard]] std::optional<math::FVector3> GeneratorSpawn(std::string_view id, uint64_t seed);
 	[[nodiscard]] std::string GeneratorBiome(std::string_view id, int x, int z, uint64_t seed);
@@ -94,7 +93,6 @@ public:
 	void RegisterModule(std::string_view module, std::vector<std::pair<std::string, ApiFn>> fns);
 	[[nodiscard]] int ResolveApi(std::string_view key);
 	Value CallApi(int id, std::span<const Value> args);
-	void SetActivePlugin(std::string_view plugin);
 
 private:
 	struct Plugin {

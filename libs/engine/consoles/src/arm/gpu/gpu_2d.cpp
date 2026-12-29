@@ -22,11 +22,8 @@ Gpu2D::Gpu2D(Core *core_, bool engine_) : m_core(core_), m_engine(engine_) {
     }
 }
 
-uint32_t Gpu2D::Rgb5ToRgb6(uint32_t color) {
-    uint8_t r = ((color >> 0) & 0x1F) * 2;
-    uint8_t g = ((color >> 5) & 0x1F) * 2;
-    uint8_t b = ((color >> 10) & 0x1F) * 2;
-    return (color & 0xFFFC0000) | (b << 12) | (g << 6) | r;
+uint32_t Gpu2D::Rgb5ToRgb6(uint32_t color) { // chaque composante doublée et écartée d'un bit de plus
+    return (color & 0xFFFC0000) | (color & 0x7C00) << 3 | (color & 0x03E0) << 2 | (color & 0x001F) << 1;
 }
 
 void Gpu2D::DrawGbaScanline(int line) {

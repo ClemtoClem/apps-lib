@@ -238,7 +238,7 @@ TEST(AvatarClips, Sheet) {
 			const auto px = RenderAvatar(a, kW, kH, cam, st);
 			const int at = int(n) * 4 + s, x0 = at % columns * kW, y0 = at / columns * kH;
 			for (int y = 0; y < kH; ++y)
-				std::copy_n(px.begin() + y * kW * 4, kW * 4, sheet.begin() + (size_t(y0 + y) * size_t(kW * columns) + size_t(x0)) * 4);
+				std::copy_n(px.begin() + y * kW * 4, kW * 4, sheet.begin() + (ptrdiff_t(y0 + y) * (kW * columns) + x0) * 4);
 		}
 	std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char *>(sheet.data()), std::streamsize(sheet.size()));
 	std::printf("planche %dx%d\n", kW * columns, kH * rows);

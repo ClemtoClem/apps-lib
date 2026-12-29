@@ -41,11 +41,6 @@ void Game::RemovePuppet(uint64_t id) {
 	m_puppets.erase(it);
 }
 
-void Game::ClearPuppets() {
-	while (!m_puppets.empty())
-		RemovePuppet(m_puppets.begin()->first);
-}
-
 void Game::UpdatePuppets(float dt) {
 	DIAG_ZONE("Game::UpdatePuppets");
 	constexpr float kStep = 0.1f; // deux envois du serveur : le mouvement reste fluide

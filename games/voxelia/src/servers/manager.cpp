@@ -108,98 +108,6 @@ std::vector<CommandRow> CommandRows(const Permissions &p) {
 	return out;
 }
 
-std::string EncodeInfo(const std::vector<CommandRow> &commands, const FeatureRegistry &features) {
-	dataio::NodePtr root = N::MakeObject(), list = N::MakeArray(), rules = N::MakeArray();
-	for (const CommandRow &c : commands) {
-		dataio::NodePtr o = N::MakeObject();
-		o->Set("id", N::MakeString(c.id));
-		o->Set("usage", N::MakeString(c.usage));
-		o->Set("description", N::MakeString(c.description));
-		o->Set("category", N::MakeString(c.category));
-		o->Set("roles", N::MakeInt(c.roles));
-		o->Set("defaults", N::MakeInt(c.defaults));
-		o->Set("enabled", N::MakeBool(c.enabled));
-		o->Set("cheat", N::MakeBool(c.cheat));
-		o->Set("modified", N::MakeBool(c.modified));
-		o->Set("blocked", N::MakeBool(c.blocked));
-		list->Push(std::move(o));
-	}
-	for (const Feature &f : features.All()) {
-		if (f.hidden)
-			continue;
-		dataio::NodePtr o = N::MakeObject(), params = N::MakeArray();
-		o->Set("id", N::MakeString(f.id));
-		o->Set("name", N::MakeString(f.name));
-		o->Set("description", N::MakeString(f.description));
-		o->Set("category", N::MakeString(f.category));
-		o->Set("enabled", N::MakeBool(f.enabled));
-		o->Set("modified", N::MakeBool(f.Modified()));
-		for (const FeatureParam &p : f.params) {
-			dataio::NodePtr q = N::MakeObject(), options = N::MakeArray();
-			q->Set("key", N::MakeString(p.key));
-			q->Set("label", N::MakeString(p.label.empty() ? p.key : p.label));
-			q->Set("value", p.value);
-			for (const std::string &v : p.options)
-				options->Push(N::MakeString(v));
-			q->Set("options", std::move(options));
-			params->Push(std::move(q));
-		}
-		o->Set("params", std::move(params));
-		rules->Push(std::move(o));
-	}
-	root->Set("commands", std::move(list));
-	root->Set("rules", std::move(rules));
-	return dataio::WriteJson(root, -1).CStr();
-}
-
-bool DecodeInfo(std::string_view json, std::vector<CommandRow> &commands, std::vector<Rule> &rules) {
-	auto parsed = dataio::ParseJson(json);
-	if (!parsed || !parsed.Value()->IsObject())
-		return false;
-	commands.clear();
-	rules.clear();
-	for (const dataio::NodePtr &n : (*parsed.Value())["commands"]->AsArray()) {
-		const N &o = *n;
-		CommandRow c;
-		c.id = std::string(o["id"]->AsString());
-		c.usage = std::string(o["usage"]->AsString());
-		c.description = std::string(o["description"]->AsString());
-		c.category = std::string(o["category"]->AsString());
-		c.roles = RoleMask(o["roles"]->AsInt() & kEveryone);
-		c.defaults = RoleMask(o["defaults"]->AsInt() & kEveryone);
-		c.enabled = o["enabled"]->AsBool(true);
-		c.cheat = o["cheat"]->AsBool(false);
-		c.modified = o["modified"]->AsBool(false);
-		c.blocked = o["blocked"]->AsBool(false);
-		commands.push_back(std::move(c));
-	}
-	for (const dataio::NodePtr &n : (*parsed.Value())["rules"]->AsArray()) {
-		const N &o = *n;
-		Rule r;
-		r.id = std::string(o["id"]->AsString());
-		r.name = std::string(o["name"]->AsString());
-		r.description = std::string(o["description"]->AsString());
-		r.category = std::string(o["category"]->AsString());
-		r.enabled = o["enabled"]->AsBool(true);
-		r.modified = o["modified"]->AsBool(false);
-		for (const dataio::NodePtr &m : o["params"]->AsArray()) {
-			const N &q = *m;
-			RuleParam p;
-			p.key = std::string(q["key"]->AsString());
-			p.label = std::string(q["label"]->AsString());
-			const N &v = *q["value"];
-			p.isBool = v.IsBool();
-			p.isNumber = v.IsNumber();
-			p.value = p.isBool ? (v.AsBool() ? "true" : "false") : p.isNumber ? std::format("{:g}", v.AsNumber()) : std::string(v.AsString());
-			for (const dataio::NodePtr &x : q["options"]->AsArray())
-				p.options.emplace_back(x->AsString());
-			r.params.push_back(std::move(p));
-		}
-		rules.push_back(std::move(r));
-	}
-	return true;
-}
-
 // ── Gestionnaire ────────────────────────────────────────────────────────────
 Manager::Manager(fs::path root, fs::path plugins) : m_root(std::move(root)), m_plugins(std::move(plugins)) {
 	std::error_code ec;
@@ -296,7 +204,6 @@ void Manager::Closed(Server &s, double now) {
 	s.socket.reset();
 	s.nextTry = now + 0.5;
 	s.stats = {};
-	s.rules.clear();
 	s.tps.clear();
 	s.memory.clear();
 	s.players.clear();
@@ -416,10 +323,6 @@ void Manager::UpdateLink(Server &s, double now) {
 			Changed(s);
 			break;
 		}
-		case net::ToClient::Commands:
-			if (DecodeInfo(r.Text(net::kMaxToClient), s.commands, s.rules))
-				Changed(s);
-			break;
 		case net::ToClient::Refused: s.link->Close(); break;
 		default: break;
 		}

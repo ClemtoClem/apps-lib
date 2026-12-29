@@ -30,13 +30,6 @@ int IntArg(Args a, size_t i, int def = 0) { return i < a.size() ? int(std::floor
 
 } // namespace
 
-std::vector<std::string> PluginHost::GeneratorIds() const {
-	std::vector<std::string> ids;
-	for (const auto &[id, g] : m_generators)
-		ids.push_back(id);
-	return ids;
-}
-
 bool PluginHost::RunGenerator(std::string_view id, const voxel::IVec3 &coord, std::span<voxel::BlockId> voxels, uint64_t seed) {
 	const auto it = m_generators.find(id);
 	if (it == m_generators.end() || it->second.failed)

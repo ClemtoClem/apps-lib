@@ -14,6 +14,7 @@
 #include <core/string.hpp>
 #include <diagnostics/trace.hpp>
 #include <i18n/i18n.hpp>
+#include <sdl3/core/thread.hpp>
 #include <sdl3/render/canvas.hpp>
 
 #include "voxelia/avatar/voxel_io.hpp"
@@ -337,6 +338,7 @@ size_t Content::BuildLayers(jobs::ThreadPool &pool) {
 	std::vector<LayerImages> images(names.size());
 	std::atomic<size_t> missing{0};
 	missingNames.assign(names.size(), {});
+	sdl3::PrepareForThreads(); // un serveur n'initialise pas SDL
 	jobs::ParallelFor(pool, 0, names.size(), 8, [&](size_t i) {
 		images[i] = RasterizeLayer(plugins, names[i]);
 		if (images[i].frames.empty()) {

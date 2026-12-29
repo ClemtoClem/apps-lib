@@ -6,8 +6,19 @@
 namespace math {
 namespace {
 
-constexpr float kGrad3[12][3] = {{1, 1, 0}, {-1, 1, 0}, {1, -1, 0}, {-1, -1, 0}, {1, 0, 1}, {-1, 0, 1},
-								 {1, 0, -1}, {-1, 0, -1}, {0, 1, 1}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}};
+struct Gradient {
+	float x, y, z;
+};
+
+/// Gradient de chaque valeur de permutation : les douze arêtes du cube, répétées (évite un modulo par coin).
+constexpr std::array<Gradient, 256> kGradients = [] {
+	constexpr Gradient edges[12] = {{1, 1, 0}, {-1, 1, 0}, {1, -1, 0}, {-1, -1, 0}, {1, 0, 1}, {-1, 0, 1},
+									{1, 0, -1}, {-1, 0, -1}, {0, 1, 1}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}};
+	std::array<Gradient, 256> all{};
+	for (size_t i = 0; i < all.size(); ++i)
+		all[i] = edges[i % 12];
+	return all;
+}();
 
 inline int Floor(float v) noexcept {
 	const int i = static_cast<int>(v);
@@ -46,13 +57,13 @@ float SimplexNoise::Noise2(float xin, float yin) const noexcept {
 	const float x1 = x0 - static_cast<float>(i1) + G2, y1 = y0 - static_cast<float>(j1) + G2;
 	const float x2 = x0 - 1.f + 2.f * G2, y2 = y0 - 1.f + 2.f * G2;
 	const int ii = i & 255, jj = j & 255;
-	auto corner = [&](float x, float y, int gi) {
+	auto corner = [&](float x, float y, uint8_t gi) {
 		float tt = 0.5f - x * x - y * y;
 		if (tt < 0)
 			return 0.f;
 		tt *= tt;
-		const float *g = kGrad3[gi % 12];
-		return tt * tt * (g[0] * x + g[1] * y);
+		const Gradient &g = kGradients[gi];
+		return tt * tt * (g.x * x + g.y * y);
 	};
 	const float n0 = corner(x0, y0, m_perm[static_cast<size_t>(ii + m_perm[static_cast<size_t>(jj)])]);
 	const float n1 = corner(x1, y1, m_perm[static_cast<size_t>(ii + i1 + m_perm[static_cast<size_t>(jj + j1)])]);
@@ -80,14 +91,14 @@ float SimplexNoise::Noise3(float xin, float yin, float zin) const noexcept {
 	const float x2 = x0 - static_cast<float>(i2) + 2 * G3, y2 = y0 - static_cast<float>(j2) + 2 * G3, z2 = z0 - static_cast<float>(k2) + 2 * G3;
 	const float x3 = x0 - 1 + 3 * G3, y3 = y0 - 1 + 3 * G3, z3 = z0 - 1 + 3 * G3;
 	const int ii = i & 255, jj = j & 255, kk = k & 255;
-	auto p = [&](int v) { return static_cast<int>(m_perm[static_cast<size_t>(v)]); };
-	auto corner = [&](float x, float y, float z, int gi) {
+	auto p = [&](int v) { return m_perm[static_cast<size_t>(v)]; };
+	auto corner = [&](float x, float y, float z, uint8_t gi) {
 		float tt = 0.6f - x * x - y * y - z * z;
 		if (tt < 0)
 			return 0.f;
 		tt *= tt;
-		const float *g = kGrad3[gi % 12];
-		return tt * tt * (g[0] * x + g[1] * y + g[2] * z);
+		const Gradient &g = kGradients[gi];
+		return tt * tt * (g.x * x + g.y * y + g.z * z);
 	};
 	const float n0 = corner(x0, y0, z0, p(ii + p(jj + p(kk))));
 	const float n1 = corner(x1, y1, z1, p(ii + i1 + p(jj + j1 + p(kk + k1))));

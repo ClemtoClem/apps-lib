@@ -163,7 +163,7 @@ private:
 			(void)ModelOf(o); // rotation à jour
 			// Rayon dans le repère de l'objet : le paramètre t reste celui du monde.
 			const math::FRay local{o.transform.InverseTransformPoint(ray.origin), o.transform.InverseTransformDirection(ray.dir)};
-			if (const auto t = sdl3::IntersectRayAabb(local, m_r3d->Bounds(m_meshes[size_t(o.shape)])); t && *t < bestT) {
+			if (const auto t = math::RayAabbEntry(local, m_r3d->Bounds(m_meshes[size_t(o.shape)])); t && *t < bestT) {
 				bestT = *t;
 				best = int(i);
 			}

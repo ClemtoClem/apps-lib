@@ -43,24 +43,8 @@ std::optional<std::pair<ecs::Entity, float>> PickEntityRay(ecs::World &ecs, cons
 	ecs.MakeQuery<const voxel::Transform, const voxel::Body>().Each([&](ecs::Entity e, const voxel::Transform &t, const voxel::Body &b) {
 		if (e == skip || (t.position - o).LengthSq() > (maxDist + 4.f) * (maxDist + 4.f))
 			return;
-		const math::FVector3 mn = t.position - b.halfExtents, mx = t.position + b.halfExtents;
-		float tmin = 0.f, tmax = maxDist;
-		for (int a = 0; a < 3; ++a) {
-			if (std::fabs(d[a]) < 1e-8f) {
-				if (o[a] < mn[a] || o[a] > mx[a])
-					return;
-				continue;
-			}
-			float t1 = (mn[a] - o[a]) / d[a], t2 = (mx[a] - o[a]) / d[a];
-			if (t1 > t2)
-				std::swap(t1, t2);
-			tmin = std::max(tmin, t1);
-			tmax = std::min(tmax, t2);
-			if (tmin > tmax)
-				return;
-		}
-		if (!best || tmin < best->second)
-			best = std::pair{e, tmin};
+		if (const auto hit = math::RayAabbEntry({o, d}, {t.position - b.halfExtents, t.position + b.halfExtents}, maxDist); hit && (!best || *hit < best->second))
+			best = std::pair{e, *hit};
 	});
 	return best;
 }
@@ -2122,16 +2106,8 @@ void Game::PumpMeshes() {
 		return; // serveur : rien à dessiner
 	for (voxel::ChunkKey k : m_unloadScratch)
 		m_renderer->RemoveChunk(k);
-	for (voxel::MeshResult &r : m_meshScratch) {
-		std::vector<voxel::ChunkVertex> opaque(r.mesh.opaque.size()), translucent(r.mesh.translucent.size());
-		static_assert(sizeof(voxel::ChunkVertex) == sizeof(voxel::ChunkVertex));
-		std::memcpy(opaque.data(), r.mesh.opaque.data(), opaque.size() * sizeof(voxel::ChunkVertex));
-		std::memcpy(translucent.data(), r.mesh.translucent.data(), translucent.size() * sizeof(voxel::ChunkVertex));
-		std::vector<voxel::DetailVertex> detail(r.mesh.detail.size());
-		static_assert(sizeof(voxel::DetailVertex) == sizeof(voxel::DetailVertex));
-		std::memcpy(detail.data(), r.mesh.detail.data(), detail.size() * sizeof(voxel::DetailVertex));
-		m_renderer->QueueChunkMesh(r.key, r.coord * voxel::kChunkSize, std::move(opaque), std::move(translucent), std::move(detail));
-	}
+	for (voxel::MeshResult &r : m_meshScratch)
+		m_renderer->QueueChunkMesh(r.key, r.coord * voxel::kChunkSize, std::move(r.mesh.opaque), std::move(r.mesh.translucent), std::move(r.mesh.detail));
 }
 
 void Game::Save() {
@@ -2265,20 +2241,25 @@ void Game::UpdateLightVolume() {
 	m_renderer->SetShadowVolume(m_lightOpacity, kSize, center.ToFloat(), blockLight ? std::span<const uint8_t>(light) : std::span<const uint8_t>{});
 }
 
+std::optional<size_t> Game::LightCell(const math::FVector3 &p) const {
+	if (m_lightLevel.empty())
+		return std::nullopt; // volume pas encore calculé : son centre n'a pas de sens
+	constexpr int kHalf = kLightVolume / 2;
+	const math::IVec3 q = math::FloorToInt(p) - m_lightCenter + math::IVec3{kHalf, kHalf, kHalf};
+	if (q.x < 0 || q.y < 0 || q.z < 0 || q.x >= kLightVolume || q.y >= kLightVolume || q.z >= kLightVolume)
+		return std::nullopt;
+	return size_t(q.y) * kLightVolume * kLightVolume + size_t(q.z) * kLightVolume + size_t(q.x);
+}
+
 float Game::SkyLightNear(const math::FVector3 &p) const {
-	const math::IVec3 q = math::FloorToInt(p) - m_lightCenter + math::IVec3{kLightVolume / 2, kLightVolume / 2, kLightVolume / 2};
-	if (m_lightSky.empty() || q.x < 0 || q.y < 0 || q.z < 0 || q.x >= kLightVolume || q.y >= kLightVolume || q.z >= kLightVolume)
-		return p.y >= float(m_world->SurfaceHeight(math::FastFloor(p.x), math::FastFloor(p.z))) - 1.f ? 1.f : 0.f;
-	return float(m_lightSky[size_t(q.y) * kLightVolume * kLightVolume + size_t(q.z) * kLightVolume + size_t(q.x)]) / 15.f;
+	if (const auto cell = LightCell(p); cell && *cell < m_lightSky.size())
+		return float(m_lightSky[*cell]) / 15.f;
+	return p.y >= float(m_world->SurfaceHeight(math::FastFloor(p.x), math::FastFloor(p.z))) - 1.f ? 1.f : 0.f;
 }
 
 float Game::BlockLightNear(const math::FVector3 &p) const {
-	if (m_lightLevel.empty())
-		return 0.f;
-	const math::IVec3 q = math::FloorToInt(p) - m_lightCenter + math::IVec3{kLightVolume / 2, kLightVolume / 2, kLightVolume / 2};
-	if (q.x < 0 || q.y < 0 || q.z < 0 || q.x >= kLightVolume || q.y >= kLightVolume || q.z >= kLightVolume)
-		return 0.f;
-	return float(m_lightLevel[size_t(q.y) * kLightVolume * kLightVolume + size_t(q.z) * kLightVolume + size_t(q.x)]) / 15.f;
+	const auto cell = LightCell(p);
+	return cell ? float(m_lightLevel[*cell]) / 15.f : 0.f;
 }
 
 const Game::DroppedItem &Game::DroppedOf(ecs::Entity e, std::string_view props) {

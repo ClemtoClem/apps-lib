@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iterator>
 
+#include <core/clock.hpp>
 #include <core/string.hpp>
 #include <dataio/json.hpp>
 #include <i18n/i18n.hpp>
@@ -43,27 +44,8 @@ bool WriteAll(const fs::path &file, std::string_view text, bool secret = false) 
 
 std::string Lower(std::string_view s) { return std::string(String(std::string(s)).ToLower()); }
 
-std::tm LocalTime() {
-	const std::time_t t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-	std::tm tm{};
-#if defined(_WIN32)
-	localtime_s(&tm, &t);
-#else
-	localtime_r(&t, &tm);
-#endif
-	return tm;
-}
-
-std::string DateText(bool seconds) {
-	const std::tm t = LocalTime();
-	const std::string s = std::format("{:02}/{:02}/{:04} {:02}:{:02}", t.tm_mday, t.tm_mon + 1, t.tm_year + 1900, t.tm_hour, t.tm_min);
-	return seconds ? s + std::format(":{:02}", t.tm_sec) : s;
-}
-
-std::string DateId() {
-	const std::tm t = LocalTime();
-	return std::format("{:04}{:02}{:02}-{:02}{:02}{:02}", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
-}
+std::string DateText(bool seconds) { return core::LocalTimeText(seconds ? "%d/%m/%Y %H:%M:%S" : "%d/%m/%Y %H:%M"); }
+std::string DateId() { return core::LocalTimeText("%Y%m%d-%H%M%S"); }
 
 /// Nom de dossier sûr : lettres, chiffres, tirets.
 std::string Slug(std::string_view s) {
@@ -208,8 +190,8 @@ bool ServerConfig::Set(std::string_view key, std::string_view value) {
 		return role && flag(roles[size_t(*role)].open);
 	}
 	bool done = false;
-	VisitNumbers(*this, [&](std::string_view name, auto &field, const math::I32Parameter &p) {
-		if (name != key)
+	VisitNumbers(*this, [&](std::string_view id, auto &field, const math::I32Parameter &p) {
+		if (id != key)
 			return;
 		char *end = nullptr;
 		const std::string text(value);
@@ -219,8 +201,8 @@ bool ServerConfig::Set(std::string_view key, std::string_view value) {
 		field = std::decay_t<decltype(field)>(std::clamp<long>(n, p.min, p.max));
 		done = true;
 	});
-	VisitFlags(*this, [&](std::string_view name, bool &field) {
-		if (name == key)
+	VisitFlags(*this, [&](std::string_view id, bool &field) {
+		if (id == key)
 			done = flag(field);
 	});
 	return done;
@@ -236,12 +218,12 @@ std::optional<std::string> ServerConfig::Get(std::string_view key) const {
 	if (key == "motd") return motd;
 	if (key == "rules") return rules;
 	std::optional<std::string> out;
-	VisitNumbers(*this, [&](std::string_view name, const auto &field, const math::I32Parameter &) {
-		if (name == key)
+	VisitNumbers(*this, [&](std::string_view id, const auto &field, const math::I32Parameter &) {
+		if (id == key)
 			out = std::to_string(field);
 	});
-	VisitFlags(*this, [&](std::string_view name, const bool &field) {
-		if (name == key)
+	VisitFlags(*this, [&](std::string_view id, const bool &field) {
+		if (id == key)
 			out = flag(field);
 	});
 	return out;

@@ -21,7 +21,6 @@ using build::kLower;
 using build::kPi;
 using build::PartRing;
 using build::Ring;
-using build::RotEuler;
 using dataio::Node;
 using dataio::NodePtr;
 using voxel::AvatarPart;
@@ -238,7 +237,7 @@ Posed PoseRest(const MeshPiece &piece, const Appearance &look, const RigGeom &to
 	const FVector3 base = PivotOf(from, a.bone) + a.at, size = Of(piece.scale), turn = Of(piece.rotation) * (kPi / 180.f), offset = Of(piece.offset);
 	out.rest.reserve(mesh.points.size());
 	for (const FVector3 &p : mesh.points)
-		out.rest.push_back(RotEuler(FVector3{p.x * size.x, p.y * size.y, p.z * size.z}, turn) + offset + base);
+		out.rest.push_back(math::RotateEulerXYZ(FVector3{p.x * size.x, p.y * size.y, p.z * size.z}, turn) + offset + base);
 	out.weights.assign(mesh.points.size(), {a.bone, a.bone, 0.f});
 	if (piece.fit == PieceFit::Rigid) {
 		if (same)
@@ -566,7 +565,7 @@ PieceFrame FrameOf(const MeshPiece &piece, const Appearance &look, const BodySha
 	const FVector3 pivot = PivotOf(from, a.bone), turn = Of(piece.rotation) * (kPi / 180.f);
 	PieceFrame f;
 	f.origin = pivot + a.at + Of(piece.offset);
-	f.axes = {RotEuler({piece.scale[0], 0, 0}, turn), RotEuler({0, piece.scale[1], 0}, turn), RotEuler({0, 0, piece.scale[2]}, turn)};
+	f.axes = {math::RotateEulerXYZ({piece.scale[0], 0, 0}, turn), math::RotateEulerXYZ({0, piece.scale[1], 0}, turn), math::RotateEulerXYZ({0, 0, piece.scale[2]}, turn)};
 	if (SameBody(from, to))
 		return f;
 	f.origin = WarpPoint(from, to, a.bone, f.origin - pivot) + PivotOf(to, a.bone);
@@ -783,7 +782,7 @@ void FreezePiece(Appearance &look, size_t index, const BodyShape &body) {
 	if (piece.fit == PieceFit::Fitted && used)
 		piece.limbs = used; // les mêmes membres qu'avant, même si le tissu en frôle d'autres
 	const FVector3 size = Of(piece.scale), turn = Of(piece.rotation) * (kPi / 180.f), base = body.Origin(piece.anchor) + Of(piece.offset);
-	const FVector3 x = RotEuler({1, 0, 0}, turn), y = RotEuler({0, 1, 0}, turn), z = RotEuler({0, 0, 1}, turn);
+	const FVector3 x = math::RotateEulerXYZ({1, 0, 0}, turn), y = math::RotateEulerXYZ({0, 1, 0}, turn), z = math::RotateEulerXYZ({0, 0, 1}, turn);
 	const auto safe = [](float s) { return std::fabs(s) < 1e-3f ? 1e-3f : s; };
 	for (size_t i = 0; i < rest.size(); ++i) {
 		const FVector3 d = rest[i] - base;
@@ -873,7 +872,7 @@ void PlaceOn(MeshPiece &piece, const BodyShape &body, BodyAnchor anchor, const p
 	piece.anchor = anchor;
 	const FVector3 at = body.ToAnchor(anchor, frame.point);
 	piece.offset = {at.x, at.y, at.z};
-	const float deg = 180.f / kPi; // Rz · Ry · Rx, comme `RotEuler`
+	const float deg = 180.f / kPi; // Rz · Ry · Rx, comme `math::RotateEulerXYZ`
 	piece.rotation = {std::atan2(frame.up.z, frame.forward.z) * deg, std::asin(std::clamp(-frame.right.z, -1.f, 1.f)) * deg, std::atan2(frame.right.y, frame.right.x) * deg};
 }
 

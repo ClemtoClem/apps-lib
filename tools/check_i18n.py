@@ -30,17 +30,33 @@ def fields(pattern: str) -> list[str]:
     return sorted(out)
 
 
+def first_argument_literals(source: str, start: int) -> list[str]:
+    """Littéraux du premier argument d'un appel dont la parenthèse s'ouvre juste avant `start` (hors appels imbriqués)."""
+    literals: list[str] = []
+    depth = 0
+    for token in re.finditer(r'"((?:[^"\\]|\\.)*)"|\'(?:[^\'\\]|\\.)*\'|[()\[\]{},;]', source[start:start + 2000]):
+        text = token.group(0)
+        if text[0] == '"':
+            if depth == 0:
+                literals.append(token.group(1))
+        elif text in "([{":
+            depth += 1
+        elif text in ")]}":
+            depth -= 1
+            if depth < 0:
+                break
+        elif text in ",;" and depth == 0:
+            break
+    return literals
+
+
 def string_literals(source: str) -> list[tuple[str, str]]:
     """(clé, type d'appel) pour les clés littérales de traduction."""
     calls = []
-    for pattern in (
-        r'(?:ui::|i18n::|scribe::)?(Tr|TrF|TrArg|Fmt|FmtArg)\(\s*"((?:[^"\\]|\\.)*)"',
-        r'ui::Fmt\(\s*"((?:[^"\\]|\\.)*)"',
-    ):
-        pass
-    # Approche simple : trouver chaque appel puis décoder le premier littéral.
-    for match in re.finditer(r'(?:ui::|i18n::)?(Tr|TrF|TrArg|Fmt|FmtArg)\(\s*"((?:[^"\\]|\\.)*)"', source):
-        calls.append((match.group(1), match.group(2).replace('\\"', '"').replace("\\\\", "\\")))
+    # Chaque appel, puis tous les littéraux de son premier argument : `Tr(ok ? "a.b" : "c.d")` en a deux.
+    for match in re.finditer(r'\b(Tr|TrF|TrArg|Fmt|FmtArg)\(', source):
+        for literal in first_argument_literals(source, match.end()):
+            calls.append((match.group(1), literal.replace('\\"', '"').replace("\\\\", "\\")))
     return calls
 
 
@@ -110,9 +126,10 @@ def main() -> int:
         for source in list(app.glob("src/**/*.cpp")) + list(app.glob("include/**/*.hpp")):
             text = source.read_text(encoding="utf-8", errors="ignore")
             for kind, key in string_literals(text):
-                if "." not in key or key.startswith("http"):
+                if "." not in key or key.startswith(("http", ".")):  # « .keys » : suffixe d'une clé calculée
                     continue
-                if key not in keys:
+                # « Tr("ui.clip." + id) » : préfixe complété à l'exécution, des clés doivent commencer ainsi.
+                if not (any(k.startswith(key) for k in keys) if key.endswith(".") else key in keys):
                     errors.append(f"{source.relative_to(ROOT)}: clé {kind}({key!r}) absente du catalogue")
     if errors:
         for error in errors:

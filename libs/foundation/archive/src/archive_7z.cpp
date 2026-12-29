@@ -258,7 +258,7 @@ void SevenZipReader::SetPassword(const String& password) {
 	m_cachedFolder = NONE;
 	m_cachedBytes.reset();
 	m_cachedStream.reset();
-	ResolveLinkTargets();
+	ReadLinkTargets(m_entries, m_options);
 }
 
 Result<ArchiveStream, ArchiveError> SevenZipReader::OpenEntry(size_t index) {
@@ -965,21 +965,8 @@ Option<ArchiveError> SevenZipReader::ReadHeader(BinaryReader& reader) {
 		m_entries.push_back(std::move(entry));
 		m_fileStreams.push_back(stream);
 	}
-	ResolveLinkTargets();
+	ReadLinkTargets(m_entries, m_options);
 	return NONE;
-}
-
-void SevenZipReader::ResolveLinkTargets() {
-	for (size_t i = 0; i < m_entries.size(); ++i) {
-		if (m_entries[i].type != EntryType::SYMLINK || m_entries[i].size > 4096 ||
-			!m_entries[i].linkTarget.IsEmpty() ||
-			(m_entries[i].encrypted && m_options.password.IsEmpty()))
-			continue;
-		auto target = Extract(i);
-		if (target.IsOk())
-			m_entries[i].linkTarget = String(
-				reinterpret_cast<const char*>(target.Value().data()), target.Value().size());
-	}
 }
 
 // ── SevenZipWriter ───────────────────────────────────────────────────────────

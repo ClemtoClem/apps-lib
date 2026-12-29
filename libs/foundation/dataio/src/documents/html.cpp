@@ -53,7 +53,7 @@ Option<ParseError> HtmlDocument::DecodeImpl(const String &content) {
             String tag;
             auto elemRes = ParseElement(r, tag, "");
             if (elemRes.IsError()) return Some(elemRes.Error());
-            MergeChild(root, tag, elemRes.Unwrap());
+            root->Add(tag, elemRes.Unwrap());
         } else {
             String ignored = ReadText(r); // Texte hors racine
             (void)ignored;
@@ -294,22 +294,6 @@ Result<NodePtr, ParseError> HtmlDocument::ParseAttributes(Reader &r) {
     return Ok<NodePtr>(attrs);
 }
 
-void HtmlDocument::MergeChild(NodePtr parent, const String &key, NodePtr child) {
-    if (!parent->Has(key)) {
-        parent->Set(key, child);
-        return;
-    }
-    auto existing = parent->Get(key);
-    if (existing->IsArray()) {
-        existing->Push(child);
-        return;
-    }
-    auto arr = Node::MakeArray();
-    arr->Push(existing);
-    arr->Push(child);
-    parent->Set(key, arr);
-}
-
 Option<ParseError> HtmlDocument::ParseContent(Reader &r, NodePtr parent, const String &parentTag) {
     while (true) {
         r.SkipWs();
@@ -339,7 +323,7 @@ Option<ParseError> HtmlDocument::ParseContent(Reader &r, NodePtr parent, const S
             String childTag;
             auto childRes = ParseElement(r, childTag, parentTag);
             if (childRes.IsError()) return Some(childRes.Error());
-            MergeChild(parent, childTag, childRes.Unwrap());
+            parent->Add(childTag, childRes.Unwrap());
         } else {
             String text = ReadText(r);
             bool blank = true;

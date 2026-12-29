@@ -28,6 +28,8 @@ struct MeshData {
 
 	[[nodiscard]] math::FAABB Bounds() const noexcept;
 	[[nodiscard]] size_t TriangleCount() const noexcept { return indices.size() / 3; }
+	/// Ajoute `other`, déplacé de `offset`.
+	void Append(const MeshData &other, const math::FVector3 &offset = {});
 
 	/// Boîte centrée de côtés `w`×`h`×`d` (faces séparées : normales franches).
 	[[nodiscard]] static MeshData Box(float w, float h, float d);

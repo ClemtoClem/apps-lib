@@ -8,7 +8,6 @@ namespace doc {
 
 namespace {
 
-std::string NodeLabel(NodeType type) { return std::string(NodeTypeName(type)); }
 
 /// Base des commandes qui créent un sous-arbre : l'annulation le retire en le conservant, le
 /// rétablissement le réinsère (mêmes identifiants).
@@ -35,7 +34,7 @@ protected:
 class CreateNodeCommand final : public Creation {
 public:
 	CreateNodeCommand(NodeType type, NodeId parent, size_t position) : m_type(type), m_parent(parent), m_position(position) {}
-	[[nodiscard]] std::string Name() const override { return "Insérer " + NodeLabel(m_type); }
+	[[nodiscard]] std::string Name() const override { return "undo.insert"; }
 	Status Apply(Document &d) override {
 		if (!FirstRun())
 			return Reinsert(d);
@@ -55,7 +54,7 @@ private:
 class DuplicateCommand final : public Creation {
 public:
 	DuplicateCommand(NodeId id, NodeId parent, size_t position) : m_id(id), m_parent(parent), m_position(position) {}
-	[[nodiscard]] std::string Name() const override { return "Dupliquer"; }
+	[[nodiscard]] std::string Name() const override { return "undo.duplicate"; }
 	Status Apply(Document &d) override {
 		if (!FirstRun())
 			return Reinsert(d);
@@ -85,7 +84,7 @@ class CreateGroupCommand final : public Creation {
 public:
 	CreateGroupCommand(std::string name, int64_t priority, NodeId parent, std::vector<NodeId> members = {})
 		: m_name(std::move(name)), m_priority(priority), m_parent(parent), m_members(std::move(members)) {}
-	[[nodiscard]] std::string Name() const override { return m_members.empty() ? "Créer le groupe « " + m_name + " »" : "Grouper"; }
+	[[nodiscard]] std::string Name() const override { return m_members.empty() ? "undo.create_group" : "undo.group"; }
 	Status Apply(Document &d) override {
 		if (!FirstRun())
 			return Reinsert(d); // le groupe revient avec ses appartenances
@@ -132,7 +131,7 @@ private:
 class MoveNodeCommand final : public Command {
 public:
 	MoveNodeCommand(NodeId id, NodeId parent, size_t position) : m_id(id), m_parent(parent), m_position(position) {}
-	[[nodiscard]] std::string Name() const override { return "Déplacer"; }
+	[[nodiscard]] std::string Name() const override { return "undo.move"; }
 	Status Apply(Document &d) override {
 		const Node *n = d.Find(m_id);
 		if (!n)
@@ -164,7 +163,7 @@ public:
 	SetPropertyCommand(NodeId id, PropertyId property, std::optional<PropertyValue> value)
 		: m_id(id), m_property(property), m_value(std::move(value)) {}
 	[[nodiscard]] std::string Name() const override {
-		return std::format("{} {}", m_value ? "Modifier" : "Rétablir l'héritage de", Info(m_property).name);
+		return m_value ? "undo.set_property" : "undo.clear_property";
 	}
 	Status Apply(Document &d) override {
 		if (!d.Contains(m_id))
@@ -191,7 +190,7 @@ private:
 class MembershipCommand final : public Command {
 public:
 	MembershipCommand(NodeId node, NodeId group, bool add) : m_node(node), m_group(group), m_add(add) {}
-	[[nodiscard]] std::string Name() const override { return m_add ? "Ajouter au groupe" : "Retirer du groupe"; }
+	[[nodiscard]] std::string Name() const override { return m_add ? "undo.join_group" : "undo.leave_group"; }
 	Status Apply(Document &d) override {
 		if (m_add)
 			return d.AddToGroup(m_node, m_group);
@@ -222,7 +221,7 @@ private:
 class ResolutionCommand final : public Command {
 public:
 	explicit ResolutionCommand(GroupResolution r) : m_value(r) {}
-	[[nodiscard]] std::string Name() const override { return "Politique des groupes"; }
+	[[nodiscard]] std::string Name() const override { return "undo.group_policy"; }
 	Status Apply(Document &d) override {
 		m_old = d.Resolution();
 		d.SetResolution(m_value);
@@ -280,7 +279,7 @@ private:
 } // namespace
 
 CommandPtr CreateNode(NodeType type, NodeId parent, size_t position) { return std::make_unique<CreateNodeCommand>(type, parent, position); }
-CommandPtr DeleteNode(NodeId id) { return std::make_unique<DeleteNodeCommand>(id, "Supprimer"); }
+CommandPtr DeleteNode(NodeId id) { return std::make_unique<DeleteNodeCommand>(id, "undo.delete"); }
 CommandPtr MoveNode(NodeId id, NodeId parent, size_t position) { return std::make_unique<MoveNodeCommand>(id, parent, position); }
 CommandPtr Duplicate(NodeId id, NodeId parent, size_t position) { return std::make_unique<DuplicateCommand>(id, parent, position); }
 CommandPtr SetProperty(NodeId id, PropertyId property, PropertyValue value) {

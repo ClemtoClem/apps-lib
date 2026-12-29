@@ -38,12 +38,11 @@ Surface Transparent(int w, int h) {
 	return r ? std::move(r.Value()) : Surface{};
 }
 
-/// Redimensionne (filtre boîte) vers des dimensions arbitraires.
-Surface ResizeImage(const Surface &src, int w, int h) {
+/// Redimensionne (filtre boîte) la région `sw` × `sh` en haut à gauche de `src`.
+Surface ResizeRegion(const Surface &src, int sw, int sh, int w, int h) {
 	Surface out = Transparent(w, h);
 	if (!out || w <= 0 || h <= 0)
 		return {};
-	const int sw = src.GetWidth(), sh = src.GetHeight();
 	for (int y = 0; y < h; ++y)
 		for (int x = 0; x < w; ++x) {
 			const int x0 = x * sw / w, x1 = std::max(x0 + 1, (x + 1) * sw / w);
@@ -62,6 +61,9 @@ Surface ResizeImage(const Surface &src, int w, int h) {
 		}
 	return out;
 }
+
+/// Redimensionne (filtre boîte) vers des dimensions arbitraires.
+Surface ResizeImage(const Surface &src, int w, int h) { return ResizeRegion(src, src.GetWidth(), src.GetHeight(), w, h); }
 
 /// Recadre une région (x, y, largeur, hauteur) ; les zones hors image restent transparentes.
 Surface CropImage(const Surface &src, int x, int y, int w, int h) {
@@ -253,6 +255,7 @@ private:
 } // namespace
 
 Result<Surface, StringView> LoadImageRgba(const std::filesystem::path &path) {
+	ReleaseTlsAtThreadExit(); // appelée depuis les pools de chargement
 	auto surf = ImgLoad(String(path.string()));
 	if (!surf)
 		return Err(surf.Error());
@@ -266,25 +269,9 @@ Result<Surface, StringView> SquareThumbnail(const Surface &src, int size) {
 	if (!src || size <= 0 || src.GetWidth() <= 0 || src.GetHeight() <= 0)
 		return Surface::Solid(size > 0 ? size : 0, size > 0 ? size : 0, 0, 0, 0, 0);
 	const int side = std::min(src.GetWidth(), src.GetHeight()); // première image d'une bande verticale
-	Surface out = Transparent(size, size);
+	Surface out = ResizeRegion(src, side, side, size, size);
 	if (!out)
 		return Err(StringView("SquareThumbnail : allocation"));
-	for (int y = 0; y < size; ++y)
-		for (int x = 0; x < size; ++x) {
-			const int x0 = x * side / size, x1 = std::max(x0 + 1, (x + 1) * side / size);
-			const int y0 = y * side / size, y1 = std::max(y0 + 1, (y + 1) * side / size);
-			uint32_t acc[4] = {}, n = 0;
-			for (int sy = y0; sy < y1; ++sy)
-				for (int sx = x0; sx < x1; ++sx) {
-					const uint8_t *p = PixelAt(src, sx, sy);
-					for (int c = 0; c < 4; ++c)
-						acc[c] += p[c];
-					++n;
-				}
-			uint8_t *d = PixelAt(out, x, y);
-			for (int c = 0; c < 4; ++c)
-				d[c] = static_cast<uint8_t>(acc[c] / n);
-		}
 	return Ok(std::move(out));
 }
 

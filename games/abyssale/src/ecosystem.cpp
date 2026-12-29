@@ -592,17 +592,6 @@ math::FVector3 Orbit::At(const Terrain &terrain, float angle) const noexcept {
 	return {x, std::min(y, kSurfaceY - 4.f), z};
 }
 
-Orbit Orbit::Through(const FVector3 &pivot, const FVector3 &through, float speed, float time) {
-	Orbit o;
-	o.center = pivot;
-	o.radius = std::max(3.f, std::hypot(through.x - pivot.x, through.z - pivot.z));
-	o.height = through.y;
-	o.speed = speed;
-	o.phase = std::atan2(through.z - pivot.z, through.x - pivot.x) - time * speed;
-	o.terrainRelative = false;
-	return o;
-}
-
 // ── Formes ───────────────────────────────────────────────────────────────────
 
 std::vector<math::FVector3> TriangleSoup(const sdl3::MeshData &mesh) {

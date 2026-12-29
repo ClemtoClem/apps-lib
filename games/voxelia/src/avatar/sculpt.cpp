@@ -219,9 +219,9 @@ void AddStrand(Geom &g, BoneId bone, const std::vector<FVector3> &pts, const std
 void TransformFrom(Geom &g, size_t first, const FVector3 &rot, const FVector3 &at) {
 	for (size_t i = first; i < g.quads.size(); ++i) {
 		for (FVector3 &p : g.quads[i].p)
-			p = RotEuler(p, rot) + at;
+			p = math::RotateEulerXYZ(p, rot) + at;
 		for (FVector3 &n : g.quads[i].n)
-			n = RotEuler(n, rot);
+			n = math::RotateEulerXYZ(n, rot);
 	}
 }
 

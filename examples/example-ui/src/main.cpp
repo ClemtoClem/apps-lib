@@ -43,9 +43,9 @@ struct ThemeDef {
 	ui::Theme (*make)();
 };
 constexpr std::array kThemes = {
-	ThemeDef{"midnight", "Nuit", "assets/themes/midnight.css", &app::MidnightTheme},
-	ThemeDef{"light", "Clair", "assets/themes/light.css", &app::LightTheme},
-	ThemeDef{"contrast", "Contraste élevé", "assets/themes/contrast.css", &app::ContrastTheme},
+	ThemeDef{"midnight", "Nuit", "assets/themes/midnight.css", &ui::MidnightTheme},
+	ThemeDef{"light", "Clair", "assets/themes/light.css", &ui::LightTheme},
+	ThemeDef{"contrast", "Contraste élevé", "assets/themes/contrast.css", &ui::ContrastTheme},
 };
 
 constexpr std::array<std::string_view, 2> kLocales = {"fr", "en"};

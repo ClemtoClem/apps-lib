@@ -89,6 +89,19 @@ std::string FoldForSearch(std::string_view text) {
 	return out;
 }
 
+std::string FileSlug(std::string_view name, std::string_view fallback) {
+	std::string out;
+	for (const char c : FoldForSearch(name)) {
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+			out.push_back(c);
+		else if (!out.empty() && out.back() != '-')
+			out.push_back('-');
+	}
+	while (!out.empty() && out.back() == '-')
+		out.pop_back();
+	return out.empty() ? std::string(fallback) : out;
+}
+
 size_t CharBoundary(std::string_view text, size_t at) noexcept {
 	at = std::min(at, text.size());
 	while (at > 0 && at < text.size() && (static_cast<unsigned char>(text[at]) & 0xC0) == 0x80)

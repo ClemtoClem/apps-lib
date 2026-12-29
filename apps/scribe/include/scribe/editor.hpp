@@ -294,7 +294,7 @@ public:
 	// Insertion (après le bloc sélectionné, sinon en fin de document).
 	doc::Status InsertParagraph(std::string_view text = {});
 	doc::Status InsertTable(int rows, int columns);
-	doc::Status InsertImage(doc::ImageResource image);
+	doc::Status InsertImage(doc::ImageResource image, std::string link = {});
 	doc::Status InsertImageFile(const std::filesystem::path &path);
 	/// Insère une image depuis un fichier : convertie en PNG, stockée en asset (dédupliquée),
 	/// référencée par un lien `@asset:` ; le même fichier réutilise l'asset existant.
@@ -390,6 +390,8 @@ private:
 	doc::NodeId Create(doc::CommandPtr command);
 	/// Position d'insertion : après le bloc de flux du nœud principal, sinon fin du corps.
 	doc::NodeId InsertionPoint(size_t &position, bool bodyOnly = false) const;
+	/// Remplace la plage choisie par `fragment` au curseur, en une seule étape d'historique.
+	doc::Status PasteText(std::string name, const doc::TextFragment &fragment);
 	doc::Status Transaction(std::string name, const std::function<doc::Status()> &body);
 	doc::Status ForEachRun(bool rows, std::string_view name, const std::function<doc::Status(size_t first, size_t count)> &run);
 	doc::NodeId NewParagraph(doc::NodeId parent, size_t position, std::string_view text);

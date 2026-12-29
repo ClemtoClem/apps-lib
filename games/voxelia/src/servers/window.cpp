@@ -586,6 +586,15 @@ void ServersWindow::Frame(float dt) {
 				body.Child(row(ui::Tr("net.visible.on.local.network"), {}, flag("announce", sv.config.announce)));
 				body.Child(row(ui::Tr("ui.commands.and.cheats"), {}, flag("cheats", sv.config.cheats)));
 				body.Child(ui::Section(ui::Tr("ui.maintenance"), Icon(MI::SCHEDULE)));
+				// Réglage de la fenêtre de gestion, hors des propriétés : il a sa propre remise à zéro.
+				auto toggleAutoStart = [&] {
+					s.manager.SetAutoStart(sv, !sv.config.autoStart);
+					++s.dirty;
+				};
+				body.Child(row(ui::Tr("server.auto_start"), {}, ui::Row().Gap(6).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({
+					ui::Switch().Id("server.auto_start").Selected(sv.config.autoStart).OnClick(toggleAutoStart),
+					ui::ToolButton(Icon(MI::RESTART_ALT)).Id("server.auto_start.reset").Width(kResetW).Height(kResetW).Disabled(sv.config.autoStart == defaults.autoStart)
+						.Tooltip(std::string(ui::Tr("ui.plugins.setting_reset"))).OnClick(toggleAutoStart)})));
 				body.Child(row(ui::Tr("ui.auto.save.min"), {}, num("autoSaveMinutes", parameters::server::kAutoSaveMinutes, sv.config.autoSaveMinutes)));
 				body.Child(row(ui::Tr("ui.full.backup.h"), ui::Tr("ui.never"), num("backupHours", parameters::server::kBackupHours, sv.config.backupHours)));
 				body.Child(row(ui::Tr("ui.backups.kept"), {}, num("keepBackups", parameters::server::kKeepBackups, sv.config.keepBackups)));

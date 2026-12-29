@@ -50,18 +50,9 @@ LightsUniform MakeLights(const SceneParams &params, const math::FVector3 &shadow
 	return u;
 }
 
-sdl3::GpuShader MakeShader(SDL_GPUDevice *dev, const unsigned char *code, size_t size, SDL_GPUShaderStage stage, uint32_t samplers,
+sdl3::GpuShader MakeShader(SDL_GPUDevice *dev, const unsigned char *code, size_t size, sdl3::GpuShaderStage stage, uint32_t samplers,
 						   uint32_t uniforms, uint32_t storageBuffers = 0) {
-	SDL_GPUShaderCreateInfo info{};
-	info.num_storage_buffers = storageBuffers;
-	info.code = code;
-	info.code_size = size;
-	info.entrypoint = "main";
-	info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-	info.stage = stage;
-	info.num_samplers = samplers;
-	info.num_uniform_buffers = uniforms;
-	return sdl3::GpuShader(dev, info);
+	return sdl3::GpuShader(dev, sdl3::SpirvShader({code, size}, stage, samplers, uniforms, storageBuffers));
 }
 
 struct ModelUniform {

@@ -570,11 +570,11 @@ PdfResult<Bytes> Writer::Serialize(const SerializeOptions &options) const {
 		// Sous-ensemble des glyphes : ne conserver que ceux des octets WinAnsi employés.
 		Bytes programBytes = f.FontProgram();
 		if (!f.IsCff() && i < m_embeddedBytes->size()) {
-			std::vector<uint8_t> used;
+			std::vector<uint8_t> bytes;
 			for (size_t b = 32; b < 256; ++b)
 				if ((*m_embeddedBytes)[i][b])
-					used.push_back(uint8_t(b));
-			if (Bytes subset = f.Subset(used); !subset.empty() && subset.size() < programBytes.size())
+					bytes.push_back(uint8_t(b));
+			if (Bytes subset = f.Subset(bytes); !subset.empty() && subset.size() < programBytes.size())
 				programBytes = std::move(subset);
 		}
 		const Bytes packed = archive::ZlibCompress(programBytes, level);

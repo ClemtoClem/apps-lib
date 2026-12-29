@@ -255,7 +255,7 @@ Status Editor::InsertCaption(CaptionKind kind, std::string_view text) {
 	const bool table = target && target->Type() == NodeType::Table;
 	const bool figure = target && (target->Type() == NodeType::Image || target->Type() == NodeType::Shape);
 	NodeId t = kNoNode;
-	auto s = Transaction("Insérer une légende", [&]() -> Status {
+	auto s = Transaction("undo.insert_caption", [&]() -> Status {
 		if (table || figure) {
 			NodeId parent = target->Parent();
 			size_t position = m_document->Find(parent)->IndexOfChild(block) + (table ? 0 : 1);
@@ -328,7 +328,7 @@ Status Editor::SetLink(std::string link) {
 	if (link.empty())
 		return RemoveLink();
 	const Color color = Named("COBALT_BLUE");
-	return Transaction("Lien", [&]() -> Status {
+	return Transaction("undo.link", [&]() -> Status {
 		for (auto [id, value] : {std::pair{PropertyId::Link, PropertyValue(link)}, std::pair{PropertyId::TextColor, PropertyValue(color)},
 								 std::pair{PropertyId::Underline, PropertyValue(true)}})
 			if (auto s = SetText(id, value); !s)
@@ -365,26 +365,7 @@ Status Editor::InsertReference(NodeId target, FieldKind kind) {
 	run.properties.Set(PropertyId::Link, InternalLink(target));
 	run.properties.Set(PropertyId::TextColor, Named("COBALT_BLUE"));
 	fragment.paragraphs.push_back({{}, {std::move(run)}});
-	m_history->BeginTransaction("Insérer un renvoi");
-	TextPosition at = m_caret;
-	if (HasTextRange()) {
-		auto erased = text::Erase(*m_history, m_anchor, m_caret);
-		if (!erased) {
-			(void)m_history->Rollback();
-			return Err(erased.Error());
-		}
-		at = erased.Value();
-	}
-	auto pasted = text::Paste(*m_history, at, fragment);
-	if (!pasted) {
-		(void)m_history->Rollback();
-		Changed();
-		return Err(pasted.Error());
-	}
-	(void)m_history->Commit();
-	Changed();
-	PlaceCaret(pasted.Value());
-	return Success();
+	return PasteText("undo.insert_cross_reference", fragment);
 }
 
 // ── Navigation ──

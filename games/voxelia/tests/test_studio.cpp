@@ -61,11 +61,11 @@ TEST(Studio_StarterPluginTemplate) {
 	CHECK(fs::exists(dir / "plugin.toml"));
 	// Aucun texte en dur : tout ce que le code affiche a sa clé dans chaque langue du jeu.
 	for (const i18n::LanguageInfo &language : i18n::Languages()) {
-		i18n::Translator texts;
-		REQUIRE(texts.LoadFile(dir / "i18n" / (language.code + ".json")).IsOk());
+		i18n::Translator catalog;
+		REQUIRE(catalog.LoadFile(dir / "i18n" / (language.code + ".json")).IsOk());
 		for (const std::string &key : studio::CodeTextKeys(dir / "src"))
-			CHECK(texts.Contains(key));
-		CHECK(texts.Contains("block.mon-mod_1.starter_block.name"));
+			CHECK(catalog.Contains(key));
+		CHECK(catalog.Contains("block.mon-mod_1.starter_block.name"));
 	}
 
 	// Refus d'un doublon ou d'un identifiant invalide, sans rien écraser.

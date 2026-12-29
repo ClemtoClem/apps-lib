@@ -5,9 +5,9 @@
 
 namespace sdl3 {
 
-std::vector<AudioDeviceInfo> EnumeratePlaybackDevices() {
-    int count = 0;
-    SDL_AudioDeviceID *ids = SDL_GetAudioPlaybackDevices(&count);
+namespace {
+/// Noms des périphériques de `ids` (rendus par SDL, libérés ici).
+std::vector<AudioDeviceInfo> TakeDevices(SDL_AudioDeviceID *ids, int count) {
     std::vector<AudioDeviceInfo> devices;
     if (!ids)
         return devices;
@@ -19,20 +19,18 @@ std::vector<AudioDeviceInfo> EnumeratePlaybackDevices() {
     SDL_free(ids);
     return devices;
 }
+} // namespace
+
+std::vector<AudioDeviceInfo> EnumeratePlaybackDevices() {
+    int count = 0;
+    SDL_AudioDeviceID *ids = SDL_GetAudioPlaybackDevices(&count);
+    return TakeDevices(ids, count);
+}
 
 std::vector<AudioDeviceInfo> EnumerateRecordingDevices() {
     int count = 0;
     SDL_AudioDeviceID *ids = SDL_GetAudioRecordingDevices(&count);
-    std::vector<AudioDeviceInfo> devices;
-    if (!ids)
-        return devices;
-    devices.reserve(size_t(count));
-    for (int i = 0; i < count; ++i) {
-        const char *name = SDL_GetAudioDeviceName(ids[i]);
-        devices.push_back({ids[i], String(name ? name : "")});
-    }
-    SDL_free(ids);
-    return devices;
+    return TakeDevices(ids, count);
 }
 
 // ── AudioDevice (RAII SDL_OpenAudioDevice) ───────────────────────────────────

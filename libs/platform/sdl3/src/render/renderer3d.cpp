@@ -52,21 +52,13 @@ struct TaaBlock {
 	math::FVector4 texel;  // taille d'un texel (xy), exposition
 };
 
-sdl3::GpuShader MakeShader(SDL_GPUDevice *dev, const unsigned char *code, size_t size, SDL_GPUShaderStage stage, uint32_t samplers,
+sdl3::GpuShader MakeShader(SDL_GPUDevice *dev, const unsigned char *code, size_t size, sdl3::GpuShaderStage stage, uint32_t samplers,
 						   uint32_t uniforms) {
-	SDL_GPUShaderCreateInfo info{};
-	info.code = code;
-	info.code_size = size;
-	info.entrypoint = "main";
-	info.format = SDL_GPU_SHADERFORMAT_SPIRV;
-	info.stage = stage;
-	info.num_samplers = samplers;
-	info.num_uniform_buffers = uniforms;
-	return sdl3::GpuShader(dev, info);
+	return sdl3::GpuShader(dev, sdl3::SpirvShader({code, size}, stage, samplers, uniforms));
 }
 
 /// Tampon GPU rempli une fois (commande soumise aussitôt).
-std::optional<sdl3::GpuBuffer> UploadBuffer(sdl3::GpuDevice &device, SDL_GPUBufferUsageFlags usage, const void *data, uint32_t size) {
+std::optional<sdl3::GpuBuffer> UploadBuffer(sdl3::GpuDevice &device, sdl3::GpuBufferUsageFlags usage, const void *data, uint32_t size) {
 	auto buffer = device.CreateBuffer(usage, size);
 	auto staging = device.CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size);
 	if (!buffer || !staging)

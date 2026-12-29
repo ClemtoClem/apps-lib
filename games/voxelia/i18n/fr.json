@@ -1839,6 +1839,7 @@
                 "server.by.system": "système",
                 "server.by.console": "console",
                 "server.by.window": "fenêtre",
+                "server.auto_start": "Démarrer à l'ouverture de cette fenêtre",
                 "server.property.name": "nom du serveur",
                 "server.property.motd": "message d'accueil",
                 "server.property.rules": "règles affichées par /rules",

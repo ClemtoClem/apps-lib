@@ -65,12 +65,12 @@ TEST(Transform_MatrixAndInverse) {
 
 TEST(Ray_IntersectAabb) {
 	const math::FAABB box{{-1.f, -1.f, -1.f}, {1.f, 1.f, 1.f}};
-	const auto hit = sdl3::IntersectRayAabb({{0.f, 0.f, 5.f}, {0.f, 0.f, -1.f}}, box);
+	const auto hit = math::RayAabbEntry({{0.f, 0.f, 5.f}, {0.f, 0.f, -1.f}}, box);
 	REQUIRE(hit.has_value());
 	CHECK_NEAR(*hit, 4.f, 1e-5f);
-	CHECK(!sdl3::IntersectRayAabb({{0.f, 3.f, 5.f}, {0.f, 0.f, -1.f}}, box).has_value());
-	CHECK(!sdl3::IntersectRayAabb({{0.f, 0.f, 5.f}, {0.f, 0.f, 1.f}}, box).has_value()); // derrière
-	const auto inside = sdl3::IntersectRayAabb({{0.f, 0.f, 0.f}, {1.f, 0.f, 0.f}}, box);
+	CHECK(!math::RayAabbEntry({{0.f, 3.f, 5.f}, {0.f, 0.f, -1.f}}, box).has_value());
+	CHECK(!math::RayAabbEntry({{0.f, 0.f, 5.f}, {0.f, 0.f, 1.f}}, box).has_value()); // derrière
+	const auto inside = math::RayAabbEntry({{0.f, 0.f, 0.f}, {1.f, 0.f, 0.f}}, box);
 	REQUIRE(inside.has_value());
 	CHECK_EQ(*inside, 0.f);
 }

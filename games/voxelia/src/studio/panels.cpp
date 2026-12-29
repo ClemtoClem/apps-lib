@@ -593,7 +593,7 @@ std::optional<OutlinerEvent> PresentOutliner(ui::Ui &ui, const Rect &r, Outliner
 		f.text = st.text;
 		if (st.category > 0)
 			f.category = voxel::EntityCategory(st.category - 1);
-		f.maxDistance = kDistances[std::clamp(st.distance, 0, int(std::size(kDistances)) - 1)];
+		f.maxDistance = kDistances[size_t(std::clamp(st.distance, 0, int(std::size(kDistances)) - 1))];
 		st.rows = std::make_shared<const voxel::OutlinerResult>(voxel::CollectEntities(game.Ecs(), game.Player(), f, from, 20000));
 		++st.version;
 	}

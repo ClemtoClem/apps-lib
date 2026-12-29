@@ -137,7 +137,7 @@ TEST(Npc, Sheet) {
 		cam.zoom = 0.85f;
 		const auto px = RenderAvatar(*n.look, kW, kH, cam, st);
 		for (int y = 0; y < kH; ++y)
-			std::copy_n(px.begin() + y * kW * 4, kW * 4, sheet.begin() + (size_t(int(job / kColumns) * kH + y) * size_t(width) + size_t(v * kW)) * 4);
+			std::copy_n(px.begin() + y * kW * 4, kW * 4, sheet.begin() + (ptrdiff_t(int(job / kColumns) * kH + y) * ptrdiff_t(width) + ptrdiff_t(v * kW)) * 4);
 	});
 	std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char *>(sheet.data()), std::streamsize(sheet.size()));
 	std::printf("planche %dx%d :", width, kH * rows);

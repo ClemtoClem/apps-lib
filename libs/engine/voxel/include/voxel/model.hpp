@@ -67,8 +67,8 @@ struct ModelBox {
 	float inflate = 0.f;	// agrandissement uniforme (couche de vêtement)
 	bool mirror = false;	// dépliage miroir (membres gauches)
 	bool visible = true;	// affichage dans l'éditeur (non enregistré)
-	std::array<std::optional<FaceUv>, 6> faces; // ordre `BoxFace` ; vide : dépliage de la boîte
-	std::string extra;		// autres clés (JSON compact) : only64, uv64…
+	std::array<std::optional<FaceUv>, 6> faces{}; // ordre `BoxFace` ; vide : dépliage de la boîte
+	std::string extra{};	// autres clés (JSON compact) : only64, uv64…
 	BoxCuts cuts{};			// arêtes enlevées (boîte triangulaire) : blocs seulement
 	[[nodiscard]] math::FVector3 To() const noexcept { return from + size; }
 };
@@ -157,7 +157,7 @@ struct Animation {
 	bool loop = true;
 	std::vector<AnimationTrack> tracks;
 	float from = -1.f, to = -1.f; // plage d'images du squelette (from < 0 : animation par pistes)
-	AnimationTrack root; // piste racine facultative (rotation/position de tout le modèle, en degrés et unités)
+	AnimationTrack root{}; // piste racine facultative (rotation/position de tout le modèle, en degrés et unités)
 	[[nodiscard]] AnimationTrack *Track(std::string_view part, bool create);
 	[[nodiscard]] const AnimationTrack *Track(std::string_view part) const;
 };
@@ -230,7 +230,7 @@ struct ModelPiece {
 	math::FVector3 rotation{};	 // degrés
 	float scale = 1.f;
 	std::vector<int> materials;	 // image de chaque matière du fichier (négatif : non affichée ; vide : à la suite)
-	std::vector<std::pair<std::string, std::string>> bones; // os → partie détachée (vide : non affichée)
+	std::vector<std::pair<std::string, std::string>> bones{}; // os → partie détachée (vide : non affichée)
 };
 /// Ajoute un maillage au repos à `into`. Ce que porte un os cité devient une partie à part, qui tourne autour de lui.
 void AddPiece(Model &into, const Model &mesh, const ModelPiece &piece);
