@@ -10,56 +10,58 @@
 #include <voxel/voxel.hpp>
 
 #include "voxelia/common.hpp"
+#include "voxelia/core/parameters.hpp"
 
 namespace voxelia {
 
 // ── Réglages globaux (dossier de configuration : settings.json) ─────────
-// Les valeurs initialisées ici sont les valeurs par défaut (bouton « défaut »).
+// Les valeurs initialisées ici sont les valeurs par défaut ; celles des nombres, et leurs bornes, sont
+// dans `parameters.hpp`.
 struct Settings {
 	// Graphismes
-	int viewDistance = 8;
-	int verticalDistance = 3;
-	float fov = 75.f;
+	int viewDistance = parameters::graphics::kViewDistance.value;
+	int verticalDistance = parameters::graphics::kVerticalDistance.value;
+	float fov = parameters::graphics::kFov.value;
 	bool vsync = true;
-	float fogStart = 0.55f; // fraction de la distance de vue
-	float brightness = 1.f;
+	float fogStart = parameters::graphics::kFogStart.value; // fraction de la distance de vue
+	float brightness = parameters::graphics::kBrightness.value;
 	bool showEntities = true;
-	int entityRenderRadius = 3;
+	int entityRenderRadius = parameters::graphics::kEntityRenderRadius.value;
 	/// Nombre maximal d'entités (pnj, animaux, monstres) qui peuvent apparaître
 	/// autour du joueur.
-	int maxEntities = 64;
+	int maxEntities = parameters::graphics::kMaxEntities.value;
 	/// Intervalle (en blocs) entre deux niveaux de détail des textures : au-delà de
-	/// `textureLodInterval` blocs on saute un pixel de plus, etc. (16 par défaut).
-	float textureLodInterval = 16.f;
+	/// `textureLodInterval` blocs on saute un pixel de plus, etc.
+	float textureLodInterval = parameters::graphics::kTextureLodInterval.value;
 	/// Intensité des réflexions spéculaires (nombre de rebonds d'un rayon lumineux).
-	float reflectionBounces = 2.f;
+	float reflectionBounces = parameters::graphics::kReflectionBounces.value;
 	bool connectedGlass = true; // vitres voisines réunies sous un seul cadre
 	bool sunShadows = true; // ombres portées du soleil près du joueur
 	// Commandes
-	float sensitivity = 2.5f; // milli-radians par pixel
+	float sensitivity = parameters::controls::kSensitivity.value; // milli-radians par pixel
 	bool invertY = false;
-	float flySpeed = 11.f;
-	float sprintFlySpeed = 32.f;
+	float flySpeed = parameters::controls::kFlySpeed.value;
+	float sprintFlySpeed = parameters::controls::kSprintFlySpeed.value;
 	// Audio
-	float masterVolume = 0.8f;
-	float musicVolume = 0.5f;
-	float effectsVolume = 0.8f;
+	float masterVolume = parameters::audio::kMasterVolume.value;
+	float musicVolume = parameters::audio::kMusicVolume.value;
+	float effectsVolume = parameters::audio::kEffectsVolume.value;
 	bool menuMusic = true;
 	bool shuffleMusic = true;
 	// Interface
-	float uiScale = 1.f;
+	float uiScale = parameters::graphics::kUiScale.value;
 	bool showDebug = false;
 	bool showTips = true;
 	std::string language; // « fr », « en » ; vide : langue du système
 	bool menuBackground = true;
 	// Performances
-	int simulationDistance = 4;
-	int entityQueryRadius = 1;
-	int maxPendingLoads = 48;
-	int maxPendingMeshes = 24;
-	int uploadBudgetMB = 16;
+	int simulationDistance = parameters::performance::kSimulationDistance.value;
+	int entityQueryRadius = parameters::performance::kEntityQueryRadius.value;
+	int maxPendingLoads = parameters::performance::kMaxPendingLoads.value;
+	int maxPendingMeshes = parameters::performance::kMaxPendingMeshes.value;
+	int uploadBudgetMB = parameters::performance::kUploadBudget.value;
 	// Jouabilité
-	int difficulty = 0; // 0 normal, 1 difficile (plus d'ennemis, plus de vie)
+	int difficulty = parameters::gameplay::kDifficulty.value; // 0 normal, 1 difficile (plus d'ennemis, plus de vie)
 	// État
 	std::string lastWorld = "default";
 	std::string playerName; // pseudo en multijoueur
@@ -75,19 +77,19 @@ struct Settings {
 struct WorldSettings {
 	std::string name = "Nouveau monde";
 	std::string description;
-	int gameMode = 1; // 0 survie, 1 créatif
-	int difficulty = 1; // 0 paisible (aucun monstre), 1 normale, 2 difficile
+	int gameMode = parameters::world::kGameMode.value; // 0 survie, 1 créatif
+	int difficulty = parameters::world::kDifficulty.value; // 0 paisible (aucun monstre), 1 normale, 2 difficile
 	bool cheats = true;
-	int generator = 0; // voxel::GeneratorType
+	int generator = parameters::world::kGenerator.value; // voxel::GeneratorType
 	std::string scriptGenerator; // générateur de plugin (« vanilla:islands ») appliqué après la base ; vide : aucun
-	float relief = 1.f;
+	float relief = parameters::world::kRelief.value;
 	std::string terrain; // réglages complets du générateur (JSON, phase 6) ; vide : générateur + relief
 	uint64_t seed = 0;
 	bool creatures = true;
 	bool trees = true;
 	bool dayCycle = true;
-	int dayLengthMinutes = 10;
-	float startTime = 0.3f;
+	int dayLengthMinutes = parameters::world::kDayLength.value;
+	float startTime = parameters::world::kStartTime.value;
 	std::string created, lastPlayed;
 	double playSeconds = 0;
 	std::string dimension; // dimension où se trouve le joueur ; vide : monde ordinaire

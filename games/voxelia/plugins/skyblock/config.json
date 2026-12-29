@@ -262,10 +262,10 @@
 				{
 					"id": "zoo",
 					"title": "plugin.skyblock.challenge.zoo",
-					"plugin": "wildlife",
+					"plugin": "menagerie",
 					"need": {
-						"wildlife:deer_pelt": 2,
-						"wildlife:owl_feather": 4
+						"menagerie:deer_pelt": 2,
+						"menagerie:owl_feather": 4
 					},
 					"reward": {
 						"vanilla:saddle": 1,

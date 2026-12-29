@@ -5,7 +5,8 @@ Usage : python3 tools/luanti/import_menagerie.py   (Pillow ; le mod doit être d
 """
 from luanti import Media, Plugin, clips
 
-p = Plugin("menagerie")
+# Cerf, sanglier, chouette, naturaliste et objets ne viennent pas d'Animalia : leurs fichiers et leurs textes restent.
+p = Plugin("menagerie", keep=("item.menagerie.", *(f"entity.menagerie.{n}." for n in ("deer", "boar", "owl", "ranger"))))
 media = Media("mods/animalia", "mods/creatura")
 
 MEAT = ["vanilla:beef", "vanilla:mutton", "vanilla:porkchop", "vanilla:chicken"]

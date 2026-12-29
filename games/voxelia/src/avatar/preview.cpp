@@ -1,11 +1,13 @@
 #include "voxelia/avatar/preview.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <chrono>
 #include <cmath>
 #include <limits>
 
+#include <core/hash.hpp>
 #include <jobs/jobs.hpp>
 #include <sdl3/render/canvas.hpp>
 
@@ -169,17 +171,29 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 		m_image = std::make_shared<Image>();
 	Image &im = *m_image;
 	const AvatarModel &model = *m_instance.Model();
-	const voxel::AvatarPose pose = MakePose(st);
+	const voxel::AvatarPose pose = st.custom ? *st.custom : MakePose(st);
 
 	// Cadrage : va vers sa cible en un quart de seconde, sauf après une longue absence.
 	const float dt = std::clamp(st.time - m_lastTime, 0.f, 0.1f);
 	const bool jump = m_unit <= 0.f || st.time - m_lastTime > 0.6f || st.time < m_lastTime;
 	m_lastTime = st.time;
-	const Framing frame = FrameFor(model, camera.focus, st.gameplayPreview);
+	Framing frame{m_held[0], m_held[1], m_held[2]};
+	const bool whole = camera.zoom <= 1.001f && camera.panX == 0.f && camera.panY == 0.f; // vue d'ensemble : rien ne doit en sortir
+	if (!st.holdFrame || jump || m_held[1] <= 0.f || m_heldFocus != camera.focus) {
+		frame = FrameFor(model, camera.focus, st.gameplayPreview);
+	} else if (whole && !st.fast) {
+		const Framing now = FrameFor(model, camera.focus, st.gameplayPreview);
+		const float low = std::min(frame.centerY - frame.height * 0.5f, now.centerY - now.height * 0.5f), high = std::max(frame.centerY + frame.height * 0.5f, now.centerY + now.height * 0.5f);
+		frame = {(low + high) * 0.5f, high - low, std::max(frame.halfWidth, now.halfWidth)};
+	}
+	m_held = {frame.centerY, frame.height, frame.halfWidth}, m_heldFocus = camera.focus;
 	const float unit = std::min(float(height) / frame.height, float(width) * 0.5f / frame.halfWidth) * std::clamp(camera.zoom, 0.3f, 6.f);
 	const float ease = jump ? 1.f : 1.f - std::exp(-dt * 11.f);
 	m_centerY += (frame.centerY - m_centerY) * ease;
 	m_unit = jump ? unit : m_unit * std::pow(unit / m_unit, ease);
+	m_settled = std::fabs(m_unit / unit - 1.f) < 1e-3f && std::fabs(m_centerY - frame.centerY) < 1e-3f;
+	if (m_settled)
+		m_unit = unit, m_centerY = frame.centerY;
 
 	View &view = im.view;
 	view.centerY = m_centerY;
@@ -197,6 +211,7 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 	f.deploy = st.deploy;
 	f.flap = st.pose == PreviewPose::Fly ? 1.f : 0.f;
 	f.expression = st.expression;
+	f.simulate = !st.still;
 	im.vertices.clear();
 	const AvatarRanges ranges = m_instance.Build(f, im.vertices);
 
@@ -232,7 +247,9 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 			}
 			t.code = code, t.skin = skin, t.glass = glass;
 			constexpr float kSkinCorner = 64.f / float(AvatarModel::kAtlas);
-			t.cutout = skinned && skin == Skin::Atlas && std::ranges::all_of(uv, [](const std::array<float, 2> &c) { return c[0] <= kSkinCorner && c[1] <= kSkinCorner; });
+			const float tall = float(model.AtlasHeight()) / float(AvatarModel::kAtlas); // peau ajourée, ou image d'une pièce
+			t.cutout = skin == Skin::Atlas && (std::ranges::all_of(uv, [&](const std::array<float, 2> &c) { return skinned && c[0] <= kSkinCorner && c[1] * tall <= kSkinCorner; }) ||
+											   std::ranges::all_of(uv, [&](const std::array<float, 2> &c) { return c[1] * tall > 1.f; }));
 			im.tris.push_back(t);
 		};
 		if (st.gameplayPreview) { // sol d'herbe, un bloc et une pile de deux
@@ -285,8 +302,8 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 			m_unit *= scale;
 		}
 	}
-	project(2);
-	if (im.w * im.h > kMaxSamples)
+	project(st.fast ? 1 : 2);
+	if (m_samples > 1 && im.w * im.h > kMaxSamples)
 		project(1);
 	const int ss = m_samples;
 	im.outX = im.x0 / ss, im.outY = im.y0 / ss, im.outW = im.w / ss, im.outH = im.h / ss;
@@ -298,10 +315,11 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 	im.depth.resize(count), im.id.resize(count), im.samples.resize(count * 4), im.rgba.resize(size_t(im.outW) * size_t(im.outH) * 4);
 
 	const uint8_t *atlas = model.Atlas().data();
+	const int atlasHeight = model.AtlasHeight();
 	const float invUnit = 1.f / view.unit;
 	const auto opaqueAt = [&](float u, float v) {
 		constexpr int kA = AvatarModel::kAtlas;
-		return atlas[(size_t(std::clamp(int(v * float(kA)), 0, kA - 1)) * kA + size_t(std::clamp(int(u * float(kA)), 0, kA - 1))) * 4 + 3] >= 128;
+		return atlas[(size_t(std::clamp(int(v * float(atlasHeight)), 0, atlasHeight - 1)) * kA + size_t(std::clamp(int(u * float(kA)), 0, kA - 1))) * 4 + 3] >= 128;
 	};
 	const auto shade = [&](const Tri &t, float px, float py, float iw, float w0, float w1, float w2, uint8_t *out) {
 		const float depth = 1.f / iw;
@@ -314,7 +332,7 @@ void AvatarPreview::Compose(const Appearance &appearance, int width, int height,
 		}
 		if (t.skin == Skin::Atlas) {
 			constexpr int kA = AvatarModel::kAtlas;
-			const int tx = std::clamp(int(u * float(kA)), 0, kA - 1), ty = std::clamp(int(v * float(kA)), 0, kA - 1);
+			const int tx = std::clamp(int(u * float(kA)), 0, kA - 1), ty = std::clamp(int(v * float(atlasHeight)), 0, atlasHeight - 1);
 			const uint8_t *p = atlas + (size_t(ty) * kA + size_t(tx)) * 4;
 			c = Rgb{float(p[0]), float(p[1]), float(p[2])} * (1.f / 255.f);
 		} else { // blocs de référence : grain au pixel, ombre du personnage sur l'herbe
@@ -510,8 +528,11 @@ void DrawBox(const LineFn &line, const std::function<FVector3(const FVector3 &)>
 void AvatarPreview::Draw(sdl3::Canvas &c, const Appearance &appearance, const sdl3::FRect &area, const PreviewCamera &camera, const PreviewSettings &st) {
 	if (area.w <= 8.f || area.h <= 8.f)
 		return;
-	const uint64_t key = AppearanceHash(appearance) ^ (st.hideBody ? 0x5Bull : 0ull) ^ (st.skin.empty() ? 0ull : 0xA700ull);
-	if (!m_instance.Model() || key != m_key) {
+	const uint64_t key = st.model ? 0 : AppearanceHash(appearance) ^ (st.hideBody ? 0x5Bull : 0ull) ^ (st.skin.empty() ? 0ull : 0xA700ull);
+	if (st.model) {
+		m_instance.SetModel(st.model);
+		m_key = 0;
+	} else if (!m_instance.Model() || key != m_key) {
 		m_key = key;
 		m_instance.SetModel(std::make_shared<const AvatarModel>(appearance, st.skin, key, ModelScope{.hideBody = st.hideBody, .onlyPart = {}, .onlySocket = {}, .lods = 1}));
 	}
@@ -519,7 +540,24 @@ void AvatarPreview::Draw(sdl3::Canvas &c, const Appearance &appearance, const sd
 	const int w = int(area.w * scale), h = int(area.h * scale);
 	PreviewCamera cam = camera;
 	cam.panX *= scale, cam.panY *= scale;
-	Compose(appearance, w, h, cam, st);
+	// Au repos, une image identique à la précédente n'est pas recalculée.
+	uint64_t frame = 0;
+	if (st.still) {
+		std::vector<float> seen{cam.yaw, cam.pitch, cam.zoom, cam.panX, cam.panY, st.expression.blink, st.expression.pupil, st.expression.lookX, st.expression.lookY, st.deploy};
+		for (const int v : {w, h, int(cam.focus), int(st.light), int(st.expression.expression), int(st.expression.micro), int(st.fast), int(appearance.fx.celShading), int(appearance.fx.dithering), int(st.gameplayPreview)})
+			seen.push_back(float(v));
+		const auto add = [&seen](const FVector3 &r) { seen.insert(seen.end(), {r.x, r.y, r.z}); };
+		if (st.custom) {
+			std::ranges::for_each(st.custom->rotation, add);
+			add(st.custom->rootRotation), add(st.custom->rootOffset);
+		}
+		frame = core::HashBytes(seen.data(), seen.size() * sizeof(float), uint64_t(reinterpret_cast<uintptr_t>(m_instance.Model().get())));
+	}
+	const bool known = frame && frame == m_frameKey && m_settled && m_image && m_texture;
+	if (!known)
+		Compose(appearance, w, h, cam, st);
+	m_frameKey = frame;
+	m_lastTime = st.time;
 	m_area = area;
 	m_toSamples = scale * float(m_samples);
 	const Image &im = *m_image;
@@ -558,7 +596,8 @@ void AvatarPreview::Draw(sdl3::Canvas &c, const Appearance &appearance, const sd
 			}
 		}
 		if (m_texture) {
-			m_texture.Update(im.rgba.data(), im.outW * 4, Some(sdl3::Rect{0, 0, im.outW, im.outH}));
+			if (!known)
+				m_texture.Update(im.rgba.data(), im.outW * 4, Some(sdl3::Rect{0, 0, im.outW, im.outH}));
 			const float x0 = area.x + float(im.outX) / scale, y0 = area.y + float(im.outY) / scale, x1 = x0 + float(im.outW) / scale, y1 = y0 + float(im.outH) / scale;
 			const float u = float(im.outW) / float(m_texture.GetWidth()), v = float(im.outH) / float(m_texture.GetHeight());
 			const float xy[8] = {x0, y0, x1, y0, x1, y1, x0, y1}, uv[8] = {0, 0, u, 0, u, v, 0, v};
@@ -634,6 +673,38 @@ std::optional<std::array<int, 3>> AvatarPreview::PickCell(const CustomVoxelGrid 
 	return outside ? previous : std::nullopt; // rien touché : le fond de la grille
 }
 
+std::optional<std::array<float, 2>> AvatarPreview::ToScreen(const FVector3 &body, float *depth) const {
+	float x = 0.f, y = 0.f, inverse = 0.f;
+	if (!m_image || m_toSamples <= 0.f || !m_image->view.Project(m_image->view.ToView(body), x, y, inverse))
+		return std::nullopt;
+	if (depth)
+		*depth = 1.f / inverse;
+	return std::array{m_area.x + x / m_toSamples, m_area.y + y / m_toSamples};
+}
+
+math::FRay AvatarPreview::RayAt(float mouseX, float mouseY) const {
+	if (!m_image)
+		return {};
+	const View &v = m_image->view;
+	const FVector3 slope{((mouseX - m_area.x) * m_toSamples - v.cx) / (v.unit * kDistance), (v.cy - (mouseY - m_area.y) * m_toSamples) / (v.unit * kDistance), 1.f};
+	const FVector3 eye = v.ToBody({0.f, 0.f, -kDistance});
+	return {eye, (v.ToBody({slope.x, slope.y, 1.f - kDistance}) - eye).Normalized()};
+}
+
+bool AvatarPreview::Visible(const FVector3 &body, float slack) const {
+	if (!m_image)
+		return false;
+	const Image &im = *m_image;
+	float x = 0.f, y = 0.f, inverse = 0.f;
+	if (!im.view.Project(im.view.ToView(body), x, y, inverse))
+		return false;
+	const int sx = int(x) - im.x0, sy = int(y) - im.y0;
+	if (sx < 0 || sy < 0 || sx >= im.w || sy >= im.h || im.depth.size() < size_t(im.w) * size_t(im.h))
+		return true; // hors de la silhouette : rien ne le cache
+	const float front = im.depth[size_t(sy) * size_t(im.w) + size_t(sx)];
+	return front <= 0.f || 1.f / inverse <= 1.f / front + slack;
+}
+
 std::vector<uint8_t> RenderAvatar(const Appearance &appearance, int width, int height, const PreviewCamera &camera, const PreviewSettings &st) {
 	AvatarPreview p;
 	p.m_instance.SetModel(std::make_shared<const AvatarModel>(appearance, st.skin, 0, ModelScope{.hideBody = st.hideBody, .onlyPart = {}, .onlySocket = {}, .lods = 1}));
@@ -662,30 +733,18 @@ std::vector<uint8_t> RenderAvatar(const Appearance &appearance, int width, int h
 	return out;
 }
 
+struct ThumbnailCache::Job {
+	static constexpr int kSize = 112;
+	std::vector<uint8_t> pixels;
+	uint64_t key = 0;
+	std::atomic<bool> done{false};
+};
+
 void ThumbnailCache::Draw(sdl3::Canvas &c, const sdl3::FRect &area, const Request &r) {
-	constexpr int kSize = 112;
+	constexpr int kSize = Job::kSize, kAtOnce = 3;
 	Entry &e = m_entries[r.id];
-	if ((!e.ready || e.key != r.key) && m_budget > 0) {
-		--m_budget;
-		const auto start = std::chrono::steady_clock::now();
-		Appearance look = r.look();
-		look.wearSkin = false;
-		look.fx.outline = false;
-		look.budgets = {};
-		AvatarPreview p;
-		p.m_instance.SetModel(std::make_shared<const AvatarModel>(look, std::span<const uint8_t>{}, 0, ModelScope{.hideBody = false, .onlyPart = r.onlyPart, .onlySocket = r.onlySocket, .lods = 1}));
-		PreviewCamera cam;
-		cam.yaw = r.yaw, cam.pitch = 0.16f, cam.focus = r.focus;
-		cam.fit = !r.onlyPart.empty() || !r.onlySocket.empty();
-		if (cam.focus == PreviewFocus::Head)
-			cam.zoom = 1.18f;
-		PreviewSettings st;
-		st.expression.expression = look.face.defaultExpression;
-		p.Compose(look, kSize, kSize, cam, st);
-		const AvatarPreview::Image &im = *p.m_image;
-		std::vector<uint8_t> px(size_t(kSize) * kSize * 4, 0);
-		for (int y = 0; y < im.outH; ++y)
-			std::copy_n(&im.rgba[size_t(y) * size_t(im.outW) * 4], size_t(im.outW) * 4, &px[(size_t(y + im.outY) * kSize + size_t(im.outX)) * 4]);
+	if (e.job && e.job->done.load(std::memory_order_acquire)) {
+		--m_running;
 		if (!e.texture)
 			if (auto t = sdl3::Texture::Create(c.Renderer(), kSize, kSize, sdl3::PixelFormat::RGBA32); t.IsOk()) {
 				e.texture = std::move(t).Unwrap();
@@ -693,10 +752,37 @@ void ThumbnailCache::Draw(sdl3::Canvas &c, const sdl3::FRect &area, const Reques
 				e.texture.SetScaleMode(sdl3::ScaleMode::LINEAR);
 			}
 		if (e.texture)
-			e.ready = e.texture.Update(px.data(), kSize * 4);
-		e.key = r.key;
-		if (std::chrono::steady_clock::now() - start > std::chrono::milliseconds(6)) // un corps entier compte pour toute l'image
-			m_budget = 0;
+			e.ready = e.texture.Update(e.job->pixels.data(), kSize * 4);
+		e.key = e.job->key;
+		e.job.reset();
+	}
+	if (!e.job && (!e.ready || e.key != r.key) && m_budget > 0 && m_running < kAtOnce) {
+		--m_budget, ++m_running;
+		e.job = std::make_shared<Job>();
+		e.job->key = r.key;
+		Appearance look = r.look();
+		look.wearSkin = bool(r.skin);
+		look.fx.outline = false;
+		look.budgets = {};
+		PreviewCamera cam;
+		cam.yaw = r.yaw, cam.pitch = 0.16f, cam.focus = r.focus;
+		cam.fit = !r.onlyPart.empty() || !r.onlySocket.empty() || r.onlyPiece >= 0 || r.pose;
+		if (cam.focus == PreviewFocus::Head)
+			cam.zoom = 1.18f;
+		jobs::ThreadPool::Global().Submit([job = e.job, look = std::move(look), cam, scope = ModelScope{.hideBody = false, .onlyPart = r.onlyPart, .onlySocket = r.onlySocket, .onlyPiece = r.onlyPiece, .lods = 1},
+										   pose = r.pose, skin = r.skin ? r.skin() : std::vector<uint8_t>{}] {
+			AvatarPreview p;
+			p.m_instance.SetModel(std::make_shared<const AvatarModel>(look, skin, 0, scope));
+			PreviewSettings st;
+			st.expression.expression = look.face.defaultExpression;
+			st.custom = pose ? &*pose : nullptr;
+			p.Compose(look, kSize, kSize, cam, st);
+			const AvatarPreview::Image &im = *p.m_image;
+			job->pixels.assign(size_t(kSize) * kSize * 4, 0);
+			for (int y = 0; y < im.outH; ++y)
+				std::copy_n(&im.rgba[size_t(y) * size_t(im.outW) * 4], size_t(im.outW) * 4, &job->pixels[(size_t(y + im.outY) * kSize + size_t(im.outX)) * 4]);
+			job->done.store(true, std::memory_order_release);
+		}, jobs::Priority::Low);
 	}
 	const float side = std::min(area.w, area.h);
 	const sdl3::FRect box{area.x + (area.w - side) * 0.5f, area.y + (area.h - side) * 0.5f, side, side};

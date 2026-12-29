@@ -27,6 +27,81 @@
    "hurt": "vanilla:zombie_hurt"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "neutral"
+  ],
+  "variants": 4,
+  "hair": "none",
+  "eyes": "round",
+  "mouth": "open",
+  "brows": "none",
+  "worn": 1.0,
+  "eyeGlow": 0.4,
+  "palette": {
+   "skin": [
+    [181, 154, 104],
+    [168, 137, 90]
+   ],
+   "eyes": [42, 26, 16],
+   "primary": [
+    {
+     "color": [138, 116, 74],
+     "material": "fabric"
+    },
+    {
+     "color": [154, 138, 98],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [200, 180, 132],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [122, 104, 68],
+     "material": "fabric"
+    }
+   ]
+  },
+  "wear": [
+   "under_bandages",
+   [
+    "tunic",
+    "sash",
+    {
+     "piece": "toga"
+    }
+   ],
+   "shorts",
+   [
+    "sandals",
+    ""
+   ],
+   [
+    {
+     "piece": "turban"
+    },
+    "hood_cloth",
+    ""
+   ]
+  ],
+  "proportions": {
+   "globalScale": [
+    1.0,
+    1.06
+   ]
+  },
+  "animations": [
+   "zombie_walk",
+   "attack_overhead"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

@@ -29,6 +29,28 @@
    "death": "vanilla:skeleton_death"
   }
  },
+ "accessories": {
+  "variants": 8,
+  "wear": [
+   [
+    {
+     "piece": "hood_cloth"
+    },
+    {
+     "piece": "samurai_kabuto"
+    },
+    "",
+    "",
+    {
+     "piece": "helmet_knight"
+    }
+   ],
+   {
+    "piece": "quiver",
+    "chance": 0.8
+   }
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

@@ -293,7 +293,12 @@ Ring TorsoRing(const RigGeom &rg, float t) {
 	const std::array<Key, 11> k{{{0.f, wb * hips * 0.94f, 0.94f, 0, 3.f}, {0.07f, wb * hips, 1.f, 0.01f, 3.f}, {0.18f, wb * hips * 0.97f, 0.95f, 0.01f, 2.9f}, {0.34f, mid(0.2f) * w, 0.82f, 0, 2.7f},
 								 {0.46f, mid(0.4f) * (w + 0.02f), 0.84f, 0, 2.7f}, {0.58f, mid(0.7f) * 0.93f, 0.94f, lean * 0.6f, 2.7f}, {0.70f, ws * 0.98f, chest, lean, 2.8f}, {0.82f, ws * 1.02f, 1.02f, lean * 0.6f, 2.8f},
 								 {0.91f, ws * 0.97f, 0.88f, 0, 2.6f}, {0.965f, ws * 0.78f, 0.72f, 0, 2.4f}, {1.f, ws * 0.42f, 0.56f, 0, 2.2f}}};
-	const Key s = Sample(k, t);
+	Key s = Sample(k, t);
+	if (rg.bust != 1.f) { // seul l'avant avance ou recule : le dos et la taille ne bougent pas
+		const float x = std::clamp((t - 0.68f) / (t < 0.68f ? 0.17f : 0.20f), -1.f, 1.f), bell = (1.f - x * x) * (1.f - x * x);
+		const float more = (rg.bust > 1.f ? 0.52f : 0.20f) * (rg.bust - 1.f) * bell;
+		s.z += more * 0.5f, s.cz -= more * 0.5f;
+	}
 	return {0.f, s.x, s.z * d, 0.f, s.cz * d, s.e};
 }
 
@@ -681,8 +686,9 @@ void SculptBody(Geom &g, const Appearance &a, const RigGeom &rg) {
 		cyber(size_t(s), arm, wrist, rg.armTop);
 	}
 	(void)balls;
+	BuildLowerBody(g, a, rg);
 	if (!rg.HumanLegs())
-		return BuildLowerBody(g, a, rg);
+		return;
 	for (int s = 0; s < 2; ++s) {
 		const AvatarPart leg = s ? AvatarPart::LegLeft : AvatarPart::LegRight;
 		const Paint paint = limbPaint(size_t(s) + 2);
@@ -907,12 +913,12 @@ void SculptMouth(Geom &g, const Appearance &a, const RigGeom &rg, MouthShape sha
 	}
 }
 
-bool SculptEar(Geom &g, const Appearance &a, const RigGeom &rg, int side) {
+bool SculptEar(Geom &g, const Appearance &a, const RigGeom &rg, int side, const Paint &skin) {
 	const Face &f = a.face;
 	if (f.ears != EarShape::Small && f.ears != EarShape::Pointed && f.ears != EarShape::Round)
 		return false;
 	const float s = f.earScale * rg.hs, fs = float(side), y = rg.headH * 0.50f, x = PartRing(rg, AvatarPart::Head, y).hx;
-	const Paint skin = MakePaint(a, "skin", "secondary"), fold = Tinted(skin, 0.72f);
+	const Paint fold = Tinted(skin, 0.72f);
 	const float big = f.ears == EarShape::Round ? 1.35f : 1.f;
 	const size_t first = g.quads.size();
 	AddEllipsoid(g, AvatarPart::Head, {0, 0, 0}, {0.022f * s * big, 0.056f * s * big, 0.036f * s * big}, skin, 10, 6);
@@ -928,11 +934,13 @@ bool SculptEar(Geom &g, const Appearance &a, const RigGeom &rg, int side) {
 
 void SculptBeard(Geom &g, const Appearance &a, const RigGeom &rg) {
 	const Face &f = a.face;
+	if (f.beard == BeardStyle::Stubble)
+		return; // peinte sur la peau (marks.cpp)
 	const float hh = rg.headH;
 	const Paint hair = f.hair == HairStyle::None ? HairPaint(Face{.hairColor = {90, 70, 55, 255}}) : HairPaint(f);
 	HeadPatch p;
 	const float wide = f.beard == BeardStyle::Goatee ? 0.42f : 1.45f;
-	p.from = kPi - wide, p.to = kPi + wide, p.cols = f.beard == BeardStyle::Goatee ? 7 : 19, p.rows = 6, p.rim = f.beard != BeardStyle::Stubble;
+	p.from = kPi - wide, p.to = kPi + wide, p.cols = f.beard == BeardStyle::Goatee ? 7 : 19, p.rows = 6, p.rim = true;
 	const float drop = f.beard == BeardStyle::Long || f.beard == BeardStyle::Braided ? 0.34f : f.beard == BeardStyle::Goatee ? 0.12f : f.beard == BeardStyle::Full ? 0.07f : 0.01f;
 	p.low = [=](float an) { return hh * (0.02f - drop * std::pow(std::max(0.f, std::cos((an - kPi) / wide * kPi * 0.5f)), 1.4f)); };
 	const float under = hh * (0.215f + f.mouthOffsetY * 0.55f);
@@ -940,11 +948,9 @@ void SculptBeard(Geom &g, const Appearance &a, const RigGeom &rg) {
 		const float d = std::fabs(an - kPi);
 		return wide < 1.f ? under : d < 0.36f ? under : under + (hh * 0.50f - under) * std::min(1.f, (d - 0.36f) / 0.85f);
 	};
-	const float full = f.beard == BeardStyle::Stubble ? 0.004f : 0.026f * rg.hs;
-	p.extra = [=](float an, float v) { return full * (0.45f + 0.55f * std::sin(std::min(v * 1.2f + 0.12f, 1.f) * kPi)) + (full > 0.01f ? 0.004f * std::sin(an * 17.f) : 0.f); };
-	AddHeadPatch(g, rg, p, f.beard == BeardStyle::Stubble ? Solid(MixCol(PaletteAt(a, "skin").color, hair.color, 0.42f)) : hair);
-	if (f.beard == BeardStyle::Stubble)
-		return;
+	const float full = 0.026f * rg.hs;
+	p.extra = [=](float an, float v) { return full * (0.45f + 0.55f * std::sin(std::min(v * 1.2f + 0.12f, 1.f) * kPi)) + 0.004f * std::sin(an * 17.f); };
+	AddHeadPatch(g, rg, p, hair);
 	if (g.lod == 0) // mèches en éventail sous le menton
 		for (int k = -2; k <= 2; ++k) {
 			Lock l;

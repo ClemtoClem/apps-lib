@@ -1,8 +1,11 @@
 #include "voxelia/avatar/mesh.hpp"
 
+#include "voxelia/avatar/marks.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 #include <jobs/jobs.hpp>
 
@@ -180,7 +183,8 @@ const AvatarModel::Tile &AvatarModel::TileFor(const Paint &paint, uint8_t dirt, 
 	if (const auto it = m_tiles.find(key); it != m_tiles.end())
 		return it->second;
 	const auto freeCell = [&] { // le skin occupe le coin 64×64
-		while (m_look.wearSkin && m_nextCell % kCells < kSkinCells && m_nextCell / kCells < kSkinCells)
+		constexpr int kFaceCells = kCells - Canvas::kSide / kTile;
+		while ((m_look.wearSkin && m_nextCell % kCells < kSkinCells && m_nextCell / kCells < kSkinCells) || (m_canvas.on && m_nextCell % kCells >= kFaceCells && m_nextCell / kCells >= kFaceCells))
 			++m_nextCell;
 		return m_nextCell < kCells * kCells ? m_nextCell++ : -1;
 	};
@@ -277,19 +281,38 @@ BakedQuad AvatarModel::BakeQuad(const Quad &q, const Tile &tile, const FVector3 
 	b.gain = q.gain;
 	b.chain = q.chain;
 	b.bone = q.bone;
+	b.skin = q.skin;
 	b.triangle = q.p[2] == q.p[3];
 	b.code = q.skinUv ? SurfaceCode::Matte : CodeOf(q.paint);
 	// En vue subjective, la caméra est dans la tête : rien de ce qui l'entoure ne doit la couvrir.
 	b.firstPerson = q.bone != uint8_t(AvatarPart::Head) && !(q.bone == uint8_t(AvatarPart::Body) && std::max(q.p[0].y, q.p[2].y) > m_rig.bodyTop + 0.03f);
 	constexpr float inv = 1.f / float(kAtlas);
+	const float invV = 1.f / float(m_height);
+	if (q.canvas && m_canvas.on && q.paint == m_canvas.paint) {
+		constexpr float kCorner = float(kAtlas - Canvas::kSide), kSpan = float(Canvas::kSide - 1);
+		const auto r = voxel::AvatarPartBox(AvatarPart::Head).uv[5];
+		for (size_t i = 0; i < 4; ++i) {
+			const float x = m_canvas.skin ? (q.uv[i * 2] - r[0]) / (r[2] - r[0]) : (q.p[i].x - m_canvas.left) / m_canvas.width;
+			const float y = m_canvas.skin ? (q.uv[i * 2 + 1] - r[1]) / (r[3] - r[1]) : (m_canvas.top - q.p[i].y) / m_canvas.height;
+			b.uv[i * 2] = (kCorner + 0.5f + std::clamp(x, 0.f, 1.f) * kSpan) * inv, b.uv[i * 2 + 1] = (kCorner + 0.5f + std::clamp(y, 0.f, 1.f) * kSpan) * invV;
+		}
+		return b;
+	}
 	if (q.skinUv) {
 		for (size_t i = 0; i < 8; ++i)
-			b.uv[i] = q.uv[i] * inv;
+			b.uv[i] = q.uv[i] * (i & 1 ? invV : inv);
+		return b;
+	}
+	if (const Region *r = q.image >= 0 ? RegionOf(q.image, q.paint.color) : nullptr) {
+		for (size_t i = 0; i < 4; ++i) {
+			b.uv[i * 2] = (float(r->x) + 0.5f + std::clamp(q.uv[i * 2], 0.f, 1.f) * float(r->w - 1)) * inv;
+			b.uv[i * 2 + 1] = (float(r->y) + 0.5f + std::clamp(q.uv[i * 2 + 1], 0.f, 1.f) * float(r->h - 1)) * invV;
+		}
 		return b;
 	}
 	if (tile.mini) {
 		for (size_t i = 0; i < 4; ++i)
-			b.uv[i * 2] = (float(tile.x) + 1.f) * inv, b.uv[i * 2 + 1] = (float(tile.y) + 1.f) * inv;
+			b.uv[i * 2] = (float(tile.x) + 1.f) * inv, b.uv[i * 2 + 1] = (float(tile.y) + 1.f) * invV;
 		return b;
 	}
 	constexpr float kTexels = float(kTile) / 16.f;
@@ -297,7 +320,7 @@ BakedQuad AvatarModel::BakeQuad(const Quad &q, const Tile &tile, const FVector3 
 	const float ax = std::fabs(normal.x), ay = std::fabs(normal.y), az = std::fabs(normal.z);
 	std::array<float, 4> u{}, v{};
 	for (size_t i = 0; i < 4; ++i) {
-		if (q.flow) {
+		if (q.flow && q.image < 0) {
 			u[i] = q.uv[i * 2], v[i] = q.uv[i * 2 + 1];
 			continue;
 		}
@@ -314,7 +337,7 @@ BakedQuad AvatarModel::BakeQuad(const Quad &q, const Tile &tile, const FVector3 
 		for (float &f : c)
 			f = start + (f - lo) * scale;
 	};
-	if (q.paint.pattern == PatternType::VerticalGradient && (q.chain >= 0 || q.flow))
+	if (q.paint.pattern == PatternType::VerticalGradient && (q.chain >= 0 || q.flow) && q.group != QuadGroup::Piece)
 		for (size_t i = 0; i < 4; ++i)
 			v[i] = 0.05f + q.t[i] * 15.8f;
 	else if (q.paint.pattern == PatternType::VerticalGradient) {
@@ -325,7 +348,7 @@ BakedQuad AvatarModel::BakeQuad(const Quad &q, const Tile &tile, const FVector3 
 		fit(v, true);
 	fit(u, true);
 	for (size_t i = 0; i < 4; ++i)
-		b.uv[i * 2] = (float(tile.x) + u[i] * kTexels) * inv, b.uv[i * 2 + 1] = (float(tile.y) + v[i] * kTexels) * inv;
+		b.uv[i * 2] = (float(tile.x) + u[i] * kTexels) * inv, b.uv[i * 2 + 1] = (float(tile.y) + v[i] * kTexels) * invV;
 	return b;
 }
 
@@ -344,6 +367,20 @@ void AvatarModel::Bake(const Geometry &g, BakedMesh &out, int maxDetail) {
 	std::vector<BakedQuad> glass;
 	out.bones = g.bones;
 	out.chains = g.chains;
+	out.points = g.points;
+	out.corners = g.corners;
+	out.collide.assign(g.points.size(), 0);
+	for (size_t i = 0; i < g.points.size(); ++i) {
+		const SkinnedPoint &p = g.points[i];
+		if (!p.collide)
+			continue;
+		const FVector3 rest = p.at + m_rig.Pivot(p.bone < 6 ? AvatarPart(p.bone) : AvatarPart::Body);
+		for (uint8_t b = 0; b < 7; ++b) { // un membre déjà traversé au repos (articulation) ne repousse rien
+			FVector3 at;
+			if (b != p.bone && b != p.other && !m_limbs[b].Empty() && m_limbs[b].Inside(rest - m_rig.Pivot(b < 6 ? AvatarPart(b) : AvatarPart::Body), at) > 1.02f)
+				out.collide[i] |= uint8_t(1u << b);
+		}
+	}
 	out.quads.reserve(g.quads.size());
 	for (const Quad &q : g.quads) {
 		if (q.face || q.detail > maxDetail)
@@ -359,6 +396,143 @@ void AvatarModel::Bake(const Geometry &g, BakedMesh &out, int maxDetail) {
 	out.quads.insert(out.quads.end(), glass.begin(), glass.end());
 	for (const BakedQuad &q : out.quads)
 		out.triangles += q.triangle ? 1 : 2;
+}
+
+void AvatarModel::PaintCanvas(const Geometry &g) {
+	const Quad *first = nullptr;
+	float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+	for (const Quad &q : g.quads)
+		if (q.canvas && (!first || q.paint == first->paint)) {
+			first = first ? first : &q;
+			for (const FVector3 &p : q.p)
+				x0 = std::min(x0, p.x), x1 = std::max(x1, p.x), y0 = std::min(y0, p.y), y1 = std::max(y1, p.y);
+		}
+	if (!first || x1 - x0 < 1e-3f || y1 - y0 < 1e-3f)
+		return;
+	m_canvas = {true, first->skinUv, first->paint, x0, y1, x1 - x0, y1 - y0};
+	const Tile tile = m_canvas.skin ? Tile{} : TileFor(first->paint, DirtOf(*first, NormalOf(first->p)), false);
+	const auto r = voxel::AvatarPartBox(AvatarPart::Head).uv[5];
+	const bool ramp = first->paint.pattern == PatternType::VerticalGradient, screen = m_look.face.headShape == HeadShape::Crt;
+	constexpr int kSide = Canvas::kSide, kCorner = kAtlas - kSide, kDot = 5; // un écran affiche de gros pixels
+	const float texel = std::max(m_canvas.width, m_canvas.height) / float(kSide);
+	const auto wrap = [](float v) { return int((v - std::floor(v / 16.f) * 16.f) * float(kTile) / 16.f) & (kTile - 1); };
+	for (int row = 0; row < kSide; ++row)
+		for (int col = 0; col < kSide; ++col) {
+			const int c = screen ? col / kDot * kDot + kDot / 2 : col, l = screen ? row / kDot * kDot + kDot / 2 : row;
+			const float u = (float(c) + 0.5f) / float(kSide), v = (float(l) + 0.5f) / float(kSide);
+			// Le skin s'étire sur toute la face ; les autres matières gardent la taille de leurs motifs.
+			const float x = m_canvas.skin ? (u * 2.f - 1.f) * m_rig.headW : m_canvas.left + u * m_canvas.width, y = m_canvas.skin ? (1.f - v) * m_rig.headH : m_canvas.top - v * m_canvas.height;
+			const int tx = m_canvas.skin ? int(r[0] + (r[2] - r[0]) * u - (r[2] < r[0] ? 1e-3f : 0.f)) : tile.x + wrap(x / kPixelSize);
+			const int ty = m_canvas.skin ? int(r[1] + (r[3] - r[1]) * v - (r[3] < r[1] ? 1e-3f : 0.f)) : tile.y + (ramp ? std::min(int(v * float(kTile)), kTile - 1) : wrap(-y / kPixelSize));
+			const uint8_t *from = &m_atlas[(size_t(ty) * kAtlas + size_t(tx)) * 4];
+			const sdl3::Color out = PaintMarks(m_look.face, m_rig, x, y, screen ? texel * float(kDot) : texel, {from[0], from[1], from[2], 255});
+			uint8_t *to = &m_atlas[(size_t(kCorner + row) * kAtlas + size_t(kCorner + col)) * 4];
+			to[0] = out.r, to[1] = out.g, to[2] = out.b, to[3] = from[3];
+		}
+}
+
+// ── Images et membres ────────────────────────────────────────────────────────
+
+const AvatarModel::Region *AvatarModel::RegionOf(int16_t image, const sdl3::Color &c) const {
+	const uint32_t tint = uint32_t(c.r) | uint32_t(c.g) << 8 | uint32_t(c.b) << 16;
+	for (const Region &r : m_regions)
+		if (r.image == image && r.tint == tint)
+			return &r;
+	return nullptr;
+}
+
+/// Range chaque couple image et teinte sous les couleurs ; trop d'images : elles perdent en finesse.
+void AvatarModel::PackImages() {
+	for (const MeshPiece &p : m_look.pieces) {
+		if (!p.visible)
+			continue;
+		for (const PieceMaterial &m : p.materials) {
+			const auto it = std::ranges::find(m_look.images, m.image, &PieceImage::name);
+			if (m.image.empty() || it == m_look.images.end() || !it->Valid())
+				continue;
+			const sdl3::Color c = m.role.empty() ? m.color : PaletteAt(m_look, m.role).color;
+			const int16_t image = int16_t(it - m_look.images.begin());
+			if (!RegionOf(image, c))
+				m_regions.push_back({image, uint32_t(c.r) | uint32_t(c.g) << 8 | uint32_t(c.b) << 16, 0, 0, it->width, it->height});
+		}
+	}
+	if (m_regions.empty())
+		return;
+	std::ranges::stable_sort(m_regions, std::ranges::greater{}, &Region::h);
+	for (int shrink = 0; shrink < 8; ++shrink) {
+		int x = 0, y = kAtlas, row = 0;
+		for (Region &r : m_regions) { // étagères
+			r.w = std::max(1, m_look.images[size_t(r.image)].width >> shrink), r.h = std::max(1, m_look.images[size_t(r.image)].height >> shrink);
+			if (x + r.w > kAtlas)
+				x = 0, y += row, row = 0;
+			r.x = x, r.y = y;
+			x += r.w, row = std::max(row, r.h);
+		}
+		if (y + row <= kAtlas * 2)
+			break;
+	}
+	m_height = kAtlas * 2;
+	m_atlas.resize(size_t(kAtlas) * size_t(m_height) * 4, 0);
+	for (const Region &r : m_regions) {
+		const PieceImage &i = m_look.images[size_t(r.image)];
+		for (int y = 0; y < r.h; ++y)
+			for (int x = 0; x < r.w; ++x) {
+				const uint8_t *from = &(*i.pixels)[(size_t(y * i.height / r.h) * size_t(i.width) + size_t(x * i.width / r.w)) * 4];
+				uint8_t *to = &m_atlas[(size_t(r.y + y) * kAtlas + size_t(r.x + x)) * 4];
+				for (int k = 0; k < 3; ++k)
+					to[k] = uint8_t(uint32_t(from[k]) * (r.tint >> (8 * k) & 255u) / 255u);
+				to[3] = from[3];
+			}
+	}
+}
+
+float LimbProfile::Inside(const FVector3 &p, FVector3 &out) const noexcept {
+	if (Empty() || p.y < low || p.y > high)
+		return 2.f;
+	const float at = (p.y - low) / (high - low) * float(kSlices - 1);
+	const size_t i = std::min(size_t(at), kSlices - 2);
+	const float t = at - float(i);
+	const Slice &a = slices[i], &b = slices[i + 1];
+	const auto mix = [t](float x, float y) { return x + (y - x) * t; };
+	const float cx = mix(a.cx, b.cx), cz = mix(a.cz, b.cz), hx = std::max(mix(a.hx, b.hx), 1e-3f), hz = std::max(mix(a.hz, b.hz), 1e-3f);
+	const float dx = p.x - cx, dz = p.z - cz, k = std::hypot(dx / hx, dz / hz);
+	out = k > 0.02f ? FVector3{cx + dx / k, p.y, cz + dz / k} : FVector3{cx, p.y, cz - hz};
+	return k;
+}
+
+std::array<LimbProfile, 7> MakeLimbProfiles(const BodyShape &body) {
+	std::array<LimbProfile, 7> out;
+	for (uint8_t b = 0; b < 7; ++b) {
+		const physics::Surface &skin = body.Limb(b);
+		if (skin.Empty())
+			continue;
+		LimbProfile &l = out[b];
+		const FVector3 pivot = body.Pivot(b);
+		l.low = skin.Bounds().min.y - pivot.y, l.high = skin.Bounds().max.y - pivot.y;
+		if (l.Empty())
+			continue;
+		std::array<std::array<float, 4>, LimbProfile::kSlices> box;
+		box.fill({1e9f, -1e9f, 1e9f, -1e9f});
+		const auto indices = skin.Indices();
+		const auto vertices = skin.Vertices();
+		const float unit = float(LimbProfile::kSlices - 1) / (l.high - l.low);
+		for (size_t t = 0; t < indices.size(); t += 3) // là où chaque arête coupe chaque hauteur
+			for (size_t e = 0; e < 3; ++e) {
+				FVector3 p = vertices[indices[t + e]] - pivot, q = vertices[indices[t + (e + 1) % 3]] - pivot;
+				if (p.y > q.y)
+					std::swap(p, q);
+				const float from = (p.y - l.low) * unit, to = (q.y - l.low) * unit;
+				for (int s = std::max(0, int(std::ceil(from - 1e-3f))); s <= std::min(int(LimbProfile::kSlices) - 1, int(std::floor(to + 1e-3f))); ++s) {
+					const FVector3 c = p + (q - p) * (to - from > 1e-4f ? std::clamp((float(s) - from) / (to - from), 0.f, 1.f) : 0.f);
+					auto &x = box[size_t(s)];
+					x = {std::min(x[0], c.x), std::max(x[1], c.x), std::min(x[2], c.z), std::max(x[3], c.z)};
+				}
+			}
+		for (size_t s = 0; s < box.size(); ++s)
+			if (box[s][1] >= box[s][0])
+				l.slices[s] = {(box[s][0] + box[s][1]) * 0.5f, (box[s][2] + box[s][3]) * 0.5f, (box[s][1] - box[s][0]) * 0.5f, (box[s][3] - box[s][2]) * 0.5f};
+	}
+	return out;
 }
 
 /// Lumière ambiante reçue par chaque coin, d'après une grille grossière du corps au repos.
@@ -462,6 +636,179 @@ void AvatarModel::FindLights(const Geometry &g) {
 		m_lights.resize(most);
 }
 
+/// Coupe les faces des jambes (ou des bras) à quelques hauteurs du pli : chaque bande suit ensuite la courbe du pli.
+void AvatarModel::CutHinges(BakedMesh &mesh, int cuts, bool legs) const {
+	const HingeJoint knee = legs ? m_rig.Knee() : m_rig.Elbow();
+	if (knee.Empty() || cuts < 1)
+		return;
+	const uint8_t right = uint8_t(legs ? AvatarPart::LegRight : AvatarPart::ArmRight);
+	const auto leg = [right](uint8_t bone) { return bone == right || bone == right + 1; };
+	std::array<FVector3, voxel::kAvatarParts> pivot;
+	for (size_t i = 0; i < pivot.size(); ++i)
+		pivot[i] = m_rig.Pivot(AvatarPart(i));
+	const float hip = pivot[right].y;
+	std::vector<float> planes; // de haut en bas, repère du corps
+	for (int i = 0; i < cuts; ++i)
+		planes.push_back(hip + knee.y + knee.half * (cuts == 1 ? 0.f : 1.f - 2.f * float(i) / float(cuts - 1)));
+	const auto rest = [&](const SkinnedPoint &s) { return s.at + pivot[s.bone]; };
+
+	struct Corner {
+		FVector3 p, out, n;
+		float ao = 1.f, u = 0.f, v = 0.f, t = 0.f, y = 0.f;
+		uint32_t point = 0;
+	};
+	std::unordered_map<uint64_t, uint32_t> known; // une arête commune donne un seul sommet ajusté
+	const auto between = [&](uint32_t a, uint32_t b, float t, size_t plane) -> uint32_t {
+		if (a > b)
+			std::swap(a, b), t = 1.f - t;
+		const auto [it, fresh] = known.try_emplace(uint64_t(a) << 34 | uint64_t(b) << 4 | plane, uint32_t(mesh.points.size()));
+		if (!fresh)
+			return it->second;
+		const SkinnedPoint from = mesh.points[a], to = mesh.points[b];
+		std::array<float, voxel::kAvatarParts> weight{};
+		weight[from.bone] += (1.f - t) * (1.f - from.mix), weight[from.mix > 0.f ? from.other : from.bone] += (1.f - t) * from.mix;
+		weight[to.bone] += t * (1.f - to.mix), weight[to.mix > 0.f ? to.other : to.bone] += t * to.mix;
+		const size_t first = size_t(std::ranges::max_element(weight) - weight.begin());
+		const float main = std::exchange(weight[first], 0.f);
+		const size_t second = size_t(std::ranges::max_element(weight) - weight.begin());
+		const FVector3 at = rest(from) + (rest(to) - rest(from)) * t;
+		SkinnedPoint s;
+		s.bone = uint8_t(first), s.other = uint8_t(second), s.mix = weight[second] / std::max(main + weight[second], 1e-6f);
+		s.at = at - pivot[first], s.atOther = at - pivot[second];
+		s.collide = from.collide && to.collide;
+		mesh.points.push_back(s);
+		mesh.collide.push_back(uint8_t(mesh.collide[a] & mesh.collide[b]));
+		return it->second;
+	};
+
+	std::vector<BakedQuad> quads;
+	quads.reserve(mesh.quads.size() * 5 / 4);
+	size_t glass = 0;
+	std::vector<Corner> shape, above, below;
+	const auto emit = [&](const BakedQuad &q, const std::vector<Corner> &c) {
+		for (size_t i = 1; i + 1 < c.size(); i += 2) { // éventail de quadrilatères, un triangle s'il reste un coin
+			const bool triangle = i + 2 >= c.size();
+			const std::array<const Corner *, 4> k{&c[0], &c[i], &c[i + 1], &c[triangle ? i + 1 : i + 2]};
+			if ((k[1]->p - k[0]->p).Cross(k[2]->p - k[0]->p).LengthSq() + (k[2]->p - k[0]->p).Cross(k[3]->p - k[0]->p).LengthSq() < 1e-14f)
+				continue;
+			BakedQuad piece = q;
+			piece.triangle = triangle;
+			for (size_t j = 0; j < 4; ++j)
+				piece.p[j] = k[j]->p, piece.out[j] = k[j]->out, piece.vn[j] = k[j]->n, piece.ao[j] = k[j]->ao, piece.t[j] = k[j]->t, piece.uv[j * 2] = k[j]->u, piece.uv[j * 2 + 1] = k[j]->v;
+			if (q.skin >= 0) {
+				piece.skin = int32_t(mesh.corners.size());
+				for (const Corner *j : k)
+					mesh.corners.push_back(j->point);
+			}
+			quads.push_back(piece);
+		}
+	};
+	for (size_t i = 0; i < mesh.quads.size(); ++i) {
+		if (i == mesh.glass)
+			glass = quads.size();
+		const BakedQuad &q = mesh.quads[i];
+		const size_t sides = q.triangle ? 3 : 4;
+		bool moves = q.skin < 0 && leg(q.bone), known6 = true;
+		for (size_t k = 0; q.skin >= 0 && k < sides; ++k) {
+			const SkinnedPoint &s = mesh.points[mesh.corners[size_t(q.skin) + k]];
+			moves = moves || leg(s.bone) || (s.mix > 0.f && leg(s.other));
+			known6 = known6 && s.bone < voxel::kAvatarParts && s.other < voxel::kAvatarParts;
+		}
+		if (!moves || !known6) {
+			quads.push_back(q);
+			continue;
+		}
+		shape.clear();
+		for (size_t k = 0; k < sides; ++k) {
+			Corner c{q.p[k], q.out[k], q.vn[k], q.ao[k], q.uv[k * 2], q.uv[k * 2 + 1], q.t[k], 0.f, 0};
+			if (q.skin >= 0)
+				c.point = mesh.corners[size_t(q.skin) + k], c.y = rest(mesh.points[c.point]).y;
+			else
+				c.y = c.p.y + hip;
+			shape.push_back(c);
+		}
+		bool cut = false;
+		for (size_t p = 0; p < planes.size(); ++p) {
+			constexpr float kNear = 2e-4f;
+			const auto [lo, hi] = std::ranges::minmax(shape, {}, &Corner::y);
+			if (lo.y > planes[p] - kNear || hi.y < planes[p] + kNear)
+				continue;
+			above.clear(), below.clear();
+			for (size_t k = 0; k < shape.size(); ++k) {
+				const Corner &a = shape[k], &b = shape[(k + 1) % shape.size()];
+				const float da = a.y - planes[p], db = b.y - planes[p];
+				if (da > -kNear)
+					above.push_back(a);
+				if (da < kNear)
+					below.push_back(a);
+				if (!((da >= kNear && db <= -kNear) || (da <= -kNear && db >= kNear)))
+					continue;
+				const float t = da / (da - db);
+				Corner c;
+				c.p = a.p + (b.p - a.p) * t, c.out = a.out + (b.out - a.out) * t;
+				c.n = (a.n + (b.n - a.n) * t).Normalized();
+				const auto mix = [t](float x, float y) { return x + (y - x) * t; };
+				c.ao = mix(a.ao, b.ao), c.u = mix(a.u, b.u), c.v = mix(a.v, b.v), c.t = mix(a.t, b.t), c.y = planes[p];
+				if (q.skin >= 0)
+					c.point = between(a.point, b.point, t, p);
+				above.push_back(c), below.push_back(c);
+			}
+			cut = true;
+			emit(q, above);
+			std::swap(shape, below);
+		}
+		if (cut)
+			emit(q, shape);
+		else
+			quads.push_back(q);
+	}
+	mesh.glass = mesh.glass >= mesh.quads.size() ? quads.size() : glass;
+	mesh.quads = std::move(quads);
+	mesh.triangles = 0;
+	for (const BakedQuad &q : mesh.quads)
+		mesh.triangles += q.triangle ? 1 : 2;
+}
+
+namespace {
+
+/// De loin, les coins voisins d'un même os se confondent et les faces devenues plates disparaissent. Les pièces
+/// modelées l'ont déjà fait (`EmitPiece`) ; les voxels peints ont leur propre pas.
+void MergeNearby(Geometry &g, int lod) {
+	std::unordered_map<uint64_t, FVector3> kept;
+	std::erase_if(g.quads, [&](Quad &q) {
+		if (q.group == QuadGroup::Custom || q.group == QuadGroup::Piece || q.skin >= 0 || q.skinUv)
+			return false;
+		const float cell = q.group == QuadGroup::Face || q.group == QuadGroup::Body ? (lod == 1 ? 0.f : 0.04f) : lod == 1 ? 0.018f : 0.075f;
+		if (cell == 0.f)
+			return false;
+		const auto place = [&](const FVector3 &p) {
+			const auto c = [&](float f) { return uint64_t(int64_t(std::floor(f / cell)) + 2048) & 0xFFF; };
+			return c(p.x) | c(p.y) << 12 | c(p.z) << 24 | uint64_t(q.bone) << 36 | uint64_t(q.group) << 44;
+		};
+		std::array<uint64_t, 4> at{};
+		for (size_t i = 0; i < 4; ++i) {
+			at[i] = place(q.p[i]);
+			q.p[i] = kept.try_emplace(at[i], q.p[i]).first->second;
+		}
+		// Un côté réduit à un point laisse un triangle : le coin en double passe en dernier.
+		for (size_t i = 0; i < 3 && at[2] != at[3]; ++i)
+			if (at[i] == at[(i + 1) % 4] || (i == 0 && at[3] == at[0])) {
+				const size_t turn = i == 0 && at[3] == at[0] ? 1 : (i + 2) % 4;
+				const Quad from = q;
+				const auto was = at;
+				for (size_t k = 0; k < 4; ++k) {
+					const size_t o = (k + turn) % 4;
+					at[k] = was[o], q.p[k] = from.p[o], q.t[k] = from.t[o], q.n[k] = from.n[o];
+					q.uv[k * 2] = from.uv[o * 2], q.uv[k * 2 + 1] = from.uv[o * 2 + 1];
+				}
+				break;
+			}
+		return at[0] == at[1] || at[1] == at[2] || at[0] == at[2] || (at[2] != at[3] && (at[3] == at[0] || at[1] == at[3]));
+	});
+}
+
+} // namespace
+
 AvatarModel::AvatarModel(const Appearance &appearance, std::span<const uint8_t> skin, uint64_t hash, const ModelScope &scope)
 	: m_look(appearance), m_rig(MakeRigGeom(appearance)), m_hash(hash), m_built(std::clamp(scope.lods, 1, kLods)), m_faceless(!scope.Whole()), m_atlas(size_t(kAtlas) * kAtlas * 4, 0) {
 	if (skin.size() < 64 * 64 * 4)
@@ -469,6 +816,12 @@ AvatarModel::AvatarModel(const Appearance &appearance, std::span<const uint8_t> 
 	if (m_look.wearSkin)
 		for (size_t y = 0; y < 64; ++y)
 			std::memcpy(&m_atlas[y * kAtlas * 4], &skin[y * 64 * 4], 64 * 4);
+	if (std::ranges::any_of(m_look.pieces, &MeshPiece::visible)) {
+		const BodyShape body(m_look);
+		m_placed = PlacePieces(m_look, body);
+		m_limbs = MakeLimbProfiles(body);
+		PackImages();
+	}
 	int largest = 0;
 	for (const CustomVoxelLayer &l : m_look.customLayers)
 		largest = std::max({largest, l.grid.sx, l.grid.sy, l.grid.sz});
@@ -477,9 +830,17 @@ AvatarModel::AvatarModel(const Appearance &appearance, std::span<const uint8_t> 
 		o.hideBody = scope.hideBody;
 		o.onlyPart = scope.onlyPart;
 		o.onlySocket = scope.onlySocket;
+		o.onlyPiece = scope.onlyPiece;
+		o.placed = &m_placed;
 		o.voxelStep = largest >= 8 << lod ? 1 << lod : 1;
 		o.lod = lod;
-		const Geometry g = BuildGeometry(m_look, o);
+		Geometry g = BuildGeometry(m_look, o);
+		if (m_rig.soft)
+			DrapeLayers(g, m_rig);
+		if (lod == 0)
+			PaintCanvas(g);
+		if (lod > 0)
+			MergeNearby(g, lod);
 		Bake(g, m_lods[size_t(lod)], lod == 2 ? 0 : 1);
 		if (m_rig.soft)
 			Occlude(m_lods[size_t(lod)]);
@@ -527,6 +888,9 @@ AvatarModel::AvatarModel(const Appearance &appearance, std::span<const uint8_t> 
 				q.out[i] = len > 1e-4f ? s * (std::min(1.7f, len) / len) : q.n;
 			}
 	}
+	for (int lod = 0; lod < m_built; ++lod)
+		for (const bool legs : {false, true})
+			CutHinges(m_lods[size_t(lod)], lod == 0 ? 5 : lod == 1 ? 3 : 1, legs);
 }
 
 std::vector<BakedQuad> AvatarModel::Face(const ExpressionState &expression) const {
@@ -598,6 +962,30 @@ void AvatarInstance::SetModel(std::shared_ptr<const AvatarModel> model) {
 	m_reset = true;
 }
 
+FVector3 AvatarInstance::At(size_t bone, const FVector3 &p, FVector3 *normal) const noexcept {
+	const BoneMatrix &m = m_bones[bone];
+	const size_t limb = bone - kFirstHinge;
+	const FVector3 at = limb < kHinges && m_bend[limb] > 0.f ? m_hinges[limb].Bend(p, m_bend[limb], normal) : p;
+	if (normal)
+		*normal = m.Dir(*normal);
+	return m.Point(at);
+}
+
+BoneMatrix AvatarInstance::Tip(size_t bone) const noexcept {
+	BoneMatrix m = m_bones[bone];
+	const size_t limb = bone - kFirstHinge;
+	if (limb >= kHinges || m_bend[limb] <= 0.f)
+		return m;
+	const HingeJoint &h = m_hinges[limb];
+	const FVector3 low{0.f, h.y - h.half, 0.f};
+	FVector3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1};
+	const FVector3 at = h.Bend(low, m_bend[limb]);
+	for (FVector3 *axis : {&x, &y, &z})
+		(void)h.Bend(low, m_bend[limb], axis);
+	const FVector3 origin = m.Point(at - y * low.y);
+	return {m.Dir(x), m.Dir(y), m.Dir(z), origin};
+}
+
 void AvatarInstance::Simulate(const AvatarFrame &f, const BakedMesh &mesh) {
 	m_chains.resize(mesh.chains.size());
 	if (mesh.chains.empty())
@@ -621,15 +1009,17 @@ void AvatarInstance::Simulate(const AvatarFrame &f, const BakedMesh &mesh) {
 	// Jambe la plus en arrière : une cape ne la traverse pas.
 	float kick = 0.f;
 	if (f.pose && rg.HumanLegs())
-		kick = std::max({0.f, -std::sin(f.pose->rotation[size_t(AvatarPart::LegRight)].x), -std::sin(f.pose->rotation[size_t(AvatarPart::LegLeft)].x)});
+		for (size_t leg = 0; leg < 2; ++leg) { // recul de la cuisse, ou de toute la jambe quand le tibia part en arrière
+			const float thigh = f.pose->rotation[size_t(AvatarPart::LegRight) + leg].x, back = -std::sin(thigh);
+			kick = std::max({kick, back, (back - std::sin(thigh - m_bend[2 + leg])) * 0.5f});
+		}
 	for (size_t c = 0; c < mesh.chains.size(); ++c) {
 		const Chain &ch = mesh.chains[c];
 		ChainState &st = m_chains[c];
-		const BoneMatrix &m = m_bones[ch.bone];
 		const size_t n = std::min<size_t>(ch.nodes, Chain::kMaxNodes);
 		std::array<FVector3, Chain::kMaxNodes> rest{}, target{};
 		for (size_t i = 0; i < n; ++i) {
-			rest[i] = m.Point(ch.rest[i]);
+			rest[i] = At(ch.bone, ch.rest[i]);
 			const float t = float(i) / float(n - 1);
 			const float amp = (ch.wave > 0.f ? ch.wave * t : 0.014f * (1.f - ch.stiffness) * t) * rg.gs;
 			const float s = std::sin(f.time * ch.waveSpeed - t * 4.2f + ch.phase) * amp;
@@ -676,18 +1066,62 @@ void AvatarInstance::Simulate(const AvatarFrame &f, const BakedMesh &mesh) {
 	}
 }
 
-void AvatarInstance::Emit(const BakedQuad &q, bool firstPerson, std::vector<voxel::ModelVertex> &out) const {
-	if (firstPerson && !q.firstPerson)
+/// Place les sommets ajustés : os, chaîne souple, puis hors des membres en mouvement.
+void AvatarInstance::Skin(const BakedMesh &mesh, bool collide) {
+	m_points.resize(mesh.points.size());
+	const float gs = m_model->Rig().gs, inv2 = 1.f / std::max(gs * gs, 1e-4f);
+	for (size_t i = 0; i < mesh.points.size(); ++i) {
+		const SkinnedPoint &s = mesh.points[i];
+		FVector3 p = At(s.bone, s.at);
+		if (s.mix > 0.f)
+			p = p + (At(s.other, s.atOther) - p) * s.mix;
+		m_points[i] = p;
+	}
+	std::vector<uint8_t> done;
+	for (const BakedQuad &q : mesh.quads) {
+		if (q.skin < 0 || q.chain < 0 || size_t(q.chain) >= m_chains.size())
+			continue;
+		if (done.empty())
+			done.assign(m_points.size(), 0);
+		const ChainState &st = m_chains[size_t(q.chain)];
+		const float last = float(m_model->Mesh(0).chains[size_t(q.chain)].nodes - 1);
+		for (size_t k = 0; k < 4; ++k) {
+			const uint32_t v = mesh.corners[size_t(q.skin) + k];
+			if (std::exchange(done[v], uint8_t(1)))
+				continue;
+			const float at = std::clamp(q.t[k], 0.f, 1.f) * last;
+			const size_t n = std::min(size_t(at), size_t(last) - 1);
+			m_points[v] = m_points[v] + (st.offset[n] + (st.offset[n + 1] - st.offset[n]) * (at - float(n))) * q.gain;
+		}
+	}
+	if (!collide)
 		return;
-	const BoneMatrix &m = m_bones[q.bone];
-	std::array<FVector3, 4> w;
-	for (size_t i = 0; i < 4; ++i)
-		w[i] = m.Point(q.p[i]);
+	const std::array<LimbProfile, 7> &limbs = m_model->Limbs();
+	for (size_t i = 0; i < m_points.size(); ++i)
+		for (uint8_t mask = mesh.collide[i], b = 0; mask; mask = uint8_t(mask >> 1), ++b) {
+			if (!(mask & 1))
+				continue;
+			const BoneMatrix &m = m_bones[b];
+			const FVector3 d = m_points[i] - m.t;
+			FVector3 local{d.Dot(m.x) * inv2, d.Dot(m.y) * inv2, d.Dot(m.z) * inv2}, out;
+			if (const size_t limb = size_t(b) - kFirstHinge; limb < kHinges && m_bend[limb] > 0.f)
+				local = m_hinges[limb].Unbend(local, m_bend[limb]);
+			if (limbs[b].Inside(local, out) < 1.f)
+				m_points[i] = At(b, out);
+		}
+}
+
+void AvatarInstance::Place(const BakedMesh &mesh, const BakedQuad &q, const std::array<FVector3, 4> &from, std::array<FVector3, 4> &w, std::array<FVector3, 4> &n) const {
+	n = from;
 	const float unit = 1.f / std::max(m_model->Rig().gs, 1e-3f);
-	std::array<FVector3, 4> n;
-	for (size_t i = 0; i < 4; ++i)
-		n[i] = m.Dir(q.vn[i]) * unit;
-	if (q.chain >= 0 && size_t(q.chain) < m_chains.size()) {
+	for (size_t i = 0; i < 4; ++i) {
+		w[i] = At(q.bone, q.p[i], &n[i]);
+		n[i] = n[i] * unit;
+		if (q.skin >= 0)
+			w[i] = m_points[mesh.corners[size_t(q.skin) + i]];
+	}
+	const bool linked = q.chain >= 0 && size_t(q.chain) < m_chains.size();
+	if (linked && q.skin < 0) {
 		const ChainState &st = m_chains[size_t(q.chain)];
 		const float last = float(m_model->Mesh(0).chains[size_t(q.chain)].nodes - 1);
 		for (size_t i = 0; i < 4; ++i) {
@@ -695,12 +1129,23 @@ void AvatarInstance::Emit(const BakedQuad &q, bool firstPerson, std::vector<voxe
 			const size_t k = std::min(size_t(at), size_t(last) - 1);
 			w[i] = w[i] + (st.offset[k] + (st.offset[k + 1] - st.offset[k]) * (at - float(k))) * q.gain;
 		}
+	}
+	if (linked || q.skin >= 0) {
 		if (const FVector3 bent = NormalOf(w); bent.LengthSq() > 0.5f) { // chaque coin tourne autant que la face
-			const FVector3 turn = bent - m.Dir(q.n) * unit;
+			FVector3 flat = q.n;
+			(void)At(q.bone, (q.p[0] + q.p[1] + q.p[2] + q.p[3]) * 0.25f, &flat);
+			const FVector3 turn = bent - flat * unit;
 			for (FVector3 &x : n)
 				x = (x + turn).Normalized();
 		}
 	}
+}
+
+void AvatarInstance::Emit(const BakedMesh &mesh, const BakedQuad &q, bool firstPerson, std::vector<voxel::ModelVertex> &out) const {
+	if (firstPerson && !q.firstPerson)
+		return;
+	std::array<FVector3, 4> w, n;
+	Place(mesh, q, q.vn, w, n);
 	const auto push = [&](size_t i) {
 		const FVector3 x = n[i] * PackSurface(q.code, q.ao[i]);
 		out.push_back({w[i].x, w[i].y, w[i].z, x.x, x.y, x.z, q.uv[i * 2], q.uv[i * 2 + 1]});
@@ -716,8 +1161,13 @@ AvatarRanges AvatarInstance::Build(const AvatarFrame &f, std::vector<voxel::Mode
 	if (!m_model)
 		return r;
 	const BakedMesh &mesh = m_model->Mesh(f.lod);
+	for (size_t i = 0; i < kHinges; ++i) {
+		m_hinges[i] = m_model->Rig().Hinge(kFirstHinge + i);
+		m_bend[i] = f.pose && !m_hinges[i].Empty() ? BendOf(*f.pose, kFirstHinge + i) : 0.f;
+	}
 	PoseBones(m_model->Rig(), mesh.bones, {f.pose, f.walkPhase, f.time, f.deploy, f.flap}, m_bones);
 	Simulate(f, m_model->Mesh(0));
+	Skin(mesh, f.lod < 2 && f.simulate);
 	// Le visage n'est recalculé que lorsque son état change.
 	const bool ownFace = f.lod < 2 && !(f.firstPerson) && !(m_model->Look().wearSkin && m_model->Look().skinFace);
 	if (ownFace) {
@@ -733,34 +1183,33 @@ AvatarRanges AvatarInstance::Build(const AvatarFrame &f, std::vector<voxel::Mode
 	}
 	out.reserve(out.size() + size_t(mesh.triangles) * 3 + m_face.size() * 6);
 	for (size_t i = 0; i < mesh.glass; ++i)
-		Emit(mesh.quads[i], f.firstPerson, out);
+		Emit(mesh, mesh.quads[i], f.firstPerson, out);
 	size_t faceGlass = 0;
 	if (ownFace)
 		for (; faceGlass < m_face.size() && m_face[faceGlass].code != SurfaceCode::Glass; ++faceGlass)
-			Emit(m_face[faceGlass], false, out);
+			Emit(mesh, m_face[faceGlass], false, out);
 	if (f.lod == 0 && !f.firstPerson && m_model->Look().fx.outline) { // contour : coque retournée
-		const float grow = 0.016f;
+		const float grow = 0.016f * m_model->Rig().gs;
 		for (size_t i = 0; i < mesh.glass; ++i) {
-			BakedQuad hull = mesh.quads[i];
+			const BakedQuad &q = mesh.quads[i];
+			std::array<FVector3, 4> w, away;
+			Place(mesh, q, q.out, w, away);
 			for (size_t k = 0; k < 4; ++k)
-				hull.p[k] = hull.p[k] + hull.out[k] * grow;
-			if (hull.triangle)
-				hull.p = {hull.p[0], hull.p[2], hull.p[1], hull.p[1]}, hull.t = {hull.t[0], hull.t[2], hull.t[1], hull.t[1]};
-			else
-				std::swap(hull.p[1], hull.p[3]), std::swap(hull.t[1], hull.t[3]);
-			hull.n = -hull.n;
-			hull.vn = {hull.n, hull.n, hull.n, hull.n};
-			hull.code = SurfaceCode::Outline;
-			Emit(hull, false, out);
+				w[k] = w[k] + away[k] * grow;
+			const FVector3 n = NormalOf(w) * -PackSurface(SurfaceCode::Outline, 1.f);
+			const auto push = [&](size_t k) { out.push_back({w[k].x, w[k].y, w[k].z, n.x, n.y, n.z, q.uv[k * 2], q.uv[k * 2 + 1]}); };
+			push(0), push(2), push(1); // sens inverse : vue de l'intérieur
+			if (!q.triangle)
+				push(0), push(3), push(2);
 		}
 	}
 	r.opaqueCount = uint32_t(out.size()) - r.opaqueFirst;
 	r.glassFirst = uint32_t(out.size());
 	for (size_t i = mesh.glass; i < mesh.quads.size(); ++i)
-		Emit(mesh.quads[i], f.firstPerson, out);
+		Emit(mesh, mesh.quads[i], f.firstPerson, out);
 	if (ownFace)
 		for (; faceGlass < m_face.size(); ++faceGlass)
-			Emit(m_face[faceGlass], false, out);
+			Emit(mesh, m_face[faceGlass], false, out);
 	r.glassCount = uint32_t(out.size()) - r.glassFirst;
 	return r;
 }

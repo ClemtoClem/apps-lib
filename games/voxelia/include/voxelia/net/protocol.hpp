@@ -15,13 +15,16 @@
 #include <math/math.hpp>
 #include <sdl3/io/net.hpp>
 
+#include "voxelia/core/parameters.hpp"
+
 namespace voxelia::net {
 
-inline constexpr uint16_t kProtocol = 3;
-inline constexpr uint16_t kDefaultPort = 25650;
+inline constexpr uint16_t kProtocol = 4;
+inline constexpr uint16_t kDefaultPort = uint16_t(parameters::server::kPort.value);
 inline constexpr uint16_t kDiscoveryPort = 25651;
-inline constexpr size_t kMaxToClient = 8u << 20, kMaxToServer = 256u << 10;
-inline constexpr size_t kMaxAppearance = 200u << 10; // code de partage d'un personnage
+inline constexpr size_t kMaxToClient = 8u << 20, kMaxToServer = 5u << 20;
+inline constexpr size_t kMaxBeforeLogin = 256u << 10; // un inconnu n'a pas à remplir la mémoire du serveur
+inline constexpr size_t kMaxAppearance = 4u << 20; // code de partage d'un personnage : pièces, images, animations et sons
 inline constexpr uint32_t kPasswordRounds = 20'000;
 
 /// Du client vers le serveur.
@@ -145,6 +148,7 @@ public:
 	bool Poll();
 	[[nodiscard]] std::optional<Frame> Next();
 	[[nodiscard]] bool Alive() const noexcept { return m_alive; }
+	void SetMaxFrame(size_t bytes) noexcept { m_maxFrame = bytes; }
 	[[nodiscard]] int Pending() const noexcept { return m_socket.PendingWrites(); }
 	[[nodiscard]] std::string Address() const;
 	/// Laisse partir les derniers octets, puis ferme.

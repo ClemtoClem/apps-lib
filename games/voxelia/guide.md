@@ -313,7 +313,7 @@ le menu du jeu ».
 # 4. Programmer des plugins
 
 Un plugin est un dossier de `games/voxelia/plugins/`. Plugins fournis : `vanilla` (jeu de base),
-`wildlife` (cerf, sanglier, chouette, naturaliste et viandes), `elevators` (ascenseurs),
+`menagerie` (vingt-quatre animaux, naturaliste et viandes), `elevators` (ascenseurs),
 `backrooms`, `edit`.
 
 | Fichier | Rôle |
@@ -338,7 +338,7 @@ Un plugin est un dossier de `games/voxelia/plugins/`. Plugins fournis : `vanilla
 {
   "id": "elevators", "name": "Ascenseurs", "version": "1.1.0",
   "description": "…", "kind": "normal", "priority": 0,
-  "dependencies": ["vanilla"], "optionalDependencies": ["wildlife"],
+  "dependencies": ["vanilla"], "optionalDependencies": ["menagerie"],
   "settings": [
     { "id": "speed", "type": "float", "default": 3.0, "min": 0.5, "max": 12,
       "label": "Vitesse (blocs/s)", "description": "…", "group": "Général", "unit": "" }
@@ -362,7 +362,7 @@ Les paramètres se lisent dans le code par `voxel::Setting(id)`.
 - **`dependencies`** : s'il en manque une, le plugin reste inactif et les listes disent laquelle. Allumer un plugin
   allume aussi ses dépendances et choisit le jeu dont il a besoin.
 - **`optionalDependencies`** : chargées avant lui si elles sont actives, ignorées sinon. Le code le vérifie par
-  `voxel::HasPlugin("wildlife")` ; les recettes qui emploient leurs objets sont ignorées en leur absence.
+  `voxel::HasPlugin("menagerie")` ; les recettes qui emploient leurs objets sont ignorées en leur absence.
 - **Ordre de chargement** : dépendances d'abord, puis bibliothèques, jeu et plugins normaux, chacun par `priority` et
   identifiant.
 - **Cas impossibles**, signalés par `--check` et dans l'onglet **Problèmes** du Studio : dépendance en boucle, jeu qui

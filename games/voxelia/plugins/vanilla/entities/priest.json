@@ -27,6 +27,98 @@
    "hurt": "vanilla:villager_idle"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 4,
+  "palette": {
+   "skin": [
+    [241, 201, 165],
+    [224, 169, 130],
+    [198, 138, 94],
+    [141, 90, 59],
+    [92, 58, 40]
+   ],
+   "hair": [
+    [43, 29, 22],
+    [90, 58, 34],
+    [138, 90, 44],
+    [199, 154, 82],
+    [168, 72, 42],
+    [140, 140, 144]
+   ],
+   "eyes": [
+    [90, 122, 150],
+    [92, 122, 72],
+    [107, 74, 46],
+    [74, 64, 56]
+   ],
+   "primary": [
+    {
+     "color": [107, 58, 122],
+     "material": "fabric"
+    },
+    {
+     "color": [240, 234, 216],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [232, 217, 168],
+     "material": "fabric"
+    }
+   ],
+   "accent": {
+    "color": [216, 176, 72],
+    "material": "metallic"
+   }
+  },
+  "proportions": {
+   "globalScale": [
+    0.96,
+    1.04
+   ],
+   "shoulderWidth": [
+    0.95,
+    1.08
+   ],
+   "waist": [
+    0.95,
+    1.12
+   ]
+  },
+  "hair": [
+   "none",
+   "short",
+   "long",
+   "bun"
+  ],
+  "beard": [
+   "none",
+   "long"
+  ],
+  "wear": [
+   "under_tshirt",
+   "robe",
+   "sandals",
+   "necklace",
+   "sash",
+   [
+    "hood_cloth",
+    ""
+   ]
+  ],
+  "held": {
+   "right": "vanilla:book"
+  },
+  "animations": [
+   "idle_crossed"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

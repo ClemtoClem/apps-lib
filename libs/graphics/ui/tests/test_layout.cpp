@@ -2783,6 +2783,91 @@ TEST(Retained_TabKeyDeliveredToFocusedListener) {
 	CHECK_EQ(ui.Find("field")->text, std::string("x"));
 }
 
+TEST(Retained_CallbackWriteSurvivesBoundWidgets) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	float size = 1.68f;
+	bool on = true;
+	int choice = 2;
+	std::string name = "Kuro";
+	f.Present(ui, ui::Column().Width(300.f).Gap(6.f).Children({
+					  ui::Slider(0.f, 2.f).Id("size").Bind(size),
+					  ui::Slider(0.f, 2.f).Id("twin").Bind(size),
+					  ui::Checkbox("C").Id("on").Bind(on),
+					  ui::ComboBox().Options({"a", "b", "c"}).Id("choice").Bind(choice),
+					  ui::LineEdit().Id("name").Bind(name),
+					  ui::Button("R").Id("reset").OnClick([&] { size = 1.f, on = false, choice = 0, name.clear(); }),
+				  }));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+	};
+	const auto click = [&](std::string_view id) {
+		const sdl3::FRect b = ui.Find(id).Bounds();
+		const float cx = b.x + b.w * 0.5f, cy = b.y + b.h * 0.5f;
+		Mouse(f, cx, cy, SDL_BUTTON_LEFT, true);
+		frame();
+		Mouse(f, cx, cy, SDL_BUTTON_LEFT, false);
+		frame();
+		frame();
+	};
+	// Le rappel d'un bouton écrit dans les variables liées : les widgets suivent, sans rien écraser.
+	click("reset");
+	CHECK_NEAR(size, 1.f, 1e-4f);
+	CHECK(!on);
+	CHECK_EQ(choice, 0);
+	CHECK(name.empty());
+	CHECK_NEAR(ui.Find("size")->value, 1.f, 1e-4f);
+	CHECK(ui.Find("name")->text.empty());
+	// Un geste sur le widget écrit toujours dans la variable, même partagée par deux widgets.
+	size = 0.2f;
+	frame();
+	click("size");
+	CHECK_NEAR(size, 1.f, 0.05f);
+	CHECK_NEAR(ui.Find("twin")->value, size, 1e-4f);
+	click("on");
+	CHECK(on);
+}
+
+TEST(Retained_ParameterSliderFollowsItsStep) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	static constexpr math::F32Parameter kSize{1.f, 0.3f, 2.f, 0.25f, 2, " m"};
+	ui::Ui ui(f.canvas, f.events);
+	float size = kSize.value, smooth = 0.f;
+	f.Present(ui, ui::Column().Width(300.f).Gap(6.f).Children({
+					  ui::Slider(kSize).Id("size").Bind(size),
+					  ui::Slider(0.f, 1.f).Id("smooth").Bind(smooth),
+				  }));
+	const auto frame = [&] {
+		f.canvas.Begin();
+		ui.Present(0.016f, sdl3::FRect{0, 0, kW, kH});
+		f.canvas.End();
+	};
+	const auto press = [&](std::string_view id, float part) {
+		const sdl3::FRect b = ui.Find(id).Bounds();
+		Mouse(f, b.x + b.w * part, b.y + b.h * 0.5f, SDL_BUTTON_LEFT, true);
+		frame();
+		Mouse(f, b.x + b.w * part, b.y + b.h * 0.5f, SDL_BUTTON_LEFT, false);
+		frame();
+	};
+	CHECK_EQ(ui.Find("size")->valueDecimals, 2);
+	CHECK_EQ(ui.Find("size")->placeholder, std::string(" m"));
+	for (const float part : {0.2f, 0.33f, 0.41f, 0.6f}) { // valeurs proposées : le défaut ± un nombre entier de pas
+		press("size", part);
+		const float steps = (size - kSize.value) / kSize.step;
+		CHECK_NEAR(steps, std::round(steps), 1e-3f);
+	}
+	press("size", 0.002f); // tout à gauche : le minimum, même hors du pas
+	CHECK_NEAR(size, kSize.min, 1e-4f);
+	press("smooth", 0.337f); // sans pas : continu
+	CHECK(std::fabs(smooth * 20.f - std::round(smooth * 20.f)) > 1e-3f);
+}
+
 TEST(Retained_ToggleCheckboxCallbacksAndFocusHelpers) {
 	Fixture f;
 	if (!f.ok || !f.sdl)

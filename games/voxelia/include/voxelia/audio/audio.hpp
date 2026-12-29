@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -25,6 +26,7 @@ struct SoundSource {
 	float volume = 1.f, range = 16.f;
 	bool loop = true;
 	bool music = false; // réglé par le volume de la musique
+	std::shared_ptr<const std::vector<uint8_t>> data{}; // fichier en mémoire (son d'un personnage) ; `sound` le nomme
 };
 
 // ── Audio : musique (lecture en continu, fondu enchaîné) et sons d'interface ──
@@ -51,6 +53,8 @@ public:
 	[[nodiscard]] const std::vector<uint64_t> &Finished() const noexcept { return m_finished; }
 	void Next();
 	void Click();
+	/// Écoute immédiate d'un son de plugin, ou d'un fichier en mémoire (Studio).
+	void Audition(std::string_view sound, std::shared_ptr<const std::vector<uint8_t>> data = {});
 	void Update(float dt);
 	/// Volume actuel de la playlist (0 : muette, 1 : pleine), avant les réglages.
 	[[nodiscard]] float PlaylistGain() const noexcept { return std::max(m_voices[0].gain, m_voices[1].gain); }
@@ -67,6 +71,8 @@ private:
 		fs::path path;
 	};
 	void Start(const fs::path &file, bool loop);
+	/// Son décodé, gardé en mémoire ; nul s'il est introuvable ou illisible.
+	[[nodiscard]] sdl3::MixAudio *Load(std::string_view sound, const std::vector<uint8_t> *data);
 
 	std::optional<sdl3::MixerContext> m_context;
 	std::optional<sdl3::Mixer> m_mixer;
@@ -75,7 +81,7 @@ private:
 	std::vector<fs::path> m_tracks;
 	fs::path m_menuTrack;
 	std::optional<sdl3::MixAudio> m_click;
-	std::optional<sdl3::MixTrack> m_clickTrack;
+	std::optional<sdl3::MixTrack> m_clickTrack, m_auditionTrack;
 	float m_master = 0.8f, m_music = 0.5f, m_effects = 0.8f;
 	bool m_shuffle = true, m_inGame = false, m_held = false;
 	size_t m_next = 0;

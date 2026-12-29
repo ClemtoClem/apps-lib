@@ -1,0 +1,239 @@
+{
+ "type": "interactive",
+ "id": "ranger",
+ "template": "vanilla:npc_trader",
+ "displayName": "entity.menagerie.ranger.name",
+ "description": "entity.menagerie.ranger.description",
+ "tags": [
+  "npc",
+  "friendly",
+  "trader"
+ ],
+ "shape": {
+  "type": "rig",
+  "template": "menagerie:ranger",
+  "scale": 0.94,
+  "yaw": 0.0
+ },
+ "animations": {
+  "template": "vanilla:biped"
+ },
+ "assets": {
+  "skins": [
+   "menagerie:entities/ranger/ranger"
+  ],
+  "sounds": {
+   "idle": "vanilla:villager_idle",
+   "hurt": "vanilla:villager_idle"
+  }
+ },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 4,
+  "palette": {
+   "skin": [
+    [241, 201, 165],
+    [224, 169, 130],
+    [198, 138, 94],
+    [141, 90, 59],
+    [92, 58, 40]
+   ],
+   "hair": [
+    [43, 29, 22],
+    [90, 58, 34],
+    [138, 90, 44],
+    [199, 154, 82],
+    [168, 72, 42],
+    [140, 140, 144]
+   ],
+   "eyes": [
+    [90, 122, 150],
+    [92, 122, 72],
+    [107, 74, 46],
+    [74, 64, 56]
+   ],
+   "primary": [
+    {
+     "color": [74, 106, 58],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [200, 180, 138],
+     "material": "fabric"
+    }
+   ],
+   "accent": [
+    {
+     "color": [168, 100, 46],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [90, 80, 64],
+     "material": "fabric"
+    }
+   ],
+   "leather": [90, 59, 36]
+  },
+  "proportions": {
+   "globalScale": [
+    0.96,
+    1.04
+   ],
+   "shoulderWidth": [
+    0.95,
+    1.08
+   ],
+   "waist": [
+    0.95,
+    1.12
+   ]
+  },
+  "hair": [
+   "short",
+   "ponytail",
+   "braids"
+  ],
+  "beard": [
+   "none",
+   "full"
+  ],
+  "wear": [
+   "under_tshirt",
+   [
+    {
+     "piece": "puffer_vest"
+    },
+    "vest"
+   ],
+   "pants",
+   "boots_high",
+   "utility_belt",
+   [
+    {
+     "piece": "cowboy_hat"
+    },
+    {
+     "piece": "bucket_hat"
+    }
+   ],
+   "bandana_neck",
+   [
+    "backpack",
+    "back_bedroll"
+   ]
+  ],
+  "animations": [
+   "idle_crossed"
+  ]
+ },
+ "collision": {
+  "size": {
+   "x": 0.6,
+   "y": 1.95,
+   "z": 0.6
+  },
+  "collider": [
+   0.6,
+   1.95,
+   0.6
+  ]
+ },
+ "physics": {
+  "mass": 30,
+  "maxSpeed": 1.2,
+  "jumpSpeed": 7,
+  "pushable": false
+ },
+ "health": 20,
+ "behaviors": [
+  "look_at_player",
+  "wander",
+  "float"
+ ],
+ "spawn": {
+  "biomes": [
+   "vanilla:plains",
+   "vanilla:meadow",
+   "vanilla:forest",
+   "vanilla:flower_forest",
+   "vanilla:birch_forest"
+  ],
+  "chance": 0.0015,
+  "max": 1,
+  "onBlocks": [
+   "vanilla:grass"
+  ]
+ },
+ "onInteract": "npc_trade",
+ "profession": "entity.menagerie.ranger.profession",
+ "trades": [
+  {
+   "give": [
+    "menagerie:deer_pelt",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "menagerie:boar_pelt",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "menagerie:boar_tusk",
+    2
+   ],
+   "get": [
+    "vanilla:emerald",
+    2
+   ]
+  },
+  {
+   "give": [
+    "menagerie:owl_feather",
+    4
+   ],
+   "get": [
+    "vanilla:emerald",
+    1
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "menagerie:cooked_venison",
+    2
+   ]
+  },
+  {
+   "give": [
+    "vanilla:emerald",
+    2
+   ],
+   "get": [
+    "menagerie:cooked_boar_meat",
+    2
+   ]
+  }
+ ]
+}

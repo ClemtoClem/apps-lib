@@ -1129,7 +1129,7 @@ void Ui::IndexActiveNodes() {
 	m_ancestorStates = std::ranges::any_of(m_sheets, [](const StyleSheetPtr &sheet) { return HasAncestorState(*sheet); });
 	const std::function<void(Node &)> visit = [&](Node &n) {
 		if (n.valueRef || n.checkedRef || n.indexRef || n.textRef || n.visibleRef || n.enabledRef || n.tooltipRef || (n.joyXRef && n.joyYRef))
-			m_bound.push_back(&n);
+			m_bound.push_back({.node = &n, .text = {}});
 		if (n.onHidden || n.onVisible || n.onEnable || n.onDisable || n.onResize)
 			m_watched.push_back(&n);
 		for (const StyleSheetPtr &sheet : n.localSheets)
@@ -3321,7 +3321,9 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 	// Curseur : glisser (appui maintenu sur un slider).
 	if (pressed && KindOf(*pressed) == WidgetKind::Slider) {
 		const float t = NodeSliderTrack(*m_canvas, *pressed).Fraction(m_mouseX); // même course que le dessin
-		const float v = pressed->valueMin + t * (pressed->valueMax - pressed->valueMin);
+		float v = pressed->valueMin + t * (pressed->valueMax - pressed->valueMin);
+		if (pressed->step > 0.f && t > 0.f && t < 1.f) // au pas ; les deux bouts restent accessibles
+			v = std::clamp(pressed->stepOrigin + std::round((v - pressed->stepOrigin) / pressed->step) * pressed->step, pressed->valueMin, pressed->valueMax);
 		if (v != pressed->value) {
 			pressed->value = v;
 			if (pressed->onChanged)
@@ -3885,16 +3887,20 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	// 0. Synchronise les liaisons (variables de l'application → état des widgets).
 	if (m_indexStale)
 		IndexActiveNodes();
-	for (Node *bound : m_bound) {
-		Node &n = *bound;
+	for (Bound &bound : m_bound) {
+		Node &n = *bound.node;
 		if (n.valueRef)
-			n.value = *n.valueRef;
+			n.value = bound.value = *n.valueRef;
 		if (n.checkedRef)
-			n.checked = *n.checkedRef;
+			n.checked = bound.checked = *n.checkedRef;
 		if (n.indexRef)
-			n.selectedIndex = *n.indexRef;
-		if (n.textRef)
-			n.text = *n.textRef;
+			n.selectedIndex = bound.index = *n.indexRef;
+		if (n.textRef) { // copies seulement si le texte a changé (éditeurs de code)
+			if (bound.text != *n.textRef)
+				bound.text = *n.textRef;
+			if (n.text != bound.text)
+				n.text = bound.text;
+		}
 		if (n.visibleRef)
 			n.hidden = !*n.visibleRef;
 		if (n.enabledRef)
@@ -4530,17 +4536,20 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	// 5quater. Toasts (notifications non-modales) au tout premier plan.
 	RenderToasts();
 
-	// 6. Repousse les valeurs vers les variables de l'application.
+	// 6. Repousse vers l'application les valeurs que les widgets ont changées pendant l'image.
+	//    Une variable écrite entre-temps par un rappel (« valeur par défaut », « effacer »…)
+	//    garde ce qu'il y a mis : le widget la relira au début de l'image suivante.
+	const auto push = [](auto *variable, const auto &before, const auto &now) {
+		if (variable && *variable == before && !(now == before))
+			*variable = now;
+	};
 	if (!m_indexStale)
-		for (Node *n : m_bound) {
-			if (n->valueRef)
-				*n->valueRef = n->value;
-			if (n->checkedRef)
-				*n->checkedRef = n->checked;
-			if (n->indexRef)
-				*n->indexRef = n->selectedIndex;
-			if (n->textRef)
-				*n->textRef = n->text;
+		for (const Bound &bound : m_bound) {
+			const Node &n = *bound.node;
+			push(n.valueRef, bound.value, n.value);
+			push(n.checkedRef, bound.checked, n.checked);
+			push(n.indexRef, bound.index, n.selectedIndex);
+			push(n.textRef, bound.text, n.text);
 		}
 
 	// Position de la souris de l'image précédente (triangle de sécurité des menus).

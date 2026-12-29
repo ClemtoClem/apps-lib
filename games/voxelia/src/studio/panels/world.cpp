@@ -7,6 +7,7 @@
 
 #include "voxelia/editor/world_editor.hpp"
 #include "voxelia/studio/panels.hpp"
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/workbench.hpp"
 #include "voxelia/ui/style.hpp"
 
@@ -229,7 +230,7 @@ private:
 					const voxel::BlockId before = g.World().GetBlock(p.x, p.y, p.z);
 					if (before == put)
 						continue;
-					if (m_undo.size() >= 4096)
+					if (m_undo.size() >= parameters::history::kWorldEdits)
 						m_undo.erase(m_undo.begin());
 					m_undo.push_back({p, before});
 					Put(g, p, put);

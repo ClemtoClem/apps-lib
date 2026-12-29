@@ -30,6 +30,94 @@
    "hurt": "vanilla:zombie_hurt"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 8,
+  "hair": [
+   "none",
+   "short",
+   "bob",
+   "ponytail"
+  ],
+  "eyes": "round",
+  "mouth": "open",
+  "brows": "none",
+  "worn": 0.8,
+  "eyeGlow": 0.5,
+  "palette": {
+   "skin": [
+    [111, 154, 92],
+    [127, 160, 106]
+   ],
+   "hair": [
+    [42, 42, 32],
+    [74, 58, 40]
+   ],
+   "eyes": [216, 64, 48],
+   "primary": [
+    {
+     "color": [106, 82, 54],
+     "material": "fabric"
+    },
+    {
+     "color": [74, 90, 64],
+     "material": "fabric"
+    },
+    {
+     "color": [106, 66, 56],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [168, 154, 122],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [74, 62, 48],
+     "material": "fabric"
+    }
+   ],
+   "leather": [74, 50, 32]
+  },
+  "wear": [
+   "under_tshirt",
+   [
+    "tunic",
+    "vest",
+    "overalls",
+    {
+     "piece": "cardigan"
+    },
+    {
+     "piece": "apron",
+     "color": [138, 122, 98]
+    }
+   ],
+   "pants",
+   [
+    "boots",
+    ""
+   ],
+   [
+    "hat_straw",
+    "",
+    {
+     "piece": "beret"
+    }
+   ]
+  ],
+  "animations": [
+   "zombie_walk",
+   "attack_overhead"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

@@ -52,6 +52,7 @@ void Melee(Entity e, Entity target, const Value &params, double dt) {
 	constexpr double kReach = 2.6;
 	if (Timer(e, "attack_cd", dt) > 0 || DistanceSq(entity::Pos(e), entity::Pos(target)) >= kReach * kReach)
 		return;
+	entity::Animate(e, "attack");
 	entity::Damage(target, params.Num("damage"), e);
 	if (params["effect"])
 		entity::Effect(target, params.Str("effect"), 8);

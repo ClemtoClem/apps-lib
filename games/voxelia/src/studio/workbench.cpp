@@ -8,6 +8,7 @@
 #include <ui/i18n.hpp>
 
 #include "voxelia/plugins/plugin_toolchain.hpp"
+#include "voxelia/studio/avatar_workshop.hpp"
 #include "voxelia/studio/model_workshop.hpp"
 #include "voxelia/studio/worldgen_workshop.hpp"
 #include "voxelia/ui/style.hpp"
@@ -47,7 +48,7 @@ bool ReadFolder(const fs::path &path, const std::string &shown, ui::TreeItem &ou
 
 Workbench::Workbench(App &application, sdl3::Window &win, sdl3::Renderer &ren, ui::Context &immediate)
 	: app(application), window(win), renderer(ren), context(immediate), models(std::make_unique<ModelWorkshop>(application)),
-	  worldgen(std::make_unique<WorldgenWorkshop>(application)), m_status(i18n::Msg("studio.status.ready")) {}
+	  worldgen(std::make_unique<WorldgenWorkshop>(application)), avatar(std::make_unique<AvatarWorkshop>(application, immediate)), m_status(i18n::Msg("studio.status.ready")) {}
 Workbench::~Workbench() { worker.WaitIdle(); }
 
 void Workbench::Update() {
@@ -175,7 +176,7 @@ Panel::Panel(Workbench &b, Info info) : bench(b), m_info(std::move(info)), m_ui(
 
 PanelList CreatePanels(Workbench &bench) {
 	PanelList out;
-	for (const auto add : {AddFilePanels, AddCodePanels, AddOutputPanels, AddWorldPanels, AddInspectPanels, AddWorkshopPanels, AddDataPanels, AddTextPanels, AddPluginPanels})
+	for (const auto add : {AddFilePanels, AddCodePanels, AddOutputPanels, AddWorldPanels, AddInspectPanels, AddWorkshopPanels, AddDataPanels, AddTextPanels, AddPluginPanels, AddAvatarPanels})
 		add(bench, out);
 	return out;
 }

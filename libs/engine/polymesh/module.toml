@@ -1,0 +1,23 @@
+[module]
+name = "polymesh"
+version = "1.0.0"
+description = "Editable polygon meshes: primitives, selection growth, extrude, inset, loop cut, subdivision (plain and Catmull-Clark), weld, bridge, mirror, sculpt brushes, normals, UV unwrapping and triangulation"
+type = "static"              # static | shared | header-only
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.math"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = ["tests"]
+
+[review]
+status = "requested"

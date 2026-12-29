@@ -11,7 +11,7 @@
 		"vanilla"
 	],
 	"optionalDependencies": [
-		"wildlife"
+		"menagerie"
 	],
 	"tags": [
 		"skyblock",

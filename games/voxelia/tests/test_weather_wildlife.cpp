@@ -1,11 +1,15 @@
-// Ciel, météo et nouveau plugin Faune sauvage : couches, fonctions météo, commande, modèles.
+// Ciel, météo, cerf, sanglier et chouette de la ménagerie : couches, fonctions météo, commande, modèles.
 #include <cpp-maker/test.hpp>
 
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <format>
+#include <span>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <unistd.h>
 
@@ -36,7 +40,7 @@ struct WeatherWorld {
 	ui::Context ui{canvas, events};
 	std::unique_ptr<Game> game;
 
-	WeatherWorld() {
+	explicit WeatherWorld(bool plugins = false) {
 		fs::remove_all(dir);
 		fs::create_directories(dir);
 		if (!content.Load(PluginsDir(), {}, pool))
@@ -53,7 +57,7 @@ struct WeatherWorld {
 		w.dayCycle = false;
 		w.generator = int(voxel::GeneratorType::Flat);
 		GameOptions o;
-		o.plugins = false;
+		o.plugins = plugins;
 		o.persistent = false;
 		if (!game->Open(dir, w, o))
 			game.reset();
@@ -226,7 +230,7 @@ TEST(Faune_PluginContentLoaded) {
 	CHECK(content.Check().empty());
 	// Trois espèces, trois rigs et trois skins.
 	for (const char *species : {"deer", "boar", "owl"}) {
-		const std::string kind = std::string("wildlife:") + species;
+		const std::string kind = std::string("menagerie:") + species;
 		CHECK(content.entityRigs.contains(kind));
 		CHECK(content.contentDefs.contains("entity:" + kind));
 		const auto &rig = content.entityRigs[kind];
@@ -235,7 +239,7 @@ TEST(Faune_PluginContentLoaded) {
 	}
 	// Objets, icônes chargées et recettes de cuisson / artisanat.
 	for (const char *item : {"venison", "cooked_venison", "boar_meat", "cooked_boar_meat", "deer_pelt", "boar_pelt", "boar_tusk", "owl_feather"}) {
-		const ItemId id = content.FindItem(std::string("wildlife:") + item);
+		const ItemId id = content.FindItem(std::string("menagerie:") + item);
 		CHECK(id != 0);
 		const ItemDef *def = content.Item(id);
 		REQUIRE(def != nullptr);
@@ -243,18 +247,55 @@ TEST(Faune_PluginContentLoaded) {
 	}
 	bool smelt = false, craftPelt = false, craftArrows = false;
 	for (const auto &[input, output] : content.smelting) {
-		if (input == "wildlife:venison" && output == "wildlife:cooked_venison")
+		if (input == "menagerie:venison" && output == "menagerie:cooked_venison")
 			smelt = true;
 	}
 	for (const Recipe &r : content.recipes) {
-		if (r.id == "wildlife_leather_from_deer_pelt")
+		if (r.id == "menagerie_leather_from_deer_pelt")
 			craftPelt = true;
-		if (r.id == "wildlife_arrows_owl_feather")
+		if (r.id == "menagerie_arrows_owl_feather")
 			craftArrows = true;
 	}
 	CHECK(smelt);
 	CHECK(craftPelt);
 	CHECK(craftArrows);
+}
+
+// Greffon réel : le cerf fuit le joueur debout, le sanglier suit la carotte, « info » compte les animaux.
+TEST(Faune_BehaviorsFleeAndFollowFood) {
+	WeatherWorld t(true);
+	REQUIRE(t.game != nullptr);
+	t.content.ApplyLanguage("fr");
+	Game &g = *t.game;
+	const float ground = float(g.World().Terrain().SurfaceHeight(0, 0)) + 1.f;
+	g.Teleport({0.5f, ground, 0.5f});
+	const auto run = [&](float seconds) {
+		for (float s = 0; s < seconds; s += 1.f / 30.f) {
+			g.Update({}, 1.f / 30.f);
+			std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		}
+	};
+	const auto distance = [&](ecs::Entity e) {
+		const auto a = g.Ecs().Get<voxel::Transform>(e)->position, b = g.Ecs().Get<voxel::Transform>(g.Player())->position;
+		return std::hypot(a.x - b.x, a.z - b.z);
+	};
+	run(2);
+	const ecs::Entity deer = g.SpawnCreature("menagerie:deer", {4.5f, ground, 0.5f}, true);
+	REQUIRE(deer != ecs::Entity{});
+	run(3);
+	CHECK(distance(deer) > 6.f);
+	std::array<ItemStack, 41> stacks{};
+	stacks[0] = {g.GetContent().FindItem("vanilla:carrot"), 1};
+	g.SetInventory(std::span<const ItemStack>(stacks.data(), stacks.size()));
+	g.SetHotbar(0);
+	const ecs::Entity boar = g.SpawnCreature("menagerie:boar", {0.5f, ground, 7.5f}, true);
+	REQUIRE(boar != ecs::Entity{});
+	run(5);
+	CHECK(distance(boar) < 3.f);
+	const std::string info = i18n::Localize(g.RunCommand(g.Player(), "joueur", Role::Admin, "/menagerie info"));
+	CHECK(info.find("(deer)") != std::string::npos);
+	CHECK(info.find("(boar)") != std::string::npos);
+	CHECK(info.find("plugin.menagerie") == std::string::npos && info.find("game.weather") == std::string::npos);
 }
 
 TEST(Entities_NewFormatFilesTemplatesAndAnimations) {
@@ -267,33 +308,33 @@ TEST(Entities_NewFormatFilesTemplatesAndAnimations) {
 	CHECK(fs::is_directory(core / "entities"));
 	CHECK(!fs::exists(core / "creatures"));
 	size_t files = 0, entities = 0;
-	for (const char *plugin : {"vanilla", "wildlife"}) {
-		for (const auto &f : fs::directory_iterator(PluginsDir() / plugin / "entities"))
-			if (f.path().extension() == ".json") {
-				++files;
-				auto raw = dataio::LoadJsonFile(f.path().string());
-				REQUIRE(raw.IsOk());
-				REQUIRE(raw.Value()->IsObject());
-				CHECK(raw.Value()->Get("id") != nullptr);
-				CHECK(raw.Value()->Get("template") != nullptr);
-				CHECK(raw.Value()->Get("shape") != nullptr);
-				CHECK(raw.Value()->Get("animations") != nullptr);
-				CHECK(raw.Value()->Get("assets") != nullptr);
-				CHECK(raw.Value()->Get("collision") != nullptr);
-				CHECK(raw.Value()->Get("physics") != nullptr);
-			}
+	std::vector<fs::path> paths;
+	for (const auto &f : fs::directory_iterator(core / "entities"))
+		if (f.path().extension() == ".json") {
+			paths.push_back(f.path());
+			++files;
+		}
+	// Les autres animaux de la ménagerie ont un maillage importé, sans modèle JSON commun.
+	for (const char *species : {"deer", "boar", "owl", "ranger"})
+		paths.push_back(PluginsDir() / "menagerie/entities" / (std::string(species) + ".json"));
+	for (const fs::path &path : paths) {
+		auto raw = dataio::LoadJsonFile(path.string());
+		REQUIRE(raw.IsOk());
+		REQUIRE(raw.Value()->IsObject());
+		for (const char *key : {"id", "template", "shape", "animations", "assets", "collision", "physics"})
+			CHECK(raw.Value()->Get(key) != nullptr);
 	}
 	for (const auto &[key, _] : content.contentDefs)
-		if (key.starts_with("entity:vanilla:") || key.starts_with("entity:wildlife:"))
+		if (key.starts_with("entity:vanilla:"))
 			++entities;
 	CHECK_EQ(files, entities);
-	CHECK(entities >= 72);
+	CHECK(entities >= 68);
 	// Templates JSON : entités, squelettes de rigs et jeux d'animations.
 	CHECK(content.entityTemplates.contains("vanilla:creature_base"));
 	CHECK(content.entityTemplates.contains("vanilla:animal_passive"));
 	CHECK(content.entityTemplates.contains("vanilla:npc_trader"));
 	CHECK(content.rigTemplates.contains("vanilla:cat"));
-	CHECK(content.rigTemplates.contains("wildlife:deer"));
+	CHECK(content.rigTemplates.contains("menagerie:deer"));
 	CHECK(content.animationTemplates.contains("vanilla:quadruped_mob"));
 	CHECK(content.animationTemplates.contains("vanilla:biped"));
 	// Toutes les entités résolues ont leurs caractéristiques complètes.

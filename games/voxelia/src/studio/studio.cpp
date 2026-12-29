@@ -105,8 +105,27 @@ void Studio::Impl::Simulate() {
 			ev.key.down = d.step == 1;
 			SDL_PushEvent(&ev);
 		}
+		if (d.step == 15 && d.typed.starts_with("key:")) { // « key:ctrl+r »
+			SDL_Event press{};
+			press.key.windowID = window.GetId();
+			press.key.which = kSimulatedMouse;
+			for (const String &part : String(d.typed.substr(4)).Split('+')) {
+				const std::string name(part);
+				if (name == "ctrl")
+					press.key.mod = SDL_Keymod(press.key.mod | SDL_KMOD_LCTRL);
+				else if (name == "shift")
+					press.key.mod = SDL_Keymod(press.key.mod | SDL_KMOD_LSHIFT);
+				else
+					press.key.key = SDL_GetKeyFromName(name.c_str());
+			}
+			for (const bool down : {true, false}) {
+				press.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+				press.key.down = down;
+				SDL_PushEvent(&press);
+			}
+		}
 		if (d.step >= 16) {
-			if (!d.typed.empty()) {
+			if (!d.typed.empty() && !d.typed.starts_with("key:")) {
 				simulatedText = d.typed;
 				SDL_Event t{};
 				t.type = SDL_EVENT_TEXT_INPUT;
@@ -240,7 +259,10 @@ void Studio::ActivateTab(std::string_view id) {
 		return;
 	if (id.starts_with("model:"))
 		m_impl->pendingModel = std::string(id.substr(6));
-	else
+	else if (int category = 0, tab = 0; std::sscanf(std::string(id).c_str(), "avatar:%d:%d", &category, &tab) == 2) { // menu du personnage
+		m_impl->pendingTabs.emplace_back("avatar");
+		m_impl->bench->app.avatarStudio->Select(avatar::StudioCategory(std::clamp(category, 0, int(avatar::StudioCategory::Count) - 1)), std::max(tab, 0));
+	} else
 		m_impl->pendingTabs.emplace_back(id); // après l'ouverture des fichiers, qui montre l'éditeur
 }
 

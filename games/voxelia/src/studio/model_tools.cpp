@@ -1,4 +1,5 @@
 #include "voxelia/studio/model_tools.hpp"
+#include "voxelia/studio/parameters.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -620,7 +621,7 @@ int PatternBox(voxel::Model &model, int part, int box, const std::array<int, 3> 
 		return 0;
 	std::array<int, 3> c{};
 	for (int a = 0; a < 3; ++a)
-		c[size_t(a)] = std::clamp(counts[size_t(a)], 1, 64);
+		c[size_t(a)] = parameters::model::kPatternCount.Clamp(counts[size_t(a)]);
 	const int64_t total = int64_t(c[0]) * c[1] * c[2];
 	if (total <= 1)
 		return 0;

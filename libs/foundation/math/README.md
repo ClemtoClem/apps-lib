@@ -26,6 +26,17 @@ FFrustum frustum = FFrustum::FromMatrix(vp);
 bool visible = frustum.Intersects(FAABB{{-1, -1, -10}, {1, 1, -8}});
 ```
 
+## Réglages
+
+`math::F32Parameter` et `math::I32Parameter` (`math/parameter.hpp`) réunissent la valeur par défaut, les bornes, le pas,
+les décimales et l'unité d'un réglage. Une valeur par défaut hors des bornes ou un pas nul ne compile pas.
+
+```cpp
+inline constexpr math::F32Parameter kRadius{0.06f, 0.005f, 0.5f, 0.005f, 3, " m"};
+float r = kRadius.Clamp(read);   // hors bornes : ramené ; NaN : valeur par défaut
+r = kRadius.Snap(r);             // défaut ± un nombre entier de pas
+```
+
 ## Bruit et hasard
 
 `math::SimplexNoise` (bruit simplex 2D/3D, `Fbm` pour le bruit fractal, `Ridged` pour les crêtes)

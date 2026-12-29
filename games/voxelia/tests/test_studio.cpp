@@ -36,6 +36,11 @@ struct TempPlugins {
 } // namespace
 
 TEST(Studio_StarterPluginTemplate) {
+	i18n::SetupOptions texts; // le plugin de départ reprend les textes du jeu dans chaque langue
+	texts.appName = "voxelia";
+	texts.directory = fs::path(__FILE__).parent_path().parent_path() / "i18n";
+	texts.language = "fr";
+	REQUIRE(i18n::Setup(texts).ok);
 	TempPlugins t;
 	CHECK(!studio::ValidPluginId(""));
 	CHECK(!studio::ValidPluginId("vanilla"));

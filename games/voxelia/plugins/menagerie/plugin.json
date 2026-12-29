@@ -2,13 +2,16 @@
 	"id": "menagerie",
 	"name": "plugin.menagerie.name",
 	"author": "voxelia, ElCeejo",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"priority": 5,
 	"description": "plugin.menagerie.description",
 	"dependencies": ["vanilla"],
 	"category": "plugin.menagerie.category",
-	"tags": ["animals", "models", "farming"],
+	"tags": ["animals", "models", "farming", "cooking", "biomes"],
 	"settings": [
-		{"id": "growth_time", "type": "int", "default": 300, "min": 10, "max": 3600, "label": "plugin.menagerie.setting.growth_time.label"}
+		{"id": "growth_time", "type": "int", "default": 300, "min": 10, "max": 3600, "label": "plugin.menagerie.setting.growth_time.label"},
+		{"id": "flee_distance", "type": "float", "default": 7.0, "min": 2, "max": 20, "label": "plugin.menagerie.setting.flee_distance.label"},
+		{"id": "flee_speed", "type": "float", "default": 4.0, "min": 1, "max": 9, "label": "plugin.menagerie.setting.flee_speed.label"},
+		{"id": "lure_range", "type": "float", "default": 9.0, "min": 2, "max": 24, "label": "plugin.menagerie.setting.lure_range.label"}
 	]
 }

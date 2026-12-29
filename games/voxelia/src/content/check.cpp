@@ -9,6 +9,7 @@
 
 #include <i18n/i18n.hpp>
 
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/content/content.hpp"
 
 namespace voxelia {
@@ -253,6 +254,9 @@ std::vector<std::string> Content::Check(const std::function<bool(std::string_vie
 			if (!skin.empty() && !plugins.ResolveTexture(skin.substr(0, skin.find('^'))))
 				report(key, "check.skin_missing", skin);
 		}
+		for (const char *field : {"appearance", "accessories"})
+			for (const std::string &id : avatar::UnknownNpcPieces((*def)[field]))
+				report(key, "check.avatar_piece_missing", id);
 		if (const dataio::NodePtr col = (*def)["collision"]; col && col->IsObject()) {
 			const dataio::NodePtr size = (*col)["size"];
 			if (!size || !size->IsObject() || (*size)["x"]->AsFloat() <= 0.f || (*size)["y"]->AsFloat() <= 0.f || (*size)["z"]->AsFloat() <= 0.f)

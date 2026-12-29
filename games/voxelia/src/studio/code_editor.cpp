@@ -1,4 +1,5 @@
 // Voxelia Studio — éditeur de code (phase 4). Cf. studio_editor.hpp.
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/ui/style.hpp"
 #include "voxelia/studio/code_editor.hpp"
 
@@ -41,7 +42,7 @@ sdl3::Color TokenColor(TokenKind kind, const ui::Theme &th) {
 	default: return th.text;
 	}
 }
-constexpr size_t kMaxUndo = 200;
+constexpr size_t kMaxUndo = parameters::history::kCode;
 
 size_t Prev(const std::string &l, size_t p) {
 	while (p > 0 && (static_cast<unsigned char>(l[--p]) & 0xC0) == 0x80) {

@@ -376,7 +376,7 @@ TEST(Gameplay_CreatureJumpsOneBlockAndAnimationStates) {
 	CHECK(g.CreatureMotionState(cow) == voxel::MotionState::Swim);
 	REQUIRE(g.World().SetBlock(int(std::floor(ct->position.x)), int(std::floor(ct->position.y)), int(std::floor(ct->position.z)), voxel::kAir));
 	// Vol pour un oiseau.
-	const ecs::Entity owl = g.SpawnCreature("wildlife:owl", {3.5f, float(baseY) + 1.f, 3.5f}, false);
+	const ecs::Entity owl = g.SpawnCreature("menagerie:owl", {3.5f, float(baseY) + 1.f, 3.5f}, false);
 	CHECK(owl != ecs::Entity{});
 	CHECK(g.CreatureMotionState(owl) == voxel::MotionState::Fly);
 	// Sommeil la nuit pour un animal immobile.

@@ -87,7 +87,7 @@ void Game::UpdateSeasons(float dt) {
 	const int before = Season();
 	if (m_worldSettings.dayCycle) {
 		const float days = std::max(0.1f, float(m_content.features.Number("vanilla:seasons", "days", 3)));
-		m_season += dt / (float(std::max(1, m_worldSettings.dayLengthMinutes)) * 60.f * days);
+		m_season += dt / (float(parameters::world::kDayLength.Clamp(m_worldSettings.dayLengthMinutes)) * 60.f * days);
 		if (m_season >= 4.f)
 			m_season -= 4.f;
 	}

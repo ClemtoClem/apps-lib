@@ -15,6 +15,7 @@
 #include <diagnostics/trace.hpp>
 #include <i18n/i18n.hpp>
 
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/game/game.hpp"
 #include "voxelia/plugins/plugin_host.hpp"
 #include "voxelia/plugins/plugin_toolchain.hpp"
@@ -1180,7 +1181,7 @@ void PluginHost::BindApi() {
 		 }},
 		{"skin", [&g, this](Args a) -> R {
 			 const auto *s = g.Ecs().Get<voxel::Skin>(ToEntity(Arg(a, 0)));
-			 return Ok(s ? Value(s->id) : Value());
+			 return Ok(s ? Value(std::string(avatar::SplitLook(s->id).skin)) : Value());
 		 }},
 		{"set_skin", [&g, this](Args a) -> R {
 			 const ecs::Entity e = ToEntity(Arg(a, 0));

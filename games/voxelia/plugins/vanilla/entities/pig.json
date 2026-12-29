@@ -30,6 +30,22 @@
    "vanilla:mobs/pig/pig8"
   ]
  },
+ "accessories": {
+  "variants": 8,
+  "wear": [
+   [
+    {
+     "piece": "hat_straw",
+     "chance": 0.35
+    },
+    {
+     "piece": "bow_tie",
+     "part": "head",
+     "chance": 0.2
+    }
+   ]
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.9,

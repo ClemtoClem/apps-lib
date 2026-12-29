@@ -80,6 +80,27 @@ bool SafeId(std::string_view id) {
 	return !id.empty() && id.find("..") == std::string_view::npos && std::ranges::all_of(id, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.'; });
 }
 
+/// Nombres bornés de server.json : `f(clé, champ, réglage)`.
+template <typename Config, typename Fn> void VisitNumbers(Config &c, Fn &&f) {
+	f("port", c.port, parameters::server::kPort);
+	f("maxPlayers", c.maxPlayers, parameters::server::kMaxPlayers);
+	f("viewDistance", c.viewDistance, parameters::server::kViewDistance);
+	f("difficulty", c.difficulty, parameters::world::kDifficulty);
+	f("autoSaveMinutes", c.autoSaveMinutes, parameters::server::kAutoSaveMinutes);
+	f("backupHours", c.backupHours, parameters::server::kBackupHours);
+	f("keepBackups", c.keepBackups, parameters::server::kKeepBackups);
+	f("idleStopMinutes", c.idleStopMinutes, parameters::server::kIdleStopMinutes);
+}
+
+/// Interrupteurs de server.json modifiables par /property : `f(clé, champ)`.
+template <typename Config, typename Fn> void VisitFlags(Config &c, Fn &&f) {
+	f("cheats", c.cheats);
+	f("pvp", c.pvp);
+	f("whitelist", c.whitelist);
+	f("announce", c.announce);
+	f("requirePassword", c.requirePassword);
+}
+
 } // namespace
 
 int64_t UnixNow() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
@@ -101,20 +122,11 @@ std::optional<ServerConfig> ServerConfig::Load(const fs::path &dir) {
 	c.name = std::string(j["name"]->AsString(c.name));
 	c.motd = std::string(j["motd"]->AsString(c.motd));
 	c.rules = std::string(j["rules"]->AsString(c.rules));
-	c.port = uint16_t(std::clamp<int64_t>(j["port"]->AsInt(c.port), 1, 65535));
-	c.maxPlayers = std::clamp(int(j["maxPlayers"]->AsInt(c.maxPlayers)), 1, 200);
-	c.viewDistance = std::clamp(int(j["viewDistance"]->AsInt(c.viewDistance)), 2, 16);
-	c.difficulty = std::clamp(int(j["difficulty"]->AsInt(c.difficulty)), 0, 2);
-	c.cheats = j["cheats"]->AsBool(c.cheats);
-	c.pvp = j["pvp"]->AsBool(c.pvp);
-	c.whitelist = j["whitelist"]->AsBool(c.whitelist);
-	c.announce = j["announce"]->AsBool(c.announce);
-	c.requirePassword = j["requirePassword"]->AsBool(c.requirePassword);
+	VisitNumbers(c, [&](std::string_view key, auto &field, const math::I32Parameter &p) {
+		field = std::decay_t<decltype(field)>(std::clamp<int64_t>(j[key]->AsInt(field), p.min, p.max));
+	});
+	VisitFlags(c, [&](std::string_view key, bool &field) { field = j[key]->AsBool(field); });
 	c.autoStart = j["autoStart"]->AsBool(c.autoStart);
-	c.autoSaveMinutes = std::clamp(int(j["autoSaveMinutes"]->AsInt(c.autoSaveMinutes)), 1, 120);
-	c.backupHours = std::clamp(int(j["backupHours"]->AsInt(c.backupHours)), 0, 168);
-	c.keepBackups = std::clamp(int(j["keepBackups"]->AsInt(c.keepBackups)), 1, 100);
-	c.idleStopMinutes = std::clamp(int(j["idleStopMinutes"]->AsInt(c.idleStopMinutes)), 0, 1440);
 	for (const dataio::NodePtr &m : j["disabledPlugins"]->AsArray())
 		c.disabledPlugins.emplace_back(m->AsString());
 	c.game = std::string(j["game"]->AsString());
@@ -134,20 +146,9 @@ bool ServerConfig::Save(const fs::path &dir) const {
 	o->Set("name", N::MakeString(name));
 	o->Set("motd", N::MakeString(motd));
 	o->Set("rules", N::MakeString(rules));
-	o->Set("port", N::MakeInt(port));
-	o->Set("maxPlayers", N::MakeInt(maxPlayers));
-	o->Set("viewDistance", N::MakeInt(viewDistance));
-	o->Set("difficulty", N::MakeInt(difficulty));
-	o->Set("cheats", N::MakeBool(cheats));
-	o->Set("pvp", N::MakeBool(pvp));
-	o->Set("whitelist", N::MakeBool(whitelist));
-	o->Set("announce", N::MakeBool(announce));
-	o->Set("requirePassword", N::MakeBool(requirePassword));
+	VisitNumbers(*this, [&](std::string_view key, const auto &field, const math::I32Parameter &) { o->Set(key, N::MakeInt(field)); });
+	VisitFlags(*this, [&](std::string_view key, const bool &field) { o->Set(key, N::MakeBool(field)); });
 	o->Set("autoStart", N::MakeBool(autoStart));
-	o->Set("autoSaveMinutes", N::MakeInt(autoSaveMinutes));
-	o->Set("backupHours", N::MakeInt(backupHours));
-	o->Set("keepBackups", N::MakeInt(keepBackups));
-	o->Set("idleStopMinutes", N::MakeInt(idleStopMinutes));
 	dataio::NodePtr plugins = N::MakeArray();
 	for (const std::string &m : disabledPlugins)
 		plugins->Push(N::MakeString(m));
@@ -190,15 +191,6 @@ std::vector<std::pair<std::string_view, std::string_view>> ServerConfig::Keys() 
 }
 
 bool ServerConfig::Set(std::string_view key, std::string_view value) {
-	auto number = [&](int &field, int lo, int hi) {
-		char *end = nullptr;
-		const std::string v(value);
-		const long n = std::strtol(v.c_str(), &end, 10);
-		if (end == v.c_str() || *end != '\0')
-			return false;
-		field = int(std::clamp<long>(n, lo, hi));
-		return true;
-	};
 	auto flag = [&](bool &field) {
 		if (value != "true" && value != "false" && value != "on" && value != "off")
 			return false;
@@ -215,26 +207,23 @@ bool ServerConfig::Set(std::string_view key, std::string_view value) {
 		const auto role = ParseRole(key.substr(5));
 		return role && flag(roles[size_t(*role)].open);
 	}
-	if (key == "port") {
-		int p = port;
-		if (!number(p, 1, 65535))
-			return false;
-		port = uint16_t(p);
-		return true;
-	}
-	if (key == "maxPlayers") return number(maxPlayers, 1, 200);
-	if (key == "viewDistance") return number(viewDistance, 2, 16);
-	if (key == "difficulty") return number(difficulty, 0, 2);
-	if (key == "autoSaveMinutes") return number(autoSaveMinutes, 1, 120);
-	if (key == "backupHours") return number(backupHours, 0, 168);
-	if (key == "keepBackups") return number(keepBackups, 1, 100);
-	if (key == "idleStopMinutes") return number(idleStopMinutes, 0, 1440);
-	if (key == "cheats") return flag(cheats);
-	if (key == "pvp") return flag(pvp);
-	if (key == "whitelist") return flag(whitelist);
-	if (key == "announce") return flag(announce);
-	if (key == "requirePassword") return flag(requirePassword);
-	return false;
+	bool done = false;
+	VisitNumbers(*this, [&](std::string_view name, auto &field, const math::I32Parameter &p) {
+		if (name != key)
+			return;
+		char *end = nullptr;
+		const std::string text(value);
+		const long n = std::strtol(text.c_str(), &end, 10);
+		if (end == text.c_str() || *end != '\0')
+			return;
+		field = std::decay_t<decltype(field)>(std::clamp<long>(n, p.min, p.max));
+		done = true;
+	});
+	VisitFlags(*this, [&](std::string_view name, bool &field) {
+		if (name == key)
+			done = flag(field);
+	});
+	return done;
 }
 
 std::optional<std::string> ServerConfig::Get(std::string_view key) const {
@@ -246,20 +235,16 @@ std::optional<std::string> ServerConfig::Get(std::string_view key) const {
 	if (key == "name") return name;
 	if (key == "motd") return motd;
 	if (key == "rules") return rules;
-	if (key == "port") return std::to_string(port);
-	if (key == "maxPlayers") return std::to_string(maxPlayers);
-	if (key == "viewDistance") return std::to_string(viewDistance);
-	if (key == "difficulty") return std::to_string(difficulty);
-	if (key == "autoSaveMinutes") return std::to_string(autoSaveMinutes);
-	if (key == "backupHours") return std::to_string(backupHours);
-	if (key == "keepBackups") return std::to_string(keepBackups);
-	if (key == "idleStopMinutes") return std::to_string(idleStopMinutes);
-	if (key == "cheats") return flag(cheats);
-	if (key == "pvp") return flag(pvp);
-	if (key == "whitelist") return flag(whitelist);
-	if (key == "announce") return flag(announce);
-	if (key == "requirePassword") return flag(requirePassword);
-	return std::nullopt;
+	std::optional<std::string> out;
+	VisitNumbers(*this, [&](std::string_view name, const auto &field, const math::I32Parameter &) {
+		if (name == key)
+			out = std::to_string(field);
+	});
+	VisitFlags(*this, [&](std::string_view name, const bool &field) {
+		if (name == key)
+			out = flag(field);
+	});
+	return out;
 }
 
 // ── Comptes ─────────────────────────────────────────────────────────────────

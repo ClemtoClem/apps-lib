@@ -83,7 +83,7 @@ struct ModelDraw {
 	math::FMatrix4 transform; // matrice monde
 	math::FVector4 tint{1.f, 1.f, 1.f, 1.f}; // lumière reçue
 	math::FVector4 shader{0.18f, 0.f, 1.f, 0.f}; // x = liseré, y = émissif, z = opacité, w = pulsation
-	uint32_t first = 0, count = 0; // sommets dans `SceneContent::vertices`
+	uint32_t first = 0, count = 0; // sommets dans `SceneContent::vertices`, puis `more`
 };
 
 /// Contenu mobile de la scène, dessiné avec le terrain (avant l'eau et le verre).
@@ -91,6 +91,14 @@ struct SceneContent {
 	std::span<const ModelVertex> vertices;	 // maillages des modèles, à la suite
 	std::span<const ModelDraw> models;
 	std::span<const DetailVertex> detail;	 // quadrilatères en coordonnées du monde (objets, particules)
+	std::span<const std::span<const ModelVertex>> more = {}; // autres maillages, rangés après `vertices` sans copie préalable
+
+	[[nodiscard]] size_t ModelVertices() const noexcept {
+		size_t n = vertices.size();
+		for (const auto &m : more)
+			n += m.size();
+		return n;
+	}
 };
 
 /// Résolution (carrée) des textures de blocs dans la texture-tableau. Chaque face de

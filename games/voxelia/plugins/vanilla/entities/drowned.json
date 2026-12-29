@@ -28,6 +28,98 @@
    "hurt": "vanilla:zombie_hurt"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 4,
+  "hair": [
+   "none",
+   "long",
+   "dreadlocks"
+  ],
+  "eyes": "round",
+  "mouth": "open",
+  "brows": "none",
+  "worn": 0.9,
+  "eyeGlow": 1.0,
+  "palette": {
+   "skin": [
+    [90, 154, 152],
+    [74, 128, 136]
+   ],
+   "hair": [
+    [46, 90, 62],
+    [62, 106, 74]
+   ],
+   "eyes": [96, 240, 224],
+   "primary": [
+    {
+     "color": [58, 74, 90],
+     "material": "fabric"
+    },
+    {
+     "color": [90, 74, 58],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [106, 122, 106],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [46, 62, 68],
+     "material": "fabric"
+    }
+   ]
+  },
+  "wear": [
+   "under_tshirt",
+   [
+    "vest",
+    {
+     "piece": "tank_top"
+    },
+    ""
+   ],
+   [
+    "shorts",
+    "pants"
+   ],
+   [
+    {
+     "piece": "snorkel_mask"
+    },
+    "",
+    "",
+    {
+     "piece": "diving_helmet"
+    }
+   ],
+   [
+    "",
+    {
+     "piece": "swim_fins"
+    }
+   ]
+  ],
+  "held": {
+   "right": [
+    "",
+    "",
+    "vanilla:trident"
+   ]
+  },
+  "animations": [
+   "zombie_walk",
+   "attack_overhead"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

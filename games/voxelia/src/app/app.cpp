@@ -47,6 +47,7 @@ Options ParseArgs(int argc, char **argv) {
 		else if (a == "--data") o.data = next();
 		else if (a.starts_with("--lang=")) o.language = std::string(a.substr(7));
 		else if (a == "--frames") o.frames = std::atoi(next().c_str());
+		else if (a == "--wait") o.wait = std::strtof(next().c_str(), nullptr); // durée minimale (s) avant l'arrêt de --frames
 		else if (a == "--screenshot") o.screenshot = next();
 		else if (a == "--screen") o.screen = next();
 		else if (a == "--exec") o.exec.push_back(next());
@@ -66,7 +67,7 @@ Options ParseArgs(int argc, char **argv) {
 		else if (a == "--type") { o.clicks.push_back("type:" + next()); o.noInput = true; }
 		else if (a == "--key") { o.clicks.push_back("key:" + next()); o.noInput = true; }
 		else if (a == "--server") o.server = next();
-		else if (a == "--port") o.port = uint16_t(std::clamp(std::atoi(next().c_str()), 0, 65535));
+		else if (a == "--port") o.port = uint16_t(parameters::server::kNewPort.Clamp(std::atoi(next().c_str())));
 		else if (a == "--join") o.join = next();
 		else if (a == "--name") o.name = next();
 		else if (a == "--role") o.role = next();
@@ -76,7 +77,7 @@ Options ParseArgs(int argc, char **argv) {
 			Content().ApplyLanguage(o.language); // seulement les catalogues du jeu
 			const std::string_view folder = ui::Tr("app.help.folder"), text = ui::Tr("app.help.text"), address = ui::Tr("app.help.address"), name = ui::Tr("app.help.name"),
 								   passwords = ui::Tr("app.help.passwords");
-			std::puts(std::vformat(R"(voxelia [--world {0}] [--new] [--seed N] [--generator MOD:ID] [--plugins {0}] [--data {0}] [--lang=fr|en|ja|zh-CN] [--frames N] [--screenshot F.png]
+			std::puts(std::vformat(R"(voxelia [--world {0}] [--new] [--seed N] [--generator MOD:ID] [--plugins {0}] [--data {0}] [--lang=fr|en|ja|zh-CN] [--frames N] [--wait S] [--screenshot F.png]
         [--screen main|new|worlds|world|plugins|plugin|pluginsettings|settings|pause] [--exec CMD] [--studio] [--servers] [--open F]
         [--studio-tab ID|3d] [--editor] [--check] [--test-plugins A,B [--exec CMD | --exec "wait N"]] [--i18n-dump F] [--no-input] [--no-vsync]
         [--click x,y[,right|middle][,shift]] [--drag x0,y0,x1,y1] [--type {1}] [--key ctrl+shift+c]
@@ -150,10 +151,10 @@ void App::ReloadContentIfNeeded() {
 	contentDirty = false;
 }
 
-void App::OpenAvatarStudio(Screen from) {
-	skinReturn = from;
-	avatarStudio->Open(*this);
-	screen = Screen::Skins;
+void App::OpenAvatarStudio() {
+	OpenStudio();
+	if (studio)
+		studio->ActivateTab("avatar");
 }
 
 bool App::StartGame(const std::string &folder, const std::optional<WorldSettings> &fresh) {
@@ -400,7 +401,7 @@ void App::ApplySettings() {
 	SetVSync(settings.vsync);
 	audio.SetVolumes(settings.masterVolume, settings.musicVolume, settings.effectsVolume);
 	audio.SetShuffle(settings.shuffleMusic);
-	Canvas().SetScale(displayScale * std::clamp(settings.uiScale, 0.5f, 2.f));
+	Canvas().SetScale(displayScale * parameters::graphics::kUiScale.Clamp(settings.uiScale));
 	if (content.connectedTextures != settings.connectedGlass) {
 		content.connectedTextures = settings.connectedGlass;
 		content.meshContext = voxel::MeshContext::Build(content.blocks, content.connectedTextures);
@@ -562,7 +563,7 @@ void HandleEvents(App &app) {
 			app.ToggleServers();
 			return;
 		}
-		if (!app.Window().HasInputFocus())
+		if (!app.Window().HasInputFocus() && app.opt.clicks.empty()) // les gestes simulés n'ont pas besoin du focus
 			return; // le Studio a le focus : les touches ne pilotent pas le jeu
 		if (justPressed(SDLK_F2)) {
 			std::error_code ec;
@@ -696,10 +697,6 @@ void HandleEvents(App &app) {
 			case Screen::PluginSettings: app.screen = app.pluginReturn; break;
 			case Screen::WorldSettings: app.screen = app.game ? Screen::Paused : Screen::Worlds; break;
 			case Screen::Features: app.screen = app.game ? Screen::Paused : Screen::Main; break;
-			case Screen::Skins:
-				app.avatarStudio->Cancel(app);
-				app.screen = app.skinReturn;
-				break;
 			case Screen::Connecting:
 				app.client.reset();
 				app.screen = Screen::Multiplayer;
@@ -799,15 +796,15 @@ void SelectScreen(App &app, const std::string &name) {
 		app.editWorldFolder = worlds.front().first;
 		app.editWorld = worlds.front().second;
 	}
+	if (name == "skins")
+		app.OpenAvatarStudio();
 	const std::pair<std::string_view, Screen> map[] = {{"main", Screen::Main},		 {"new", Screen::NewWorld},		   {"worlds", Screen::Worlds},
 													   {"world", Screen::WorldSettings}, {"plugins", Screen::Plugins},			   {"plugin", Screen::PluginDetail},
-													   {"pluginsettings", Screen::PluginSettings}, {"settings", Screen::Settings}, {"skins", Screen::Skins},
+													   {"pluginsettings", Screen::PluginSettings}, {"settings", Screen::Settings},
 													   {"pause", Screen::Paused}, {"features", Screen::Features}, {"multiplayer", Screen::Multiplayer}};
 	for (const auto &[key, s] : map)
 		if (name == key && ((s != Screen::Paused && s != Screen::Features) || app.game)) {
 			app.screen = s;
-			if (s == Screen::Skins)
-				app.avatarStudio->Open(app);
 			if (s == Screen::Paused)
 				app.CaptureMouse(false);
 		}
@@ -854,10 +851,11 @@ void App::SimulateClicks() {
 		++clickIndex;
 		return;
 	}
+	const sdl3::WindowID target = opt.servers && servers && servers->IsOpen() ? servers->WindowId() : Window().GetId(); // --servers : gestes dans sa fenêtre
 	auto key = [&](SDL_Keycode code, SDL_Keymod mod, bool down) {
 		SDL_Event k{};
 		k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-		k.key.windowID = Window().GetId();
+		k.key.windowID = target;
 		k.key.which = kSimulatedMouse;
 		k.key.key = code;
 		k.key.scancode = SDL_GetScancodeFromKey(code, nullptr);
@@ -868,7 +866,7 @@ void App::SimulateClicks() {
 	auto mouse = [&](float x, float y) {
 		SDL_Event e{};
 		e.type = SDL_EVENT_MOUSE_MOTION;
-		e.motion.windowID = Window().GetId();
+		e.motion.windowID = target;
 		e.motion.which = kSimulatedMouse;
 		e.motion.x = x;
 		e.motion.y = y;
@@ -877,7 +875,7 @@ void App::SimulateClicks() {
 	auto button = [&](float x, float y, uint8_t which, bool down) {
 		SDL_Event b{};
 		b.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
-		b.button.windowID = Window().GetId();
+		b.button.windowID = target;
 		b.button.which = kSimulatedMouse;
 		b.button.button = which;
 		b.button.down = down;
@@ -890,7 +888,7 @@ void App::SimulateClicks() {
 		if (step == 2) {
 			SDL_Event t{};
 			t.type = SDL_EVENT_TEXT_INPUT;
-			t.text.windowID = Window().GetId();
+			t.text.windowID = target;
 			t.text.reserved = kSimulatedMouse;
 			t.text.text = action.c_str() + colon + 1; // reste valable jusqu'à la lecture de l'évènement
 			SDL_PushEvent(&t);
@@ -1034,7 +1032,7 @@ bool App::OnInit() {
 			studio->ActivateTab(t);
 		// Gestes simulés : joués l'un après l'autre, les derniers peu avant la capture.
 		for (size_t i = 0; i < opt.studioDrags.size(); ++i)
-			if (const auto v = String(opt.studioDrags[i]).Split(','); v.size() >= 4) { // x0,y0,x1,y1[,alt|shift|ctrl][,=texte]
+			if (const auto v = String(opt.studioDrags[i]).Split(','); v.size() >= 4) { // x0,y0,x1,y1[,alt|shift|ctrl][,=texte ou =key:ctrl+r]
 				uint16_t mods = 0;
 				std::string typed;
 				for (size_t k = 4; k < v.size(); ++k) {
@@ -1213,6 +1211,7 @@ int Run(int argc, char **argv) {
 	config.customFrame = true; // barre de titre dessinée (bouton « Studio »)
 	config.icon = ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR);
 	config.maxFrames = app.opt.frames >= 0 ? uint64_t(app.opt.frames) : 0;
+	config.minSeconds = std::max(0.f, app.opt.wait);
 	config.screenshot = app.opt.screenshot;
 	return app.Run(config);
 }

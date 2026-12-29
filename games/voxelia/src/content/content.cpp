@@ -17,6 +17,7 @@
 #include <sdl3/render/canvas.hpp>
 
 #include "voxelia/avatar/voxel_io.hpp"
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/content/content.hpp"
 
 namespace voxelia {
@@ -1131,7 +1132,12 @@ void Content::LoadEntityRigs() {
 		}
 		if (const NodePtr an = (*def)["animations"]; an && an->IsObject())
 			er.animationTemplate = std::string((*an)["template"]->AsString());
-		if (er.model.empty() && er.skin.empty())
+		if (const NodePtr look = (*def)["appearance"]; look && look->IsObject())
+			er.appearance = look;
+		if (const NodePtr worn = (*def)["accessories"]; worn && worn->IsObject())
+			er.accessories = worn;
+		er.variants = std::max(avatar::NpcVariants(er.appearance), avatar::NpcVariants(er.accessories));
+		if (er.model.empty() && er.skin.empty() && !er.appearance)
 			continue;
 		entityRigs[key.substr(7)] = std::move(er);
 	}

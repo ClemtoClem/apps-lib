@@ -13,6 +13,7 @@
 
 #include <diagnostics/trace.hpp>
 
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/game/game.hpp"
 
 namespace voxelia {
@@ -112,9 +113,10 @@ ecs::Entity Game::SpawnCreature(std::string_view kind, const math::FVector3 &at,
 	if (!projectile)
 		r.position.y += r.halfExtents.y;
 	const ecs::Entity e = m_world->SpawnEntity(r);
-	if (const EntityRig *rig = m_content.FindEntityRig(kind); rig && rig->skins.size() > 1) {
+	if (const EntityRig *rig = m_content.FindEntityRig(kind); rig && (rig->skins.size() > 1 || rig->variants > 1)) {
 		const uint64_t draw = (e.Bits() ^ uint64_t(std::llround(at.x * 16.f + at.z * 256.f))) * 0x9E3779B97F4A7C15ull;
-		m_ecs.Add(e, voxel::Skin{rig->skins[size_t(draw >> 32) % rig->skins.size()]});
+		const std::string skin = rig->skins.empty() ? std::string() : rig->skins[size_t(draw >> 32) % rig->skins.size()];
+		m_ecs.Add(e, voxel::Skin{rig->variants > 1 ? avatar::JoinLook(skin, int((draw >> 16 & 0xFFFF) % uint64_t(rig->variants))) : skin});
 	}
 	if (auto *w = m_ecs.Get<voxel::Wander>(e))
 		w->speed = std::clamp(plan.speed * 0.6f, 0.4f, 3.f);
@@ -441,7 +443,7 @@ void Game::KillEntity(ecs::Entity e, ecs::Entity killer) {
 	const auto *skin = m_ecs.Get<voxel::Skin>(e);
 	if (t)
 		if (const auto *body = m_ecs.Get<voxel::Body>(e))
-			m_corpseAnims.push_back({kind, skin ? skin->id : std::string(), t->position, body->halfExtents, t->yaw, m_entityAnimTime});
+			m_corpseAnims.push_back({kind, skin ? skin->id : std::string(), t->position, body->halfExtents, t->yaw, m_entityAnimTime, e.Bits()});
 	m_entityEffects.erase(e.Bits());
 	m_world->DespawnEntity(e);
 }

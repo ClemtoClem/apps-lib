@@ -8,6 +8,7 @@
 
 #include "voxelia/commands/completion.hpp"
 #include "voxelia/plugins/plugin_toolchain.hpp"
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/workbench.hpp"
 #include "voxelia/ui/style.hpp"
 
@@ -81,7 +82,7 @@ public:
 			u.PopId();
 			return;
 		}
-		constexpr float kLine = 18.f;
+		constexpr float kLine = parameters::layout::kConsoleLine;
 		const ui::ScrollbarOptions bars{};
 		const Rect view{area.x, area.y, std::max(0.f, area.w - bars.thickness), std::max(0.f, area.h - bars.thickness)};
 		const float height = float(shown.size()) * kLine + 6.f, maxY = std::max(0.f, height - view.h), maxX = std::max(0.f, m_width + 20.f - view.w);

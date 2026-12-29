@@ -28,6 +28,27 @@
    "hurt": "vanilla:skeleton_hurt"
   }
  },
+ "accessories": {
+  "variants": 8,
+  "wear": [
+   [
+    {
+     "piece": "hood_cloth"
+    },
+    "",
+    {
+     "piece": "nightcap"
+    }
+   ],
+   {
+    "piece": "cape",
+    "chance": 0.7
+   },
+   {
+    "piece": "quiver"
+   }
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

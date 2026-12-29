@@ -33,6 +33,125 @@
    "death": "vanilla:zombie_death"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 10,
+  "hair": [
+   "none",
+   "short",
+   "long",
+   "curly"
+  ],
+  "eyes": "round",
+  "mouth": "open",
+  "brows": "none",
+  "expression": "neutral",
+  "worn": 0.85,
+  "eyeGlow": 0.5,
+  "palette": {
+   "skin": [
+    [111, 154, 92],
+    [127, 160, 106],
+    [92, 132, 86]
+   ],
+   "hair": [
+    [42, 42, 32],
+    [74, 58, 40]
+   ],
+   "eyes": [216, 64, 48],
+   "primary": [
+    {
+     "color": [62, 122, 122],
+     "material": "fabric"
+    },
+    {
+     "color": [106, 74, 58],
+     "material": "fabric"
+    },
+    {
+     "color": [90, 90, 98],
+     "material": "fabric"
+    },
+    {
+     "color": [122, 58, 58],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [138, 134, 114],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [58, 58, 106],
+     "material": "fabric"
+    },
+    {
+     "color": [74, 66, 56],
+     "material": "fabric"
+    }
+   ]
+  },
+  "wear": [
+   "under_tshirt",
+   [
+    "",
+    {
+     "piece": "denim_jacket"
+    },
+    "vest",
+    {
+     "piece": "tank_top"
+    },
+    "overalls"
+   ],
+   [
+    "pants",
+    "shorts",
+    {
+     "piece": "jeans"
+    }
+   ],
+   [
+    "boots",
+    "",
+    "sneakers"
+   ],
+   [
+    "",
+    "",
+    {
+     "piece": "nightcap"
+    },
+    {
+     "piece": "hard_hat"
+    },
+    {
+     "piece": "neck_tie"
+    }
+   ]
+  ],
+  "proportions": {
+   "globalScale": [
+    0.95,
+    1.03
+   ],
+   "shoulderWidth": [
+    0.95,
+    1.1
+   ]
+  },
+  "animations": [
+   "zombie_walk",
+   "attack_overhead"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

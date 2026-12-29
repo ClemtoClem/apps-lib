@@ -480,13 +480,13 @@ Result<std::string, std::string> Manager::Create(const NewServer &spec) {
 	w.dimension.clear();
 	w.gameMode = 0;
 	w.cheats = spec.cheats;
-	w.difficulty = spec.difficulty;
+	w.difficulty = parameters::world::kDifficulty.Clamp(spec.difficulty);
 	net::ServerConfig c;
 	c.name = spec.name;
 	c.motd = spec.motd;
-	c.port = spec.port > 0 ? uint16_t(std::clamp(spec.port, 1, 65535)) : FreePort();
-	c.maxPlayers = std::clamp(spec.maxPlayers, 1, 200);
-	c.difficulty = spec.difficulty;
+	c.port = spec.port > 0 ? uint16_t(parameters::server::kPort.Clamp(spec.port)) : FreePort();
+	c.maxPlayers = parameters::server::kMaxPlayers.Clamp(spec.maxPlayers);
+	c.difficulty = w.difficulty;
 	c.cheats = spec.cheats;
 	c.announce = spec.announce;
 	for (size_t i = 0; i < kRoleCount; ++i)

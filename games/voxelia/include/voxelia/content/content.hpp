@@ -41,6 +41,8 @@ struct EntityRig {
 	std::string animationTemplate;
 	std::vector<std::string> materials; // images des matières suivantes du maillage (la première est `skin`)
 	math::FVector3 offset{};			// déplacement du modèle, en blocs, dans le repère de la créature
+	dataio::NodePtr appearance, accessories; // corps de personnage et accessoires (avatar/npc.hpp) ; nuls : aucun
+	int variants = 1;					// individus différents
 };
 
 /// Caméra associée à une entité (JSON « camera ») : utilisée par le Studio pour la cadrer.
@@ -160,7 +162,7 @@ struct Content {
 		std::string plugin, message;
 	};
 	[[nodiscard]] static std::vector<PluginProblem> CheckPlugins(const std::vector<voxel::PluginInfo> &list);
-	/// Vrai si `name` (« wildlife:hide ») appartient à une dépendance facultative qui n'est pas active.
+	/// Vrai si `name` (« menagerie:deer_pelt ») appartient à une dépendance facultative qui n'est pas active.
 	[[nodiscard]] bool FromAbsentOptional(std::string_view name) const;
 	/// Son d'un évènement du jeu (« hurt », « pickup »…), choisi par les plugins (config.json, « sounds »).
 	[[nodiscard]] std::string SoundFor(std::string_view event) const;

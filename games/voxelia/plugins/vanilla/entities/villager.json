@@ -28,6 +28,146 @@
    "hurt": "vanilla:villager_idle"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 8,
+  "palette": {
+   "skin": [
+    [241, 201, 165],
+    [224, 169, 130],
+    [198, 138, 94],
+    [141, 90, 59],
+    [92, 58, 40]
+   ],
+   "hair": [
+    [43, 29, 22],
+    [90, 58, 34],
+    [138, 90, 44],
+    [199, 154, 82],
+    [168, 72, 42],
+    [140, 140, 144]
+   ],
+   "eyes": [
+    [90, 122, 150],
+    [92, 122, 72],
+    [107, 74, 46],
+    [74, 64, 56]
+   ],
+   "primary": [
+    {
+     "color": [122, 91, 58],
+     "material": "fabric"
+    },
+    {
+     "color": [79, 107, 69],
+     "material": "fabric"
+    },
+    {
+     "color": [138, 75, 58],
+     "material": "fabric"
+    },
+    {
+     "color": [74, 95, 122],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [216, 200, 164],
+     "material": "fabric"
+    },
+    {
+     "color": [185, 162, 124],
+     "material": "fabric"
+    }
+   ],
+   "accent": [
+    {
+     "color": [192, 138, 62],
+     "material": "fabric"
+    },
+    {
+     "color": [122, 59, 46],
+     "material": "fabric"
+    }
+   ],
+   "cloth": [
+    {
+     "color": [91, 74, 56],
+     "material": "fabric"
+    },
+    {
+     "color": [107, 98, 82],
+     "material": "fabric"
+    }
+   ],
+   "leather": [90, 59, 36]
+  },
+  "proportions": {
+   "globalScale": [
+    0.96,
+    1.04
+   ],
+   "shoulderWidth": [
+    0.95,
+    1.08
+   ],
+   "waist": [
+    0.95,
+    1.12
+   ]
+  },
+  "hair": [
+   "short",
+   "bob",
+   "ponytail",
+   "swept",
+   "braids",
+   "bun"
+  ],
+  "beard": [
+   "none",
+   "none",
+   "stubble",
+   "full"
+  ],
+  "wear": [
+   "under_tshirt",
+   [
+    "tunic",
+    "vest",
+    "overalls",
+    {
+     "piece": "cardigan"
+    }
+   ],
+   "pants",
+   "boots",
+   [
+    "belt",
+    "pouch_belt",
+    ""
+   ],
+   [
+    "hat_straw",
+    "",
+    "",
+    {
+     "piece": "beret"
+    },
+    {
+     "piece": "flower_lei"
+    }
+   ]
+  ],
+  "animations": [
+   "idle_crossed"
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.6,

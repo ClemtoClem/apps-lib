@@ -1,4 +1,5 @@
 // Voxelia Studio — atelier de modélisation (phase 2). Cf. studio_model.hpp.
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/ui/style.hpp"
 #include "voxelia/studio/model_workshop.hpp"
 
@@ -35,7 +36,7 @@ using math::FVector3;
 
 namespace {
 
-constexpr size_t kUndoDepth = 64;
+constexpr size_t kUndoDepth = parameters::history::kModel;
 constexpr const char *kConnectFaces[] = {"north", "south", "east", "west", "up", "down"};
 
 // ── Gabarits de modèles génériques (rigs) ──────────────────────────────────
@@ -292,7 +293,7 @@ float DistToSegment(float px, float py, float ax, float ay, float bx, float by) 
 float &Axis(FVector3 &v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 float AxisOf(const FVector3 &v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 
-constexpr sdl3::Color kAxisColors[3] = {sdl3::Color{226, 72, 72, 255}, sdl3::Color{86, 196, 92, 255}, sdl3::Color{76, 140, 236, 255}};
+constexpr auto &kAxisColors = parameters::colors::kModelAxes;
 
 std::array<uint8_t, 3> BiomeTintColor(std::string_view kind) {
 	if (kind == "foliage")
@@ -535,12 +536,12 @@ struct ModelWorkshop::Impl {
 	bool showGrid = true, showBounds = true, showCollision = true;
 	bool doubleSided = false; // voir aussi les faces arrière (édition des maillages)
 	bool extruding = false;	  // clic sur une face du cube sélectionné : extrude un nouveau cube
-	float extrudeThickness = 0.25f; // en blocs
-	float insetMargin = 0.0625f;	// en blocs
+	float extrudeThickness = parameters::model::kExtrude.value; // en blocs
+	float insetMargin = parameters::model::kInset.value;	// en blocs
 	int splitAxis = 0;				// 0 X, 1 Y, 2 Z
 	int mirrorAxis = 0;				// 0 X, 1 Y, 2 Z
-	std::array<int, 3> patternCounts{2, 1, 1};
-	std::array<float, 3> patternSpacing{1.f, 1.f, 1.f}; // en blocs
+	std::array<int, 3> patternCounts{parameters::model::kStartPatternCount, parameters::model::kPatternCount.value, parameters::model::kPatternCount.value};
+	std::array<float, 3> patternSpacing{parameters::model::kPatternSpacing.value, parameters::model::kPatternSpacing.value, parameters::model::kPatternSpacing.value}; // en blocs
 	bool clipboardValid = false;
 	std::vector<voxel::ModelBox> clipboardBoxes; // ramenées dans le repère de la dernière
 	int collisionTemplateIndex = 0;
@@ -601,7 +602,7 @@ struct ModelWorkshop::Impl {
 	std::optional<FaceAtlas> blockAtlas;
 
 	// Vue.
-	float yaw = 0.75f, pitch = 0.42f, distance = 3.f;
+	float yaw = parameters::model::kYaw, pitch = parameters::model::kPitch.value, distance = parameters::model::kDistance.value;
 	FVector3 target{};
 	enum class Mode : uint8_t { Edit, Paint, Animate } mode = Mode::Edit;
 	enum class Tool : uint8_t { Move, Resize, Rotate } tool = Tool::Move;
@@ -647,12 +648,12 @@ struct ModelWorkshop::Impl {
 	enum class PaintSide : uint8_t { None, Adjust, Maps, New } paintSide = PaintSide::None;
 	Adjustment adjust;
 	std::vector<uint8_t> adjustBase;		 // image avant les réglages en cours
-	float mapStrength = 4.f;
+	float mapStrength = parameters::image::kMapStrength.value;
 	bool mapInvert = false;
 	int depthSide = 4, newSize = 1;			 // face vue ; taille : 16 × 2^n
 	std::string newName;
 	uint32_t noiseSeed = 1;
-	int brushSize = 1;
+	int brushSize = parameters::image::kBrushSize.value;
 	bool stroke = false;
 	float paintZoom = 0, paintPanX = 0, paintPanY = 0;
 	float uvZoom = 0;
@@ -2845,7 +2846,7 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 	}
 	if (m.boxUv) {
 		float ts[2] = {float(m.textureWidth), float(m.textureHeight)};
-		if (f.DragFloats(ui::Tr("studio.model.element.texture_size"), ts, 0.2f, 0, 1.f, 4096.f)) {
+		if (f.DragFloats(ui::Tr("studio.model.element.texture_size"), ts, parameters::model::kTextureSize)) {
 			s.Changed();
 			m.textureWidth = int(std::round(ts[0]));
 			m.textureHeight = int(std::round(ts[1]));
@@ -2887,17 +2888,17 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 			}
 		if (!m.swing.empty()) {
 			float preview = s.swingPreview;
-			if (f.SliderFloat(ui::Tr("studio.model.swing.preview"), preview, 0.f, 1.f)) {
+			if (f.Slider(ui::Tr("studio.model.swing.preview"), preview, parameters::model::kSwingPreview)) {
 				s.swingPreview = preview;
 				s.swingPlay = false;
 			}
 			float timing = m.swingTime;
-			if (f.SliderFloat(ui::Tr("studio.model.swing.duration"), timing, 0.05f, 2.f)) {
+			if (f.Slider(ui::Tr("studio.model.swing.duration"), timing, parameters::model::kSwingTime)) {
 				s.Changed();
 				m.swingTime = timing;
 			}
 			int turn = m.swingTurn;
-			if (f.SliderInt(ui::Tr("studio.model.swing.quarter_turns"), turn, 0, 3)) {
+			if (f.Slider(ui::Tr("studio.model.swing.quarter_turns"), turn, parameters::model::kSwingTurn)) {
 				s.Changed();
 				m.swingTurn = turn;
 			}
@@ -2906,7 +2907,7 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 				voxel::BlockSwing &w = m.swing[i];
 				f.PushId(std::format("swing{}", i));
 				float pivot[3] = {w.pivot.x, w.pivot.y, w.pivot.z};
-				if (f.DragFloats(i18n::Fmt("studio.model.swing.leaf_hinge", i + 1) + "##pivot", pivot, 0.005f, 3)) {
+				if (f.DragFloats(i18n::Fmt("studio.model.swing.leaf_hinge", i + 1) + "##pivot", pivot, parameters::model::kSwingPivot)) {
 					s.Changed();
 					w.pivot = {pivot[0], pivot[1], pivot[2]};
 				}
@@ -2915,7 +2916,7 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 					s.Changed();
 					w.axis = axis;
 				}
-				if (float angle = w.angle; f.SliderFloat(ui::Tr("studio.model.swing.angle"), angle, -180.f, 180.f, 0)) {
+				if (float angle = w.angle; f.Slider(ui::Tr("studio.model.swing.angle"), angle, parameters::model::kSwingAngle)) {
 					s.Changed();
 					w.angle = angle;
 				}
@@ -2994,12 +2995,12 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 		f.Section(icons::Codepoint(icons::MaterialIcons::ANIMATION), i18n::Fmt("studio.model.pose.section", p->name, s.time) + "##pose");
 		voxel::PartOffset off = CurrentOffset(s, s.part);
 		float rot[3] = {off.rotation.x, off.rotation.y, off.rotation.z};
-		if (f.DragFloats(ui::Tr("studio.model.pose.rotation"), rot, 0.5f, 1)) {
+		if (f.DragFloats(ui::Tr("studio.model.pose.rotation"), rot, parameters::model::kRotation)) {
 			off.rotation = {rot[0], rot[1], rot[2]};
 			KeyCurrent(s, off, true, false);
 		}
 		float pos[3] = {off.position.x, off.position.y, off.position.z};
-		if (f.DragFloats(ui::Tr("studio.model.pose.offset"), pos, 0.05f, 2)) {
+		if (f.DragFloats(ui::Tr("studio.model.pose.offset"), pos, parameters::model::kPoseOffset)) {
 			off.position = {pos[0], pos[1], pos[2]};
 			KeyCurrent(s, off, false, true);
 		}
@@ -3019,12 +3020,12 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 			p->name = name;
 		}
 		float pivot[3] = {p->pivot.x, p->pivot.y, p->pivot.z};
-		if (f.DragFloats(ui::Tr("studio.model.part.pivot"), pivot, 0.05f, 3)) {
+		if (f.DragFloats(ui::Tr("studio.model.part.pivot"), pivot, parameters::model::kPivot)) {
 			s.Changed();
 			p->pivot = {pivot[0], pivot[1], pivot[2]};
 		}
 		float rot[3] = {p->rotation.x, p->rotation.y, p->rotation.z};
-		if (f.DragFloats(ui::Tr("studio.model.part.rotation"), rot, 0.5f, 1)) {
+		if (f.DragFloats(ui::Tr("studio.model.part.rotation"), rot, parameters::model::kRotation)) {
 			s.Changed();
 			p->rotation = {rot[0], rot[1], rot[2]};
 		}
@@ -3040,14 +3041,14 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 		f.Section(icons::Codepoint(icons::MaterialIcons::ADD_BOX), i18n::Fmt("studio.model.box.section", s.box + 1) + "##box");
 		if (const auto g = s.Group(); !g.empty())
 			f.Wrapped(i18n::Fmt("studio.model.group.element", g.size()), th.textDim, 12);
-		const float speed = m.boxUv ? 0.1f : 0.005f;
+		const bool pixels = m.boxUv;
 		float from[3] = {bx->from.x, bx->from.y, bx->from.z};
-		if (f.DragFloats(ui::Tr("studio.model.box.position"), from, speed, 3)) {
+		if (f.DragFloats(ui::Tr("studio.model.box.position"), from, pixels ? parameters::model::kBoxPositionPixels : parameters::model::kBoxPosition)) {
 			s.Changed();
 			bx->from = {from[0], from[1], from[2]};
 		}
 		float size[3] = {bx->size.x, bx->size.y, bx->size.z};
-		if (f.DragFloats(ui::Tr("studio.model.box.size"), size, speed, 3, 0.f, 1e6f)) {
+		if (f.DragFloats(ui::Tr("studio.model.box.size"), size, pixels ? parameters::model::kBoxSizePixels : parameters::model::kBoxSize)) {
 			s.Changed();
 			bx->size = {size[0], size[1], size[2]};
 		}
@@ -3055,12 +3056,12 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 			CutRows(f, s, *bx, "shape");
 		if (m.boxUv) {
 			float uv[2] = {bx->uv.x, bx->uv.y};
-			if (f.DragFloats(ui::Tr("studio.model.box.uv"), uv, 0.2f, 0, 0.f, 4096.f)) {
+			if (f.DragFloats(ui::Tr("studio.model.box.uv"), uv, parameters::model::kBoxUv)) {
 				s.Changed();
 				bx->uv = {std::round(uv[0]), std::round(uv[1])};
 			}
 			float inflate[1] = {bx->inflate};
-			if (f.DragFloats(ui::Tr("studio.model.box.inflate"), inflate, 0.01f, 2, -4.f, 4.f)) {
+			if (f.DragFloats(ui::Tr("studio.model.box.inflate"), inflate, parameters::model::kBoxInflate)) {
 				s.Changed();
 				bx->inflate = inflate[0];
 			}
@@ -3075,11 +3076,11 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 	if (s.mode == Impl::Mode::Edit) {
 		f.Section(icons::Codepoint(icons::MaterialIcons::CONSTRUCTION), std::string(ui::Tr("studio.model.tools.section")));
 		float ext[1] = {s.extrudeThickness};
-		if (f.DragFloats(ui::Tr("studio.model.tools.extrude"), ext, 0.01f, 3, 0.001f, 16.f))
-			s.extrudeThickness = std::clamp(ext[0], 0.001f, 16.f);
+		if (f.DragFloats(ui::Tr("studio.model.tools.extrude"), ext, parameters::model::kExtrude))
+			s.extrudeThickness = parameters::model::kExtrude.Clamp(ext[0]);
 		float margin[1] = {s.insetMargin};
-		if (f.DragFloats(ui::Tr("studio.model.tools.margin"), margin, 0.005f, 3, 0.f, 8.f))
-			s.insetMargin = std::clamp(margin[0], 0.f, 8.f);
+		if (f.DragFloats(ui::Tr("studio.model.tools.margin"), margin, parameters::model::kInset))
+			s.insetMargin = parameters::model::kInset.Clamp(margin[0]);
 		static constexpr std::string_view kAxes[] = {"X", "Y", "Z"};
 		int splitAxis = s.splitAxis;
 		if (f.Choice(ui::Tr("studio.model.tools.split_axis"), splitAxis, kAxes))
@@ -3088,13 +3089,13 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 		if (f.Choice(ui::Tr("studio.model.tools.mirror_axis"), mirrorAxis, kAxes))
 			s.mirrorAxis = std::clamp(mirrorAxis, 0, 2);
 		float counts[3] = {float(s.patternCounts[0]), float(s.patternCounts[1]), float(s.patternCounts[2])};
-		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_count"), counts, 0.05f, 0, 1.f, 64.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_count"), counts, parameters::model::kPatternCount.Float()))
 			for (int a = 0; a < 3; ++a)
-				s.patternCounts[size_t(a)] = std::clamp(int(std::round(counts[a])), 1, 64);
+				s.patternCounts[size_t(a)] = parameters::model::kPatternCount.Clamp(int(std::round(counts[a])));
 		float spacing[3] = {s.patternSpacing[0], s.patternSpacing[1], s.patternSpacing[2]};
-		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_spacing"), spacing, 0.05f, 2, 0.f, 64.f))
+		if (f.DragFloats(ui::Tr("studio.model.tools.pattern_spacing"), spacing, parameters::model::kPatternSpacing))
 			for (int a = 0; a < 3; ++a)
-				s.patternSpacing[size_t(a)] = std::clamp(spacing[a], 0.f, 64.f);
+				s.patternSpacing[size_t(a)] = parameters::model::kPatternSpacing.Clamp(spacing[a]);
 		f.Wrapped(ui::Tr("studio.model.tools.hint"), th.textDim, 12);
 	}
 
@@ -3155,12 +3156,12 @@ void ModelWorkshop::Element(ui::Form &f, const OpenFileFn &openFile) {
 		if (s.collision >= 0 && size_t(s.collision) < m.collision.size()) {
 			voxel::ModelBox &cb = m.collision[size_t(s.collision)];
 			float from[3] = {cb.from.x, cb.from.y, cb.from.z};
-			if (f.DragFloats(i18n::Fmt("studio.model.collision.origin", s.collision + 1) + "##colfrom", from, 0.005f, 3)) {
+			if (f.DragFloats(i18n::Fmt("studio.model.collision.origin", s.collision + 1) + "##colfrom", from, parameters::model::kCollisionOrigin)) {
 				s.Changed();
 				cb.from = {from[0], from[1], from[2]};
 			}
 			float size[3] = {cb.size.x, cb.size.y, cb.size.z};
-			if (f.DragFloats(std::format("{}##colsize", ui::Tr("studio.model.box.size")), size, 0.005f, 3, 0.f, 64.f)) {
+			if (f.DragFloats(std::format("{}##colsize", ui::Tr("studio.model.box.size")), size, parameters::model::kCollisionSize)) {
 				s.Changed();
 				cb.size = {size[0], size[1], size[2]};
 			}
@@ -3450,7 +3451,7 @@ void TypeSeries(Impl &s, ui::Context &u) {
 		return;
 	r.typed = typed;
 	const bool divide = typed.starts_with('/');
-	const int count = std::clamp(std::atoi(typed.c_str() + (divide ? 1 : 0)), 1, 64);
+	const int count = parameters::model::kPatternCount.Clamp(std::atoi(typed.c_str() + (divide ? 1 : 0)));
 	s.Changed();
 	voxel::Model &m = s.doc->model;
 	m = r.before;
@@ -4030,8 +4031,8 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 	if (s.orbiting || s.panning) {
 		const float dx = u.MouseX() - s.lastX, dy = u.MouseY() - s.lastY;
 		if (s.orbiting) {
-			s.yaw -= dx * 0.01f;
-			s.pitch = std::clamp(s.pitch + dy * 0.01f, -1.5f, 1.5f);
+			s.yaw -= dx * parameters::model::kTurnPerPixel;
+			s.pitch = parameters::model::kPitch.Clamp(s.pitch + dy * parameters::model::kTurnPerPixel);
 		} else {
 			s.target = s.target - cam.right * (dx * s.distance * 0.0016f) + cam.up * (dy * s.distance * 0.0016f);
 		}
@@ -4042,7 +4043,7 @@ void ModelWorkshop::DrawView(ui::Context &u, const Rect &area, sdl3::Renderer &r
 	s.lastX = u.MouseX();
 	s.lastY = u.MouseY();
 	if (inside && u.WheelY() != 0)
-		s.distance = std::clamp(s.distance * std::pow(0.87f, u.WheelY()), 0.05f, 400.f);
+		s.distance = parameters::model::kDistance.Clamp(s.distance * std::pow(parameters::model::kZoomPerNotch, u.WheelY()));
 	if (s.series && s.dragAxis < 0)
 		TypeSeries(s, u);
 	if (inside && !u.WantsKeyboard() && s.sketchStage != 2 && !(s.series && !u.TextInput().empty())) { // hauteur en cours : les chiffres lui reviennent
@@ -4199,9 +4200,7 @@ bool ModelWorkshop::Paint(ui::Form &f, sdl3::Renderer &ren) {
 		if (f.ToolButton(icon, tip, true, value))
 			value = !value;
 	};
-	float size = float(s.brushSize);
-	if (f.Number("##brushsize", size, 1.f, 0, 1.f, 32.f, " px"))
-		s.brushSize = std::clamp(int(std::lround(size)), 1, 32);
+	(void)f.Number("##brushsize", s.brushSize, parameters::image::kBrushSize);
 	if (s.brush == Impl::Brush::Rectangle || s.brush == Impl::Brush::Ellipse)
 		option(s.filled, icons::Codepoint(MI::FORMAT_COLOR_FILL), ui::Tr("studio.model.paint.filled"));
 	if (s.brush == Impl::Brush::Gradient)
@@ -4234,7 +4233,7 @@ bool ModelWorkshop::Paint(ui::Form &f, sdl3::Renderer &ren) {
 	static constexpr std::string_view kChannels[] = {"R ", "G ", "B ", "A "};
 	for (size_t k = 0; k < 4; ++k) {
 		f.Label(kChannels[k], sdl3::Color{0, 0, 0, 0}, 12);
-		if (float value = s.color[k]; f.Number(std::format("##channel{}", k), value, 1.f, 0, 0.f, 255.f))
+		if (float value = s.color[k]; f.Number(std::format("##channel{}", k), value, parameters::image::kChannel))
 			s.color[k] = uint8_t(std::lround(value));
 	}
 	f.EndBar();
@@ -4278,7 +4277,7 @@ void ModelWorkshop::DrawPaint(ui::Context &u, const Rect &r, sdl3::Renderer &ren
 	const bool hover = u.MouseIn(view);
 	if (hover && u.WheelY() != 0) {
 		const float old = s.paintZoom;
-		s.paintZoom = std::clamp(std::round(s.paintZoom * (u.WheelY() > 0 ? 1.25f : 0.8f)), 1.f, 96.f);
+		s.paintZoom = parameters::image::kZoom.Clamp(std::round(s.paintZoom * (u.WheelY() > 0 ? parameters::image::kZoomIn : parameters::image::kZoomOut)));
 		const float mx = u.MouseX() - (view.x + view.w * 0.5f), my = u.MouseY() - (view.y + view.h * 0.5f);
 		s.paintPanX = mx - (mx - s.paintPanX) * s.paintZoom / old;
 		s.paintPanY = my - (my - s.paintPanY) * s.paintZoom / old;
@@ -4371,15 +4370,15 @@ void ModelWorkshop::PaintSide(ui::Form &f) {
 	Impl &s = *m_impl;
 	const ui::Theme &th = f.Host().GetTheme();
 	static constexpr std::string_view kImageSizes[] = {"16", "32", "64", "128"};
-	const auto slider = [&](std::string_view key, float &value, float lo, float hi, int decimals) { return f.SliderFloat(ui::Tr(key), value, lo, hi, decimals); };
+	const auto slider = [&](std::string_view key, float &value, const math::F32Parameter &p) { return f.Slider(ui::Tr(key), value, p); };
 	const auto button = [&](std::string_view key) { return f.Button(ui::Tr(key)); };
 	f.BeginScroll("side");
 	if (s.paintSide == Impl::PaintSide::Adjust) {
 		f.Section(0, ui::Tr("studio.model.paint.adjust"));
-		bool changed = slider("studio.model.paint.brightness", s.adjust.brightness, -1.f, 1.f, 2);
-		changed |= slider("studio.model.paint.contrast", s.adjust.contrast, -1.f, 1.f, 2);
-		changed |= slider("studio.model.paint.hue", s.adjust.hue, -180.f, 180.f, 0);
-		changed |= slider("studio.model.paint.saturation", s.adjust.saturation, -1.f, 1.f, 2);
+		bool changed = slider("studio.model.paint.brightness", s.adjust.brightness, parameters::image::kBrightness);
+		changed |= slider("studio.model.paint.contrast", s.adjust.contrast, parameters::image::kContrast);
+		changed |= slider("studio.model.paint.hue", s.adjust.hue, parameters::image::kHue);
+		changed |= slider("studio.model.paint.saturation", s.adjust.saturation, parameters::image::kSaturation);
 		if (changed)
 			s.PreviewAdjust();
 		if (button("studio.model.paint.apply")) { // garde l'image ; les réglages repartent de zéro
@@ -4410,7 +4409,7 @@ void ModelWorkshop::PaintSide(ui::Form &f) {
 		}
 	} else if (s.paintSide == Impl::PaintSide::Maps) {
 		f.Section(0, ui::Tr("studio.model.paint.maps.from_image"));
-		slider("studio.model.paint.strength", s.mapStrength, 0.2f, 16.f, 1);
+		slider("studio.model.paint.strength", s.mapStrength, parameters::image::kMapStrength);
 		(void)f.Checkbox(ui::Tr("studio.model.paint.maps.invert"), s.mapInvert);
 		const Bitmap image = s.Pixels();
 		const int width = image.width, height = image.height;
@@ -4469,8 +4468,8 @@ void ModelWorkshop::ImageAnimation(ui::Form &f) {
 	f.Section(icons::Codepoint(MI::ANIMATION), ui::Tr("ui.animation"));
 	f.Label(s.imageAnim.frames >= 2 ? i18n::TrN("studio.model.image_anim.animated", s.imageAnim.frames) : std::string(ui::Tr("studio.model.image_anim.still")), sdl3::Color{0, 0, 0, 0}, 12);
 	float fps = s.imageAnim.fps, frames = float(s.imageAnim.frames);
-	bool changed = f.Number(ui::Tr("studio.model.image_anim.speed"), fps, 0.5f, 1, 0.1f, 60.f);
-	changed |= f.Number(ui::Tr("studio.model.image_anim.frames"), frames, 1.f, 0, 1.f, 256.f);
+	bool changed = f.Number(ui::Tr("studio.model.image_anim.speed"), fps, parameters::image::kAnimationSpeed);
+	changed |= f.Number(ui::Tr("studio.model.image_anim.frames"), frames, parameters::image::kAnimationFrames.Float());
 	f.Row({1, 1});
 	if (f.Button(std::format("{}##imgplay", ui::Tr(s.imagePlay ? "ui.pause" : "studio.model.play")), s.imageAnim.frames >= 2))
 		s.imagePlay = !s.imagePlay;
@@ -4835,7 +4834,7 @@ void ModelWorkshop::Timeline(ui::Form &f) {
 	if (anim) {
 		float len = anim->length;
 		f.Label(ui::Tr("studio.model.anim.length"), th.textDim, 12);
-		if (f.Number("##len", len, 0.05f, 2, 0.05f, 120.f, " s")) {
+		if (f.Number("##len", len, parameters::model::kAnimationLength)) {
 			s.Changed();
 			anim->length = len;
 		}

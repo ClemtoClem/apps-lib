@@ -2,6 +2,7 @@
 #include "voxelia/servers/window.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <vector>
 
@@ -531,39 +532,53 @@ void ServersWindow::Frame(float dt) {
 
 			// Onglet 3 : paramètres.
 			auto settings = [&]() {
-				auto num = [&](const char *propKey, int lo, int hi, int cur) {
-					return ui::SpinBox(float(lo), float(hi), 1.f).Value(float(cur)).ShowValue(0).Width(120.f).OnChange([&, propKey](float v) {
-						s.manager.SetProperty(sv, propKey, std::to_string(int(v)));
+				// Chaque valeur est suivie du bouton qui lui rend celle par défaut (grisé quand elle l'a déjà).
+				static const net::ServerConfig defaults;
+				constexpr float kResetW = 28.f;
+				auto withReset = [&](ui::WidgetBuilder control, const char *propKey, bool isDefault) {
+					return ui::Row().Gap(6).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control),
+						ui::ToolButton(Icon(MI::RESTART_ALT)).Id(std::format("property.{}.reset", propKey)).Width(kResetW).Height(kResetW).Disabled(isDefault)
+							.Tooltip(std::string(ui::Tr("ui.plugins.setting_reset"))).OnClick([&, propKey] {
+								s.manager.SetProperty(sv, propKey, defaults.Get(propKey).value_or(""));
+								++s.dirty;
+							})});
+				};
+				auto num = [&](const char *propKey, const math::I32Parameter &p, int cur) {
+					return withReset(ui::SpinBox(p.Float()).Value(float(cur)).Width(120.f).Height(kResetW).OnChange([&, propKey](float v) {
+						s.manager.SetProperty(sv, propKey, std::to_string(int(std::lround(v))));
 						++s.dirty;
-					});
+					}), propKey, cur == p.value);
 				};
 				auto flag = [&](const char *propKey, bool cur) {
-					return ui::Switch().Selected(cur).OnClick([&, propKey, cur] {
+					return withReset(ui::Switch().Selected(cur).OnClick([&, propKey, cur] {
 						s.manager.SetProperty(sv, propKey, cur ? "false" : "true");
 						++s.dirty;
-					});
+					}), propKey, defaults.Get(propKey) == (cur ? "true" : "false"));
+				};
+				auto text = [](ui::WidgetBuilder control) { // sans valeur par défaut : aligné sur les autres
+					return ui::Row().Gap(6).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control), ui::Box().Width(kResetW)});
 				};
 				auto row = [](std::string_view title, std::string_view desc, ui::WidgetBuilder control) {
 					return ui::SettingRow(title, desc).Child(std::move(control));
 				};
 				ui::WidgetBuilder body = ui::Column().Class("page").Gap(10);
 				body.Child(ui::Section(ui::Tr("ui.general"), Icon(MI::SETTINGS)));
-				body.Child(row(ui::Tr("ui.name"), ui::Tr("ui.enter.to.save"), ui::LineEdit().Bind(s.nameText).Width(220.f).OnSubmit([&] {
+				body.Child(row(ui::Tr("ui.name"), ui::Tr("ui.enter.to.save"), text(ui::LineEdit().Bind(s.nameText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "name", s.nameText);
 					++s.dirty;
-				})));
-				body.Child(row(ui::Tr("ui.welcome.message"), ui::Tr("ui.enter.to.save"), ui::LineEdit().Bind(s.motdText).Width(220.f).OnSubmit([&] {
+				}))));
+				body.Child(row(ui::Tr("ui.welcome.message"), ui::Tr("ui.enter.to.save"), text(ui::LineEdit().Bind(s.motdText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "motd", s.motdText);
 					++s.dirty;
-				})));
-				body.Child(row(ui::Tr("ui.rules"), ui::Tr("ui.shown.by.rules"), ui::LineEdit().Bind(s.rulesText).Width(220.f).OnSubmit([&] {
+				}))));
+				body.Child(row(ui::Tr("ui.rules"), ui::Tr("ui.shown.by.rules"), text(ui::LineEdit().Bind(s.rulesText).Width(220.f).OnSubmit([&] {
 					s.manager.SetProperty(sv, "rules", s.rulesText);
 					++s.dirty;
-				})));
-				body.Child(row(ui::Tr("net.port"), ui::Tr("world.on.next.start"), num("port", 1, 65535, sv.config.port)));
-				body.Child(row(ui::Tr("ui.max.players"), {}, num("maxPlayers", 1, 200, sv.config.maxPlayers)));
-				body.Child(row(ui::Tr("ui.view.distance"), {}, num("viewDistance", 2, 16, sv.config.viewDistance)));
-				body.Child(row(ui::Tr("world.difficulty"), ui::Tr("world.difficulty.order"), num("difficulty", 0, 2, sv.config.difficulty)));
+				}))));
+				body.Child(row(ui::Tr("net.port"), ui::Tr("world.on.next.start"), num("port", parameters::server::kPort, sv.config.port)));
+				body.Child(row(ui::Tr("ui.max.players"), {}, num("maxPlayers", parameters::server::kMaxPlayers, sv.config.maxPlayers)));
+				body.Child(row(ui::Tr("ui.view.distance"), {}, num("viewDistance", parameters::server::kViewDistance, sv.config.viewDistance)));
+				body.Child(row(ui::Tr("world.difficulty"), ui::Tr("world.difficulty.order"), num("difficulty", parameters::world::kDifficulty, sv.config.difficulty)));
 				body.Child(ui::Section(ui::Tr("ui.security.and.access"), Icon(MI::LOCK)));
 				body.Child(row(ui::Tr("net.whitelist"), {}, flag("whitelist", sv.config.whitelist)));
 				body.Child(row(ui::Tr("net.require.password"), {}, flag("requirePassword", sv.config.requirePassword)));
@@ -571,10 +586,10 @@ void ServersWindow::Frame(float dt) {
 				body.Child(row(ui::Tr("net.visible.on.local.network"), {}, flag("announce", sv.config.announce)));
 				body.Child(row(ui::Tr("ui.commands.and.cheats"), {}, flag("cheats", sv.config.cheats)));
 				body.Child(ui::Section(ui::Tr("ui.maintenance"), Icon(MI::SCHEDULE)));
-				body.Child(row(ui::Tr("ui.auto.save.min"), {}, num("autoSaveMinutes", 1, 120, sv.config.autoSaveMinutes)));
-				body.Child(row(ui::Tr("ui.full.backup.h"), ui::Tr("ui.never"), num("backupHours", 0, 168, sv.config.backupHours)));
-				body.Child(row(ui::Tr("ui.backups.kept"), {}, num("keepBackups", 1, 100, sv.config.keepBackups)));
-				body.Child(row(ui::Tr("ui.stop.when.empty.min"), ui::Tr("ui.never"), num("idleStopMinutes", 0, 1440, sv.config.idleStopMinutes)));
+				body.Child(row(ui::Tr("ui.auto.save.min"), {}, num("autoSaveMinutes", parameters::server::kAutoSaveMinutes, sv.config.autoSaveMinutes)));
+				body.Child(row(ui::Tr("ui.full.backup.h"), ui::Tr("ui.never"), num("backupHours", parameters::server::kBackupHours, sv.config.backupHours)));
+				body.Child(row(ui::Tr("ui.backups.kept"), {}, num("keepBackups", parameters::server::kKeepBackups, sv.config.keepBackups)));
+				body.Child(row(ui::Tr("ui.stop.when.empty.min"), ui::Tr("ui.never"), num("idleStopMinutes", parameters::server::kIdleStopMinutes, sv.config.idleStopMinutes)));
 				body.Child(ui::Section(ui::Tr("net.roles"), Icon(MI::PEOPLE)));
 				for (size_t i = 0; i < kRoleCount; ++i) {
 					const Role role = Role(i);
@@ -693,11 +708,11 @@ void ServersWindow::Frame(float dt) {
 				field(ui::Tr("net.server.name"), ui::LineEdit().Bind(s.draft.name)),
 				field(ui::Tr("ui.welcome.message"), ui::LineEdit().Bind(s.draft.motd)),
 				ui::Row().Gap(10).Children({
-					field(ui::Tr("net.port.0.free"), ui::SpinBox(0.f, 65535.f, 1.f).Value(float(s.draft.port)).ShowValue(0).OnChange([&](float v) { s.draft.port = int(v); })),
-					field(ui::Tr("ui.max.players"), ui::SpinBox(1.f, 200.f, 1.f).Value(float(s.draft.maxPlayers)).ShowValue(0).OnChange([&](float v) { s.draft.maxPlayers = int(v); })),
+					field(ui::Tr("net.port.0.free"), ui::SpinBox(parameters::server::kNewPort.Float()).Value(float(s.draft.port)).OnChange([&](float v) { s.draft.port = int(v); })),
+					field(ui::Tr("ui.max.players"), ui::SpinBox(parameters::server::kMaxPlayers.Float()).Value(float(s.draft.maxPlayers)).OnChange([&](float v) { s.draft.maxPlayers = int(v); })),
 				}),
 				ui::Row().Gap(10).Children({
-					field(ui::Tr("world.difficulty"), ui::SpinBox(0.f, 2.f, 1.f).Value(float(s.draft.difficulty)).ShowValue(0).OnChange([&](float v) { s.draft.difficulty = int(v); })),
+					field(ui::Tr("world.difficulty"), ui::SpinBox(parameters::world::kDifficulty.Float()).Value(float(s.draft.difficulty)).OnChange([&](float v) { s.draft.difficulty = int(v); })),
 					field(ui::Tr("world.seed.placeholder"), ui::LineEdit().Bind(s.seedText)),
 				}),
 				ui::Row().Gap(10).Children({

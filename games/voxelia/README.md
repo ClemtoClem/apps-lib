@@ -81,6 +81,7 @@ sans charger), `/events n`, `/sql REQUÊTE` (base du monde), `/emit évènement 
 ```sh
 voxelia --frames 5 --screenshot menu.png                      # menu principal
 voxelia --world nouveau-monde --no-input --frames 5 --screenshot jeu.png
+voxelia --world essai --no-input --exec "/summon guard ~ ~ ~-4" --frames 60 --wait 8 --screenshot garde.png
 ```
 
 ![Menu principal](../../screenshots/voxelia-menu.png)
@@ -341,7 +342,7 @@ hors schéma, les références et les fonctions introuvables. L'enregistrement n
 
 `voxelia --studio-tab ID` active au démarrage un espace de travail (tableau ci-dessus), un panneau (`terminal`, `sql`, `blocks`…),
 la vue 3D seule (`3d`), un modèle (`model:vanilla:lamp`), une définition (`"block vanilla:stone"`) ou une commande de la palette
-(`run:view.palette`).
+(`run:view.palette`). `avatar:R:O` ouvre l'onglet O du menu de rang R du personnage, comptés depuis 0 (`avatar:1:3` : oreilles).
 
 ### Atelier de modélisation (phase 2)
 
@@ -564,6 +565,37 @@ lettres, ou Ctrl+Espace) : fonctions du SDK et des plugins ouvertes par l'analys
 - **Panneau** : mode du gizmo, superpositions, « Joueur ici » (téléporte le joueur sous la
   caméra), retour au joueur.
 
+### Constantes et réglages du Studio
+
+`include/voxelia/studio/parameters.hpp` réunit toutes les constantes du Studio. Un réglage s'écrit sur une ligne :
+
+```cpp
+//                                      défaut  min     max   pas     décimales, unité
+inline constexpr F32Parameter kSculptRadius{0.06f, 0.005f, 0.5f, 0.005f, 3, " m"};
+```
+
+Le même réglage donne la valeur de départ d'un document, les bornes de sa validation et le curseur du Studio
+(`ui::Slider(kSculptRadius)`, `Form::Slider`, `Form::Number`). Un défaut hors des bornes ou un pas nul ne compile pas.
+Le fichier contient aussi les limites de l'avatar, les dimensions de l'interface, les couleurs des axes et la
+profondeur des historiques. `tests/test_studio_parameters.cpp` vérifie l'accord avec les documents et le moteur.
+Un champ décrit par un schéma de plugin garde les bornes de son schéma.
+
+### Réglages bornés du jeu, des mondes et des serveurs
+
+`include/voxelia/core/parameters.hpp` donne, sur le même modèle, le défaut, le minimum, le maximum et le pas de
+chaque nombre de `settings.json`, `world.json` et `server.json` :
+
+| Espace | Réglages |
+| --- | --- |
+| `parameters::graphics`, `controls`, `audio`, `performance`, `gameplay` | `Settings` (menu « Paramètres ») |
+| `parameters::world` | `WorldSettings` (relief, durée du jour, difficulté…) |
+| `parameters::server` | `net::ServerConfig` (port, joueurs, sauvegardes…) |
+
+La structure y prend sa valeur de départ. La lecture du fichier, `/property`, les curseurs du menu et la fenêtre des
+serveurs y prennent leurs bornes ; un nombre hors des bornes y est ramené. Dans le menu « Paramètres » et dans les
+réglages d'un serveur, une flèche rend sa valeur par défaut à chaque réglage. `tests/test_parameters.cpp` vérifie ces
+règles.
+
 ### Superpositions de débogage (jeu et vue 3D du Studio)
 
 `CollectDebugLines` produit des segments 3D, projetés sur le canvas (`Projector`) :
@@ -728,14 +760,16 @@ Captures automatisées : `--no-input` ignore la souris et le clavier (seules les
 `--exec` pilotent le joueur), par exemple `--exec '/tp 0 80 0' --exec '/time 0.5'`.
 `--check` liste les erreurs des plugins (images, objets, sons inconnus), puis quitte. `--test-plugins a,b` les essaie dans
 un monde jetable, sans fenêtre ; `--exec '/commande'` et `--exec 'wait 10'` y ajoutent des étapes.
-`--click x,y`, `--drag x0,y0,x1,y1`, `--type texte` et `--key ctrl+c` simulent des gestes, dans l'ordre donné.
+`--click x,y`, `--drag x0,y0,x1,y1`, `--type texte` et `--key ctrl+c` simulent des gestes, dans l'ordre donné. Avec
+`--servers`, ils visent la fenêtre des serveurs.
 `--hold primary,forward` garde des touches enfoncées (casser, avancer…), une fois les `--exec` appliqués ; `use:2` presse deux fois au lieu de maintenir. Dans le Studio,
 `--studio-drag x0,y0,x1,y1` simule un geste de souris ; on peut en donner plusieurs à la suite.
 
 ### Studio d'avatar (`voxelia/avatar/`)
 
-Menu principal → « Changer », ou pause → skin. Le personnage est une donnée (`Appearance`), convertie
-en un maillage opaque et un maillage translucide partagés par tous les joueurs qui la portent.
+Onglet **Avatar** de Voxelia Studio (aussi ouvert depuis le menu principal → « Changer » et la pause → skin). Le
+personnage est une donnée (`Appearance`), convertie en un maillage opaque et un maillage translucide partagés par tous
+ceux qui la portent : joueurs et PNJ.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -745,7 +779,31 @@ en un maillage opaque et un maillage translucide partagés par tous les joueurs 
 | `mesh` | Atlas unique 512×512, trois niveaux de détail, ombre ambiante cuite, cape et cheveux souples, cuisson en arrière-plan |
 | `voxel_io` | Outils de sculpture ; `.vox`, `.qb`, `.obj`, `.gltf`/`.glb`, skin PNG en relief |
 | `preview` | Rendu du studio, des vignettes et des portraits |
-| `studio`, `studio_panels` | État (annuler/rétablir) et interface |
+| `attach`, `lower` | Oreilles, cornes, ailes, queues et leurs accessoires ; 21 modèles de bas du corps |
+| `marks` | Marques du visage (fard, peinture, maquillage, cicatrice, moustaches, barbe naissante) peintes dans la texture |
+| `studio`, `studio_panels`, `studio_parts` | État (annuler/rétablir), panneaux, menus des parties ajoutées ; briques communes dans `inspector.hpp` |
+| `piece`, `library` | Pièces modelées, posées et ajustées au corps ; modèles de départ (corps, vêtements, accessoires, coiffures) |
+| `clip` | Animations par clés, coudes et genoux compris, avec leurs sons |
+| `bundle` | Dossier de travail et archive `.voxavatar` : modèles `.obj`, images, sons, animations |
+| `npc` | PNJ habillés et accessoires des créatures, tirés de la fiche de l'entité |
+
+L'atelier est dans `src/studio/avatar_workshop*.cpp` et `avatar_tools.cpp` : modes Aperçu, Placer, Modeler, Sculpter,
+Peindre et Animer. Il s'appuie sur deux modules génériques, `engine/polymesh` (maillages modifiables) et
+`engine/physics` (`Surface` : rayon, point le plus proche, intérieur).
+
+- **Visage & Expressions** : *Oreilles* (humaines et animales) et *Cornes*. **Morphologie** : *Poitrine* (personnage
+  féminin), *Bas du corps*, *Ailes* et *Queue*. Chaque menu règle le modèle, la taille, la position, l'inclinaison
+  X/Y/Z, les couleurs et jusqu'à six accessoires (`Ornament`).
+- Chaque menu propose les pièces de la bibliothèque qui le concernent (`Suits`, `library.cpp`) et les modèles
+  enregistrés par le joueur. Une nouvelle pièce des groupes `Body` ou `Hair` doit avoir son menu : un test le vérifie.
+- Marques du visage : elles n'ajoutent aucune face. Le devant de la tête (`Quad::canvas`) lit une image de
+  160 × 160 texels dans un coin de l'atlas, écrite par `PaintMarks`.
+- Nouveau modèle d'oreilles, de cornes, d'ailes ou de queue : son nom dans `AppendixVariants`, sa forme dans
+  `attach.cpp`, sa clé `ui.avatar.variant.*`. Une ligne `Guide` lui permet de porter des accessoires.
+- Taille : tout le personnage tient dans 3 × 3 × 3 m (`kMaxAvatarSize`), en jeu comme à l'import.
+- Pose d'une pièce : l'aimant la pose sur la surface visée ; ce qui en traverse une autre passe en rouge.
+- Vêtements : chaque sommet suit un ou deux os, puis est repoussé hors des membres en mouvement. Les cheveux
+  rentrent sous les chapeaux (`TuckHair`).
 
 - Style de corps (`rig.jointStyle`) : `sculpted` par défaut (volumes arrondis, vêtements ajustés, normales
   continues) ; `cubes`, `chamfer` et `spherical` gardent les membres en boîtes. Une apparence v1 passe au
@@ -758,7 +816,9 @@ en un maillage opaque et un maillage translucide partagés par tous les joueurs 
 - Ordre des couches : rig → corps → sous-couche → vêtements et armure → voxels → accessoires.
 - Expressions : `KO > dégâts > émote > action > état de base`, clignement par-dessus.
 - La silhouette ne change jamais la boîte de collision ni la hauteur des yeux.
-- Réseau : le client envoie son JSON, le serveur le revérifie (200 Kio, une fois toutes les 2 s) et ne
+- PNJ (`game/npc_view.cpp`) : posés ensemble, en parallèle ; seuls les plus proches gardent le plein détail, les
+  autres s'allègent. `VOXELIA_COST=1` et le test `Npc.Cost` (version optimisée) donnent le coût de chacun.
+- Réseau : le client envoie son JSON, le serveur le revérifie (4 Mio, une fois toutes les 2 s) et ne
   diffuse que son hachage ; chaque client demande les apparences qui lui manquent.
 - Salissures en jeu : fonctionnalité `vanilla:avatar_dirt`, désactivable par monde.
 - **C** : roue des émotes. Dans le studio, **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.

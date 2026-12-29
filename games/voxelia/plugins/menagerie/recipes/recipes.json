@@ -1,0 +1,7 @@
+[
+ {"type": "smelting", "id": "smelt_venison", "input": "menagerie:venison", "result": "menagerie:cooked_venison"},
+ {"type": "smelting", "id": "smelt_boar_meat", "input": "menagerie:boar_meat", "result": "menagerie:cooked_boar_meat"},
+ {"type": "recipe", "id": "menagerie_leather_from_deer_pelt", "category": "misc", "ingredients": ["menagerie:deer_pelt"], "result": {"item": "vanilla:leather", "count": 2}},
+ {"type": "recipe", "id": "menagerie_leather_from_boar_pelt", "category": "misc", "ingredients": ["menagerie:boar_pelt"], "result": {"item": "vanilla:leather", "count": 3}},
+ {"type": "recipe", "id": "menagerie_arrows_owl_feather", "category": "combat", "pattern": ["F", "S", "P"], "key": {"F": "vanilla:flint", "S": "vanilla:stick", "P": "menagerie:owl_feather"}, "result": {"item": "vanilla:arrow", "count": 4}}
+]

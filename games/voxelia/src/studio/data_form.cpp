@@ -10,6 +10,7 @@
 #include <core/string.hpp>
 #include <ui/i18n.hpp>
 
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/workbench.hpp"
 
 namespace voxelia::studio {
@@ -103,7 +104,7 @@ std::string_view TypeLabel(const FieldSchema &field) {
 	}
 }
 
-constexpr float kLabelWidth = 122.f; ///< intitulés alignés sur une colonne
+constexpr float kLabelWidth = parameters::layout::kDataLabel; ///< intitulés alignés sur une colonne
 
 /// Ligne : des champs, puis des boutons à leur largeur.
 void ButtonRow(ui::Form &f, std::initializer_list<float> fields, int buttons) {
@@ -534,7 +535,7 @@ void DataForm::Elements(ui::Form &f, const std::string &path, const FieldSchema 
 	else
 		for (const auto &[key, child] : value->AsObject())
 			elements.emplace_back(std::string(key), child);
-	constexpr size_t kShown = 200; // au-delà, la vue JSON
+	constexpr size_t kShown = parameters::layout::kListedElements; // au-delà, la vue JSON
 	for (size_t i = 0; i < elements.size() && i < kShown; ++i) {
 		const auto &[key, child] = elements[i];
 		const std::string at = JoinPath(path, key);

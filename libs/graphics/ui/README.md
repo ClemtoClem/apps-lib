@@ -66,6 +66,12 @@ Pour en profiter :
   compteur d'images, et construire l'arbre dans la fabrique ;
 - ne pas garder de `Node *` après un `Root`, `Rebuild` ou `Patch`.
 
+Une variable liée (`Bind`) est lue au début de l'image et réécrite à la fin si le widget l'a changée. Un rappel
+(`OnClick`, `OnSubmit`…) peut y écrire : sa valeur l'emporte et le widget la montre à l'image suivante.
+
+`Slider`, `SpinBox`, `VectorField` et les champs de `Form` acceptent un `math::F32Parameter` (défaut, bornes, pas,
+décimales, unité). Un curseur suit alors le pas du réglage ; sans pas, il est continu.
+
 `LastRenderStats()` donne `restyled`, `laidOut`, `rendered` et `culled` pour la dernière image.
 
 ## Joystick virtuel réutilisable

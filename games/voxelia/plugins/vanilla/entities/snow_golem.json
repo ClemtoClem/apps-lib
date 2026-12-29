@@ -25,6 +25,15 @@
    "hurt": "vanilla:snow_hurt"
   }
  },
+ "accessories": {
+  "variants": 8,
+  "wear": [
+   [
+    "",
+    "hat_top"
+   ]
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.7,

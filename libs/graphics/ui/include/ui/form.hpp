@@ -92,6 +92,12 @@ public:
 	bool SliderInt(std::string_view label, int &value, int min, int max);
 	bool Number(std::string_view label, float &value, float step, int decimals, float min = -1e9f, float max = 1e9f, std::string_view suffix = {});
 	bool DragFloats(std::string_view label, std::span<float> values, float step, int decimals, float min = -1e9f, float max = 1e9f);
+	/// Mêmes champs, décrits par un réglage : bornes, pas, décimales et unité.
+	bool Slider(std::string_view label, float &value, const math::F32Parameter &p);
+	bool Slider(std::string_view label, int &value, const math::I32Parameter &p);
+	bool Number(std::string_view label, float &value, const math::F32Parameter &p);
+	bool Number(std::string_view label, int &value, const math::I32Parameter &p);
+	bool DragFloats(std::string_view label, std::span<float> values, const math::F32Parameter &p);
 	bool Choice(std::string_view label, int &index, std::span<const std::string_view> options);
 	bool TextInput(std::string_view id, std::string &text, bool *submitted = nullptr, std::string_view placeholder = {}, char32_t icon = 0);
 

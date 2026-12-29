@@ -27,6 +27,15 @@
    "hurt": "vanilla:golem_hurt"
   }
  },
+ "accessories": {
+  "variants": 4,
+  "wear": [
+   {
+    "piece": "flower_lei",
+    "chance": 0.4
+   }
+  ]
+ },
  "collision": {
   "size": {
    "x": 1.4,

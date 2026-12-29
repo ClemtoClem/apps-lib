@@ -10,6 +10,7 @@
 #include "voxelia/studio/content_model.hpp"
 #include "voxelia/studio/data_form.hpp"
 #include "voxelia/studio/model_workshop.hpp"
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/workbench.hpp"
 #include "voxelia/ui/style.hpp"
 
@@ -442,9 +443,7 @@ private:
 		static constexpr std::string_view kSizes[] = {"studio.content.structure.width", "studio.content.structure.height", "studio.content.structure.depth"};
 		bool resized = false;
 		for (size_t i = 0; i < 3; ++i) {
-			float v = float(size[i]);
-			resized |= f.Number(ui::Tr(kSizes[i]), v, 1.f, 0, 1.f, 64.f);
-			size[i] = std::clamp(int(std::lround(v)), 1, 64);
+			resized |= f.Number(ui::Tr(kSizes[i]), size[i], parameters::structure::kSide);
 		}
 		if (resized) {
 			g.Resize(size[0], size[1], size[2]);

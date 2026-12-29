@@ -28,6 +28,17 @@
 			"bomber:entities/rival_cyan"
 		]
 	},
+	"appearance": {
+		"skin": true,
+		"wear": [
+			{
+				"piece": "aviator_cap"
+			}
+		],
+		"animations": [
+			"idle_hero"
+		]
+	},
 	"collision": {
 		"size": {
 			"x": 0.55,

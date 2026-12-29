@@ -27,6 +27,125 @@
    "hurt": "vanilla:villager_idle"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": [
+   "masculine",
+   "feminine"
+  ],
+  "variants": 6,
+  "palette": {
+   "skin": [
+    [241, 201, 165],
+    [224, 169, 130],
+    [198, 138, 94],
+    [141, 90, 59],
+    [92, 58, 40]
+   ],
+   "hair": [
+    [43, 29, 22],
+    [90, 58, 34],
+    [138, 90, 44],
+    [199, 154, 82],
+    [168, 72, 42],
+    [140, 140, 144]
+   ],
+   "eyes": [
+    [90, 122, 150],
+    [92, 122, 72],
+    [107, 74, 46],
+    [74, 64, 56]
+   ],
+   "primary": [
+    {
+     "color": [62, 90, 74],
+     "material": "fabric"
+    },
+    {
+     "color": [90, 62, 46],
+     "material": "fabric"
+    },
+    {
+     "color": [46, 62, 90],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [228, 216, 190],
+     "material": "fabric"
+    }
+   ],
+   "accent": [
+    {
+     "color": [154, 58, 52],
+     "material": "fabric"
+    }
+   ]
+  },
+  "proportions": {
+   "globalScale": [
+    0.96,
+    1.04
+   ],
+   "shoulderWidth": [
+    0.95,
+    1.08
+   ],
+   "waist": [
+    0.95,
+    1.12
+   ]
+  },
+  "hair": [
+   "bun",
+   "bob",
+   "short",
+   "long"
+  ],
+  "beard": [
+   "none",
+   "goatee"
+  ],
+  "wear": [
+   "under_tshirt",
+   [
+    {
+     "piece": "cardigan"
+    },
+    {
+     "piece": "blazer"
+    }
+   ],
+   [
+    "pants",
+    {
+     "piece": "maxi_skirt"
+    }
+   ],
+   "boots",
+   [
+    "glasses_round",
+    "monocle"
+   ],
+   [
+    {
+     "piece": "bow_tie"
+    },
+    {
+     "piece": "neck_tie"
+    },
+    ""
+   ],
+   [
+    "hip_book",
+    "back_bedroll"
+   ]
+  ],
+  "held": {
+   "right": "vanilla:book"
+  }
+ },
  "collision": {
   "size": {
    "x": 0.6,

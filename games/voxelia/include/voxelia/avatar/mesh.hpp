@@ -24,6 +24,7 @@
 #include <voxel/model.hpp>
 
 #include "voxelia/avatar/geometry.hpp"
+#include "voxelia/avatar/piece.hpp"
 
 namespace voxelia::avatar {
 
@@ -46,10 +47,28 @@ struct BakedQuad {
 	uint8_t bone = 0;
 	SurfaceCode code = SurfaceCode::Matte;
 	bool triangle = false;
+	int32_t skin = -1;	// rang du premier de quatre coins dans `BakedMesh::corners`
 	bool firstPerson = true; // reste visible quand la caméra est dans la tête
 };
 
+/// Sections d'un membre au repos : ce qu'un tissu en mouvement ne traverse pas.
+struct LimbProfile {
+	static constexpr size_t kSlices = 12;
+	struct Slice {
+		float cx = 0.f, cz = 0.f, hx = 0.f, hz = 0.f;
+	};
+	float low = 0.f, high = 0.f;
+	std::array<Slice, kSlices> slices{};
+	[[nodiscard]] bool Empty() const noexcept { return high <= low; }
+	/// Écart relatif à l'axe : moins de 1 dans le membre ; `out` : même hauteur, sur la peau.
+	[[nodiscard]] float Inside(const FVector3 &local, FVector3 &out) const noexcept;
+};
+[[nodiscard]] std::array<LimbProfile, 7> MakeLimbProfiles(const BodyShape &body);
+
 struct BakedMesh {
+	std::vector<SkinnedPoint> points; // sommets ajustés
+	std::vector<uint8_t> collide;	  // un par sommet : membres (bits) dont il reste dehors
+	std::vector<uint32_t> corners;
 	std::vector<BakedQuad> quads; // opaques, puis verre à partir de `glass`
 	size_t glass = 0;
 	std::vector<Bone> bones;
@@ -69,13 +88,14 @@ struct AvatarLight {
 struct ModelScope {
 	bool hideBody = false; // sculpture : les calques seuls
 	std::string onlyPart, onlySocket; // vignette d'une pièce
+	int onlyPiece = -1; // vignette d'une pièce modelée
 	int lods = 3;
-	[[nodiscard]] bool Whole() const noexcept { return !hideBody && onlyPart.empty() && onlySocket.empty(); }
+	[[nodiscard]] bool Whole() const noexcept { return !hideBody && onlyPart.empty() && onlySocket.empty() && onlyPiece < 0; }
 };
 
 class AvatarModel {
 public:
-	static constexpr int kAtlas = 512;
+	static constexpr int kAtlas = 512; ///< largeur, et hauteur des couleurs ; les images des pièces suivent
 	static constexpr int kLods = 3;
 
 	/// `skin` : image 64×64 RGBA, employée quand `appearance.wearSkin`.
@@ -86,6 +106,10 @@ public:
 	[[nodiscard]] uint64_t Hash() const noexcept { return m_hash; }
 	[[nodiscard]] const BakedMesh &Mesh(int lod) const noexcept { return m_lods[size_t(lod < 0 ? 0 : lod >= m_built ? m_built - 1 : lod)]; }
 	[[nodiscard]] std::span<const uint8_t> Atlas() const noexcept { return m_atlas; }
+	[[nodiscard]] int AtlasHeight() const noexcept { return m_height; }
+	[[nodiscard]] const std::array<LimbProfile, 7> &Limbs() const noexcept { return m_limbs; }
+	/// Pièces modelées, placées au repos : sélection et recouvrements du Studio.
+	[[nodiscard]] const std::vector<PlacedPiece> &Placed() const noexcept { return m_placed; }
 	[[nodiscard]] const std::vector<AvatarLight> &Lights() const noexcept { return m_lights; }
 	[[nodiscard]] int Tiles() const noexcept { return int(m_tiles.size()); }
 	/// Visage seul pour une expression ; ses couleurs sont déjà dans l'atlas.
@@ -102,9 +126,26 @@ private:
 	[[nodiscard]] uint8_t DirtOf(const Quad &q, const FVector3 &normal) const;
 	[[nodiscard]] BakedQuad BakeQuad(const Quad &q, const Tile &tile, const FVector3 &normal) const;
 	[[nodiscard]] bool Transparent(const Quad &q) const;
+	void PackImages();
+	/// Peint la texture du devant de la tête : sa matière et les marques du visage.
+	void PaintCanvas(const Geometry &g);
+	/// Image des marques dans l'atlas (coin bas droit) et ce qu'elle couvre de la tête.
+	struct Canvas {
+		static constexpr int kSide = 160;
+		bool on = false, skin = false; // `skin` : posée sur l'image du skin
+		Paint paint;
+		float left = 0.f, top = 0.f, width = 1.f, height = 1.f;
+	};
+	struct Region {
+		int16_t image = -1;
+		uint32_t tint = 0;
+		int x = 0, y = 0, w = 0, h = 0;
+	};
+	[[nodiscard]] const Region *RegionOf(int16_t image, const sdl3::Color &tint) const;
 	void Bake(const Geometry &g, BakedMesh &out, int maxDetail);
 	void Occlude(BakedMesh &mesh) const;
 	void FindLights(const Geometry &g);
+	void CutHinges(BakedMesh &mesh, int cuts, bool legs) const;
 
 	Appearance m_look;
 	RigGeom m_rig;
@@ -115,6 +156,11 @@ private:
 	std::vector<uint8_t> m_atlas;
 	std::unordered_map<uint64_t, Tile> m_tiles;
 	std::vector<AvatarLight> m_lights;
+	int m_height = kAtlas;
+	std::vector<Region> m_regions;
+	Canvas m_canvas;
+	std::array<LimbProfile, 7> m_limbs{};
+	std::vector<PlacedPiece> m_placed;
 	int m_nextCell = 0, m_nextMini = 0, m_miniCell = -1;
 };
 
@@ -164,18 +210,28 @@ public:
 	AvatarRanges Build(const AvatarFrame &frame, std::vector<voxel::ModelVertex> &out);
 	/// Matrices du dernier `Build` (repère du corps) : objets tenus, lumières.
 	[[nodiscard]] const std::vector<BoneMatrix> &Bones() const noexcept { return m_bones; }
+	/// Repère du bout d'un membre (main, pied) : ce qui y est tenu tourne avec lui sans se déformer.
+	[[nodiscard]] BoneMatrix Tip(size_t bone) const noexcept;
+	/// Point d'un os, coude ou genou plié compris ; `normal` (repère de l'os) en ressort dans celui du corps.
+	[[nodiscard]] FVector3 At(size_t bone, const FVector3 &p, FVector3 *normal = nullptr) const noexcept;
 
 private:
 	struct ChainState {
 		std::array<FVector3, Chain::kMaxNodes> pos{}, prev{}, offset{}; // monde, monde, écart (corps)
 	};
 	void Simulate(const AvatarFrame &frame, const BakedMesh &mesh);
-	void Emit(const BakedQuad &q, bool firstPerson, std::vector<voxel::ModelVertex> &out) const;
+	/// Coins posés et leurs normales (`from` : celles à tourner, repère de l'os).
+	void Place(const BakedMesh &mesh, const BakedQuad &q, const std::array<FVector3, 4> &from, std::array<FVector3, 4> &at, std::array<FVector3, 4> &normals) const;
+	void Emit(const BakedMesh &mesh, const BakedQuad &q, bool firstPerson, std::vector<voxel::ModelVertex> &out) const;
 
 	std::shared_ptr<const AvatarModel> m_model;
 	std::vector<BoneMatrix> m_bones;
+	std::array<HingeJoint, kHinges> m_hinges{};
+	std::array<float, kHinges> m_bend{}; // flexions du dernier `Build`
 	std::vector<ChainState> m_chains;
 	std::vector<BakedQuad> m_face;
+	std::vector<FVector3> m_points; // sommets ajustés, posés une fois par image
+	void Skin(const BakedMesh &mesh, bool collide);
 	uint64_t m_faceKey = ~0ull;
 	FVector3 m_lastOrigin{};
 	bool m_reset = true;

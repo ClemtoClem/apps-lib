@@ -36,6 +36,7 @@
 #include <string_view>
 #include <vector>
 
+#include <math/parameter.hpp>
 #include <sdl3/render/canvas.hpp>
 #include <sdl3/input/input.hpp>
 #include "css.hpp"
@@ -327,7 +328,8 @@ struct Node {
 	bool password = false;     ///< masquage du texte (LineEdit)
 	bool editable = true;      ///< saisie autorisée (LineEdit/TextArea/ComboBox)
 	bool autoFocus = false;    ///< reçoit le focus clavier au montage de l'arbre (si aucun widget ne l'a)
-	float step = 1.f;          ///< pas d'incrémentation (SpinBox)
+	float step = 1.f;          ///< pas d'incrémentation (SpinBox) ou d'aimantation (Slider, 0 : continu)
+	float stepOrigin = 0.f;    ///< Slider : valeur d'où partent les pas
 	int valueDecimals = -1;    ///< Slider : décimales de la valeur affichée à droite (-1 : masquée ; suffixe dans `placeholder`)
 	bool indeterminate = false; ///< barre de progression indéterminée
 	bool wordWrap = false;      ///< retour à la ligne automatique d'un Text / Label
@@ -766,7 +768,7 @@ public:
 	/// Focus clavier dès le montage de l'arbre (`Ui::Root`) quand aucun widget ne l'a déjà :
 	/// la console qui s'ouvre, un champ de recherche… se tapent sans clic préalable.
 	WidgetBuilder &AutoFocus(bool on = true);
-	/// Pas d'incrémentation d'un SpinBox.
+	/// Pas d'incrémentation d'un SpinBox ; pas d'un Slider, compté depuis son minimum (0 : continu).
 	WidgetBuilder &Step(float s);
 	/// Slider : affiche la valeur courante à droite de la piste (`decimals` décimales, puis `suffix`).
 	WidgetBuilder &ShowValue(int decimals = 1, std::string_view suffix = {});
@@ -892,6 +894,8 @@ private:
 [[nodiscard]] WidgetBuilder Spacer();                           ///< espace extensible (flex-grow)
 /// Curseur (valeur bornée). Lier avec `.Bind(valeur)` et/ou `.OnChange(fn)`.
 [[nodiscard]] WidgetBuilder Slider(float min, float max);
+/// Curseur d'un réglage : bornes, pas (compté depuis la valeur par défaut), décimales et unité.
+[[nodiscard]] WidgetBuilder Slider(const math::F32Parameter &p);
 /// Joystick virtuel : sortie 2D normalisée (x droite, y haut) et conversion 3D optionnelle.
 [[nodiscard]] WidgetBuilder Joystick();
 /// Indicateur de chargement animé (arc tournant). Taille par défaut 28×28.
@@ -1013,6 +1017,7 @@ struct CellGridOptions {
 [[nodiscard]] WidgetBuilder VectorField(std::string_view label, std::span<const float> values, float step, int decimals,
 										std::function<void(int, float)> onChange, std::string_view suffix = {}, float min = -1e9f,
 										float max = 1e9f);
+[[nodiscard]] WidgetBuilder VectorField(std::string_view label, std::span<const float> values, const math::F32Parameter &p, std::function<void(int, float)> onChange);
 
 // ── Saisie de texte ──────────────────────────────────────────────────────────
 /// Champ de saisie sur une ligne (masquage par `.Password()`, `.Placeholder(...)`).
@@ -1026,6 +1031,8 @@ struct CellGridOptions {
 // ── Contrôle de valeurs ──────────────────────────────────────────────────────
 /// Champ numérique avec flèches d'incrémentation (`.Step(...)`).
 [[nodiscard]] WidgetBuilder SpinBox(float min, float max, float step = 1.f);
+/// Champ numérique d'un réglage : bornes, pas, décimales et unité.
+[[nodiscard]] WidgetBuilder SpinBox(const math::F32Parameter &p);
 /// Cadran circulaire (glisser verticalement pour changer la valeur).
 [[nodiscard]] WidgetBuilder Knob(float min, float max);
 

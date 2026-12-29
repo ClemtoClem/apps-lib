@@ -32,6 +32,7 @@ namespace voxelia::studio {
 using MI = ui::icons::MaterialIcons;
 [[nodiscard]] constexpr char32_t Ico(MI icon) { return ui::icons::Codepoint(icon); }
 
+class AvatarWorkshop;
 class ModelWorkshop;
 class WorldgenWorkshop;
 
@@ -85,6 +86,7 @@ public:
 
 	// ── Navigation (relié par la coquille) ──
 	std::function<void(std::string_view id)> showPanel;
+	std::function<void(std::string_view id)> revealPanel; ///< seulement s'il est déjà ouvert dans cet espace
 	std::function<void(std::string_view id)> showWorkspace;
 	std::function<bool(std::string_view id)> panelVisible;
 	std::function<void(const fs::path &, int line, int column)> openFile; // ligne 0 : sans déplacer le curseur
@@ -140,6 +142,7 @@ public:
 	// ── Ateliers partagés par plusieurs panneaux ──
 	std::unique_ptr<ModelWorkshop> models;
 	std::unique_ptr<WorldgenWorkshop> worldgen;
+	std::unique_ptr<AvatarWorkshop> avatar;
 
 	/// Problèmes par origine ; `ProblemsVersion` change avec eux.
 	void SetProblems(std::string_view source, std::vector<Problem> problems);
@@ -182,6 +185,8 @@ public:
 	// ── Document : Ctrl+S, Ctrl+Z et Ctrl+Y vont au dernier panneau de travail touché ──
 	[[nodiscard]] virtual bool HasDocument() const { return false; }
 	[[nodiscard]] virtual bool Dirty() const { return false; }
+	/// Point « non enregistré » sur l'onglet ; des panneaux qui partagent un document ne le montrent qu'une fois.
+	[[nodiscard]] virtual bool Marked() const { return Dirty(); }
 	/// Documents à enregistrer, tous confondus (fermeture du Studio).
 	[[nodiscard]] virtual std::vector<std::string> Unsaved() const { return {}; }
 	virtual void SaveAll() {}
@@ -259,6 +264,7 @@ void AddWorkshopPanels(Workbench &bench, PanelList &out); // modèles, peinture,
 void AddDataPanels(Workbench &bench, PanelList &out);	  // données : navigateur, éditeur
 void AddTextPanels(Workbench &bench, PanelList &out);	  // traductions
 void AddPluginPanels(Workbench &bench, PanelList &out);	  // plugins
+void AddAvatarPanels(Workbench &bench, PanelList &out);	  // personnage : bibliothèque, contenu, vue, corps, propriétés, animation
 [[nodiscard]] PanelList CreatePanels(Workbench &bench);
 
 } // namespace voxelia::studio

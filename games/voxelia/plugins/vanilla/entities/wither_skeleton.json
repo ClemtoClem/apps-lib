@@ -27,6 +27,25 @@
    "hurt": "vanilla:skeleton_hurt"
   }
  },
+ "accessories": {
+  "variants": 4,
+  "wear": [
+   [
+    {
+     "piece": "spartan_helmet"
+    },
+    "",
+    {
+     "piece": "hat_crown"
+    }
+   ],
+   {
+    "piece": "cape",
+    "color": [26, 20, 24],
+    "chance": 0.8
+   }
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.7,

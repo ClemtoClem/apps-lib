@@ -1,7 +1,7 @@
 #pragma once
 /**
  * @file build.hpp
- * @brief Outils internes de construction du personnage, communs à geometry.cpp et sculpt.cpp.
+ * @brief Outils internes de construction du personnage, communs à geometry.cpp, sculpt.cpp, attach.cpp et lower.cpp.
  *
  * Deux familles de volumes : les boîtes et troncs d'origine (`AddTaper`, `AddFrustum`…), et les
  * surfaces profilées (`AddGrid`, `AddLoft`) du style « sculpté ». Avec `Geom::soft`, les premiers
@@ -86,10 +86,59 @@ void AddFrustum(Geom &g, BoneId bone, FVector3 a, FVector3 b, float ra, float rb
 void AddEllipsoid(Geom &g, BoneId bone, FVector3 c, FVector3 r, const Paint &paint, int sides = 10, int rings = 6, float from = -1.f, float to = 1.f);
 void FrontPanel(Geom &g, BoneId part, float x0, float x1, float y0, float y1, float fz, const Paint &paint, float depth = 0.012f);
 void AddFin(Geom &g, BoneId bone, FVector3 a, FVector3 b, FVector3 tip, float half, const Paint &paint);
-void AddWings(Geom &g, const RigGeom &rg, std::string_view style, const Paint &main, const Paint &accent, float size, float length, float spread, bool flaps, bool deployable);
+void AddSail(Geom &g, BoneId bone, FVector3 a, FVector3 b, FVector3 c, FVector3 d, const Paint &paint);
+void AddChamfer(Geom &g, BoneId bone, FVector3 mn, FVector3 mx, const Paint &paint, float cut = 0.28f);
+int AddBone(Geom &g, AvatarPart source, int parent, FVector3 pivot, FVector3 gain, FVector3 rest = {});
 void BuildHead(Geom &g, const Appearance &a, const RigGeom &rg);
-void BuildLowerBody(Geom &g, const Appearance &a, const RigGeom &rg);
 FVector3 RotEuler(FVector3 v, const FVector3 &r);
+
+/// Tube souple ou raide (queue, corne, tentacule, corps de serpent).
+struct TubeStyle {
+	int sides = 6;
+	float stiffness = 0.5f, damping = 0.8f, wave = 0.f, waveSpeed = 2.f, phase = 0.f;
+	float squash = 1.f;
+	bool grounded = false, vertical = false, soft = true;
+	int8_t keepOut = 0;
+};
+/// Tube le long de `pts` ; `paintAt(segment)` choisit la peinture de chaque anneau.
+void AddTube(Geom &g, BoneId bone, const std::vector<FVector3> &pts, const std::vector<float> &radii, const TubeStyle &st, const std::function<Paint(int)> &paintAt);
+
+// ── Parties ajoutées : oreilles, cornes, ailes, queues (attach.cpp) ──────────
+
+/// Ligne médiane d'une partie ajoutée : ses accessoires s'y accrochent.
+struct Guide {
+	uint8_t bone = 0;
+	int chain = -1;
+	int side = 0; // +1 à droite, −1 à gauche, 0 au milieu
+	std::vector<FVector3> pts;
+	std::vector<float> radii;
+	std::vector<FVector3> edge; // bord d'une partie plate (pavillon d'oreille) ; vide : partie ronde
+	FVector3 out{0.f, 0.f, -1.f}; // côté visible
+};
+/// Nombre de segments selon le niveau de détail.
+[[nodiscard]] inline int Fine(const Geom &g, int high, int mid, int low) noexcept { return g.lod == 0 ? high : g.lod == 1 ? mid : low; }
+/// Courbe lisse qui passe par `points`, en `n` sommets.
+[[nodiscard]] std::vector<FVector3> Curve(const std::vector<FVector3> &points, int n);
+/// Lie au nœud `t` d'une chaîne tout ce qui a été ajouté depuis `first`.
+void BindFrom(Geom &g, size_t first, int chain, float t);
+void AddOrnaments(Geom &g, const Appearance &a, const std::vector<Ornament> &list, const std::vector<Guide> &guides);
+/// Hauteur du crâne à l'abscisse `x` : cornes et oreilles restent posées sur une tête ronde.
+[[nodiscard]] float HeadTop(const Appearance &a, const RigGeom &rg, float x);
+/// Ailes d'un vêtement : une paire, sans réglage de place.
+void AddWings(Geom &g, const RigGeom &rg, std::string_view style, const Paint &main, const Paint &accent, float size, float length, float spread, bool flaps, bool deployable);
+/// Oreilles, cornes, ailes ou queue ; faux : un autre type d'appendice.
+bool BuildAttachment(Geom &g, const Appearance &a, const Appendix &ap, const RigGeom &rg, const Paint &main, const Paint &accent);
+void BuildFaceEars(Geom &g, const Appearance &a, const RigGeom &rg);
+
+// ── Bas du corps (lower.cpp) ─────────────────────────────────────────────────
+
+void BuildLowerBody(Geom &g, const Appearance &a, const RigGeom &rg);
+/// Os et point d'attache d'une queue : au bas du dos, ou à la croupe.
+struct TailRoot {
+	int bone = int(AvatarPart::Body);
+	FVector3 at{};
+};
+[[nodiscard]] TailRoot TailAt(const Appearance &a, const RigGeom &rg);
 
 // ── Surfaces profilées ───────────────────────────────────────────────────────
 
@@ -136,7 +185,7 @@ bool SculptEye(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 void SculptBrow(Geom &g, const RigGeom &rg, int side, float x, float y, float w, float tilt, float thick, float z, const Paint &paint);
 void SculptNose(Geom &g, const Appearance &a, const RigGeom &rg, float y, float z);
 void SculptMouth(Geom &g, const Appearance &a, const RigGeom &rg, MouthShape shape, float y, float w, float z);
-bool SculptEar(Geom &g, const Appearance &a, const RigGeom &rg, int side);
+bool SculptEar(Geom &g, const Appearance &a, const RigGeom &rg, int side, const Paint &skin);
 void SculptBeard(Geom &g, const Appearance &a, const RigGeom &rg);
 /// Trait du visage posé sur la courbure de la tête.
 void DrapeFace(Geom &g, const RigGeom &rg, size_t first);

@@ -1,4 +1,5 @@
 // Voxelia Studio — coquille : fenêtre, menus, espaces de travail, dock, palette, dialogues (shell.hpp).
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/shell.hpp"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <core/string.hpp>
 #include <ui/i18n.hpp>
 
+#include "voxelia/studio/avatar_workshop.hpp"
 #include "voxelia/studio/model_workshop.hpp"
 #include "voxelia/studio/script_panel.hpp"
 #include "voxelia/studio/worldgen_workshop.hpp"
@@ -19,9 +21,8 @@ namespace voxelia::studio {
 namespace {
 
 using Rect = sdl3::FRect;
-constexpr float kTitleHeight = 40.f, kToolbarHeight = 42.f, kStatusHeight = 26.f, kActivityWidth = 78.f, kTabsHeight = 34.f;
+using parameters::layout::kTitleHeight, parameters::layout::kToolbarHeight, parameters::layout::kStatusHeight, parameters::layout::kActivityWidth, parameters::layout::kTabsHeight, parameters::layout::kMinRegion;
 constexpr std::string_view kRegions[] = {"region.left", "region.center", "region.right", "region.bottom"};
-constexpr float kMinRegion = 160.f;
 
 std::string Lower(std::string_view text) { return std::string(String(std::string(text)).ToLower()); }
 
@@ -48,6 +49,10 @@ Shell::Shell(Workbench &b, fs::path layoutFile)
 	: m_bench(b), m_layoutFile(std::move(layoutFile)), m_ui(style::MakeToolUi(b.context, b.window.GetId())), m_overlay(style::MakeToolUi(b.context, b.window.GetId())), m_chrome(b.window.Get()) {
 	m_overlay->SetClaimsKeyboard(true);
 	b.showPanel = [this](std::string_view id) { ShowPanel(id); };
+	b.revealPanel = [this](std::string_view id) {
+		if (const Side side = m_dock.Find(id); side != Side::Count && m_dock.Active(side) != id)
+			m_later.push_back([this, side, name = std::string(id)] { m_dock.Activate(side, name), ++m_revision; });
+	};
 	b.showWorkspace = [this](std::string_view id) { (void)ShowWorkspace(id); };
 	b.panelVisible = [this](std::string_view id) {
 		const Side side = m_dock.Find(id);
@@ -352,7 +357,7 @@ ui::WidgetBuilder Shell::Region(Side side) {
 			tab.Class("selected");
 		tab.Child(ui::ImageView(t.icon).Width(16.f).Height(16.f).Shrink(0.f).PassThrough());
 		tab.Child(ui::Text(std::string(ui::Tr(t.title))).FontSize(12.5f).PassThrough());
-		if (const Panel *panel = Find(t.id); panel && panel->Dirty())
+		if (const Panel *panel = Find(t.id); panel && panel->Marked())
 			tab.Child(ui::Box().Class("dirty-dot").Width(7.f).Height(7.f).PassThrough());
 		tab.Draggable(t.id).OnMouseEvent([this, side, id = t.id](const ui::PointerEvent &e) {
 			if (e.kind != ui::PointerEvent::Kind::Click)
@@ -583,7 +588,7 @@ uint64_t Shell::Key(float width, float height) const {
 			key.Add(t.id);
 	}
 	for (const auto &panel : m_panels)
-		key.Add(panel->Dirty());
+		key.Add(panel->Marked());
 	// États montrés par les menus.
 	key.Add(m_canSave).Add(m_canUndo).Add(m_canRedo).Add(m_canBuild).Add(m_canReload).Add(m_script->HasDocument());
 	return key.value;
@@ -612,13 +617,15 @@ void Shell::Frame(float dt) {
 	const bool typing = std::ranges::any_of(m_panels, [](const auto &p) { return p->Host().Typing(); });
 	m_bench.models->Update(m_bench.worker, u, typing || m_dialog != Dialog::None || u.WantsKeyboard(), dt);
 	m_bench.worldgen->Update(m_bench.Playing());
+	const bool avatarShown = std::ranges::any_of(m_panels, [&](const auto &p) { return p->About().id.starts_with("avatar_") && m_bench.panelVisible(p->About().id); });
+	m_bench.avatar->Update(dt, avatarShown, typing || m_dialog != Dialog::None || u.WantsKeyboard());
 	if (const auto at = m_bench.worldgen->TakeFocus()) { // simulation lancée : la montrer
 		(void)ShowWorkspace("world");
 		ShowPanel("viewport");
 		m_bench.selected = m_bench.follow = {};
 		m_bench.viewport.SetTarget(*at);
 	}
-	for (std::string text : {m_bench.worldgen->TakeStatus(), m_bench.models->TakeStatus()})
+	for (std::string text : {m_bench.worldgen->TakeStatus(), m_bench.models->TakeStatus(), m_bench.avatar->TakeStatus()})
 		if (!text.empty())
 			m_bench.SetStatus(std::move(text));
 	if (m_bench.models->TakeTexturesChanged())

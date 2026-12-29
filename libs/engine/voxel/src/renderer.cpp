@@ -662,11 +662,12 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 	}
 
 	// Modèles et formes mobiles : un seul tampon par image (modèles, puis quadrilatères).
-	const auto modelBytes = uint32_t(content.vertices.size_bytes());
+	const size_t modelVertices = content.ModelVertices();
+	const auto modelBytes = uint32_t(modelVertices * sizeof(ModelVertex));
 	const uint32_t detailFirst = (modelBytes + uint32_t(sizeof(DetailVertex)) - 1) / uint32_t(sizeof(DetailVertex)); // rang du premier
 	const uint32_t sceneBytes = detailFirst * uint32_t(sizeof(DetailVertex)) + uint32_t(content.detail.size_bytes());
 	bool sceneReady = false;
-	if (!content.vertices.empty() || !content.detail.empty()) {
+	if (modelVertices || !content.detail.empty()) {
 		if (sceneBytes > m_sceneCapacity) {
 			m_sceneCapacity = std::max(sceneBytes, m_sceneCapacity * 2 + (1u << 16));
 			if (auto buf = m_dev->CreateBuffer(SDL_GPU_BUFFERUSAGE_VERTEX, m_sceneCapacity))
@@ -674,8 +675,14 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 		}
 		if (auto map = m_sceneStaging.Map(*m_dev, sceneBytes); map && m_sceneVertices) {
 			auto *p = map.As<uint8_t>();
-			if (modelBytes)
-				std::memcpy(p, content.vertices.data(), modelBytes);
+			if (!content.vertices.empty())
+				std::memcpy(p, content.vertices.data(), content.vertices.size_bytes());
+			size_t at = content.vertices.size_bytes();
+			for (const auto &m : content.more) {
+				if (!m.empty())
+					std::memcpy(p + at, m.data(), m.size_bytes());
+				at += m.size_bytes();
+			}
 			if (!content.detail.empty())
 				std::memcpy(p + size_t(detailFirst) * sizeof(DetailVertex), content.detail.data(), content.detail.size_bytes());
 			map = {};
@@ -848,7 +855,7 @@ void Renderer::RenderPass(sdl3::GpuCommandBuffer &cmd, SDL_GPUTexture *color, SD
 		cmd.PushFragmentUniformData(0, f);
 		for (const ModelDraw &draw : content.models) {
 			const ModelGpu *g = m_models.Find(draw.model);
-			if (!g || !g->texture || draw.count == 0 || size_t(draw.first) + draw.count > content.vertices.size())
+			if (!g || !g->texture || draw.count == 0 || size_t(draw.first) + draw.count > modelVertices)
 				continue;
 			cmd.PushVertexUniformData(1, ModelUniform{draw.transform, draw.tint, draw.shader});
 			SDL_GPUTextureSamplerBinding skin{g->texture.Get(), m_skinSampler.Get()};

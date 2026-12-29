@@ -254,7 +254,12 @@ int Coplanar(const Geometry &g) {
 			std::ranges::sort(flats, {}, [k](const Flat &f) { return f.at[size_t(k)]; });
 			for (size_t i = 0; i < flats.size(); ++i)
 				for (size_t j = i + 1; j < flats.size() && flats[j].at[size_t(k)] - flats[i].at[size_t(k)] <= 0.001f; ++j)
-					found += axis(flats[i].n, k) * axis(flats[j].n, k) >= 0.9998f && Overlap(Flat2D(*flats[i].quad, k), Flat2D(*flats[j].quad, k));
+					if (axis(flats[i].n, k) * axis(flats[j].n, k) >= 0.9998f && Overlap(Flat2D(*flats[i].quad, k), Flat2D(*flats[j].quad, k))) {
+						if (std::getenv("VOXELIA_FLAT"))
+							for (const Flat *f : {&flats[i], &flats[j]})
+								std::printf("axe %d groupe %d lisse %d no %zu n %.5f : %.4f %.4f %.4f | %.4f %.4f %.4f | %.4f %.4f %.4f | %.4f %.4f %.4f\n", k, int(f->quad->group), int(f->quad->smooth), size_t(f->quad - g.quads.data()), double(axis(f->n, k)), double(f->quad->p[0].x), double(f->quad->p[0].y), double(f->quad->p[0].z), double(f->quad->p[1].x), double(f->quad->p[1].y), double(f->quad->p[1].z), double(f->quad->p[2].x), double(f->quad->p[2].y), double(f->quad->p[2].z), double(f->quad->p[3].x), double(f->quad->p[3].y), double(f->quad->p[3].z));
+						++found;
+					}
 		}
 	}
 	return found;

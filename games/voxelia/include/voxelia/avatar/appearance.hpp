@@ -17,14 +17,21 @@
  */
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <dataio/json.hpp>
+#include <math/math.hpp>
+#include <polymesh/polymesh.hpp>
 #include <sdl3/core/structs.hpp>
+
+#include "voxelia/avatar/clip.hpp"
+#include "voxelia/studio/parameters.hpp"
 
 namespace voxelia::avatar {
 
@@ -46,8 +53,8 @@ inline constexpr size_t kPaletteRoles = size_t(PaletteRole::Count);
 struct PaletteEntry {
 	sdl3::Color color{128, 128, 128, 255};
 	MaterialType material = MaterialType::Matte;
-	float roughness = 0.65f; // 0 poli … 1 rugueux
-	float emission = 0.f;	 // intensité des matériaux émissifs
+	float roughness = parameters::surface::kRoughness.value; // 0 poli … 1 rugueux
+	float emission = parameters::surface::kEmission.value;	 // intensité des matériaux émissifs
 	PatternType pattern = PatternType::None;
 };
 
@@ -55,7 +62,11 @@ struct PaletteEntry {
 
 enum class RigTemplate : uint8_t { Humanoid, Stocky, Slender, Chibi, Monster, Robot, Skeleton, Neutral, Count };
 enum class Gender : uint8_t { Feminine, Masculine, Neutral, Count };
-enum class BodyPlan : uint8_t { Humanoid, Centaur, Lamia, Arachnid, Avian, Reptilian, Merfolk, Count };
+/// Bas du corps. Seul `Humanoid` a des jambes humaines : pantalons, bottes et genoux n'existent que pour lui.
+enum class BodyPlan : uint8_t {
+	Humanoid, Centaur, Lamia, Arachnid, Avian, Reptilian, Merfolk,
+	Satyr, Beast, Quadruped, Octopus, Scorpion, Crab, Insect, Centipede, Slime, Ghost, Dryad, Wheel, Tracks, Hover, Count
+};
 enum class Species : uint8_t {
 	Human, Elf, Cat, Tiger, Wolf, Fox, Centaur, Lamia, Arachne, Bird, Lizard, Dragon, Rabbit, Minotaur, Demon, Angel, Fairy, Merfolk, Count
 };
@@ -74,16 +85,57 @@ enum class JointStyle : uint8_t { Cubes, Chamfer, Spherical, Floating, Sculpted,
 [[nodiscard]] std::optional<Species> ParseSpecies(std::string_view id);
 
 struct Proportions {
-	float globalScale = 1.0f;
-	float shoulderWidth = 1.0f;
-	float waist = 1.0f;
-	float torsoDepth = 1.0f;
-	float torsoLength = 1.0f;
-	float headScale = 1.0f;
-	float legLength = 1.0f;
-	float armLength = 1.0f;
-	float armThickness = 1.0f;
+	float globalScale = parameters::body::kGlobalScale.value;
+	float shoulderWidth = parameters::body::kShoulderWidth.value;
+	float waist = parameters::body::kWaist.value;
+	float torsoDepth = parameters::body::kTorsoDepth.value;
+	float torsoLength = parameters::body::kTorsoLength.value;
+	float headScale = parameters::body::kHeadScale.value;
+	float legLength = parameters::body::kLegLength.value;
+	float armLength = parameters::body::kArmLength.value;
+	float armThickness = parameters::body::kArmThickness.value;
+	float bust = parameters::body::kBust.value; // volume de la poitrine ; ne compte que pour `Gender::Feminine`
 };
+
+// ── Accessoires d'une partie ajoutée ────────────────────────────────────────
+
+/// Petit accessoire porté par une oreille, une corne, une aile, une queue ou une patte.
+enum class OrnamentShape : uint8_t { Ring, Stud, Chain, Cuff, Band, Gem, Flower, Feather, Bow, Bell, Spikes, Bandage, Blade, Light, Count };
+enum class OrnamentSide : uint8_t { Both, Right, Left, Count };
+[[nodiscard]] const char *OrnamentShapeId(OrnamentShape s) noexcept;
+[[nodiscard]] const char *OrnamentSideId(OrnamentSide s) noexcept;
+
+struct Ornament {
+	OrnamentShape shape = OrnamentShape::Ring;
+	OrnamentSide side = OrnamentSide::Both;
+	float at = parameters::ornament::kAt.value; ///< place le long de la partie : 0 à la base, 1 au bout
+	float size = parameters::ornament::kSize.value;
+	std::string role = "metal";
+	bool ownColor = false; ///< `color` au lieu de la couleur du rôle
+	sdl3::Color color{230, 190, 90, 255};
+};
+inline constexpr size_t kMaxOrnaments = parameters::avatarLimits::kOrnaments;
+
+/// Réglages du bas du corps, communs à tous les modèles.
+struct LowerBody {
+	float width = parameters::body::kLowerWidth.value;	///< grosseur
+	float length = parameters::body::kLowerLength.value; ///< longueur de la partie arrière ou de la queue
+	float spread = parameters::body::kLowerSpread.value; ///< écartement des pattes, tentacules et nageoires
+	int limbs = parameters::body::kLowerLimbs.value;		///< pattes, tentacules ou anneaux ; 0 : le nombre du modèle
+	std::string colorRole, accentRole; ///< vides : les couleurs du modèle
+	bool ownColors = false;			   ///< `color` et `accentColor` au lieu des rôles
+	sdl3::Color color{150, 110, 80, 255}, accentColor{230, 210, 180, 255};
+	std::vector<Ornament> ornaments{};
+};
+/// Ce qu'un modèle de bas du corps laisse régler.
+struct LowerTraits {
+	int limbs = 0, least = 0, most = 0; ///< nombre de départ et bornes ; 0 : fixe
+	int step = 1;						///< 2 : toujours par paires
+	bool width = false, length = false, spread = false;
+};
+[[nodiscard]] LowerTraits LowerTraitsOf(BodyPlan plan) noexcept;
+/// Nombre de pattes, tentacules ou anneaux réellement construits.
+[[nodiscard]] int LowerLimbs(BodyPlan plan, const LowerBody &lower) noexcept;
 
 struct Symmetry {
 	bool mirrorX = true;
@@ -103,6 +155,7 @@ struct Rig {
 	/// Rôle de palette de chaque membre (bras D, bras G, jambe D, jambe G) ; vide : la peau.
 	/// « metal » ou « glow » donnent un membre mécanique. Sans effet si `symmetry.asymmetric` est faux.
 	std::array<std::string, 4> limbRoles{};
+	LowerBody lower;
 };
 
 // ── Visage, coiffure et expressions ─────────────────────────────────────────
@@ -112,7 +165,7 @@ enum class EyeShape : uint8_t { Slit, Round, Anime, Pixel, Cross, Heart, Visor, 
 enum class MouthShape : uint8_t { None, Line, Smile, Frown, Open, Fang, Grin, Count };
 enum class NoseShape : uint8_t { None, Dot, Bridge, Snout, Beak, Count };
 enum class BrowShape : uint8_t { None, Neutral, Angry, Sad, Raised, Count };
-enum class EarShape : uint8_t { None, Small, Pointed, Round, Finned, Robot, Count };
+enum class EarShape : uint8_t { None, Small, Pointed, Round, Finned, Robot, Long, Drooping, Count };
 enum class Expression : uint8_t { Neutral, Happy, Angry, Sad, Surprised, Focused, Ko, Count };
 enum class HairStyle : uint8_t { None, Short, Spiky, Long, Ponytail, Mohawk, Bob, Afro, Flame, Antenna, Swept, Wavy, Twintails, Braids, Bun, Curly, Dreadlocks, Count };
 enum class BeardStyle : uint8_t { None, Stubble, Goatee, Full, Long, Braided, Count };
@@ -132,36 +185,36 @@ enum class MustacheStyle : uint8_t { None, Thin, Handlebar, Count };
 struct Face {
 	HeadShape headShape = HeadShape::Cube;
 	EyeShape eyeShape = EyeShape::Natural;
-	float eyeSize = 1.0f;
-	float eyeSpacing = 1.0f;
-	float eyeHeight = 0.0f;
+	float eyeSize = parameters::face::kEyeSize.value;
+	float eyeSpacing = parameters::face::kEyeSpacing.value;
+	float eyeHeight = parameters::face::kEyeHeight.value;
 	bool eyeTracking = true;
 	bool autoBlink = true;
 	bool pupilDilation = true;
-	float blinkMin = 2.5f;
-	float blinkMax = 6.0f;
-	float eyeEmission = 0.0f;
+	float blinkMin = parameters::face::kBlinkMin.value;
+	float blinkMax = parameters::face::kBlinkMax.value;
+	float eyeEmission = parameters::face::kEyeEmission.value;
 	sdl3::Color irisColor{78, 132, 150, 255};
 	bool heterochromia = false; // l'œil gauche prend `irisLeftColor`
 	sdl3::Color irisLeftColor{240, 170, 60, 255};
-	float eyeTilt = 0.0f; // −1 … 1 : coins externes vers le bas ou le haut
+	float eyeTilt = parameters::face::kEyeTilt.value; // −1 … 1 : coins externes vers le bas ou le haut
 	sdl3::Color scleraColor{245, 245, 250, 255};
 	MouthShape mouth = MouthShape::Line;
-	float mouthScale = 1.0f;
-	float mouthOffsetX = 0.0f;
-	float mouthOffsetY = 0.0f;
-	float mouthTilt = 0.0f;
+	float mouthScale = parameters::face::kMouthScale.value;
+	float mouthOffsetX = parameters::face::kMouthOffsetX.value;
+	float mouthOffsetY = parameters::face::kMouthOffsetY.value;
+	float mouthTilt = parameters::face::kMouthTilt.value;
 	sdl3::Color mouthColor{110, 45, 50, 255};
 	NoseShape nose = NoseShape::Dot;
-	float noseScale = 1.0f;
-	float noseOffsetY = 0.0f;
+	float noseScale = parameters::face::kNoseScale.value;
+	float noseOffsetY = parameters::face::kNoseOffsetY.value;
 	BrowShape brow = BrowShape::Neutral;
-	float browTilt = 0.0f;
+	float browTilt = parameters::face::kBrowTilt.value;
 	EarShape ears = EarShape::Small;
-	float earScale = 1.0f;
+	float earScale = parameters::face::kEarScale.value;
 	Expression defaultExpression = Expression::Neutral;
 	HairStyle hair = HairStyle::Short;
-	float hairLength = 0.0f;
+	float hairLength = parameters::face::kHairLength.value;
 	bool hairPhysics = true;
 	sdl3::Color hairColor{60, 42, 34, 255};
 	BeardStyle beard = BeardStyle::None;
@@ -175,6 +228,11 @@ struct Face {
 	bool blush = false;
 	sdl3::Color blushColor{220, 100, 110, 255};
 	bool whiskers = false;
+	std::array<float, 3> earOffset{0.f, 0.f, 0.f};	 ///< oreille droite ; la gauche en est le reflet
+	std::array<float, 3> earRotation{0.f, 0.f, 0.f}; ///< degrés
+	bool earOwnColor = false;						 ///< `earColor` au lieu de la peau
+	sdl3::Color earColor{230, 190, 165, 255};
+	std::vector<Ornament> earOrnaments{};
 };
 
 /// Micro-expressions ajoutées à l'expression en cours (roue d'émotes).
@@ -232,7 +290,7 @@ struct PartDef {
 	std::string id;
 	Slot slot = Slot::Torso;
 	LayerMode defaultMode = LayerMode::Shell;
-	float shellOffset = 0.04f;
+	float shellOffset = parameters::layer::kShellOffset.value;
 	bool physics = false;
 	std::string shape;
 	std::array<float, 4> params{1.f, 1.f, 1.f, 1.f};
@@ -244,16 +302,16 @@ struct PartDef {
 struct AvatarLayer {
 	std::string partId;
 	Slot slot = Slot::Torso;
-	int priority = 10;
+	int priority = parameters::layer::kPriority.value;
 	LayerMode mode = LayerMode::Shell;
-	float shellOffset = 0.04f;
+	float shellOffset = parameters::layer::kShellOffset.value;
 	bool visible = true;
 	bool hideBodyVoxels = false;
 	std::string mainRole = "primary";
 	std::string accentRole = "secondary";
 	bool physics = false;
-	float stiffness = 0.6f;
-	float damping = 0.85f;
+	float stiffness = parameters::layer::kStiffness.value;
+	float damping = parameters::layer::kDamping.value;
 };
 
 struct SocketDef {
@@ -281,18 +339,23 @@ struct Appendix {
 	AppendixType type = AppendixType::Tail;
 	std::string variant; // style de l'appendice (félin, tigre, elfe, plumes, écaille…)
 	int count = 1;
-	float size = 1.0f;
-	float length = 1.0f;
-	float spread = 1.0f;
+	float size = parameters::appendix::kSize.value;
+	float length = parameters::appendix::kLength.value;
+	float spread = parameters::appendix::kSpread.value;
 	bool deployable = false;
 	bool physics = true;
 	std::string colorRole = "primary";
 	std::string accentRole = "accent";
+	std::array<float, 3> offset{0.f, 0.f, 0.f};	  ///< côté droit ; le gauche en est le reflet
+	std::array<float, 3> rotation{0.f, 0.f, 0.f}; ///< degrés, autour de l'attache
+	bool ownColors = false;						  ///< `color` et `accentColor` au lieu des rôles
+	sdl3::Color color{150, 110, 80, 255}, accentColor{230, 210, 180, 255};
+	std::vector<Ornament> ornaments{};
 };
 
 // ── Voxels personnalisés ────────────────────────────────────────────────────
 
-inline constexpr int kVoxelDim = 12, kMaxVoxelDim = 32;
+inline constexpr int kVoxelDim = parameters::voxels::kSide, kMaxVoxelDim = parameters::voxels::kMaxSide;
 /// Côté d'un pixel de skin, en blocs ; un voxel sculpté en vaut un, un demi ou un quart.
 inline constexpr float kPixelSize = 0.05625f;
 
@@ -340,13 +403,86 @@ enum class ShapeKind : uint8_t { Box, Cylinder, Disc, Cone, Pyramid, Wedge, Sphe
 struct ShapePiece {
 	ShapeKind kind = ShapeKind::Sphere;
 	BodyAnchor anchor = BodyAnchor::Head;
-	std::array<float, 3> offset{0.f, 0.3f, 0.f};
-	std::array<float, 3> size{0.2f, 0.2f, 0.2f};
+	std::array<float, 3> offset{parameters::shape::kOffset.value, parameters::shape::kStartHeight, parameters::shape::kOffset.value};
+	std::array<float, 3> size{parameters::shape::kSize.value, parameters::shape::kSize.value, parameters::shape::kSize.value};
 	std::array<float, 3> rotation{0.f, 0.f, 0.f}; // degrés
 	std::string role = "accent";
 	bool mirror = false; // copie symétrique (gauche/droite)
 	bool visible = true;
 };
+
+// ── Pièces modelées ─────────────────────────────────────────────────────────
+
+/// Pièce libre d'un personnage : maillage modifiable par le joueur (opérations : piece.hpp).
+enum class PieceKind : uint8_t { Body, Clothing, Hair, Accessory, Count };
+/// `Rigid` : tenue par un seul os. `Fitted` : chaque sommet suit le corps, sa forme et ses articulations.
+enum class PieceFit : uint8_t { Rigid, Fitted, Count };
+[[nodiscard]] const char *PieceKindId(PieceKind k) noexcept;
+[[nodiscard]] const char *PieceFitId(PieceFit f) noexcept;
+
+/// Image RGBA d'un personnage, partagée par ses pièces.
+struct PieceImage {
+	static constexpr int kMaxSide = parameters::avatarLimits::kImageSide;
+	std::string name;
+	int width = 0, height = 0;
+	std::shared_ptr<const std::vector<uint8_t>> pixels;
+	uint64_t hash = 0; ///< tenu à jour par `SetPixels`
+	bool solid = true; ///< aucun texel transparent
+	[[nodiscard]] bool Opaque() const noexcept { return solid; }
+	void SetPixels(int w, int h, std::vector<uint8_t> rgba);
+	[[nodiscard]] bool Valid() const noexcept { return width > 0 && height > 0 && width <= kMaxSide && height <= kMaxSide && pixels && pixels->size() == size_t(width) * size_t(height) * 4; }
+};
+
+/// Matière d'une pièce : un rôle de palette ou une couleur propre, et une image qu'elle teinte.
+struct PieceMaterial {
+	std::string role = "primary"; ///< vide : `color`
+	sdl3::Color color{255, 255, 255, 255};
+	sdl3::Color alt{0, 0, 0, 0}; ///< seconde couleur du motif ; transparente : ombre de la première
+	std::string image; ///< nom dans `Appearance::images` ; vide : aucune
+	MaterialType surface = MaterialType::Matte;
+	PatternType pattern = PatternType::None;
+	float roughness = parameters::piece::kRoughness.value;
+	float emission = parameters::piece::kEmission.value;
+};
+
+struct MeshPiece {
+	std::string id; ///< unique dans l'apparence
+	std::string name;
+	std::string source; ///< modèle de la bibliothèque dont elle vient ; vide : aucun
+	PieceKind kind = PieceKind::Accessory;
+	PieceFit fit = PieceFit::Rigid;
+	BodyAnchor anchor = BodyAnchor::Torso;
+	std::array<float, 3> offset{0.f, 0.f, 0.f};
+	std::array<float, 3> rotation{0.f, 0.f, 0.f}; ///< degrés
+	std::array<float, 3> scale{1.f, 1.f, 1.f};
+	uint8_t limbs = 0;		///< membres suivis (`Fitted`), un bit par `BodyAnchor` ; 0 : choisis d'après la place des sommets
+	float margin = parameters::piece::kMargin.value;	///< espace gardé avec le corps (`Fitted`)
+	float softness = parameters::piece::kSoftness.value;	///< 0 : raide, 1 : le bas flotte librement
+	bool mirror = false;	///< copie symétrique, de l'autre côté du corps
+	bool visible = true;
+	bool replace = false;	///< prend la place de la partie du corps de son ancre
+	/// Corps sur lequel la pièce a été modelée : elle s'adapte aux proportions de celui qui la porte.
+	Proportions shaped{};
+	Gender shapedGender = Gender::Neutral;
+	HeadShape shapedHead = HeadShape::Cube;
+	std::vector<PieceMaterial> materials{PieceMaterial{}};
+	std::shared_ptr<const polymesh::Mesh> mesh;
+	uint64_t meshHash = 0; ///< tenu à jour par `SetMesh`
+
+	/// Range les sommets sur la grille du fichier : enregistrer puis relire ne change rien.
+	void SetMesh(polymesh::Mesh m);
+	[[nodiscard]] const polymesh::Mesh &Mesh() const noexcept;
+};
+
+/// Ce qu'une apparence peut contenir de pièces modelées.
+struct PieceLimits {
+	size_t pieces = parameters::avatarLimits::kPieces, images = parameters::avatarLimits::kImages, materials = parameters::avatarLimits::kMaterials;
+	size_t points = parameters::avatarLimits::kPiecePoints, triangles = parameters::avatarLimits::kPieceTriangles; ///< par pièce
+	size_t allTriangles = parameters::avatarLimits::kAllPieceTriangles;
+	size_t imageTexels = parameters::avatarLimits::kImageTexels;			 ///< toutes images réunies
+};
+/// Encombrement permis au repos (mètres), ailes, queue et cornes comprises.
+inline constexpr math::FVector3 kMaxAvatarSize{parameters::avatarLimits::kSide, parameters::avatarLimits::kSide, parameters::avatarLimits::kSide};
 
 // ── Effets de surface globaux ───────────────────────────────────────────────
 
@@ -354,12 +490,12 @@ struct SurfaceFx {
 	bool dithering = false;
 	bool outline = false;
 	bool celShading = false;
-	float wear = 0.f; // 0 … 1 (salissure/usure générale)
+	float wear = parameters::surface::kWear.value; // 0 … 1 (salissure/usure générale)
 	bool mud = false;
 	bool dust = false;
 	bool snow = false;
-	float worldVoxelScale = 1.f;
-	int subVoxelResolution = 2;
+	float worldVoxelScale = parameters::surface::kWorldVoxelScale.value;
+	int subVoxelResolution = parameters::surface::kSubVoxelResolution.value;
 	/// Salissures ajoutées par le jeu (0 … 3), jamais enregistrées.
 	uint8_t liveMud = 0, liveDust = 0, liveSnow = 0;
 	bool dynamicDirt = true;
@@ -368,13 +504,13 @@ struct SurfaceFx {
 // ── Budgets, apparence complète, garde-robe ─────────────────────────────────
 
 struct BudgetLimits {
-	int maxActiveVoxels = 12000;
-	int maxEmitters = 2;
-	int maxLayers = 24;
-	int maxAppendices = 8;
-	float maxGlobalScale = 1.65f;
-	int maxShapes = 24;
-	int maxTriangles = 24000;
+	int maxActiveVoxels = parameters::avatarLimits::kActiveVoxels;
+	int maxEmitters = parameters::avatarLimits::kEmitters;
+	int maxLayers = parameters::avatarLimits::kLayers;
+	int maxAppendices = parameters::avatarLimits::kAppendices;
+	float maxGlobalScale = parameters::body::kGlobalScale.max;
+	int maxShapes = parameters::avatarLimits::kShapes;
+	int maxTriangles = parameters::avatarLimits::kTriangles;
 };
 
 struct BudgetStats {
@@ -385,11 +521,15 @@ struct BudgetStats {
 	int emitters = 0;
 	int shapes = 0;
 	int triangles = 0;
+	int pieces = 0;
+	int pieceTriangles = 0; ///< à part : budget de `PieceLimits`
+	math::FVector3 size{}; ///< encombrement au repos (mètres)
 };
 
 struct Appearance {
 	/// 2 : corps sculpté par défaut ; une apparence plus ancienne aux membres cubiques y passe à la lecture.
-	static constexpr int kSchemaVersion = 2;
+	/// 3 : pièces modelées et images.
+	static constexpr int kSchemaVersion = 3;
 	int schemaVersion = kSchemaVersion;
 	std::string avatarId = "player_custom_01";
 	std::string name = "Kuro Vox";
@@ -405,6 +545,10 @@ struct Appearance {
 	std::vector<Appendix> appendices;
 	std::vector<CustomVoxelLayer> customLayers;
 	std::vector<ShapePiece> shapes;
+	std::vector<MeshPiece> pieces;
+	std::vector<PieceImage> images;
+	std::vector<AvatarClip> clips;
+	std::vector<AvatarSound> sounds;
 	std::vector<SocketAttachment> sockets;
 	SurfaceFx fx;
 	BudgetLimits budgets;
@@ -421,6 +565,7 @@ struct Library {
 	Appearance active;
 	std::vector<OutfitData> outfits;
 	std::vector<std::string> favoriteColors;
+	std::string folder; ///< dossier de travail de `active`, dans `avatars/`
 };
 
 // ── Catalogue et opérations ─────────────────────────────────────────────────
@@ -438,6 +583,10 @@ void ApplySpecies(Appearance &a, Species species, Gender gender);
 [[nodiscard]] const std::vector<SocketDef> &SocketCatalog();
 [[nodiscard]] const SocketDef *FindSocket(std::string_view id);
 [[nodiscard]] std::vector<Appendix> DefaultAppendixSet();
+/// Appendice prêt à porter : nombre, couleurs et mouvement qui vont à son modèle (vide : celui de départ).
+[[nodiscard]] Appendix MakeAppendix(AppendixType type, std::string_view variant = {});
+/// Bornes du nombre d'exemplaires (paires d'ailes, cornes, queues…) ; égales : ce nombre ne se règle pas.
+[[nodiscard]] std::pair<int, int> AppendixCounts(AppendixType type) noexcept;
 [[nodiscard]] const PaletteEntry &PaletteAt(const Appearance &a, PaletteRole role);
 [[nodiscard]] const PaletteEntry &PaletteAt(const Appearance &a, std::string_view roleName);
 [[nodiscard]] PaletteRole RoleFromName(std::string_view name);
@@ -470,6 +619,8 @@ struct Validation {
 void Sanitize(Appearance &a, const BudgetLimits &limits = {});
 /// Empreinte du contenu visible : deux joueurs identiques partagent maillage et texture.
 [[nodiscard]] uint64_t AppearanceHash(const Appearance &a);
+/// Empreinte de tout ce qui s'enregistre, animations et sons compris (historique, réseau).
+[[nodiscard]] uint64_t ContentHash(const Appearance &a);
 
 /// Génération aléatoire sous contraintes : thème, harmonie chromatique, budgets.
 [[nodiscard]] Appearance RandomizeAppearance(const Appearance &base, uint64_t seed, std::string_view theme);

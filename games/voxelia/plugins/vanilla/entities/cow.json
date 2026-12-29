@@ -25,6 +25,16 @@
    "vanilla:mobs/cow/cow3"
   ]
  },
+ "accessories": {
+  "variants": 8,
+  "wear": [
+   {
+    "piece": "hair_flower",
+    "part": "head",
+    "chance": 0.3
+   }
+  ]
+ },
  "collision": {
   "size": {
    "x": 0.9,

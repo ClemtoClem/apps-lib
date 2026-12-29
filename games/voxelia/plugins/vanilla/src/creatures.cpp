@@ -265,6 +265,7 @@ void RegisterCreatures() {
 		if (Timer(e, "potion_cd", dt) > 0)
 			return false;
 		if (const Entity target = Prey(e, params.Num("range"))) {
+			entity::Animate(e, "attack");
 			ShootAt(e, target, {.projectile = "vanilla:potion_projectile", .effect = params["effect"]});
 			entity::SetProp(e, "potion_cd", params.Num("interval", 3));
 		}

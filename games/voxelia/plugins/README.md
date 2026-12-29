@@ -13,7 +13,7 @@ games/voxelia/plugins/
     blocks/ items/ recipes/ textures/ sounds/ i18n/ …
     README.md
   vanilla/             # core gameplay (blocks, creatures, dimensions, items)
-  backrooms/  edit/  elevators/  wildlife/  karts/  nowhere/  lost/   # normal
+  backrooms/  edit/  elevators/  karts/  nowhere/  lost/   # normal
   menagerie/  dragons/  cars/  farming/  wilds/  decor/  circuits/    # normal, from Luanti mods
   race/  skyblock/  labyrinth/  bomber/                                # games
   arena/  warden/                                                     # servers only
@@ -28,7 +28,7 @@ are i18n keys**, in JSON as in C++ (see *Texts and languages*).
 ## Kinds and dependencies
 
 ```json
-{ "id": "skyblock", "kind": "game", "dependencies": ["vanilla"], "optionalDependencies": ["wildlife"] }
+{ "id": "skyblock", "kind": "game", "dependencies": ["vanilla"], "optionalDependencies": ["menagerie"] }
 ```
 
 | `kind` | Active when | Typical use |
@@ -43,7 +43,7 @@ are i18n keys**, in JSON as in C++ (see *Texts and languages*).
 - **`dependencies`**: without all of them, the plugin stays inactive and the lists say which one is missing.
   Turning a plugin on also turns on what it depends on, and chooses its game if it needs one.
 - **`optionalDependencies`**: loaded first when they are active, ignored otherwise. Check them in code with
-  `voxel::HasPlugin("wildlife")`. Recipes that use their items are skipped while they are absent.
+  `voxel::HasPlugin("menagerie")`. Recipes that use their items are skipped while they are absent.
 - **Load order**: dependencies first; then libraries, the game and normal plugins, each by `priority` and identifier.
 - **Impossible cases**, listed by `--check` and in the Studio's *Problems* panel: a circular dependency, a game that
   depends on another game, a plugin for everyone that depends on a server plugin.
@@ -442,6 +442,38 @@ pictures, collision and extra cells (`parts`) all turn with it.
 - `world::Toggle(x, y, z)` opens or closes a block from code.
 - **Double doors**: `vanilla/blocks/double_doors.json` holds a mirrored copy of each door. After changing a door,
   run `vanilla/tools/gen_double_doors.py` again (`vanilla/src/doors.cpp` uses the copies).
+
+## Dressed characters and creature accessories
+
+An entity that walks on two legs can use the player's body, clothes and animations. Add an `appearance` section; every
+field takes one value, or a list from which each individual draws its own.
+
+```json
+"appearance": {
+	"variants": 8,
+	"species": "human", "gender": ["masculine", "feminine"], "hair": ["short", "bun"], "beard": ["none", "full"],
+	"palette": {"skin": [[241, 201, 165], [92, 58, 40]], "primary": {"color": [122, 91, 58], "material": "fabric"}},
+	"wear": ["under_tshirt", ["tunic", "vest"], "pants", {"piece": "fedora", "chance": 0.4, "color": [60, 70, 90]}],
+	"held": {"right": "vanilla:iron_sword"},
+	"armor": {"chest": "vanilla:iron_chestplate"},
+	"animations": ["idle_hero"]
+}
+```
+
+- `variants` is the number of different individuals. Those that draw the same number share one mesh and one picture, so
+  keep it small. The draw is saved with the entity and sent to clients.
+- `look` takes a whole character instead: a file exported by the avatar studio (`"my_plugin:characters/captain.voxavatar"`).
+- `skin: true` wears the entity's own picture on the body; `proportions` takes numbers or `[min, max]`.
+- `entity::Animate(e, "attack")` swings the arm; the name of one of its `animations` plays that one.
+
+Any other creature can wear pieces of the same library with `accessories`. Each one is fitted to a part of its model:
+
+```json
+"accessories": {"variants": 8, "wear": [[{"piece": "hat_straw", "chance": 0.35}, {"piece": "bow_tie", "part": "head", "chance": 0.2}]]}
+```
+
+`position`, `rotation`, `scale` and `turn` adjust the piece. Both sections are forms in the Studio (**Data** → entity →
+**Character**), and each world can turn them off: `vanilla:npc_bodies`, `vanilla:creature_accessories`.
 
 ## Music, pictures and creatures
 

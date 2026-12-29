@@ -157,6 +157,7 @@ void Game::DoTravel(const TravelRequest &request) {
 	m_assemblies.clear();
 	m_swingingBlocks.clear();
 	m_entityMotion.clear();
+	ForgetNpcs(true);
 	m_entityEffects.clear();
 	m_spins.clear();
 	m_highlights.clear();

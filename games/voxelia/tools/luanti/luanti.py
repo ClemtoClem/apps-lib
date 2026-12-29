@@ -174,8 +174,9 @@ def bounds(path: Path, bone: str = "") -> tuple[list[float], list[float]]:
 class Plugin:
     """Dossier de plugin en cours d'écriture."""
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, keep: tuple[str, ...] = ()):
         self.id = name
+        self.keep = (f"plugin.{name}.", *keep)  # textes écrits à la main, conservés par `finish`
         self.root = PLUGINS / name
         self.texts: dict[str, dict[str, str]] = {lang: {} for lang in LANGUAGES}
         self.sounds: dict[str, str] = {}
@@ -278,7 +279,7 @@ class Plugin:
         for lang in LANGUAGES:
             path = self.root / "i18n" / f"{lang}.json"
             old = json.loads(path.read_text(encoding="utf-8"))["strings"] if path.exists() else {}
-            own = {k: v for k, v in old.items() if k.startswith(f"plugin.{self.id}.") and k not in self.texts[lang]}
+            own = {k: v for k, v in old.items() if k.startswith(self.keep) and k not in self.texts[lang]}
             strings = dict(sorted({**own, **self.texts[lang]}.items()))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"locale": lang, "language": NAMES[lang], "strings": strings}, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")

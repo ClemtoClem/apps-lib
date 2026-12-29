@@ -76,6 +76,11 @@ void Legs(AvatarPose &p, float rx, float rz) {
 	Rot(p, AvatarPart::LegLeft) = {rx, 0.f, -rz};
 }
 
+/// Battement de nage : le genou cède quand la jambe revient (`beat` de −1 à 1).
+void Flutter(AvatarPose &p, float beat, float depth) {
+	p.knee = {depth * (0.35f + 0.65f * std::max(0.f, beat)), depth * (0.35f + 0.65f * std::max(0.f, -beat))};
+}
+
 AvatarPose SwimPose(const AvatarInput &in) {
 	AvatarPose p;
 	const float t = in.time;
@@ -86,6 +91,8 @@ AvatarPose SwimPose(const AvatarInput &in) {
 	Arms(tread, 0.55f, 0.95f + 0.3f * std::sin(t * 3.2f));
 	Rot(tread, AvatarPart::LegRight) = {0.45f * std::sin(t * 3.2f), 0.f, 0.08f};
 	Rot(tread, AvatarPart::LegLeft) = {-0.45f * std::sin(t * 3.2f), 0.f, -0.08f};
+	Flutter(tread, std::cos(t * 3.2f), 1.f); // pédalage
+	tread.elbow = {0.5f, 0.5f};
 	Rot(tread, AvatarPart::Head) = {std::clamp(in.lookPitch, -0.8f, 0.8f) + 0.22f, 0.f, 0.f};
 	tread.rootOffset = {0.f, 0.04f * std::sin(t * 1.7f), 0.f};
 
@@ -99,6 +106,8 @@ AvatarPose SwimPose(const AvatarInput &in) {
 		Rot(p, AvatarPart::Body) = {0.f, 0.32f * std::sin(ph), 0.f}; // roulis
 		Rot(p, AvatarPart::LegRight) = {0.32f * std::sin(ph * 3.f), 0.f, 0.04f};
 		Rot(p, AvatarPart::LegLeft) = {-0.32f * std::sin(ph * 3.f), 0.f, -0.04f};
+		Flutter(p, std::cos(ph * 3.f), 0.45f);
+		p.elbow = {0.15f, 0.15f};
 		// Respiration sur le côté à chaque cycle.
 		Rot(p, AvatarPart::Head) = {1.05f, 0.55f * std::max(0.f, std::sin(ph)), 0.f};
 		break;
@@ -113,6 +122,7 @@ AvatarPose SwimPose(const AvatarInput &in) {
 		Rot(p, AvatarPart::Body) = {0.f, 0.22f * stroke, 0.f};
 		Rot(p, AvatarPart::LegRight) = {0.28f * std::sin(ph * 3.f), 0.f, 0.05f};
 		Rot(p, AvatarPart::LegLeft) = {-0.28f * std::sin(ph * 3.f), 0.f, -0.05f};
+		Flutter(p, std::cos(ph * 3.f), 0.45f);
 		Rot(p, AvatarPart::Head) = {0.08f, 0.f, 0.04f * stroke}; // menton relevé, regard au ciel
 		break;
 	}
@@ -122,9 +132,12 @@ AvatarPose SwimPose(const AvatarInput &in) {
 		const float rx = Keys(c, {{0.f, kPi}, {0.35f, kPi}, {0.65f, kPi - 1.25f}, {0.85f, 2.35f}, {1.f, kPi}});
 		const float rz = Keys(c, {{0.f, 0.1f}, {0.35f, 0.1f}, {0.65f, 0.75f}, {0.85f, 0.05f}, {1.f, 0.1f}});
 		Arms(p, rx, rz);
+		const float pull = Keys(c, {{0.f, 0.05f}, {0.4f, 0.05f}, {0.72f, 1.1f}, {1.f, 0.05f}}); // mains ramenées sous le menton
+		p.elbow = {pull, pull};
 		const float spread = Keys(c, {{0.f, 0.05f}, {0.5f, 0.05f}, {0.68f, 0.6f}, {0.85f, 0.05f}});
 		const float bend = Keys(c, {{0.f, 0.f}, {0.5f, 0.f}, {0.68f, 0.55f}, {0.8f, 0.f}});
-		Legs(p, bend, spread);
+		Legs(p, bend * 1.6f, spread);
+		p.knee = {0.06f + bend * 2.9f, 0.06f + bend * 2.9f}; // talons ramenés, puis ciseau
 		Rot(p, AvatarPart::Head) = {0.75f + 0.5f * Keys(c, {{0.3f, 0.f}, {0.55f, 1.f}, {0.8f, 0.f}}), 0.f, 0.f};
 		p.rootOffset = {0.f, 0.05f * std::sin(c * 2.f * kPi), 0.f};
 		break;
@@ -140,24 +153,30 @@ AvatarPose GesturePose(const AvatarInput &in, const AvatarPose &base, float &wei
 	weight = std::min(Smooth(gt / 0.25f), Smooth((dur - gt) / 0.3f));
 	switch (in.gesture) {
 	case AvatarGesture::Wave: // coucou de la main droite, bras levé
-		Rot(g, AvatarPart::ArmRight) = {0.25f, 0.f, 2.55f + 0.42f * std::sin(gt * 11.f)};
+		// Bras écarté, coude plié vers le haut : c'est l'avant-bras qui salue.
+		Rot(g, AvatarPart::ArmRight) = {0.1f, -1.2f, 2.1f};
+		g.elbow[0] = 0.85f + 0.42f * std::sin(gt * 11.f);
 		Rot(g, AvatarPart::Head) = {base.rotation[size_t(AvatarPart::Head)].x, 0.15f, 0.f};
 		break;
 	case AvatarGesture::WaveBoth: { // grands signes des deux bras, petits sauts
 		const float s = std::sin(gt * 9.f);
-		Rot(g, AvatarPart::ArmRight) = {0.1f, 0.f, 2.75f + 0.35f * s};
-		Rot(g, AvatarPart::ArmLeft) = {0.1f, 0.f, -(2.75f - 0.35f * s)};
+		Rot(g, AvatarPart::ArmRight) = {0.1f, -1.2f, 2.4f + 0.2f * s};
+		Rot(g, AvatarPart::ArmLeft) = {0.1f, 1.2f, -(2.4f - 0.2f * s)};
+		g.elbow = {0.5f + 0.3f * s, 0.5f - 0.3f * s};
 		g.rootOffset.y += 0.06f * std::fabs(std::sin(gt * 4.5f));
 		break;
 	}
 	case AvatarGesture::WaveSmall: // petit coucou devant soi (poignet)
-		Rot(g, AvatarPart::ArmRight) = {1.95f, 0.35f * std::sin(gt * 14.f), 0.35f};
+		Rot(g, AvatarPart::ArmRight) = {in.firstPerson ? 1.95f : 0.85f, 0.35f * std::sin(gt * 14.f), 0.35f};
+		g.elbow[0] = 1.5f;
 		break;
 	case AvatarGesture::EquipArmor: { // casque, plastron, jambières puis bottes
 		const float k = gt / std::max(dur, 1e-3f);
 		const float rx = Keys(k, {{0.f, 0.f}, {0.18f, 2.75f}, {0.3f, 2.75f}, {0.42f, 1.3f}, {0.56f, 0.4f}, {0.74f, 0.75f}, {0.9f, 0.2f}, {1.f, 0.f}});
 		const float rz = Keys(k, {{0.f, 0.06f}, {0.18f, 0.35f}, {0.3f, 0.3f}, {0.42f, -0.3f}, {0.56f, 0.22f}, {0.74f, 0.1f}, {1.f, 0.06f}});
-		Arms(g, rx, rz);
+		const float bend = in.firstPerson ? 0.f : Keys(k, {{0.f, 0.1f}, {0.18f, 0.9f}, {0.3f, 0.9f}, {0.42f, 1.4f}, {0.56f, 0.7f}, {0.74f, 0.1f}, {1.f, 0.1f}});
+		Arms(g, std::max(rx - 0.55f * bend, -0.2f), rz); // la main reste où l'épaule seule la menait
+		g.elbow = {bend, bend};
 		Rot(g, AvatarPart::Body) = {Keys(k, {{0.f, 0.f}, {0.56f, 0.f}, {0.74f, -0.6f}, {0.9f, 0.f}}), 0.f, 0.f};
 		Rot(g, AvatarPart::Head) = {Keys(k, {{0.f, 0.f}, {0.18f, -0.25f}, {0.42f, -0.45f}, {0.74f, 0.2f}, {1.f, 0.f}}), 0.f, 0.f};
 		break;
@@ -279,6 +298,10 @@ AvatarPose BlendPose(const AvatarPose &a, const AvatarPose &b, float t) {
 		r.rotation[i] = angles(a.rotation[i], b.rotation[i]);
 	r.rootRotation = angles(a.rootRotation, b.rootRotation);
 	r.rootOffset = a.rootOffset + (b.rootOffset - a.rootOffset) * t;
+	for (size_t i = 0; i < r.knee.size(); ++i) {
+		r.knee[i] = a.knee[i] + (b.knee[i] - a.knee[i]) * t;
+		r.elbow[i] = a.elbow[i] + (b.elbow[i] - a.elbow[i]) * t;
+	}
 	return r;
 }
 
@@ -299,39 +322,55 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		Legs(p, 0.f, 0.f);
 		Rot(p, AvatarPart::LegRight).x = 0.75f * amp * s;
 		Rot(p, AvatarPart::LegLeft).x = -0.75f * amp * s;
+		// La jambe qui revient vers l'avant lève la cuisse et plie le genou ; l'autre reste presque tendue à l'appui.
+		const float swing = std::cos(in.walkPhase), right = std::max(0.f, swing), left = std::max(0.f, -swing);
+		Rot(p, AvatarPart::LegRight).x += 0.5f * amp * right;
+		Rot(p, AvatarPart::LegLeft).x += 0.5f * amp * left;
+		p.knee = {amp * (0.08f + 0.68f * right), amp * (0.08f + 0.68f * left)};
 		Rot(p, AvatarPart::ArmRight) = {-0.6f * amp * s + 0.04f * idle, 0.f, 0.07f + 0.025f * idle};
 		Rot(p, AvatarPart::ArmLeft) = {0.6f * amp * s + 0.04f * idle, 0.f, -0.07f - 0.025f * idle};
+		const float bend = 0.12f + 0.02f * idle + 0.45f * amp * amp; // coudes serrés à la course
+		p.elbow = {bend + 0.25f * amp * std::max(0.f, -s), bend + 0.25f * amp * std::max(0.f, s)};
 		Rot(p, AvatarPart::Head) = {pitch, 0.f, 0.f};
-		p.rootOffset.y = -0.025f * amp * std::fabs(std::cos(in.walkPhase));
+		p.rootOffset.y = -0.03f * amp * std::fabs(s); // plus bas quand les jambes s'écartent
 		break;
 	}
 	case AvatarState::Crouch: {
 		const auto [amp, s] = walk(2.4f, 0.4f);
+		const float swing = std::cos(in.walkPhase), right = std::max(0.f, swing), left = std::max(0.f, -swing);
 		Rot(p, AvatarPart::Body) = {-0.5f, 0.f, 0.f};
-		Rot(p, AvatarPart::LegRight) = {0.62f + 0.35f * amp * s, 0.f, 0.06f};
-		Rot(p, AvatarPart::LegLeft) = {0.62f - 0.35f * amp * s, 0.f, -0.06f};
-		Rot(p, AvatarPart::ArmRight) = {0.45f - 0.3f * amp * s, 0.f, 0.1f};
-		Rot(p, AvatarPart::ArmLeft) = {0.45f + 0.3f * amp * s, 0.f, -0.1f};
+		Rot(p, AvatarPart::LegRight) = {1.15f + 0.3f * amp * (s + right), 0.f, 0.06f};
+		Rot(p, AvatarPart::LegLeft) = {1.15f + 0.3f * amp * (left - s), 0.f, -0.06f};
+		p.knee = {1.15f + 0.3f * amp * (s + right), 1.15f + 0.3f * amp * (left - s)}; // tibias droits, pieds à plat
+		Rot(p, AvatarPart::ArmRight) = {0.25f - 0.3f * amp * s, 0.f, 0.1f};
+		Rot(p, AvatarPart::ArmLeft) = {0.25f + 0.3f * amp * s, 0.f, -0.1f};
+		p.elbow = {0.8f, 0.8f};
 		Rot(p, AvatarPart::Head) = {pitch + 0.5f, 0.f, 0.f};
-		p.rootOffset = {0.f, -0.13f, 0.06f};
+		p.rootOffset = {0.f, -0.136f, 0.06f};
 		break;
 	}
 	case AvatarState::Sit:
 		Rot(p, AvatarPart::Body) = {0.06f, 0.f, 0.f};
-		Legs(p, kPi * 0.5f, 0.07f);
-		Arms(p, 0.62f + 0.02f * idle, 0.06f);
+		Legs(p, 1.9f, 0.07f); // genoux au-dessus du siège, mollets par-dessus son bord
+		p.knee = {0.85f, 0.85f};
+		Arms(p, 0.3f + 0.02f * idle, 0.06f); // mains sur les cuisses
+		p.elbow = {0.75f, 0.75f};
 		Rot(p, AvatarPart::Head) = {pitch - 0.06f, 0.f, 0.f};
 		break;
 	case AvatarState::Ride: // assis, bras tendus vers un volant, un guidon ou des rênes
 		Rot(p, AvatarPart::Body) = {0.03f, 0.f, 0.f};
-		Legs(p, kPi * 0.5f, 0.07f);
-		Arms(p, 1.22f + 0.01f * idle, 0.f, 0.12f);
+		Legs(p, 1.85f, 0.07f);
+		p.knee = {0.8f, 0.8f};
+		Arms(p, 1.05f + 0.01f * idle, 0.f, 0.12f);
+		p.elbow = {0.3f, 0.3f};
 		Rot(p, AvatarPart::Head) = {pitch - 0.03f, 0.f, 0.f};
 		break;
 	case AvatarState::Sleep:
 		p.rootRotation = {kPi * 0.5f, 0.f, 0.f};
 		Arms(p, 0.f, 0.07f + 0.015f * std::sin(t * 1.1f));
 		Legs(p, 0.f, 0.03f);
+		p.knee = {0.05f, 0.05f};
+		p.elbow = {0.12f, 0.12f};
 		Rot(p, AvatarPart::Head) = {-0.08f, 0.f, 0.f};
 		p.rootOffset.y = 0.008f * std::sin(t * 1.1f); // respiration
 		break;
@@ -341,6 +380,8 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		p.rootRotation = {-1.15f, 0.f, 0.04f * std::sin(t * 2.3f)};
 		Arms(p, 0.35f + 0.05f * f, 1.5f + 0.07f * f);
 		Legs(p, -0.25f, 0.42f + 0.04f * std::sin(t * 7.f));
+		p.knee = {0.7f + 0.05f * f, 0.7f - 0.05f * f};
+		p.elbow = {0.35f, 0.35f};
 		Rot(p, AvatarPart::Head) = {0.85f, 0.f, 0.f};
 		break;
 	}
@@ -348,6 +389,8 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		const float lean = std::clamp(in.speed / 12.f, 0.f, 1.f);
 		p.rootRotation = {-0.3f * lean, 0.f, 0.f};
 		Legs(p, -0.12f * lean + 0.03f * idle, 0.03f);
+		p.knee = {0.12f + 0.1f * lean, 0.2f + 0.25f * lean};
+		p.elbow = {0.25f, 0.25f};
 		Arms(p, -0.25f * lean + 0.04f * idle, 0.12f);
 		Rot(p, AvatarPart::Head) = {pitch + 0.3f * lean, 0.f, 0.f};
 		break;
@@ -355,10 +398,12 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 	case AvatarState::Climb: { // escalade d'un mur : bras et jambes alternés, corps collé à la paroi
 		const float cycle = std::sin(t * 7.5f), cycle2 = std::sin(t * 7.5f + kPi);
 		Rot(p, AvatarPart::Body) = {-0.18f, 0.f, 0.04f * cycle};
-		Rot(p, AvatarPart::ArmRight) = {2.55f + 0.35f * cycle, 0.f, 0.28f};
-		Rot(p, AvatarPart::ArmLeft) = {2.55f + 0.35f * cycle2, 0.f, -0.28f};
-		Rot(p, AvatarPart::LegRight) = {0.55f - 0.35f * cycle, 0.f, 0.12f};
-		Rot(p, AvatarPart::LegLeft) = {0.55f - 0.35f * cycle2, 0.f, -0.12f};
+		Rot(p, AvatarPart::ArmRight) = {2.1f + 0.3f * cycle, 0.f, 0.28f};
+		Rot(p, AvatarPart::ArmLeft) = {2.1f + 0.3f * cycle2, 0.f, -0.28f};
+		p.elbow = {0.75f - 0.45f * cycle, 0.75f - 0.45f * cycle2};
+		Rot(p, AvatarPart::LegRight) = {0.75f - 0.45f * cycle, 0.f, 0.12f};
+		Rot(p, AvatarPart::LegLeft) = {0.75f - 0.45f * cycle2, 0.f, -0.12f};
+		p.knee = {1.f - 0.6f * cycle, 1.f - 0.6f * cycle2};
 		Rot(p, AvatarPart::Head) = {std::clamp(pitch, -0.4f, 0.6f) + 0.22f, 0.f, 0.f};
 		p.rootOffset = {0.f, 0.02f * cycle, 0.f};
 		break;
@@ -368,9 +413,9 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 
 	// Objet tenu (vue extérieure) : avant-bras légèrement levé.
 	if (!in.firstPerson && in.holdingRight && (in.state == AvatarState::Stand || in.state == AvatarState::Walk))
-		Rot(p, AvatarPart::ArmRight).x += 0.3f;
+		Rot(p, AvatarPart::ArmRight).x += 0.05f, p.elbow[0] += 0.5f;
 	if (!in.firstPerson && in.holdingLeft && (in.state == AvatarState::Stand || in.state == AvatarState::Walk))
-		Rot(p, AvatarPart::ArmLeft).x += 0.3f;
+		Rot(p, AvatarPart::ArmLeft).x += 0.05f, p.elbow[1] += 0.5f;
 
 	// Vue à la première personne : les bras suivent le regard et restent dans le champ.
 	const bool upright = in.state == AvatarState::Stand || in.state == AvatarState::Walk || in.state == AvatarState::Crouch ||
@@ -405,7 +450,10 @@ AvatarPose ComputeAvatarPose(const AvatarInput &in) {
 		FVector3 &arm = Rot(p, AvatarPart::ArmRight);
 		arm.x += k * (in.firstPerson ? -0.75f : 1.25f);
 		arm.y += k * 0.35f;
+		p.elbow[0] += 0.8f * std::sin(std::min(1.f, in.swing * 1.8f) * kPi); // plié à l'armé, tendu au coup
 	}
+	if (in.firstPerson) // bras tendus dans le champ de vision
+		p.elbow = {};
 	return p;
 }
 

@@ -1,4 +1,5 @@
 // Voxelia Studio — outils de génération du monde (phase 6). Cf. studio_worldgen.hpp.
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/ui/style.hpp"
 #include "voxelia/studio/worldgen_workshop.hpp"
 
@@ -23,7 +24,7 @@ using sdl3::Rgba;
 
 namespace {
 
-constexpr int kMapSize = 256; // pixels de la carte (calculée en arrière-plan)
+constexpr int kMapSize = parameters::terrain::kMapSide; // pixels de la carte (calculée en arrière-plan)
 
 /// Nom d'un biome du générateur, dans la langue courante.
 std::string_view BiomeName(voxel::TerrainBiome b) {
@@ -40,7 +41,7 @@ std::string Labelled(std::string_view key) { return Labelled(key, key); }
 /// Résultat de la carte : image RGBA, altitudes et biomes par pixel, structures.
 struct MapImage {
 	int size = kMapSize;
-	float centerX = 0, centerZ = 0, scale = 4;
+	float centerX = 0, centerZ = 0, scale = parameters::terrain::kMapScale.value;
 	std::vector<uint8_t> rgba;
 	std::vector<int> heights;
 	std::vector<uint8_t> biomes;
@@ -151,7 +152,7 @@ struct WorldgenWorkshop::Impl {
 	jobs::AsyncValue<MapImage> map;
 	std::optional<sdl3::Texture> texture;
 	bool textureStale = false;
-	float viewX = 0, viewZ = 0, scale = 4.f;
+	float viewX = 0, viewZ = 0, scale = parameters::terrain::kMapScale.value;
 	bool dragging = false;
 	float lastX = 0, lastY = 0;
 	// Banc d'essai.
@@ -238,27 +239,27 @@ void WorldgenWorkshop::Settings(ui::Form &f) {
 		t.type = voxel::GeneratorType(type);
 		s.Changed();
 	}
-	auto slider = [&](const std::string &label, float &v, float lo, float hi, int decimals = 0) {
-		if (f.SliderFloat(label, v, lo, hi, decimals))
+	auto slider = [&](const std::string &label, float &v, const math::F32Parameter &p) {
+		if (f.Slider(label, v, p))
 			s.Changed();
 	};
-	slider(Labelled("studio.worldgen.relief"), t.relief, 0.f, 3.f, 2);
+	slider(Labelled("studio.worldgen.relief"), t.relief, parameters::terrain::kRelief);
 	f.Section(icons::Codepoint(icons::MaterialIcons::TERRAIN), ui::Tr("studio.worldgen.relief.section"));
-	slider(Labelled("studio.worldgen.continents"), sh.continentScale, 150.f, 4000.f);
-	slider(Labelled("studio.worldgen.amplitude", "continents.amplitude"), sh.continentAmplitude, 0.f, 120.f);
-	slider(Labelled("studio.worldgen.hills"), sh.hillsScale, 30.f, 800.f);
-	slider(Labelled("studio.worldgen.amplitude", "hills.amplitude"), sh.hillsAmplitude, 0.f, 80.f);
-	slider(Labelled("studio.worldgen.mountains"), sh.mountainScale, 60.f, 1500.f);
-	slider(Labelled("studio.worldgen.amplitude", "mountains.amplitude"), sh.mountainAmplitude, 0.f, 400.f);
-	slider(Labelled("studio.worldgen.massifs"), sh.mountainMaskScale, 200.f, 5000.f);
-	slider(Labelled("studio.worldgen.detail"), sh.detailAmplitude, 0.f, 8.f, 1);
-	if (f.SliderInt(Labelled("studio.worldgen.octaves"), sh.octaves, 1, 8))
+	slider(Labelled("studio.worldgen.continents"), sh.continentScale, parameters::terrain::kContinentScale);
+	slider(Labelled("studio.worldgen.amplitude", "continents.amplitude"), sh.continentAmplitude, parameters::terrain::kContinentAmplitude);
+	slider(Labelled("studio.worldgen.hills"), sh.hillsScale, parameters::terrain::kHillsScale);
+	slider(Labelled("studio.worldgen.amplitude", "hills.amplitude"), sh.hillsAmplitude, parameters::terrain::kHillsAmplitude);
+	slider(Labelled("studio.worldgen.mountains"), sh.mountainScale, parameters::terrain::kMountainScale);
+	slider(Labelled("studio.worldgen.amplitude", "mountains.amplitude"), sh.mountainAmplitude, parameters::terrain::kMountainAmplitude);
+	slider(Labelled("studio.worldgen.massifs"), sh.mountainMaskScale, parameters::terrain::kMountainMaskScale);
+	slider(Labelled("studio.worldgen.detail"), sh.detailAmplitude, parameters::terrain::kDetailAmplitude);
+	if (f.Slider(Labelled("studio.worldgen.octaves"), sh.octaves, parameters::terrain::kOctaves))
 		s.Changed();
 	f.Section(icons::Codepoint(icons::MaterialIcons::WB_SUNNY), ui::Tr("studio.worldgen.climate.section"));
-	slider(Labelled("studio.worldgen.climate_scale"), sh.climateScale, 200.f, 5000.f);
-	slider(Labelled("studio.worldgen.temperature"), sh.temperatureBias, -1.f, 1.f, 2);
-	slider(Labelled("studio.worldgen.humidity"), sh.humidityBias, -1.f, 1.f, 2);
-	slider(Labelled("studio.worldgen.tree_density"), sh.treeDensity, 0.f, 4.f, 2);
+	slider(Labelled("studio.worldgen.climate_scale"), sh.climateScale, parameters::terrain::kClimateScale);
+	slider(Labelled("studio.worldgen.temperature"), sh.temperatureBias, parameters::terrain::kTemperature);
+	slider(Labelled("studio.worldgen.humidity"), sh.humidityBias, parameters::terrain::kHumidity);
+	slider(Labelled("studio.worldgen.tree_density"), sh.treeDensity, parameters::terrain::kTreeDensity);
 	// Chaque case est énoncée à toutes les images : pas de « || », qui sauterait les suivantes.
 	const bool caves = f.Checkbox(Labelled("studio.worldgen.caves"), sh.caves), trenches = f.Checkbox(Labelled("studio.worldgen.trenches"), sh.trenches),
 			   trees = f.Checkbox(Labelled("studio.worldgen.trees"), t.trees), creatures = f.Checkbox(Labelled("studio.worldgen.creatures"), t.creatures);
@@ -289,11 +290,11 @@ void WorldgenWorkshop::Settings(ui::Form &f) {
 		if (f.Button(Labelled("studio.worldgen.rule.remove")))
 			removed = i;
 		float chance = rule.chance * 100.f;
-		if (f.SliderFloat(Labelled("studio.worldgen.rule.chance"), chance, 0.f, 100.f, 0, " %")) {
+		if (f.Slider(Labelled("studio.worldgen.rule.chance"), chance, parameters::terrain::kStructureChance)) {
 			rule.chance = chance / 100.f;
 			s.Changed();
 		}
-		if (f.SliderInt(Labelled("studio.worldgen.rule.spacing"), rule.spacing, 16, 512))
+		if (f.Slider(Labelled("studio.worldgen.rule.spacing"), rule.spacing, parameters::terrain::kStructureSpacing))
 			s.Changed();
 		for (int b = 0; b < int(voxel::TerrainBiome::Count); ++b) { // biomes autorisés
 			if (b % 2 == 0)
@@ -312,7 +313,7 @@ void WorldgenWorkshop::Settings(ui::Form &f) {
 		s.Changed();
 	}
 	if (f.Button(Labelled("studio.worldgen.rule.add"), !structs.empty())) {
-		t.structures.push_back({structs.front().id, 0.25f, 96, 0xFFu & ~(1u << uint32_t(voxel::TerrainBiome::Ocean))});
+		t.structures.push_back({structs.front().id, parameters::terrain::kStructureChance.value / 100.f, parameters::terrain::kStructureSpacing.value, 0xFFu & ~(1u << uint32_t(voxel::TerrainBiome::Ocean))});
 		s.Changed();
 	}
 
@@ -353,7 +354,7 @@ void WorldgenWorkshop::Map(ui::Form &f, sdl3::Renderer &ren, jobs::ThreadPool &w
 	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::ZOOM_OUT), ui::Tr("studio.worldgen.map.zoom_out")))
 		zoom = 2.f;
 	if (zoom > 0) {
-		s.scale = std::clamp(s.scale * zoom, 0.25f, 64.f);
+		s.scale = parameters::terrain::kMapScale.Clamp(s.scale * zoom);
 		++s.version;
 	}
 	if (f.ToolButton(icons::Codepoint(icons::MaterialIcons::HOME), ui::Tr("studio.worldgen.map.origin"))) {
@@ -459,7 +460,7 @@ void WorldgenWorkshop::DrawMap(ui::Context &u, const Rect &r) {
 		}
 	}
 	if (hover && u.WheelY() != 0) {
-		s.scale = std::clamp(s.scale * std::pow(0.8f, u.WheelY()), 0.25f, 64.f);
+		s.scale = parameters::terrain::kMapScale.Clamp(s.scale * std::pow(parameters::terrain::kMapZoomPerNotch, u.WheelY()));
 		s.Changed();
 	}
 	// Lecture du point survolé.

@@ -10,6 +10,7 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <span>
 #include <utility>
 
@@ -30,6 +31,7 @@ constexpr ui::icons::MaterialIcons kCategoryIcons[] = {ui::icons::MaterialIcons:
 													   ui::icons::MaterialIcons::VOLUME_UP, ui::icons::MaterialIcons::DASHBOARD,
 													   ui::icons::MaterialIcons::SPEED};
 constexpr float kControlW = 260.f; ///< largeur commune des contrôles (colonne alignée à droite)
+constexpr float kResetW = 32.f;	   ///< bouton « valeur par défaut »
 
 [[nodiscard]] char32_t Icon(ui::icons::MaterialIcons i) { return ui::icons::Codepoint(i); }
 
@@ -48,45 +50,83 @@ ui::WidgetBuilder GroupCard(std::string id, ui::icons::MaterialIcons icon, ui::W
 
 ui::WidgetBuilder SettingLine(std::string id, ui::WidgetBuilder control) { return ui::SettingRow("").Id(std::move(id)).Child(std::move(control)); }
 
-/// Ligne de réglage entier : le `Slider` retenu lie un `float` ; `OnChange` arrondit,
-/// `SyncFormScreens` relit la valeur (réinitialisation « Valeurs par défaut »).
-ui::WidgetBuilder IntSetting(const char *id, int &field, float min, float max, std::string_view suffix = {}) {
-	return SettingLine(id, ui::Slider(min, max).Id(std::string(id) + ".slider").ShowValue(0, suffix).OnChange([&field](float v) { field = int(std::lround(v)); }).Width(kControlW));
+/// Suivi d'un réglage affiché : la flèche se grise à la valeur par défaut, le curseur d'un entier suit son champ.
+struct TrackedSetting {
+	std::string id;
+	std::function<bool()> isDefault;
+	std::function<float()> value; // vide : le widget est lié à son champ
+};
+std::vector<TrackedSetting> g_tracked; ///< réglages de l'écran construit
+
+/// Contrôle d'un paramètre, suivi du bouton qui lui rend sa valeur par défaut (grisé quand il l'a déjà).
+ui::WidgetBuilder WithReset(std::string id, ui::WidgetBuilder control, std::function<bool()> isDefault, std::function<void()> reset, std::function<float()> value = {}) {
+	g_tracked.push_back({id, std::move(isDefault), std::move(value)});
+	return ui::Row().Gap(8).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control), ui::ToolButton(Icon(ui::icons::MaterialIcons::RESTART_ALT))
+		.Id(id + ".reset").Width(kResetW).Height(kResetW).FontSize(20).Tooltip(std::string(ui::Tr("ui.plugins.setting_reset"))).OnClick(std::move(reset))});
 }
 
-/// Ligne de réglage flottant (liée directement), valeur affichée avec `decimals` décimales.
-ui::WidgetBuilder FloatSetting(const char *id, float &field, float min, float max, int decimals = 2, std::string_view suffix = {}) {
-	return SettingLine(id, ui::Slider(min, max).Bind(field).ShowValue(decimals, suffix).Width(kControlW));
+/// Contrôle sans valeur par défaut, aligné sur ceux qui portent la flèche.
+ui::WidgetBuilder WithoutReset(ui::WidgetBuilder control) {
+	return ui::Row().Gap(8).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control), ui::Box().Width(kResetW)});
 }
 
-/// Ligne de réglage booléen (interrupteur).
-ui::WidgetBuilder BoolSetting(const char *id, bool &field) {
-	return SettingLine(id, ui::Switch().Bind(field));
+/// Ligne d'un réglage borné : curseur aux bornes et au pas de `p`. Le `Slider` retenu lie un `float` ; pour un
+/// entier, `OnChange` arrondit et `SyncFormScreens` relit la valeur. `applied` : effet immédiat (aperçu).
+template <typename T>
+ui::WidgetBuilder NumberSetting(const char *id, T &field, const math::Parameter<T> &p, std::string_view suffix = {}, std::function<void()> applied = {}) {
+	ui::WidgetBuilder slider = ui::Slider(p.Float()).Id(std::string(id) + ".slider").Width(kControlW);
+	if (!suffix.empty())
+		slider.ShowValue(p.decimals, suffix);
+	std::function<float()> value;
+	if constexpr (std::is_integral_v<T>) {
+		slider.OnChange([&field, applied](float v) {
+			field = T(std::lround(v));
+			if (applied)
+				applied();
+		});
+		value = [&field] { return float(field); };
+	} else {
+		slider.Bind(field);
+		if (applied)
+			slider.OnChange([applied](float) { applied(); });
+	}
+	return SettingLine(id, WithReset(id, std::move(slider), [&field, p] { return p.IsDefault(field); }, [&field, p, applied] {
+		field = p.value;
+		if (applied)
+			applied();
+	}, std::move(value)));
+}
+
+/// Ligne de réglage booléen (interrupteur) ; `byDefault` : valeur rendue par la flèche.
+ui::WidgetBuilder BoolSetting(const char *id, bool &field, bool byDefault) {
+	return SettingLine(id, WithReset(id, ui::Switch().Bind(field), [&field, byDefault] { return field == byDefault; }, [&field, byDefault] { field = byDefault; }));
 }
 
 // ── Catégories ─────────────────────────────────────────────────────────────
+
+const Settings kDefaults; ///< valeurs rendues par les flèches
 
 ui::WidgetBuilder GraphicsCategory(App &app) {
 	Settings &s = app.draft;
 	return ui::Column().Gap(14).Children({
 		Group("settings.sec.display", ui::icons::MaterialIcons::MONITOR, {
-			IntSetting("settings.viewDistance", s.viewDistance, 2.f, 24.f),
-			IntSetting("settings.verticalDistance", s.verticalDistance, 1.f, 6.f),
-			FloatSetting("settings.fov", s.fov, 50.f, 110.f, 0, "°"),
-			BoolSetting("settings.vsync", s.vsync),
+			NumberSetting("settings.viewDistance", s.viewDistance, parameters::graphics::kViewDistance),
+			NumberSetting("settings.verticalDistance", s.verticalDistance, parameters::graphics::kVerticalDistance),
+			NumberSetting("settings.fov", s.fov, parameters::graphics::kFov),
+			BoolSetting("settings.vsync", s.vsync, kDefaults.vsync),
 		}),
 		Group("settings.sec.ambiance", ui::icons::MaterialIcons::WB_SUNNY, {
-			FloatSetting("settings.fogStart", s.fogStart, 0.1f, 0.95f),
-			FloatSetting("settings.brightness", s.brightness, 0.5f, 1.6f),
-			FloatSetting("settings.textureLod", s.textureLodInterval, 2.f, 64.f, 0),
-			FloatSetting("settings.reflections", s.reflectionBounces, 0.f, 6.f, 1),
-			BoolSetting("settings.sunShadows", s.sunShadows),
-			BoolSetting("settings.connectedGlass", s.connectedGlass),
+			NumberSetting("settings.fogStart", s.fogStart, parameters::graphics::kFogStart),
+			NumberSetting("settings.brightness", s.brightness, parameters::graphics::kBrightness),
+			NumberSetting("settings.textureLod", s.textureLodInterval, parameters::graphics::kTextureLodInterval),
+			NumberSetting("settings.reflections", s.reflectionBounces, parameters::graphics::kReflectionBounces),
+			BoolSetting("settings.sunShadows", s.sunShadows, kDefaults.sunShadows),
+			BoolSetting("settings.connectedGlass", s.connectedGlass, kDefaults.connectedGlass),
 		}),
 		Group("settings.sec.entities", ui::icons::MaterialIcons::PETS, {
-			BoolSetting("settings.showEntities", s.showEntities),
-			IntSetting("settings.entityRadius", s.entityRenderRadius, 0.f, 6.f),
-			IntSetting("settings.maxEntities", s.maxEntities, 8.f, 256.f),
+			BoolSetting("settings.showEntities", s.showEntities, kDefaults.showEntities),
+			NumberSetting("settings.entityRadius", s.entityRenderRadius, parameters::graphics::kEntityRenderRadius),
+			NumberSetting("settings.maxEntities", s.maxEntities, parameters::graphics::kMaxEntities),
 		}),
 	});
 }
@@ -102,12 +142,12 @@ ui::WidgetBuilder ControlsCategory(App &app) {
 	};
 	return ui::Column().Gap(14).Children({
 		Group("settings.sec.mouse", ui::icons::MaterialIcons::MOUSE, {
-			FloatSetting("settings.sensitivity", s.sensitivity, 0.5f, 8.f),
-			BoolSetting("settings.invertY", s.invertY),
+			NumberSetting("settings.sensitivity", s.sensitivity, parameters::controls::kSensitivity),
+			BoolSetting("settings.invertY", s.invertY, kDefaults.invertY),
 		}),
 		Group("settings.sec.movement", ui::icons::MaterialIcons::DIRECTIONS_RUN, {
-			FloatSetting("settings.flySpeed", s.flySpeed, 4.f, 40.f, 0),
-			FloatSetting("settings.sprintSpeed", s.sprintFlySpeed, 10.f, 120.f, 0),
+			NumberSetting("settings.flySpeed", s.flySpeed, parameters::controls::kFlySpeed),
+			NumberSetting("settings.sprintSpeed", s.sprintFlySpeed, parameters::controls::kSprintFlySpeed),
 		}),
 		Group("settings.sec.keys", ui::icons::MaterialIcons::KEYBOARD, {
 			key("settings.key.move"),
@@ -129,21 +169,19 @@ ui::WidgetBuilder ControlsCategory(App &app) {
 ui::WidgetBuilder AudioCategory(App &app) {
 	Settings &s = app.draft;
 	// Volume en pourcentage, appliqué immédiatement (aperçu) ; « Annuler » rétablit l'ancien.
-	const auto volume = [&app, &s](const char *id, float &field) {
-		return SettingLine(id, ui::Slider(0.f, 1.f).Bind(field).ShowValue(2).Width(kControlW).OnChange([&app, &s](float) {
-			app.audio.SetVolumes(s.masterVolume, s.musicVolume, s.effectsVolume);
-		}));
+	const auto volume = [&app, &s](const char *id, float &field, const math::F32Parameter &p) {
+		return NumberSetting(id, field, p, {}, [&app, &s] { app.audio.SetVolumes(s.masterVolume, s.musicVolume, s.effectsVolume); });
 	};
 	return ui::Column().Gap(14).Children({
 		Group("settings.sec.volumes", ui::icons::MaterialIcons::VOLUME_UP, {
-			volume("settings.masterVolume", s.masterVolume),
-			volume("settings.musicVolume", s.musicVolume),
-			volume("settings.effectsVolume", s.effectsVolume),
+			volume("settings.masterVolume", s.masterVolume, parameters::audio::kMasterVolume),
+			volume("settings.musicVolume", s.musicVolume, parameters::audio::kMusicVolume),
+			volume("settings.effectsVolume", s.effectsVolume, parameters::audio::kEffectsVolume),
 		}),
 		Group("settings.sec.music", ui::icons::MaterialIcons::MUSIC_NOTE, {
-			BoolSetting("settings.menuMusic", s.menuMusic),
-			BoolSetting("settings.shuffleMusic", s.shuffleMusic),
-			SettingLine("settings.track", ui::Button("").Id("settings.nextTrack").Width(kControlW).OnClick([&app] { app.audio.Next(); })),
+			BoolSetting("settings.menuMusic", s.menuMusic, kDefaults.menuMusic),
+			BoolSetting("settings.shuffleMusic", s.shuffleMusic, kDefaults.shuffleMusic),
+			SettingLine("settings.track", WithoutReset(ui::Button("").Id("settings.nextTrack").Width(kControlW).OnClick([&app] { app.audio.Next(); }))),
 		}),
 	});
 }
@@ -160,16 +198,17 @@ ui::WidgetBuilder InterfaceCategory(App &app) {
 	}
 	return ui::Column().Gap(14).Children({
 		Group("settings.sec.interface", ui::icons::MaterialIcons::DASHBOARD, {
-			SettingLine("settings.language", ui::ComboBox().Id("settings.language.combo").Options(std::move(languages)).SelectedIndex(current).Width(kControlW).OnIndexChanged([&app](int i) {
+			SettingLine("settings.language", WithoutReset(ui::ComboBox().Id("settings.language.combo").Options(std::move(languages)).SelectedIndex(current).Width(kControlW).OnIndexChanged([&app](int i) {
 				app.draft.language = i <= 0 ? std::string() : i18n::Languages()[size_t(i - 1)].code;
-			})),
-			FloatSetting("settings.uiScale", s.uiScale, 0.75f, 1.75f, 2, "×"),
-			BoolSetting("settings.showDebug", s.showDebug),
-			BoolSetting("settings.showTips", s.showTips),
-			BoolSetting("settings.menuBackground", s.menuBackground),
+			}))),
+			NumberSetting("settings.uiScale", s.uiScale, parameters::graphics::kUiScale),
+			BoolSetting("settings.showDebug", s.showDebug, kDefaults.showDebug),
+			BoolSetting("settings.showTips", s.showTips, kDefaults.showTips),
+			BoolSetting("settings.menuBackground", s.menuBackground, kDefaults.menuBackground),
 		}),
 		Group("settings.sec.gameplay", ui::icons::MaterialIcons::SPORTS_ESPORTS, {
-			SettingLine("settings.difficulty", ui::ComboBox().Id("settings.difficulty.combo").Options({ui::Tr(kDifficulties[1]), ui::Tr(kDifficulties[2])}).Bind(s.difficulty).Width(kControlW)),
+			SettingLine("settings.difficulty", WithReset("settings.difficulty", ui::ComboBox().Id("settings.difficulty.combo").Options({ui::Tr(kDifficulties[1]), ui::Tr(kDifficulties[2])}).Bind(s.difficulty).Width(kControlW),
+				[&s] { return s.difficulty == kDefaults.difficulty; }, [&s] { s.difficulty = kDefaults.difficulty; })),
 		}),
 	});
 }
@@ -178,13 +217,13 @@ ui::WidgetBuilder PerformanceCategory(App &app) {
 	Settings &s = app.draft;
 	return ui::Column().Gap(14).Children({
 		Group("settings.sec.simulation", ui::icons::MaterialIcons::PETS, {
-			IntSetting("settings.simDistance", s.simulationDistance, 1.f, 12.f),
-			IntSetting("settings.queryRadius", s.entityQueryRadius, 0.f, 6.f),
+			NumberSetting("settings.simDistance", s.simulationDistance, parameters::performance::kSimulationDistance),
+			NumberSetting("settings.queryRadius", s.entityQueryRadius, parameters::performance::kEntityQueryRadius),
 		}),
 		Group("settings.sec.loading", ui::icons::MaterialIcons::MEMORY, {
-			IntSetting("settings.maxLoads", s.maxPendingLoads, 4.f, 256.f),
-			IntSetting("settings.maxMeshes", s.maxPendingMeshes, 2.f, 128.f),
-			IntSetting("settings.uploadBudget", s.uploadBudgetMB, 1.f, 128.f, ui::Tr("settings.uploadBudget.unit")),
+			NumberSetting("settings.maxLoads", s.maxPendingLoads, parameters::performance::kMaxPendingLoads),
+			NumberSetting("settings.maxMeshes", s.maxPendingMeshes, parameters::performance::kMaxPendingMeshes),
+			NumberSetting("settings.uploadBudget", s.uploadBudgetMB, parameters::performance::kUploadBudget, ui::Tr("settings.uploadBudget.unit")),
 		}),
 	});
 }
@@ -337,7 +376,7 @@ ui::WidgetBuilder BuildNewWorldModal(App &app) {
 			PluginGeneratorRow(app),
 			SeedRow(app),
 			SettingLine("newworld.relief",
-				ui::Slider(0.2f, 2.5f).Bind(w.relief).ShowValue(2, "×").Width(kControlW)),
+				ui::Slider(parameters::world::kRelief).Bind(w.relief).Width(kControlW)),
 			SettingLine("newworld.trees", ui::Switch().Bind(w.trees)),
 		}),
 	});
@@ -415,7 +454,7 @@ ui::WidgetBuilder BuildWorldSettingsModal(App &app) {
 							.OnChange([&w](int idx) { w.dayLengthMinutes = kDayLengthValues[idx]; }).Width(kControlW)),
 				}),
 				Group("worldsettings.sec.gen", ui::icons::MaterialIcons::TERRAIN, {
-					InfoRow("worldsettings.info.type", std::string(ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))]))),
+					InfoRow("worldsettings.info.type", std::string(ui::Tr(kGenerators[size_t(parameters::world::kGenerator.Clamp(w.generator))]))),
 					InfoRow("newworld.seed", std::to_string(w.seed)),
 					InfoRow("newworld.relief", std::format("×{:.2f}", w.relief)),
 					InfoRow("world.creatures.trees", std::format("{} / {}", ui::Tr(w.creatures ? "ui.yes" : "ui.no"), ui::Tr(w.trees ? "ui.yes" : "ui.no"))),
@@ -447,12 +486,19 @@ ui::WidgetBuilder BuildWorldSettingsModal(App &app) {
 
 // ── « Configuration » d'un plugin (champs dynamiques lus dans le plugin) ────────
 
-/// Contrôle d'un paramètre, suivi du bouton qui lui rend la valeur déclarée par le plugin (grisé quand il l'a déjà).
-ui::WidgetBuilder WithReset(App &app, const voxel::PluginInfo *plugin, const voxel::PluginSetting *setting, ui::WidgetBuilder control) {
-	return ui::Row().Gap(8).AlignItems(ui::Align::Center).Justify(ui::Justify::End).Children({std::move(control), ui::ToolButton(Icon(ui::icons::MaterialIcons::RESTART_ALT))
-		.Id("pluginsettings." + setting->id + ".reset").Width(32).Height(32).FontSize(20)
-		.Tooltip(std::string(ui::Tr("ui.plugins.setting_reset")))
-		.OnClick([&app, plugin, setting] { app.pluginDraft.Reset(plugin->id, setting->id); })});
+/// Contrôle d'un paramètre et la flèche qui lui rend la valeur déclarée par le plugin.
+ui::WidgetBuilder WithPluginReset(App &app, const voxel::PluginInfo *plugin, const voxel::PluginSetting *setting, ui::WidgetBuilder control) {
+	return WithReset("pluginsettings." + setting->id, std::move(control), [&app, plugin, setting] { return !app.pluginDraft.IsOverridden(plugin->id, setting->id); },
+		[&app, plugin, setting] { app.pluginDraft.Reset(plugin->id, setting->id); });
+}
+
+/// Réglage déclaré par un plugin (`plugin.json`) : ses bornes, au pas de 1 ou de 0,01.
+math::F32Parameter PluginParameter(const voxel::PluginSetting &s) {
+	const bool whole = s.type == "int";
+	math::F32Parameter p;
+	p.min = float(s.min), p.max = float(s.max);
+	p.step = whole ? 1.f : 0.01f, p.decimals = whole ? 0 : 2;
+	return p.WithDefault(s.defaultValue ? float(s.defaultValue->AsNumber()) : p.min);
 }
 
 ui::WidgetBuilder BuildPluginSettingsModal(App &app) {
@@ -474,7 +520,7 @@ ui::WidgetBuilder BuildPluginSettingsModal(App &app) {
 			const std::string id = "pluginsettings." + s.id;
 			const voxel::PluginSetting *sp = &s;
 			if (s.type == "bool") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithPluginReset(app, m, sp,
 					ui::Switch().Id(id + ".sw").OnClick([&app, m, sp]() {
 						const dataio::NodePtr next = dataio::Node::MakeBool(!app.pluginDraft.Get(*m, *sp)->AsBool());
 						if (next->Equals(sp->defaultValue))
@@ -483,16 +529,16 @@ ui::WidgetBuilder BuildPluginSettingsModal(App &app) {
 							app.pluginDraft.Set(m->id, sp->id, next);
 					}))));
 			} else if (s.type == "int") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
-					ui::Slider(float(s.min), float(s.max)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithPluginReset(app, m, sp,
+					ui::Slider(PluginParameter(s)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
 						const dataio::NodePtr next = dataio::Node::MakeInt(int64_t(std::lround(v)));
 						if (next->Equals(sp->defaultValue))
 							app.pluginDraft.Reset(m->id, sp->id);
 						else
 							app.pluginDraft.Set(m->id, sp->id, next);
-					}).ShowValue(0).Width(kControlW))));
+					}).Width(kControlW))));
 			} else if (s.type == "string") {
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithPluginReset(app, m, sp,
 					ui::LineEdit().Id(id + ".edit").OnEdited([&app, m, sp]() {
 						if (ui::Widget w = app.formsUi->Find("pluginsettings." + sp->id + ".edit")) {
 							const dataio::NodePtr next = dataio::Node::MakeString(std::string(w.Get()->text));
@@ -503,14 +549,14 @@ ui::WidgetBuilder BuildPluginSettingsModal(App &app) {
 						}
 					}).Width(kControlW))));
 			} else { // float
-				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithReset(app, m, sp,
-					ui::Slider(float(s.min), float(s.max)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
+				card.Child(ui::SettingRow(s.label, s.description).Id(id).Child(WithPluginReset(app, m, sp,
+					ui::Slider(PluginParameter(s)).Id(id + ".slider").OnChange([&app, m, sp](float v) {
 						const dataio::NodePtr next = dataio::Node::MakeFloat(std::round(double(v) * 100.0) / 100.0);
 						if (next->Equals(sp->defaultValue))
 							app.pluginDraft.Reset(m->id, sp->id);
 						else
 							app.pluginDraft.Set(m->id, sp->id, next);
-					}).ShowValue(2).Width(kControlW))));
+					}).Width(kControlW))));
 			}
 		}
 		body.Child(ui::Column().Gap(6).Children({
@@ -748,7 +794,7 @@ ui::WidgetBuilder BuildPauseModal(App &app) {
 				app.screen = Screen::Settings;
 			}),
 			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PERSON)).Id("pause.skin").OnClick([&app] {
-				app.OpenAvatarStudio(Screen::Paused);
+				app.OpenAvatarStudio();
 			}),
 			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC)).Id("pause.worldsettings").OnClick([&app] {
 				app.editWorld = app.game->WorldInfo();
@@ -991,6 +1037,7 @@ void App::SyncFormScreens() {
 		}
 		formsDirty = false;
 		m_builtForm = screen;
+		g_tracked.clear();
 		switch (screen) {
 		case Screen::Settings: formsUi->Root(BuildSettingsModal(*this)); break;
 		case Screen::NewWorld: formsUi->Root(BuildNewWorldModal(*this)); break;
@@ -1014,7 +1061,14 @@ void App::SyncFormScreens() {
 		default: break;
 		}
 	}
-	// Synchronisations par image (catégories, curseurs entiers, choix indexés).
+	// Synchronisations par image (flèches « valeur par défaut », curseurs entiers, catégories, choix indexés).
+	for (const TrackedSetting &t : g_tracked) {
+		if (ui::Widget w = formsUi->Find(t.id + ".reset"))
+			w.SetEnabled(!t.isDefault());
+		if (t.value)
+			if (ui::Widget w = formsUi->Find(t.id + ".slider"))
+				w.SetValue(t.value());
+	}
 	switch (screen) {
 	case Screen::Worlds: // recherche et filtre : cartes masquées sans reconstruire (la saisie reste active)
 		for (size_t i = 0; i < worldList.size(); ++i)
@@ -1029,20 +1083,6 @@ void App::SyncFormScreens() {
 			if (ui::Widget w = formsUi->Find(std::format("settings.tabs.{}", i)))
 				w.SetChecked(settingsCategory == i);
 		}
-		const Settings &s = draft;
-		auto syncInt = [&](const char *id, int v) {
-			if (ui::Widget w = formsUi->Find(id))
-				w.SetValue(float(v));
-		};
-		syncInt("settings.viewDistance.slider", s.viewDistance);
-		syncInt("settings.verticalDistance.slider", s.verticalDistance);
-		syncInt("settings.entityRadius.slider", s.entityRenderRadius);
-		syncInt("settings.maxEntities.slider", s.maxEntities);
-		syncInt("settings.simDistance.slider", s.simulationDistance);
-		syncInt("settings.queryRadius.slider", s.entityQueryRadius);
-		syncInt("settings.maxLoads.slider", s.maxPendingLoads);
-		syncInt("settings.maxMeshes.slider", s.maxPendingMeshes);
-		syncInt("settings.uploadBudget.slider", s.uploadBudgetMB);
 		break;
 	}
 	case Screen::NewWorld: {
@@ -1056,8 +1096,8 @@ void App::SyncFormScreens() {
 		if (ui::Widget t = formsUi->Find("newworld.folder"))
 			t.SetText(w.name.empty() ? std::string{} : ui::TrArg("ui.folder", (WorldsDir() / WorldFolderName(w.name)).string()));
 		if (ui::Widget t = formsUi->Find("newworld.summary"))
-			t.SetText(std::format("{} · {} · {}", w.name.empty() ? std::string(ui::Tr("ui.unnamed")) : w.name, ui::Tr(kGameModes[size_t(std::clamp(w.gameMode, 0, 1))]),
-								  ui::Tr(kGenerators[size_t(std::clamp(w.generator, 0, 4))])));
+			t.SetText(std::format("{} · {} · {}", w.name.empty() ? std::string(ui::Tr("ui.unnamed")) : w.name, ui::Tr(kGameModes[size_t(parameters::world::kGameMode.Clamp(w.gameMode))]),
+								  ui::Tr(kGenerators[size_t(parameters::world::kGenerator.Clamp(w.generator))])));
 		break;
 	}
 	case Screen::PluginSettings: {
@@ -1065,8 +1105,6 @@ void App::SyncFormScreens() {
 			for (const voxel::PluginSetting &s : m->settings) {
 				const dataio::NodePtr cur = pluginDraft.Get(*m, s);
 				const std::string id = "pluginsettings." + s.id;
-				if (ui::Widget w = formsUi->Find(id + ".reset"))
-					w.SetEnabled(pluginDraft.IsOverridden(m->id, s.id));
 				if (s.type == "bool") {
 					if (ui::Widget w = formsUi->Find(id + ".sw"))
 						w.SetChecked(cur->AsBool());

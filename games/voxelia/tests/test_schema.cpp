@@ -60,9 +60,9 @@ TEST(Schema_CoversEveryShippedDefinition) {
 	CHECK_EQ(counts["item"], size_t{376});
 	CHECK_EQ(counts["recipe"], size_t{916});
 	CHECK_EQ(counts["entity"], size_t{114});
-	CHECK_EQ(counts["feature"], size_t{46});
+	CHECK_EQ(counts["feature"], size_t{48});
 	CHECK_EQ(counts["structure"], size_t{81});
-	CHECK_EQ(counts["plugin"], size_t{23});
+	CHECK_EQ(counts["plugin"], size_t{22});
 	for (const KindSchema &k : schemas.Kinds())
 		CHECK(counts[k.id] > 0);
 }

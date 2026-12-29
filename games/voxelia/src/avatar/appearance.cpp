@@ -1,5 +1,7 @@
 #include "voxelia/avatar/appearance.hpp"
 
+#include "data_io.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -16,6 +18,7 @@
 #include <sdl3/render/canvas.hpp>
 
 #include "voxelia/avatar/geometry.hpp"
+#include "voxelia/avatar/piece.hpp"
 #include "voxelia/avatar/voxel_io.hpp"
 
 namespace voxelia::avatar {
@@ -406,9 +409,78 @@ const char *BodyPlanId(BodyPlan b) noexcept {
 	case BodyPlan::Avian: return "avian";
 	case BodyPlan::Reptilian: return "reptilian";
 	case BodyPlan::Merfolk: return "merfolk";
+	case BodyPlan::Satyr: return "satyr";
+	case BodyPlan::Beast: return "beast";
+	case BodyPlan::Quadruped: return "quadruped";
+	case BodyPlan::Octopus: return "octopus";
+	case BodyPlan::Scorpion: return "scorpion";
+	case BodyPlan::Crab: return "crab";
+	case BodyPlan::Insect: return "insect";
+	case BodyPlan::Centipede: return "centipede";
+	case BodyPlan::Slime: return "slime";
+	case BodyPlan::Ghost: return "ghost";
+	case BodyPlan::Dryad: return "dryad";
+	case BodyPlan::Wheel: return "wheel";
+	case BodyPlan::Tracks: return "tracks";
+	case BodyPlan::Hover: return "hover";
 	default: return "humanoid";
 	}
 }
+LowerTraits LowerTraitsOf(BodyPlan plan) noexcept {
+	switch (plan) {
+	case BodyPlan::Centaur:
+	case BodyPlan::Quadruped: return {.width = true, .length = true, .spread = true};
+	case BodyPlan::Lamia:
+	case BodyPlan::Merfolk: return {.width = true, .length = true, .spread = true};
+	case BodyPlan::Arachnid: return {.limbs = 8, .least = 4, .most = 12, .step = 2, .width = true, .length = true, .spread = true};
+	case BodyPlan::Scorpion: return {.limbs = 8, .least = 4, .most = 10, .step = 2, .width = true, .length = true, .spread = true};
+	case BodyPlan::Crab: return {.limbs = 8, .least = 4, .most = 10, .step = 2, .width = true, .spread = true};
+	case BodyPlan::Insect: return {.limbs = 6, .least = 4, .most = 8, .step = 2, .width = true, .length = true, .spread = true};
+	case BodyPlan::Centipede: return {.limbs = 7, .least = 4, .most = 9, .width = true, .length = true, .spread = true};
+	case BodyPlan::Octopus: return {.limbs = 8, .least = 3, .most = 10, .width = true, .length = true, .spread = true};
+	case BodyPlan::Dryad: return {.limbs = 7, .least = 3, .most = 10, .width = true, .length = true, .spread = true};
+	case BodyPlan::Slime: return {.width = true, .spread = true};
+	case BodyPlan::Ghost:
+	case BodyPlan::Tracks: return {.width = true, .length = true, .spread = true};
+	case BodyPlan::Avian:
+	case BodyPlan::Reptilian:
+	case BodyPlan::Satyr:
+	case BodyPlan::Beast: return {.width = true};
+	case BodyPlan::Wheel: return {.width = true, .spread = true};
+	case BodyPlan::Hover: return {.width = true, .length = true};
+	case BodyPlan::Humanoid: return {.width = true};
+	default: return {};
+	}
+}
+int LowerLimbs(BodyPlan plan, const LowerBody &lower) noexcept {
+	const LowerTraits t = LowerTraitsOf(plan);
+	if (t.limbs == 0)
+		return 0;
+	const int n = std::clamp(lower.limbs == 0 ? t.limbs : lower.limbs, t.least, t.most);
+	return n - (n - t.least) % t.step;
+}
+
+const char *OrnamentShapeId(OrnamentShape s) noexcept {
+	switch (s) {
+	case OrnamentShape::Ring: return "ring";
+	case OrnamentShape::Stud: return "stud";
+	case OrnamentShape::Chain: return "chain";
+	case OrnamentShape::Cuff: return "cuff";
+	case OrnamentShape::Band: return "band";
+	case OrnamentShape::Gem: return "gem";
+	case OrnamentShape::Flower: return "flower";
+	case OrnamentShape::Feather: return "feather";
+	case OrnamentShape::Bow: return "bow";
+	case OrnamentShape::Bell: return "bell";
+	case OrnamentShape::Spikes: return "spikes";
+	case OrnamentShape::Bandage: return "bandage";
+	case OrnamentShape::Blade: return "blade";
+	case OrnamentShape::Light: return "light";
+	default: return "ring";
+	}
+}
+const char *OrnamentSideId(OrnamentSide s) noexcept { return s == OrnamentSide::Right ? "right" : s == OrnamentSide::Left ? "left" : "both"; }
+
 std::optional<BodyPlan> ParseBodyPlan(std::string_view id) {
 	for (uint8_t i = 0; i < uint8_t(BodyPlan::Count); ++i)
 		if (id == BodyPlanId(BodyPlan(i)))
@@ -520,6 +592,8 @@ const char *EarShapeId(EarShape s) noexcept {
 	case EarShape::Round: return "round";
 	case EarShape::Finned: return "finned";
 	case EarShape::Robot: return "robot";
+	case EarShape::Long: return "long";
+	case EarShape::Drooping: return "drooping";
 	default: return "small";
 	}
 }
@@ -1368,6 +1442,7 @@ void ApplySpecies(Appearance &a, Species species, Gender gender) {
 		}
 	if (int(a.appendices.size()) > a.budgets.maxAppendices)
 		a.appendices.resize(size_t(a.budgets.maxAppendices));
+	FitToWorld(a);
 }
 
 Appearance SkinAppearance(std::string_view skin) {
@@ -1406,10 +1481,10 @@ const SocketDef *FindSocket(std::string_view id) {
 }
 std::vector<std::string> AppendixVariants(AppendixType type) {
 	switch (type) {
-	case AppendixType::Tail: return {"feline", "tiger", "canine", "horse", "lizard", "feather", "robot"};
-	case AppendixType::Ears: return {"feline", "tiger", "elf", "fox", "rabbit", "fin", "round", "robot"};
-	case AppendixType::Horns: return {"straight", "curved", "ram", "antlers", "antennae"};
-	case AppendixType::Wings: return {"feather", "bat", "insect", "mech"};
+	case AppendixType::Tail: return {"feline", "tiger", "lion", "canine", "fox", "rabbit", "horse", "monkey", "pig", "beaver", "lizard", "dragon", "demon", "scorpion", "fish", "feather", "peacock", "robot"};
+	case AppendixType::Ears: return {"feline", "tiger", "canine", "fox", "rabbit", "lop", "mouse", "round", "bat", "horse", "cow", "elephant", "elf", "fin", "robot"};
+	case AppendixType::Horns: return {"straight", "curved", "ram", "antlers", "antennae", "unicorn", "rhino", "bull", "demon", "ibex", "twisted", "crown", "broken", "crystal"};
+	case AppendixType::Wings: return {"feather", "angel", "phoenix", "bat", "dragon", "skeletal", "insect", "butterfly", "leaf", "crystal", "mech"};
 	case AppendixType::Fins: return {"dorsal", "side", "crest"};
 	case AppendixType::Tentacles: return {"smooth", "spotted"};
 	case AppendixType::Wheels: return {"standard"};
@@ -1461,6 +1536,59 @@ std::vector<Appendix> DefaultAppendixSet() {
 	add(AppendixType::RobotTail, 1, 0.7f, 1.0f, 0.5f, false, true, "metal", "glow");
 	add(AppendixType::Spines, 1, 0.8f, 0.9f, 0.7f, false, true, "accent", "secondary");
 	return out;
+}
+
+std::pair<int, int> AppendixCounts(AppendixType type) noexcept {
+	switch (type) {
+	case AppendixType::Tail:
+	case AppendixType::RobotTail:
+	case AppendixType::Spines: return {1, 9};
+	case AppendixType::Tentacles: return {1, 8};
+	case AppendixType::Horns: return {1, 6};
+	case AppendixType::Wings: return {1, 3};
+	case AppendixType::Ears:
+	case AppendixType::Wheels: return {1, 2};
+	default: return {1, 1};
+	}
+}
+
+Appendix MakeAppendix(AppendixType type, std::string_view variant) {
+	Appendix ap;
+	ap.type = type;
+	ap.variant = variant.empty() ? DefaultAppendixVariant(type) : std::string(variant);
+	const std::string_view v = ap.variant;
+	switch (type) {
+	case AppendixType::Tail:
+		ap.colorRole = "hair", ap.accentRole = "secondary";
+		if (v == "lizard" || v == "dragon" || v == "demon" || v == "scorpion" || v == "fish" || v == "feather" || v == "peacock")
+			ap.colorRole = "primary", ap.accentRole = "accent";
+		else if (v == "robot")
+			ap.colorRole = "metal", ap.accentRole = "glow";
+		break;
+	case AppendixType::RobotTail:
+	case AppendixType::Wheels:
+	case AppendixType::Tracks: ap.colorRole = "metal", ap.accentRole = type == AppendixType::RobotTail ? "glow" : "accent", ap.physics = type == AppendixType::RobotTail; break;
+	case AppendixType::Ears:
+		ap.count = 2, ap.physics = false;
+		ap.colorRole = v == "elf" || v == "elephant" ? "skin" : v == "robot" ? "metal" : v == "fin" ? "accent" : "hair";
+		ap.accentRole = v == "robot" ? "glow" : v == "fin" ? "primary" : "skin";
+		break;
+	case AppendixType::Horns:
+		ap.count = v == "unicorn" || v == "rhino" ? 1 : 2, ap.physics = v == "antennae";
+		ap.colorRole = v == "crystal" ? "glow" : v == "antennae" ? "hair" : "leather", ap.accentRole = v == "crystal" || v == "antennae" ? "accent" : "secondary";
+		break;
+	case AppendixType::Wings:
+		ap.deployable = true;
+		if (v == "skeletal")
+			ap.colorRole = "secondary";
+		else if (v == "crystal" || v == "phoenix")
+			ap.colorRole = "accent", ap.accentRole = "glow";
+		else if (v == "mech")
+			ap.colorRole = "metal", ap.accentRole = "glow";
+		break;
+	default: break;
+	}
+	return ap;
 }
 
 PaletteRole RoleFromName(std::string_view name) {
@@ -1691,8 +1819,15 @@ BudgetStats ComputeStats(const Appearance &a) {
 	s.layers = int(a.layers.size());
 	s.appendices = int(a.appendices.size());
 	s.shapes = int(a.shapes.size());
-	for (const Quad &q : BuildGeometry(a).quads)
+	GeometryOptions noPieces;
+	noPieces.noPieces = true;
+	for (const Quad &q : BuildGeometry(a, noPieces).quads)
 		s.triangles += q.p[2] == q.p[3] ? 1 : 2;
+	s.pieces = int(a.pieces.size());
+	for (const MeshPiece &p : a.pieces)
+		s.pieceTriangles += int(p.Mesh().TriangleCount()) * (p.mirror ? 2 : 1);
+	const math::FAABB box = AvatarBounds(a);
+	s.size = box.max - box.min;
 	for (const CustomVoxelLayer &cl : a.customLayers) {
 		if (!cl.visible)
 			continue;
@@ -1739,11 +1874,11 @@ Validation Validate(const Appearance &a, const BudgetLimits &limits) {
 	auto warn = [&](std::string key) { v.warnings.push_back(std::move(key)); };
 	const Proportions &p = a.rig.proportions;
 	const auto inRange = [](float x, float lo, float hi) { return x >= lo && x <= hi; };
-	if (!inRange(p.globalScale, 0.55f, limits.maxGlobalScale))
+	if (!inRange(p.globalScale, parameters::body::kGlobalScale.min, limits.maxGlobalScale))
 		err("avatar.error.scale");
 	if (!inRange(p.shoulderWidth, 0.7f, 1.6f) || !inRange(p.waist, 0.65f, 1.6f) || !inRange(p.torsoDepth, 0.65f, 1.6f) ||
 		!inRange(p.torsoLength, 0.75f, 1.35f) || !inRange(p.headScale, 0.75f, 1.55f) || !inRange(p.legLength, 0.65f, 1.45f) ||
-		!inRange(p.armLength, 0.65f, 1.45f) || !inRange(p.armThickness, 0.65f, 1.6f))
+		!inRange(p.armLength, 0.65f, 1.45f) || !inRange(p.armThickness, 0.65f, 1.6f) || !inRange(p.bust, 0.f, 2.f))
 		err("avatar.error.proportions");
 	if (int(a.layers.size()) > limits.maxLayers)
 		err("avatar.error.layers");
@@ -1757,6 +1892,10 @@ Validation Validate(const Appearance &a, const BudgetLimits &limits) {
 		err("avatar.error.shapes");
 	if (v.stats.triangles > limits.maxTriangles)
 		err("avatar.error.triangles");
+	if (v.stats.pieces > int(PieceLimits{}.pieces) || v.stats.pieceTriangles > int(PieceLimits{}.allTriangles))
+		err("avatar.error.pieces");
+	if (!FitsWorld({{}, v.stats.size}))
+		err("avatar.error.size");
 	if (v.stats.emitters > limits.maxEmitters)
 		warn("avatar.warning.emitters"); // les suivantes brillent sans éclairer le décor
 	for (const AvatarLayer &l : a.layers) {
@@ -2024,19 +2163,22 @@ void TrimText(std::string &s, size_t max) {
 		--end;
 	s.resize(end);
 }
-float Bounded(float v, float lo, float hi, float def) { return std::isfinite(v) ? std::clamp(v, lo, hi) : def; }
+
+using math::F32Parameter;
+using math::I32Parameter;
 
 struct Writer {
 	static constexpr bool kReads = false;
 	NodePtr n = Node::MakeObject();
-	void F(const char *k, float &v, float, float) { n->Set(k, Node::MakeFloat(std::round(double(v) * 1000.) / 1000.)); }
+	void F(const char *k, float &v, const F32Parameter &) { n->Set(k, Node::MakeFloat(std::round(double(v) * 1000.) / 1000.)); }
+	void I(const char *k, int &v, const I32Parameter &) { I(k, v, 0, 0); }
 	void I(const char *k, int &v, int, int) { n->Set(k, Node::MakeInt(v)); }
 	void B(const char *k, bool &v) { n->Set(k, Node::MakeBool(v)); }
 	void S(const char *k, std::string &v, size_t = kMaxText) { n->Set(k, Node::MakeString(v)); }
 	void Role(const char *k, std::string &v) { S(k, v); }
 	void C(const char *k, sdl3::Color &v) { n->Set(k, Node::MakeString(HexOf(v))); }
 	template <typename T> void E(const char *k, T &v, const char *(*id)(T) noexcept) { n->Set(k, Node::MakeString(id(v))); }
-	void V3(const char *k, std::array<float, 3> &v, float, float) {
+	void V3(const char *k, std::array<float, 3> &v, const F32Parameter &) {
 		NodePtr arr = Node::MakeArray();
 		for (float f : v)
 			arr->Push(Node::MakeFloat(std::round(double(f) * 1000.) / 1000.));
@@ -2069,10 +2211,11 @@ struct Reader {
 	static constexpr bool kReads = true;
 	NodePtr n;
 	[[nodiscard]] NodePtr At(const char *k) const { return n && n->IsObject() ? n->Get(k) : nullptr; }
-	void F(const char *k, float &v, float lo, float hi) {
+	void F(const char *k, float &v, const F32Parameter &p) {
 		if (const NodePtr f = At(k); f && f->IsNumber())
-			v = Bounded(f->AsFloat(v), lo, hi, v);
+			v = p.WithDefault(v).Clamp(f->AsFloat(v));
 	}
+	void I(const char *k, int &v, const I32Parameter &p) { I(k, v, p.min, p.max); }
 	void I(const char *k, int &v, int lo, int hi) {
 		if (const NodePtr f = At(k); f && f->IsNumber())
 			v = int(std::clamp<int64_t>(f->AsInt(v), lo, hi));
@@ -2102,10 +2245,10 @@ struct Reader {
 			if (s == id(T(i)))
 				v = T(i);
 	}
-	void V3(const char *k, std::array<float, 3> &v, float lo, float hi) {
+	void V3(const char *k, std::array<float, 3> &v, const F32Parameter &p) {
 		if (const NodePtr f = At(k); f && f->IsArray())
 			for (size_t i = 0; i < 3 && i < f->Size(); ++i)
-				v[i] = Bounded(f->At(i)->AsFloat(v[i]), lo, hi, v[i]);
+				v[i] = p.WithDefault(v[i]).Clamp(f->At(i)->AsFloat(v[i]));
 	}
 	template <typename Fn> void Obj(const char *k, Fn &&fn) {
 		if (const NodePtr f = At(k); f && f->IsObject()) {
@@ -2141,7 +2284,8 @@ struct Reader {
 /// Ramène chaque champ dans ses bornes, d'où qu'il vienne.
 struct Clamper {
 	static constexpr bool kReads = false;
-	void F(const char *, float &v, float lo, float hi) { v = Bounded(v, lo, hi, std::clamp(1.f, lo, hi)); }
+	void F(const char *, float &v, const F32Parameter &p) { v = p.Clamp(v); }
+	void I(const char *, int &v, const I32Parameter &p) { v = p.Clamp(v); }
 	void I(const char *, int &v, int lo, int hi) { v = std::clamp(v, lo, hi); }
 	void B(const char *, bool &) {}
 	void S(const char *, std::string &v, size_t max = kMaxText) { TrimText(v, max); }
@@ -2154,9 +2298,9 @@ struct Clamper {
 		if (uint8_t(v) >= uint8_t(T::Count))
 			v = T(0);
 	}
-	void V3(const char *, std::array<float, 3> &v, float lo, float hi) {
+	void V3(const char *, std::array<float, 3> &v, const F32Parameter &p) {
 		for (float &f : v)
-			f = Bounded(f, lo, hi, std::clamp(0.f, lo, hi));
+			f = p.Clamp(f);
 	}
 	template <typename Fn> void Obj(const char *, Fn &&fn) { fn(*this); }
 	template <typename T, typename Fn> void Arr(const char *, std::vector<T> &items, size_t max, Fn &&fn) {
@@ -2182,7 +2326,8 @@ struct Hasher {
 		h ^= h >> 32;
 	}
 	void Text(std::string_view s) { Add(core::HashString(s) ^ s.size()); }
-	void F(const char *, float &v, float, float) { Add(uint64_t(int64_t(std::lround(v * 1000.f)))); }
+	void F(const char *, float &v, const F32Parameter &) { Add(uint64_t(int64_t(std::lround(v * 1000.f)))); }
+	void I(const char *, int &v, const I32Parameter &) { Add(uint64_t(v)); }
 	void I(const char *, int &v, int, int) { Add(uint64_t(v)); }
 	void B(const char *, bool &v) { Add(v ? 1 : 2); }
 	void S(const char *k, std::string &v, size_t = 0) {
@@ -2192,9 +2337,9 @@ struct Hasher {
 	void Role(const char *, std::string &v) { Text(v); }
 	void C(const char *, sdl3::Color &v) { Add(uint64_t(v.r) | uint64_t(v.g) << 8 | uint64_t(v.b) << 16); }
 	template <typename T> void E(const char *, T &v, const char *(*)(T) noexcept) { Add(uint64_t(v)); }
-	void V3(const char *k, std::array<float, 3> &v, float lo, float hi) {
+	void V3(const char *k, std::array<float, 3> &v, const F32Parameter &p) {
 		for (float &f : v)
-			F(k, f, lo, hi);
+			F(k, f, p);
 	}
 	template <typename Fn> void Obj(const char *, Fn &&fn) { fn(*this); }
 	template <typename T, typename Fn> void Arr(const char *, std::vector<T> &items, size_t, Fn &&fn) {
@@ -2205,20 +2350,32 @@ struct Hasher {
 	void Strings(const char *, std::vector<std::string> &, size_t, size_t) {}
 };
 
+template <typename V> void VisitOrnaments(V &v, const char *key, std::vector<Ornament> &list) {
+	v.Arr(key, list, kMaxOrnaments, [](auto &o, Ornament &x) {
+		o.E("shape", x.shape, OrnamentShapeId);
+		o.E("side", x.side, OrnamentSideId);
+		o.F("at", x.at, parameters::ornament::kAt);
+		o.F("size", x.size, parameters::ornament::kSize);
+		o.Role("role", x.role);
+		o.B("ownColor", x.ownColor);
+		o.C("color", x.color);
+	});
+}
+
 template <typename V> void VisitFace(V &v, Face &f) {
 	v.E("headShape", f.headShape, HeadShapeId);
 	v.E("eyeShape", f.eyeShape, EyeShapeId);
-	v.F("eyeSize", f.eyeSize, 0.5f, 1.6f);
-	v.F("eyeSpacing", f.eyeSpacing, 0.5f, 1.6f);
-	v.F("eyeHeight", f.eyeHeight, -0.4f, 0.4f);
-	v.F("eyeTilt", f.eyeTilt, -1.f, 1.f);
+	v.F("eyeSize", f.eyeSize, parameters::face::kEyeSize);
+	v.F("eyeSpacing", f.eyeSpacing, parameters::face::kEyeSpacing);
+	v.F("eyeHeight", f.eyeHeight, parameters::face::kEyeHeight);
+	v.F("eyeTilt", f.eyeTilt, parameters::face::kEyeTilt);
 	v.B("eyeTracking", f.eyeTracking);
 	v.B("autoBlink", f.autoBlink);
 	v.B("pupilDilation", f.pupilDilation);
-	v.F("blinkIntervalSec", f.blinkMin, 0.5f, 12.f);
-	v.F("blinkMin", f.blinkMin, 0.5f, 12.f);
-	v.F("blinkMax", f.blinkMax, 0.5f, 12.f);
-	v.F("eyeEmission", f.eyeEmission, 0.f, 4.f);
+	v.F("blinkIntervalSec", f.blinkMin, parameters::face::kBlinkMin);
+	v.F("blinkMin", f.blinkMin, parameters::face::kBlinkMin);
+	v.F("blinkMax", f.blinkMax, parameters::face::kBlinkMax);
+	v.F("eyeEmission", f.eyeEmission, parameters::face::kEyeEmission);
 	v.C("irisColor", f.irisColor);
 	v.B("heterochromia", f.heterochromia);
 	v.Obj("overrides", [&](auto &o) {
@@ -2227,21 +2384,26 @@ template <typename V> void VisitFace(V &v, Face &f) {
 	});
 	v.C("scleraColor", f.scleraColor);
 	v.E("mouth", f.mouth, MouthShapeId);
-	v.F("mouthScale", f.mouthScale, 0.5f, 1.6f);
-	v.F("mouthOffsetX", f.mouthOffsetX, -0.5f, 0.5f);
-	v.F("mouthOffsetY", f.mouthOffsetY, -0.4f, 0.4f);
-	v.F("mouthTilt", f.mouthTilt, -1.f, 1.f);
+	v.F("mouthScale", f.mouthScale, parameters::face::kMouthScale);
+	v.F("mouthOffsetX", f.mouthOffsetX, parameters::face::kMouthOffsetX);
+	v.F("mouthOffsetY", f.mouthOffsetY, parameters::face::kMouthOffsetY);
+	v.F("mouthTilt", f.mouthTilt, parameters::face::kMouthTilt);
 	v.C("mouthColor", f.mouthColor);
 	v.E("nose", f.nose, NoseShapeId);
-	v.F("noseScale", f.noseScale, 0.5f, 1.6f);
-	v.F("noseOffsetY", f.noseOffsetY, -0.4f, 0.4f);
+	v.F("noseScale", f.noseScale, parameters::face::kNoseScale);
+	v.F("noseOffsetY", f.noseOffsetY, parameters::face::kNoseOffsetY);
 	v.E("brow", f.brow, BrowShapeId);
-	v.F("browTilt", f.browTilt, -1.f, 1.f);
+	v.F("browTilt", f.browTilt, parameters::face::kBrowTilt);
 	v.E("ears", f.ears, EarShapeId);
-	v.F("earScale", f.earScale, 0.5f, 1.8f);
+	v.F("earScale", f.earScale, parameters::face::kEarScale);
+	v.V3("earOffset", f.earOffset, parameters::face::kEarOffset);
+	v.V3("earRotation", f.earRotation, parameters::kTilt);
+	v.B("earOwnColor", f.earOwnColor);
+	v.C("earColor", f.earColor);
+	VisitOrnaments(v, "earOrnaments", f.earOrnaments);
 	v.E("defaultExpression", f.defaultExpression, ExpressionId);
 	v.E("hair", f.hair, HairStyleId);
-	v.F("hairLength", f.hairLength, 0.f, 1.6f);
+	v.F("hairLength", f.hairLength, parameters::face::kHairLength);
 	v.B("hairPhysics", f.hairPhysics);
 	v.C("hairColor", f.hairColor);
 	v.E("beard", f.beard, BeardStyleId);
@@ -2271,15 +2433,29 @@ template <typename V> void VisitRig(V &v, Rig &r) {
 	});
 	v.Obj("proportions", [&](auto &o) {
 		Proportions &p = r.proportions;
-		o.F("globalScale", p.globalScale, 0.55f, 1.65f);
-		o.F("shoulderWidth", p.shoulderWidth, 0.7f, 1.6f);
-		o.F("waist", p.waist, 0.65f, 1.6f);
-		o.F("torsoDepth", p.torsoDepth, 0.65f, 1.6f);
-		o.F("torsoLength", p.torsoLength, 0.75f, 1.35f);
-		o.F("headScale", p.headScale, 0.75f, 1.55f);
-		o.F("legLength", p.legLength, 0.65f, 1.45f);
-		o.F("armLength", p.armLength, 0.65f, 1.45f);
-		o.F("armThickness", p.armThickness, 0.65f, 1.6f);
+		o.F("globalScale", p.globalScale, parameters::body::kGlobalScale);
+		o.F("shoulderWidth", p.shoulderWidth, parameters::body::kShoulderWidth);
+		o.F("waist", p.waist, parameters::body::kWaist);
+		o.F("torsoDepth", p.torsoDepth, parameters::body::kTorsoDepth);
+		o.F("torsoLength", p.torsoLength, parameters::body::kTorsoLength);
+		o.F("headScale", p.headScale, parameters::body::kHeadScale);
+		o.F("legLength", p.legLength, parameters::body::kLegLength);
+		o.F("armLength", p.armLength, parameters::body::kArmLength);
+		o.F("armThickness", p.armThickness, parameters::body::kArmThickness);
+		o.F("bust", p.bust, parameters::body::kBust);
+	});
+	v.Obj("lower", [&](auto &o) {
+		LowerBody &l = r.lower;
+		o.F("width", l.width, parameters::body::kLowerWidth);
+		o.F("length", l.length, parameters::body::kLowerLength);
+		o.F("spread", l.spread, parameters::body::kLowerSpread);
+		o.I("limbs", l.limbs, parameters::body::kLowerLimbs);
+		o.Role("colorRole", l.colorRole);
+		o.Role("accentRole", l.accentRole);
+		o.B("ownColors", l.ownColors);
+		o.C("color", l.color);
+		o.C("accentColor", l.accentColor);
+		VisitOrnaments(o, "ornaments", l.ornaments);
 	});
 	v.Obj("limbRoles", [&](auto &o) {
 		static constexpr const char *kLimbs[4] = {"armRight", "armLeft", "legRight", "legLeft"};
@@ -2290,9 +2466,9 @@ template <typename V> void VisitRig(V &v, Rig &r) {
 
 template <typename V> void VisitLayer(V &v, AvatarLayer &l) {
 	v.E("slot", l.slot, SlotId);
-	v.I("priority", l.priority, 0, 999);
+	v.I("priority", l.priority, parameters::layer::kPriority);
 	v.E("mode", l.mode, LayerModeId);
-	v.F("shellOffset", l.shellOffset, 0.f, 0.25f);
+	v.F("shellOffset", l.shellOffset, parameters::layer::kShellOffset);
 	v.B("visible", l.visible);
 	if constexpr (V::kReads) { // première version du format
 		v.B("hideBodyVoxels", l.hideBodyVoxels);
@@ -2312,8 +2488,8 @@ template <typename V> void VisitLayer(V &v, AvatarLayer &l) {
 		std::string type = "verlet";
 		o.S("type", type);
 		o.B("enabled", l.physics);
-		o.F("stiffness", l.stiffness, 0.f, 1.f);
-		o.F("damping", l.damping, 0.f, 1.f);
+		o.F("stiffness", l.stiffness, parameters::layer::kStiffness);
+		o.F("damping", l.damping, parameters::layer::kDamping);
 	});
 }
 
@@ -2327,8 +2503,8 @@ template <typename V> void VisitAppearance(V &v, Appearance &a, const BudgetLimi
 	v.E("species", a.species, SpeciesId);
 	v.Obj("meta", [&](auto &o) {
 		o.S("name", a.name);
-		o.F("worldVoxelScale", a.fx.worldVoxelScale, 0.25f, 16.f);
-		o.I("subVoxelResolution", a.fx.subVoxelResolution, 1, 4);
+		o.F("worldVoxelScale", a.fx.worldVoxelScale, parameters::surface::kWorldVoxelScale);
+		o.I("subVoxelResolution", a.fx.subVoxelResolution, parameters::surface::kSubVoxelResolution);
 		o.Strings("tags", a.tags, 12, 24);
 	});
 	v.Obj("rig", [&](auto &o) { VisitRig(o, a.rig); });
@@ -2338,8 +2514,8 @@ template <typename V> void VisitAppearance(V &v, Appearance &a, const BudgetLimi
 				PaletteEntry &p = a.palette[i];
 				e.C("hex", p.color);
 				e.E("mat", p.material, MaterialId);
-				e.F("roughness", p.roughness, 0.f, 1.f);
-				e.F("emission", p.emission, 0.f, 8.f);
+				e.F("roughness", p.roughness, parameters::surface::kRoughness);
+				e.F("emission", p.emission, parameters::surface::kEmission);
 				e.E("pattern", p.pattern, PatternId);
 			});
 	});
@@ -2348,21 +2524,27 @@ template <typename V> void VisitAppearance(V &v, Appearance &a, const BudgetLimi
 	v.Arr("appendices", a.appendices, size_t(limits.maxAppendices), [](auto &o, Appendix &ap) {
 		o.E("type", ap.type, AppendixId);
 		o.S("variant", ap.variant, 24);
-		o.I("count", ap.count, 1, 9);
-		o.F("size", ap.size, 0.3f, 2.f);
-		o.F("length", ap.length, 0.3f, 2.f);
-		o.F("spread", ap.spread, 0.f, 2.f);
+		o.I("count", ap.count, 1, AppendixCounts(ap.type).second);
+		o.F("size", ap.size, parameters::appendix::kSize);
+		o.F("length", ap.length, parameters::appendix::kLength);
+		o.F("spread", ap.spread, parameters::appendix::kSpread);
 		o.B("deployable", ap.deployable);
 		o.B("physics", ap.physics);
 		o.Role("colorRole", ap.colorRole);
 		o.Role("accentRole", ap.accentRole);
+		o.V3("offset", ap.offset, parameters::appendix::kOffset);
+		o.V3("rotation", ap.rotation, parameters::kTilt);
+		o.B("ownColors", ap.ownColors);
+		o.C("color", ap.color);
+		o.C("accentColor", ap.accentColor);
+		VisitOrnaments(o, "ornaments", ap.ornaments);
 	});
 	v.Arr("shapes", a.shapes, size_t(limits.maxShapes), [](auto &o, ShapePiece &s) {
 		o.E("kind", s.kind, ShapeKindId);
 		o.E("anchor", s.anchor, BodyAnchorId);
-		o.V3("offset", s.offset, -1.f, 1.f);
-		o.V3("size", s.size, 0.02f, 1.f);
-		o.V3("rotation", s.rotation, -180.f, 180.f);
+		o.V3("offset", s.offset, parameters::shape::kOffset);
+		o.V3("size", s.size, parameters::shape::kSize);
+		o.V3("rotation", s.rotation, parameters::kTilt);
 		o.Role("role", s.role);
 		o.B("mirror", s.mirror);
 		o.B("visible", s.visible);
@@ -2378,7 +2560,7 @@ template <typename V> void VisitAppearance(V &v, Appearance &a, const BudgetLimi
 		o.B("dithering", a.fx.dithering);
 		o.B("outline", a.fx.outline);
 		o.B("celShading", a.fx.celShading);
-		o.F("wear", a.fx.wear, 0.f, 1.f);
+		o.F("wear", a.fx.wear, parameters::surface::kWear);
 		o.B("mud", a.fx.mud);
 		o.B("dust", a.fx.dust);
 		o.B("snow", a.fx.snow);
@@ -2386,7 +2568,7 @@ template <typename V> void VisitAppearance(V &v, Appearance &a, const BudgetLimi
 	});
 }
 
-constexpr size_t kMaxCustomLayers = 8;
+constexpr size_t kMaxCustomLayers = parameters::avatarLimits::kCustomLayers;
 
 } // namespace
 
@@ -2419,7 +2601,7 @@ void Sanitize(Appearance &a, const BudgetLimits &limits) {
 		g.subVoxel = g.subVoxel >= 4 ? 4 : g.subVoxel >= 2 ? 2 : 1;
 		if (uint8_t(g.anchor) >= uint8_t(BodyAnchor::Count))
 			g.anchor = BodyAnchor::Head;
-		c.V3("offset", g.offset, -1.f, 1.f);
+		c.V3("offset", g.offset, parameters::voxels::kOffset);
 		for (Voxel &v : g.voxels) {
 			if (v.Empty())
 				continue;
@@ -2429,10 +2611,17 @@ void Sanitize(Appearance &a, const BudgetLimits &limits) {
 				v.material = 0;
 		}
 	}
+	SanitizePieces(a);
+	SanitizeClips(a);
 	a.budgets = limits; // les plafonds ne viennent jamais d'un fichier
 	a.fx.liveMud = std::min<uint8_t>(a.fx.liveMud, 3);
 	a.fx.liveDust = std::min<uint8_t>(a.fx.liveDust, 3);
 	a.fx.liveSnow = std::min<uint8_t>(a.fx.liveSnow, 3);
+	FitToWorld(a);
+}
+
+uint64_t ContentHash(const Appearance &a) {
+	return AppearanceHash(a) ^ (a.clips.empty() && a.sounds.empty() ? 0ull : ClipsHash(a));
 }
 
 uint64_t AppearanceHash(const Appearance &a) {
@@ -2444,7 +2633,7 @@ uint64_t AppearanceHash(const Appearance &a) {
 		const CustomVoxelGrid &g = l.grid;
 		v.Add(uint64_t(g.anchor) | uint64_t(g.sx) << 8 | uint64_t(g.sy) << 16 | uint64_t(g.sz) << 24 | uint64_t(g.subVoxel) << 32 | uint64_t(l.visible) << 40 | uint64_t(l.hideBody) << 41);
 		for (float f : g.offset)
-			v.F("", f, 0.f, 0.f);
+			v.F("", f, parameters::kUnit);
 		size_t empty = 0;
 		for (const Voxel &x : g.voxels) {
 			if (x.Empty()) {
@@ -2454,6 +2643,9 @@ uint64_t AppearanceHash(const Appearance &a) {
 			v.Add(uint64_t(x.r) | uint64_t(x.g) << 8 | uint64_t(x.b) << 16 | uint64_t(x.material) << 24 | uint64_t(empty) << 32);
 			empty = 0;
 		}
+	}
+	if (!a.pieces.empty()) {
+		v.Add(PiecesHash(a));
 	}
 	for (const PaletteEntry &e : a.gear)
 		v.Add(uint64_t(e.color.r) | uint64_t(e.color.g) << 8 | uint64_t(e.color.b) << 16 | uint64_t(e.material) << 24);
@@ -2477,6 +2669,20 @@ NodePtr ToNode(const Appearance &a) {
 		custom->Push(n);
 	}
 	w.n->Set("custom_vox", custom);
+	NodePtr pieces = Node::MakeArray(), images = Node::MakeArray();
+	for (const MeshPiece &p : a.pieces)
+		pieces->Push(PieceToNode(p));
+	for (const PieceImage &i : a.images)
+		images->Push(ImageToNode(i));
+	w.n->Set("pieces", pieces);
+	w.n->Set("images", images);
+	NodePtr clips = Node::MakeArray(), sounds = Node::MakeArray();
+	for (const AvatarClip &c : a.clips)
+		clips->Push(ClipToNode(c));
+	for (const AvatarSound &s : a.sounds)
+		sounds->Push(SoundToNode(s));
+	w.n->Set("clips", clips);
+	w.n->Set("sounds", sounds);
 	NodePtr budgets = Node::MakeObject(); // à titre d'information pour les autres outils
 	budgets->Set("maxActiveVoxels", Node::MakeInt(a.budgets.maxActiveVoxels));
 	budgets->Set("maxEmitters", Node::MakeInt(a.budgets.maxEmitters));
@@ -2520,6 +2726,26 @@ std::optional<Appearance> FromNode(const NodePtr &j) {
 			a.customLayers.push_back(std::move(cl));
 		}
 	}
+	if (const NodePtr arr = j->Get("images"); arr && arr->IsArray())
+		for (const NodePtr &n : arr->AsArray())
+			if (a.images.size() < PieceLimits{}.images)
+				if (auto i = ImageFromNode(n))
+					a.images.push_back(std::move(*i));
+	if (const NodePtr arr = j->Get("pieces"); arr && arr->IsArray())
+		for (const NodePtr &n : arr->AsArray())
+			if (a.pieces.size() < PieceLimits{}.pieces)
+				if (auto p = PieceFromNode(n))
+					a.pieces.push_back(std::move(*p));
+	if (const NodePtr arr = j->Get("clips"); arr && arr->IsArray())
+		for (const NodePtr &n : arr->AsArray())
+			if (a.clips.size() < ClipLimits{}.clips)
+				if (auto c = ClipFromNode(n))
+					a.clips.push_back(std::move(*c));
+	if (const NodePtr arr = j->Get("sounds"); arr && arr->IsArray())
+		for (const NodePtr &n : arr->AsArray())
+			if (a.sounds.size() < ClipLimits{}.sounds)
+				if (auto s = SoundFromNode(n))
+					a.sounds.push_back(std::move(*s));
 	Sanitize(a, limits);
 	return a;
 }
@@ -2539,7 +2765,7 @@ std::optional<Appearance> FromJsonText(std::string_view text) {
 
 namespace {
 constexpr std::string_view kSharePrefix = "VXA2:", kSharePrefixV1 = "VXA1:";
-constexpr size_t kMaxShareJson = 2u << 20; // plafond de décompression : une bombe est refusée
+constexpr size_t kMaxShareJson = 8u << 20; // plafond de décompression : une bombe est refusée
 constexpr std::string_view kPngKeyword = "voxelia-avatar";
 
 void PutBe32(std::vector<uint8_t> &b, uint32_t v) {
@@ -2585,19 +2811,20 @@ std::optional<Appearance> DecodeShareCode(std::string_view code) {
 	return FromJsonText({reinterpret_cast<const char *>(bytes->data()), bytes->size()});
 }
 
-bool SaveSharePng(const std::string &path, std::span<const uint8_t> rgba, int width, int height, const Appearance &a) {
+std::vector<uint8_t> data::EncodePng(std::span<const uint8_t> rgba, int width, int height, std::string_view text) {
 	if (width <= 0 || height <= 0 || rgba.size() < size_t(width) * size_t(height) * 4)
-		return false;
+		return {};
 	std::vector<uint8_t> out(kPngMagic.begin(), kPngMagic.end()), chunk;
 	PutBe32(chunk, uint32_t(width));
 	PutBe32(chunk, uint32_t(height));
 	chunk.insert(chunk.end(), {8, 6, 0, 0, 0}); // 8 bits, RGBA
 	PutPngChunk(out, "IHDR", chunk);
-	const std::string code = EncodeShareCode(a);
-	chunk.assign(kPngKeyword.begin(), kPngKeyword.end());
-	chunk.push_back(0);
-	chunk.insert(chunk.end(), code.begin(), code.end());
-	PutPngChunk(out, "tEXt", chunk);
+	if (!text.empty()) {
+		chunk.assign(kPngKeyword.begin(), kPngKeyword.end());
+		chunk.push_back(0);
+		chunk.insert(chunk.end(), text.begin(), text.end());
+		PutPngChunk(out, "tEXt", chunk);
+	}
 	std::vector<uint8_t> raw;
 	raw.reserve(size_t(height) * (size_t(width) * 4 + 1));
 	for (int y = 0; y < height; ++y) {
@@ -2608,9 +2835,14 @@ bool SaveSharePng(const std::string &path, std::span<const uint8_t> rgba, int wi
 	const auto packed = archive::ZlibCompress(raw, 6);
 	PutPngChunk(out, "IDAT", {packed.data(), packed.size()});
 	PutPngChunk(out, "IEND", {});
+	return out;
+}
+
+bool SaveSharePng(const std::string &path, std::span<const uint8_t> rgba, int width, int height, const Appearance &a) {
+	const std::vector<uint8_t> out = data::EncodePng(rgba, width, height, EncodeShareCode(a));
 	std::ofstream f(path, std::ios::binary);
 	f.write(reinterpret_cast<const char *>(out.data()), std::streamsize(out.size()));
-	return bool(f);
+	return !out.empty() && bool(f);
 }
 
 std::optional<Appearance> LoadSharePng(const std::string &path) {
@@ -2725,6 +2957,7 @@ bool LoadLibrary(const std::string &path, Library &lib) {
 		for (const NodePtr &n : fav->AsArray())
 			if (n->IsString())
 				loaded.favoriteColors.emplace_back(n->AsString());
+	loaded.folder = data::SafeName(Str(j, "folder", ""));
 	EnsureDefaultLibrary(loaded);
 	lib = std::move(loaded);
 	return true;
@@ -2746,6 +2979,7 @@ bool SaveLibrary(const std::string &path, const Library &lib) {
 	for (const std::string &c : lib.favoriteColors)
 		fav->Push(Node::MakeString(c));
 	j->Set("favorites", fav);
+	j->Set("folder", Node::MakeString(lib.folder));
 	const std::filesystem::path p(path);
 	std::error_code ec;
 	std::filesystem::create_directories(p.parent_path(), ec);

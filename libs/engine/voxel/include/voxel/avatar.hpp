@@ -12,6 +12,8 @@
  * droite du personnage = +X. Conventions d'angles (vérifiées par les tests) :
  *  - bras/jambes, X > 0 : le membre part vers l'avant (π/2 : horizontal devant, π : en haut) ;
  *  - bras droit, Z > 0 (bras gauche, Z < 0) : le membre s'écarte du corps ;
+ *  - coude, flexion > 0 : l'avant-bras part vers l'avant du bras (angle total = épaule + coude) ;
+ *  - genou, flexion > 0 : le tibia part vers l'arrière de la cuisse (0 : jambe tendue) ;
  *  - torse, X < 0 : penché en avant ; tête, X > 0 : regarde vers le haut ;
  *  - racine, X = +π/2 : couché sur le dos, tête vers +Z ; X = −π/2 : à plat ventre, tête vers −Z.
  *
@@ -53,10 +55,15 @@ enum class AvatarGesture : uint8_t { None, Wave, WaveBoth, WaveSmall, EquipArmor
 /// Durée d'un geste (s) ; les coucous se jouent ~2,4 s.
 [[nodiscard]] float AvatarGestureDuration(AvatarGesture g) noexcept;
 
+/// Flexion d'un genou ou d'un coude au-delà de laquelle les deux moitiés du membre se toucheraient (radians).
+inline constexpr float kMaxBend = 2.6f;
+
 struct AvatarPose {
 	std::array<math::FVector3, kAvatarParts> rotation{}; // Euler (X, Y, Z) autour du pivot de la partie
 	math::FVector3 rootRotation{};						 // rotation de tout le corps autour de son centre
 	math::FVector3 rootOffset{};						 // translation de tout le corps (blocs)
+	std::array<float, 2> knee{};						 // flexion des genoux (radians) : droit, gauche ; les rigs à six parties ignorent genoux et coudes
+	std::array<float, 2> elbow{};						 // flexion des coudes (radians) : droit, gauche
 };
 
 struct AvatarInput {

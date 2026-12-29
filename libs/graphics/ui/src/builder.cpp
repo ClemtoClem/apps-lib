@@ -676,6 +676,13 @@ WidgetBuilder Slider(float min, float max) {
 	WidgetBuilder b(wt::slider);
 	b.Spec().valueMin = min;
 	b.Spec().valueMax = max;
+	b.Spec().step = 0.f; // continu
+	b.Spec().stepOrigin = min;
+	return b;
+}
+WidgetBuilder Slider(const math::F32Parameter &p) {
+	WidgetBuilder b = Slider(p.min, p.max).Value(p.value).ShowValue(p.decimals, p.suffix).Step(p.step);
+	b.Spec().stepOrigin = p.value;
 	return b;
 }
 WidgetBuilder Joystick() { return WidgetBuilder(wt::joystick); }
@@ -841,6 +848,9 @@ WidgetBuilder VectorField(std::string_view label, std::span<const float> values,
 						 }));
 	return Column().Class("vector-field").Gap(3).Children({Label(label).FontSize(12.f).Opacity(0.75f).Ellipsis(), std::move(fields)});
 }
+WidgetBuilder VectorField(std::string_view label, std::span<const float> values, const math::F32Parameter &p, std::function<void(int, float)> onChange) {
+	return VectorField(label, values, p.step, p.decimals, std::move(onChange), p.suffix, p.min, p.max);
+}
 WidgetBuilder RadioButton(std::string_view label) {
 	WidgetBuilder b(wt::radio);
 	b.Spec().text = std::string(label);
@@ -900,6 +910,7 @@ WidgetBuilder SpinBox(float min, float max, float step) {
 	b.Spec().step = step;
 	return b;
 }
+WidgetBuilder SpinBox(const math::F32Parameter &p) { return SpinBox(p.min, p.max, p.step).Value(p.value).ShowValue(p.decimals, p.suffix); }
 WidgetBuilder Knob(float min, float max) {
 	WidgetBuilder b(wt::knob);
 	b.Spec().valueMin = min;

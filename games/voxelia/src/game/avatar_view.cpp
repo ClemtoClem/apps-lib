@@ -81,6 +81,22 @@ bool RigEdited(const voxel::Model &m) {
 	return false;
 }
 
+/// Texte raccourci de « … » pour tenir dans la largeur (coupé entre deux caractères UTF-8).
+std::string FitText(sdl3::Canvas &c, const std::string &text, float width, float size) {
+	if (c.MeasureText(text, size) <= width)
+		return text;
+	std::string cut = text;
+	while (!cut.empty()) {
+		while (!cut.empty() && (uint8_t(cut.back()) & 0xC0) == 0x80)
+			cut.pop_back();
+		if (!cut.empty())
+			cut.pop_back();
+		if (c.MeasureText(cut + "…", size) <= width)
+			break;
+	}
+	return cut + "…";
+}
+
 } // namespace
 
 // ── Apparence portée ─────────────────────────────────────────────────────────
@@ -148,7 +164,7 @@ uint64_t Game::AvatarImage(const std::shared_ptr<const avatar::AvatarModel> &mod
 		m_renderer->ReleaseModel(e.second.handle);
 		return true;
 	});
-	const uint64_t handle = m_renderer->UploadModel(std::format("avatar:{:016x}:{}", model->Hash(), ++m_avatarAtlasRevision), model->Atlas(), avatar::AvatarModel::kAtlas, avatar::AvatarModel::kAtlas);
+	const uint64_t handle = m_renderer->UploadModel(std::format("avatar:{:016x}:{}", model->Hash(), ++m_avatarAtlasRevision), model->Atlas(), avatar::AvatarModel::kAtlas, model->AtlasHeight());
 	m_avatarTextures[model->Hash()] = {model, handle};
 	return handle;
 }
@@ -165,6 +181,9 @@ void Game::ApplyEmote(AvatarView &v, int code) {
 	if (code == kEmoteClear) {
 		v.manual.reset();
 		v.microTime = 0.f;
+		v.clips.Stop();
+	} else if (code >= kEmoteClip) {
+		v.clips.Play(size_t(code - kEmoteClip));
 	} else if (code >= kEmoteMicro && code < kEmoteMicro + int(avatar::MicroExpression::Count)) {
 		v.micro = avatar::MicroExpression(code - kEmoteMicro);
 		v.microTime = 2.f;
@@ -172,6 +191,24 @@ void Game::ApplyEmote(AvatarView &v, int code) {
 		v.manual = avatar::Expression(code - kEmoteExpression);
 		v.manualTime = 8.f;
 	}
+}
+
+voxel::AvatarPose Game::AnimateAvatar(AvatarView &v, const voxel::AvatarInput &in, const math::FVector3 &at, float dt) {
+	const voxel::AvatarPose base = voxel::ComputeAvatarPose(in);
+	if (!v.look || v.look->clips.empty())
+		return base;
+	std::vector<std::string> cues;
+	const voxel::AvatarPose pose = v.clips.Update(v.look.get(), in, base, dt, m_options.headless ? nullptr : &cues);
+	for (std::string &cue : cues) { // chacun joue chez soi les sons des personnages qu'il voit
+		if (m_oneShots.size() > 64)
+			break;
+		const auto own = std::ranges::find(v.look->sounds, cue, &avatar::AvatarSound::name);
+		OneShot shot{(uint64_t(1) << 62) | m_nextSoundKey++, std::move(cue), at, 0.8f, 6.f};
+		if (own != v.look->sounds.end())
+			shot.sound = std::format("avatar_{:016x}", own->hash), shot.data = own->data;
+		m_oneShots.push_back(std::move(shot));
+	}
+	return pose;
 }
 
 void Game::UpdateExpression(AvatarView &v, avatar::ExpressionInputs in, const math::FVector3 &head, float yaw, float dt) {
@@ -284,7 +321,7 @@ std::vector<voxel::AvatarBox> Game::GearBoxes(const AvatarGear &gear, const avat
 			return;
 		const std::array<float, 4> side{64.f, row, 80.f, row + 16.f}, top{80.f, row, 96.f, row + 16.f};
 		// En vue subjective, l'objet est un peu plus petit et avancé pour ne pas masquer l'écran.
-		out.push_back(voxel::AvatarHeldBox(right, !IsBlockItem(s.id), side, top, firstPerson ? 0.56f : 1.f, (firstPerson ? -0.14f : 0.f) + reach));
+		out.push_back(voxel::AvatarHeldBox(right, !IsBlockItem(s.id), side, top, firstPerson ? 0.56f : 1.f, (firstPerson ? -0.05f : 0.f) + reach));
 	};
 	held(gear.right, true, 0.f);
 	held(gear.left, false, 16.f);
@@ -355,12 +392,16 @@ void Game::DrawAvatar(const AvatarDraw &d) {
 	const bool local = &v == &m_avatar;
 	const bool dressed = DressAvatar(v, d.skin, d.gear.armor, local);
 	const bool rig = m_avatarRigEdited && v.base && PlainSkin(*v.base);
+	if (!rig) {
+		if (!dressed)
+			v.drawn = false;
+		else if (const auto frame = PrepareAvatar(d, d.firstPerson ? 0 : avatar::AvatarLod(d.distance)))
+			EmitAvatar(d, v.instance.Build(*frame, m_sceneVertices));
+		return;
+	}
 	const bool hands = d.state != S::Ride; // au volant, les mains sont prises
-	const float dt = v.lastTime < 0.f ? 0.f : std::clamp(m_entityAnimTime - v.lastTime, 0.f, 0.1f);
 	v.lastTime = m_entityAnimTime;
-	v.origin = d.origin;
-	v.yaw = d.yaw;
-	v.drawn = dressed && !rig;
+	v.drawn = false;
 	const auto emit = [&](uint64_t handle, const math::FMatrix4 &world, size_t first, size_t count, float style, float opacity) {
 		if (count && handle)
 			m_sceneDraws.push_back({handle, world, {d.tint.x, d.tint.y, d.tint.z, style}, {0.18f, 0.f, opacity, 0.f}, uint32_t(first), uint32_t(count)});
@@ -372,7 +413,7 @@ void Game::DrawAvatar(const AvatarDraw &d) {
 	};
 	const size_t first = m_sceneVertices.size();
 
-	if (rig) { // modélisé face à +Z ; le demi-tour est fait en premier, l'inclinaison reste celle du joueur
+	{ // modélisé face à +Z ; le demi-tour est fait en premier, l'inclinaison reste celle du joueur
 		RefreshAvatarGear(v, d.gear, v.base->baseSkin);
 		const std::vector<voxel::PartOffset> pose = AvatarRigPose(d.pose, d.state, d.animTime);
 		voxel::Model &m = *m_avatarRig;
@@ -393,9 +434,17 @@ void Game::DrawAvatar(const AvatarDraw &d) {
 		const math::FMatrix4 world = d.body * math::FMatrix4::Translation(d.pose.rootOffset) * RotationXYZ(d.pose.rootRotation) * RotationY(math::PI);
 		return emit(gearImage(), world, first, m_sceneVertices.size() - first, 1.f, 1.f);
 	}
-	if (!dressed)
-		return;
+}
 
+std::optional<avatar::AvatarFrame> Game::PrepareAvatar(const AvatarDraw &d, int lod) {
+	AvatarView &v = d.view;
+	if (!v.instance.Model())
+		return std::nullopt;
+	const float dt = v.lastTime < 0.f ? 0.f : std::clamp(m_entityAnimTime - v.lastTime, 0.f, 0.1f);
+	v.lastTime = m_entityAnimTime;
+	v.origin = d.origin;
+	v.yaw = d.yaw;
+	v.drawn = true;
 	const float open = d.state == S::Fly || d.state == S::FreeFall ? 1.f : 0.f, beat = d.state == S::Fly ? 1.f : d.state == S::FreeFall ? 0.25f : 0.f;
 	v.deploy += (open - v.deploy) * std::min(1.f, dt * 5.f);
 	v.flap += (beat - v.flap) * std::min(1.f, dt * 5.f);
@@ -409,10 +458,19 @@ void Game::DrawAvatar(const AvatarDraw &d) {
 	frame.deploy = v.deploy;
 	frame.flap = v.flap;
 	frame.expression = v.expression;
-	frame.lod = d.firstPerson ? 0 : avatar::AvatarLod(d.distance);
+	frame.lod = lod;
 	frame.firstPerson = d.firstPerson;
 	frame.simulate = d.animate;
-	const avatar::AvatarRanges r = v.instance.Build(frame, m_sceneVertices);
+	return frame;
+}
+
+void Game::EmitAvatar(const AvatarDraw &d, const avatar::AvatarRanges &r) {
+	AvatarView &v = d.view;
+	const bool hands = d.state != S::Ride; // au volant, les mains sont prises
+	const auto emit = [&](uint64_t handle, const math::FMatrix4 &world, size_t first, size_t count, float style, float opacity) {
+		if (count && handle)
+			m_sceneDraws.push_back({handle, world, {d.tint.x, d.tint.y, d.tint.z, style}, {0.18f, 0.f, opacity, 0.f}, uint32_t(first), uint32_t(count)});
+	};
 	const std::shared_ptr<const avatar::AvatarModel> &model = v.instance.Model();
 	// Vue subjective : le point de vue est celui de tous les joueurs, le corps s'y ajuste.
 	math::FMatrix4 world = d.body;
@@ -438,9 +496,13 @@ void Game::DrawAvatar(const AvatarDraw &d) {
 	RefreshAvatarGear(v, d.gear, {});
 	if (const std::vector<voxel::AvatarBox> boxes = GearBoxes(d.gear, &model->Rig(), d.firstPerson, hands); !boxes.empty()) {
 		const size_t at = m_sceneVertices.size();
-		const std::vector<avatar::BoneMatrix> &bones = v.instance.Bones();
+		std::array<avatar::BoneMatrix, voxel::kAvatarParts> bones; // l'objet suit la main, coude plié compris
+		for (size_t i = 0; i < bones.size(); ++i)
+			bones[i] = v.instance.Tip(i);
 		voxel::BuildAvatarBoxes(boxes, 128.f, 64.f, [&](AvatarPart part, const math::FVector3 &p) { return bones[size_t(part)].Point(p); }, m_sceneVertices);
-		emit(gearImage(), world, at, m_sceneVertices.size() - at, 1.f, 1.f);
+		if (!v.gearModel && !v.gearAtlas.empty())
+			v.gearModel = m_renderer->UploadModel(std::format("avatar_gear:{}", ++m_avatarAtlasRevision), v.gearAtlas, 128, 64);
+		emit(v.gearModel, world, at, m_sceneVertices.size() - at, 1.f, 1.f);
 	}
 	emit(image, world, r.glassFirst, r.glassCount, style, 0.5f); // le verre en dernier
 }
@@ -452,7 +514,7 @@ void Game::AvatarLights(const AvatarView &v, std::vector<std::pair<float, voxel:
 	for (const avatar::AvatarLight &l : v.instance.Model()->Lights()) {
 		if (l.bone >= v.instance.Bones().size())
 			continue;
-		const math::FVector3 p = v.instance.Bones()[l.bone].Point(l.at);
+		const math::FVector3 p = v.instance.At(l.bone, l.at);
 		voxel::PointLight light;
 		light.position = v.origin + math::FVector3{p.x * c - p.z * s, p.y, p.x * s + p.z * c};
 		light.range = 3.f + 2.f * std::min(l.strength, 3.f);
@@ -481,8 +543,23 @@ void Game::DrawEmoteWheel(sdl3::Canvas &c, const sdl3::FRect &area) {
 		inner.push_back({std::string(ui::Tr(key)), int(gesture), std::nullopt});
 	for (int i = 1; i < int(avatar::MicroExpression::Count); ++i)
 		inner.push_back({std::string(ui::Tr(std::string("ui.avatar.micro.") + avatar::MicroExpressionId(avatar::MicroExpression(i)))), kEmoteMicro + i, std::nullopt});
-	const float k = std::min({1.f, area.w / 640.f, area.h / 560.f});
-	const math::FVector2 center{area.x + area.w * 0.5f, area.y + area.h * 0.5f};
+	// Animations du personnage : en colonnes à droite de la roue, qui leur laisse la place.
+	struct Named {
+		std::string label;
+		size_t index;
+	};
+	std::vector<Named> clips;
+	if (m_avatar.base)
+		for (size_t i = 0; i < m_avatar.base->clips.size(); ++i)
+			if (const avatar::AvatarClip &clip = m_avatar.base->clips[i]; clip.use == avatar::ClipUse::Emote) {
+				const bool own = clip.source.empty() || clip.name != clip.source;
+				clips.push_back({own ? clip.name : std::string(ui::Tr("ui.avatar.clip." + clip.source)), i});
+			}
+	constexpr size_t kPerColumn = 12;
+	const size_t columns = (clips.size() + kPerColumn - 1) / kPerColumn;
+	const float beside = columns ? float(columns) * 168.f + 12.f : 0.f;
+	const float k = std::min({1.f, area.w / (640.f + beside), area.h / 560.f});
+	const math::FVector2 center{area.x + (area.w - beside * k) * 0.5f, area.y + area.h * 0.5f};
 	const float scale = c.Scale() > 0.f ? c.Scale() : 1.f;
 	const float mx = m_ui.Events().MouseX() / scale - center.x, my = m_ui.Events().MouseY() / scale - center.y;
 	const float reach = std::hypot(mx, my), angle = std::atan2(mx, -my);
@@ -525,9 +602,19 @@ void Game::DrawEmoteWheel(sdl3::Canvas &c, const sdl3::FRect &area) {
 	const sdl3::FRect middle{center.x - 42.f, center.y - 18.f, 84.f, 36.f};
 	plate(middle, hoverCenter, 12.f);
 	c.TextCentered(middle, ui::Tr("hud.emote.auto"), sdl3::Rgba(236, 241, 250), 12.f);
+	int hoverClip = -1;
+	for (size_t i = 0; i < clips.size(); ++i) {
+		const size_t column = i / kPerColumn, inColumn = std::min(kPerColumn, clips.size() - column * kPerColumn);
+		const sdl3::FRect r{center.x + (320.f + float(column) * 168.f) * k, center.y + (float(i % kPerColumn) - float(inColumn) * 0.5f) * 42.f * k, 160.f * k, 36.f * k};
+		const bool hot = r.Contains(mx + center.x, my + center.y);
+		if (hot)
+			hoverClip = int(clips[i].index);
+		plate(r, hot, 10.f * k);
+		c.TextCentered(r, FitText(c, clips[i].label, r.w - 14.f, 12.f), sdl3::Rgba(236, 241, 250), 12.f);
+	}
 	if (!m_ui.MousePressed(sdl3::MouseButton::Left))
 		return;
-	m_queuedEmote = hoverOuter >= 0 ? outer[size_t(hoverOuter)].code : hoverInner >= 0 ? inner[size_t(hoverInner)].code : hoverCenter ? kEmoteClear : 0;
+	m_queuedEmote = hoverClip >= 0 ? kEmoteClip + hoverClip : hoverOuter >= 0 ? outer[size_t(hoverOuter)].code : hoverInner >= 0 ? inner[size_t(hoverInner)].code : hoverCenter ? kEmoteClear : 0;
 	m_emoteWheel = false;
 }
 

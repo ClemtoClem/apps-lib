@@ -9,6 +9,7 @@
 #include <ui/i18n.hpp>
 
 #include "voxelia/studio/panels.hpp"
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/workbench.hpp"
 
 namespace voxelia::studio {
@@ -111,7 +112,7 @@ protected:
 			if (Matches(kind, m_filter) && f.Item(kind, {.icon = Ico(MI::PETS), .iconColor = th.warning, .tooltip = ui::Tr("studio.entities.spawn.tooltip")}).clicked)
 				Spawn(*g, kind);
 		f.Section(Ico(MI::MY_LOCATION), i18n::Fmt("studio.right.entities.count", m_total) + "##count");
-		if (f.SliderFloat(ui::Tr("studio.right.radius"), m_radius, 8.f, 160.f, 0, " m"))
+		if (f.Slider(ui::Tr("studio.right.radius"), m_radius, parameters::world::kSearchRadius))
 			m_next = 0;
 		for (const auto &[kind, count] : m_kinds)
 			f.Label(std::format("{} × {}", count, kind), sdl3::Color{0, 0, 0, 0}, 12);
@@ -142,7 +143,7 @@ private:
 	}
 
 	uint64_t m_next = 0;
-	float m_radius = 48.f;
+	float m_radius = parameters::world::kSearchRadius.value;
 	size_t m_total = 0;
 	std::vector<std::pair<std::string, size_t>> m_kinds;
 	std::string m_filter;

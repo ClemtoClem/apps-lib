@@ -20,20 +20,21 @@ struct RoleAccess {
 	[[nodiscard]] bool HasPassword() const noexcept { return !verifier.empty(); }
 };
 
+/// Réglages d'un serveur ; valeurs par défaut et bornes des nombres : `parameters::server`.
 struct ServerConfig {
 	std::string name, motd, rules; // par défaut : textes de départ dans la langue courante
-	uint16_t port = 25650;
-	int maxPlayers = 10;
-	int viewDistance = 8;
-	int difficulty = 1;
+	uint16_t port = uint16_t(parameters::server::kPort.value);
+	int maxPlayers = parameters::server::kMaxPlayers.value;
+	int viewDistance = parameters::server::kViewDistance.value;
+	int difficulty = parameters::world::kDifficulty.value;
 	bool cheats = true, pvp = true, whitelist = false;
 	bool announce = true;		 // visible sur le réseau local
 	bool requirePassword = false; // chaque joueur doit avoir un mot de passe
 	bool autoStart = false;		 // démarré à l'ouverture de la fenêtre de gestion
-	int autoSaveMinutes = 5;
-	int backupHours = 0; // 0 : jamais
-	int keepBackups = 10;
-	int idleStopMinutes = 0; // arrêt si personne (0 : jamais)
+	int autoSaveMinutes = parameters::server::kAutoSaveMinutes.value;
+	int backupHours = parameters::server::kBackupHours.value; // 0 : jamais
+	int keepBackups = parameters::server::kKeepBackups.value;
+	int idleStopMinutes = parameters::server::kIdleStopMinutes.value; // arrêt si personne (0 : jamais)
 	std::vector<std::string> disabledPlugins;
 	std::string game; // plugin « jeu » choisi (vide : aucun)
 	std::array<RoleAccess, kRoleCount> roles{};
@@ -42,7 +43,8 @@ struct ServerConfig {
 	static std::optional<ServerConfig> Load(const std::filesystem::path &dir);
 	bool Save(const std::filesystem::path &dir) const;
 	void SetRolePassword(Role role, std::string_view password); // vide : retiré
-	/// Réglages modifiables par /property et par la fenêtre ; faux si inconnu ou illisible.
+	/// Réglages modifiables par /property et par la fenêtre ; faux si inconnu ou illisible. Un nombre hors des
+	/// bornes y est ramené.
 	bool Set(std::string_view key, std::string_view value);
 	[[nodiscard]] std::optional<std::string> Get(std::string_view key) const;
 	[[nodiscard]] static std::vector<std::pair<std::string_view, std::string_view>> Keys(); // nom, explication (clé i18n)

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/studio/schema.hpp"
 
 namespace voxelia::studio {
@@ -64,9 +65,9 @@ void ApplyNature(const NodePtr &block, BlockNature nature) {
 
 // ── Structures ──────────────────────────────────────────────────────────────
 void StructureGrid::Resize(int w, int h, int d) {
-	w = std::clamp(w, 1, 64);
-	h = std::clamp(h, 1, 64);
-	d = std::clamp(d, 1, 64);
+	w = parameters::structure::kSide.Clamp(w);
+	h = parameters::structure::kSide.Clamp(h);
+	d = parameters::structure::kSide.Clamp(d);
 	StructureGrid next;
 	next.width = w;
 	next.height = h;

@@ -56,7 +56,7 @@ struct PlayerInput {
 
 /// Émotes de la roue, dans `PlayerInput::gesture` et sur le réseau : après les gestes du corps
 /// viennent les expressions, puis les micro-expressions.
-inline constexpr int kEmoteExpression = 64, kEmoteMicro = 96, kEmoteClear = 127;
+inline constexpr int kEmoteExpression = 64, kEmoteMicro = 96, kEmoteClear = 127, kEmoteClip = 128;
 
 /// Objets tenus et armure d'un personnage.
 struct AvatarGear {
@@ -73,6 +73,7 @@ struct AvatarView {
 	avatar::MicroExpression micro = avatar::MicroExpression::None;
 	float manualTime = 0.f, microTime = 0.f;
 	float hurtTime = 0.f, healTime = 0.f, health = -1.f;
+	avatar::ClipPlayer clips; // animations du personnage
 	// Préparé pour le dessin (`Game::DressAvatar`).
 	std::shared_ptr<const avatar::Appearance> source, base, worn; // `base` : `look` avec le bon skin ; `worn` : sali et en armure
 	std::array<std::optional<sdl3::Color>, size_t(ArmorSlot::Count)> armor{};
@@ -85,6 +86,8 @@ struct AvatarView {
 	math::FVector3 origin{};
 	float yaw = 0.f;
 	bool drawn = false; // dessiné à la dernière image : ses lueurs éclairent
+	std::vector<voxel::ModelVertex> vertices; // posés à l'avance, en parallèle (foule de PNJ)
+	avatar::AvatarRanges ranges;			  // tranches de `vertices`
 	// Atlas 128×64 des objets tenus et de l'armure (et du skin, pour un rig retouché).
 	std::string gearKey;
 	std::vector<uint8_t> gearAtlas;
@@ -585,6 +588,8 @@ public:
 	/// Joue le code d'une émote (`PlayerInput::gesture`) : geste du corps ou expression du visage.
 	void PlayEmote(int code);
 	static void ApplyEmote(AvatarView &v, int code);
+	/// Posture du jeu animée par les clips du personnage, avec leurs sons.
+	[[nodiscard]] voxel::AvatarPose AnimateAvatar(AvatarView &v, const voxel::AvatarInput &in, const math::FVector3 &at, float dt);
 	/// Roue des émotes : gestes, expressions et micro-expressions.
 	void ToggleEmoteWheel() { m_emoteWheel = !m_emoteWheel; }
 	[[nodiscard]] bool EmoteWheelOpen() const noexcept { return m_emoteWheel; }
@@ -953,8 +958,57 @@ private:
 		std::string kind, skin;
 		math::FVector3 center{}, half{};
 		float yaw = 0.f, start = 0.f;
+		uint64_t key = 0; // entité morte : son personnage tombe tel qu'il était
 	};
 	std::vector<CorpseAnim> m_corpseAnims;
+	/// Créature au corps de personnage (game/npc_view.cpp).
+	struct NpcOutfit {
+		std::shared_ptr<const avatar::Appearance> look; // nulle : modèle d'origine
+		AvatarGear gear;
+		float scale = 1.f;
+	};
+	struct Npc {
+		AvatarView view;
+		voxel::AvatarPose pose;
+		float animTime = 0.f, walkPhase = 0.f, speed = 0.f, swing = 1.f, turn = 0.f, lastSeen = -1.f;
+		uint32_t clipSerial = 0;
+		// Les sommets posés resservent une image sur deux de loin : le corps avance, seuls ses membres attendent.
+		int builtLod = -1;
+		uint32_t builtFrame = 0;
+		uint64_t builtModel = 0;
+	};
+	struct NpcDraw {
+		uint64_t key = 0;
+		std::string_view kind, look;
+		math::FVector3 feet{};
+		float yaw = 0.f, speed = 0.f, grown = 1.f;
+		voxel::MotionState state = voxel::MotionState::Idle;
+		bool onGround = true, hurt = false;
+		float deadFor = -1.f; // secondes depuis la mort (< 0 : vivant)
+		const voxel::PlayedClip *played = nullptr;
+		math::FVector4 tint{1.f, 1.f, 1.f, 1.f};
+	};
+	std::map<std::string, NpcOutfit, std::less<>> m_npcOutfits; // « genre|apparence »
+	std::unordered_map<uint64_t, Npc> m_npcs;
+	/// PNJ de l'image en cours, posés ensemble une fois tous connus (`FlushNpcs`).
+	struct NpcQueued {
+		Npc *npc = nullptr;
+		const NpcOutfit *outfit = nullptr;
+		voxel::AvatarPose pose;
+		voxel::AvatarState state = voxel::AvatarState::Stand;
+		math::FVector3 origin{};
+		float yaw = 0.f, distance = 0.f;
+		math::FMatrix4 body;
+		math::FVector4 tint{1.f, 1.f, 1.f, 1.f};
+	};
+	std::vector<NpcQueued> m_npcQueue;
+	std::optional<math::FFrustum> m_npcFrustum; // absent : caméra libre du studio, tout est dessiné
+	math::FVector3 m_npcEye{};					// d'où la scène est vue
+	uint32_t m_npcFrame = 0;
+	std::vector<std::span<const voxel::ModelVertex>> m_npcVertices; // tampons des PNJ, lus tels quels par le rendu
+	static constexpr uint32_t kNpcRange = 1u << 31;					// `ModelDraw::first` compté dans ces tampons
+	float m_viewAspect = 16.f / 9.f; // de la dernière image rendue
+	void FlushNpcs();
 	struct DroppedItem {
 		std::string props;
 		ItemId item = 0;
@@ -995,6 +1049,11 @@ private:
 	std::vector<uint8_t> m_lightOpacity, m_lightLevel, m_lightSky;
 	/// Modèle d'un genre, avec l'image `skin` (vide : la première du genre).
 	const EntityVisual &VisualOf(std::string_view kind, std::string_view skin = {});
+	const NpcOutfit &NpcOutfitOf(std::string_view kind, std::string_view lookId);
+	/// Dessine une créature avec un corps de personnage ; faux si elle garde son modèle d'origine.
+	bool DrawNpc(const NpcDraw &d);
+	/// Libère les personnages perdus de vue, ou tous.
+	void ForgetNpcs(bool all);
 	/// Animation demandée par un plugin, tant qu'elle dure (sinon vide).
 	[[nodiscard]] const voxel::Animation *PlayedClipOf(ecs::Entity e, const voxel::Model &model, float now) const;
 	const DroppedItem &DroppedOf(ecs::Entity e, std::string_view props);
@@ -1014,6 +1073,10 @@ private:
 		bool firstPerson = false, animate = true;
 	};
 	void DrawAvatar(const AvatarDraw &d);
+	/// Tenue, matières et état d'animation avant la pose ; vide si rien n'est prêt.
+	[[nodiscard]] std::optional<avatar::AvatarFrame> PrepareAvatar(const AvatarDraw &d, int lod);
+	/// Dessins d'un corps déjà posé dans `m_sceneVertices`, avec les objets tenus.
+	void EmitAvatar(const AvatarDraw &d, const avatar::AvatarRanges &r);
 	/// Choisit le maillage de l'apparence portée ; faux tant qu'il n'y en a aucun à montrer.
 	bool DressAvatar(AvatarView &v, std::string_view skin, std::span<const ItemStack> armor, bool wait);
 	[[nodiscard]] uint64_t AvatarImage(const std::shared_ptr<const avatar::AvatarModel> &model);
@@ -1033,6 +1096,7 @@ private:
 		std::string sound;
 		math::FVector3 position;
 		float volume, remaining;
+		std::shared_ptr<const std::vector<uint8_t>> data{}; // son embarqué d'un personnage
 	};
 	std::vector<OneShot> m_oneShots;
 	uint64_t m_nextSoundKey = 1;

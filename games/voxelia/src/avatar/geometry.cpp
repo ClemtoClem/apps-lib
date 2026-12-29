@@ -1,14 +1,18 @@
 #include "voxelia/avatar/geometry.hpp"
-
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <sdl3/render/canvas.hpp>
 
 #include "build.hpp"
+#include "voxelia/avatar/marks.hpp"
+#include "voxelia/avatar/piece.hpp"
 
 namespace voxelia::avatar {
 
@@ -307,7 +311,7 @@ void AddRing(Geom &g, BoneId bone, FVector3 c, float radius, float thickness, co
 }
 
 /// Boîte aux arêtes verticales coupées.
-void AddChamfer(Geom &g, BoneId bone, FVector3 mn, FVector3 mx, const Paint &paint, float cut = 0.28f) {
+void AddChamfer(Geom &g, BoneId bone, FVector3 mn, FVector3 mx, const Paint &paint, float cut) {
 	if (g.soft)
 		return AddTaper(g, bone, mn, mx, 1.f, 1.f, 1.f, 1.f, paint);
 	const FVector3 c = (mn + mx) * 0.5f, h = (mx - mn) * 0.5f;
@@ -334,13 +338,6 @@ void AddLimb(Geom &g, const Appearance &a, BoneId bone, float half, float y0, fl
 
 // ── Tubes souples (queues, tentacules, corps de serpent, mèches) ─────────────
 
-struct TubeStyle {
-	int sides = 6;
-	float stiffness = 0.5f, damping = 0.8f, wave = 0.f, waveSpeed = 2.f, phase = 0.f;
-	float squash = 1.f;
-	bool grounded = false, vertical = false, soft = true;
-	int8_t keepOut = 0;
-};
 /// Tube le long de `pts` ; `paintAt(segment)` choisit la peinture de chaque anneau.
 void AddTube(Geom &g, BoneId bone, const std::vector<FVector3> &pts, const std::vector<float> &radii, const TubeStyle &st,
 			 const std::function<Paint(int)> &paintAt) {
@@ -519,20 +516,7 @@ void AddSkinBox(Geom &g, BoneId bone, AvatarPart part, FVector3 mn, FVector3 mx,
 	}
 }
 
-/// Pivot et os d'une queue selon le plan du corps (au bas du dos, ou à la croupe).
-struct TailRoot {
-	int bone = int(AvatarPart::Body);
-	FVector3 at{};
-};
-TailRoot TailAt(const RigGeom &rg) {
-	switch (rg.plan) {
-	case BodyPlan::Centaur: return {kLower, {0.f, -0.04f, 0.86f}};
-	case BodyPlan::Arachnid: return {kLower, {0.f, 0.02f, 0.98f}};
-	default: return {int(AvatarPart::Body), {0.f, 0.06f, rg.TorsoDepth()}};
-	}
-}
-
-int AddBone(Geom &g, AvatarPart source, int parent, FVector3 pivot, FVector3 gain, FVector3 rest = {}) {
+int AddBone(Geom &g, AvatarPart source, int parent, FVector3 pivot, FVector3 gain, FVector3 rest) {
 	Bone b;
 	b.source = source;
 	b.parent = parent;
@@ -541,119 +525,6 @@ int AddBone(Geom &g, AvatarPart source, int parent, FVector3 pivot, FVector3 gai
 	b.rest = rest;
 	g.bones.push_back(b);
 	return int(g.bones.size()) - 1;
-}
-
-/// Sabot, patte griffue ou serre au bout d'un os de jambe.
-void AddClawFoot(Geom &g, BoneId bone, float y, float half, const Paint &skin, const Paint &claw, int toes) {
-	AddBoxC(g, bone, -half, y, -half * 1.6f, half, y + 0.07f, half * 0.9f, skin);
-	for (int k = 0; k < toes; ++k) {
-		const float x = toes == 1 ? 0.f : (float(k) / float(toes - 1) * 2.f - 1.f) * half * 0.72f;
-		AddFrustum(g, bone, {x, y + 0.03f, -half * 1.5f}, {x, y + 0.008f, -half * 1.5f - 0.10f}, 0.026f, 0.f, 4, claw);
-	}
-}
-
-void BuildLowerBody(Geom &g, const Appearance &a, const RigGeom &rg) {
-	const Paint coat = MakePaint(a, "secondary", "hair"), main = MakePaint(a, "primary", "secondary"), belly = MakePaint(a, "secondary", "primary");
-	const Paint hoof = MakePaint(a, "leather", "metal"), claw = Solid(sdl3::Rgba(58, 50, 46), MaterialType::Plastic, PatternType::None, {}, 0.4f);
-	const float ground = rg.legBottom, w = std::max(0.2f * rg.waist, 0.16f), depth = rg.TorsoDepth();
-	const BoneId lower(kLower);
-	switch (rg.plan) {
-	case BodyPlan::Centaur: {
-		// Poitrail, tonneau et croupe ; les jambes de la posture animent les pattes avant.
-		AddChamfer(g, lower, {-w, -0.34f, -0.16f}, {w, 0.05f, 0.16f}, coat);
-		AddFrustum(g, lower, {0, -0.15f, 0.10f}, {0, -0.13f, 0.70f}, 0.215f * rg.waist, 0.205f * rg.waist, 10, coat);
-		AddEllipsoid(g, lower, {0, -0.12f, 0.72f}, {0.225f * rg.waist, 0.22f, 0.22f}, coat);
-		const auto leg = [&](BoneId b, float top) {
-			AddFrustum(g, b, {0, ground * 0.55f, 0.02f}, {0, top, 0}, 0.055f, 0.095f, 8, coat);
-			AddFrustum(g, b, {0, ground + 0.07f, 0}, {0, ground * 0.55f, 0.02f}, 0.045f, 0.055f, 8, coat);
-			AddFrustum(g, b, {0, ground, -0.01f}, {0, ground + 0.09f, 0}, 0.078f, 0.056f, 8, hoof);
-		};
-		leg(AvatarPart::LegRight, 0.f);
-		leg(AvatarPart::LegLeft, 0.f);
-		leg(BoneId(AddBone(g, AvatarPart::LegLeft, kLower, {rg.pivotLegX, 0.f, 0.74f}, {1, 0, 0})), 0.02f);
-		leg(BoneId(AddBone(g, AvatarPart::LegRight, kLower, {-rg.pivotLegX, 0.f, 0.74f}, {1, 0, 0})), 0.02f);
-		break;
-	}
-	case BodyPlan::Lamia:
-	case BodyPlan::Merfolk: {
-		const bool fish = rg.plan == BodyPlan::Merfolk;
-		std::vector<FVector3> pts;
-		std::vector<float> radii;
-		if (fish) {
-			pts = {{0, 0.05f, 0}, {0, -0.14f, -0.01f}, {0, -0.3f, 0.02f}, {0, ground * 0.72f, 0.10f}, {0, ground + 0.11f, 0.24f}, {0, ground + 0.06f, 0.42f}};
-			radii = {w * 1.02f, w * 1.08f, w * 0.92f, w * 0.66f, w * 0.42f, w * 0.26f};
-		} else {
-			pts = {{0, 0.05f, 0}, {0, -0.16f, -0.02f}, {0, ground * 0.62f, -0.02f}, {0.02f, ground + 0.15f, 0.12f}, {0.13f, ground + 0.12f, 0.38f},
-				   {0.10f, ground + 0.10f, 0.66f}, {-0.10f, ground + 0.085f, 0.92f}, {-0.16f, ground + 0.07f, 1.20f}, {0.0f, ground + 0.055f, 1.46f}, {0.14f, ground + 0.045f, 1.70f}};
-			radii = {w * 1.02f, w * 1.1f, w * 0.98f, w * 0.86f, w * 0.72f, w * 0.6f, w * 0.48f, w * 0.36f, w * 0.24f, w * 0.1f};
-		}
-		TubeStyle st;
-		st.sides = 10;
-		st.stiffness = 0.75f;
-		st.squash = 0.86f;
-		st.wave = fish ? 0.05f : 0.07f;
-		st.waveSpeed = fish ? 2.2f : 1.6f;
-		st.grounded = !fish;
-		st.vertical = fish;
-		AddTube(g, lower, pts, radii, st, [&](int i) { return i % 2 ? belly : main; });
-		if (fish) { // nageoire caudale : deux palmes
-			const int chain = int(g.chains.size()) - 1;
-			for (int s = -1; s <= 1; s += 2) {
-				const FVector3 root{0, ground + 0.06f, 0.40f}, tip{float(s) * 0.34f, ground + 0.05f, 0.68f}, mid{float(s) * 0.05f, ground + 0.06f, 0.60f};
-				const Paint fin = MakePaint(a, "accent", "primary");
-				for (int side = 0; side < 2; ++side) {
-					Quad &q = AddQuad(g, lower, side ? std::array{root, tip, mid, mid} : std::array{root, mid, tip, tip}, fin);
-					q.chain = int16_t(chain);
-					q.gain = 1.f;
-					q.t = {0.95f, 1, 1, 1};
-				}
-			}
-		}
-		break;
-	}
-	case BodyPlan::Arachnid: {
-		AddEllipsoid(g, lower, {0, -0.10f, 0.06f}, {0.25f * rg.waist, 0.17f, 0.26f}, main, 10, 6);
-		AddEllipsoid(g, lower, {0, -0.02f, 0.62f}, {0.33f, 0.28f, 0.40f}, main, 12, 8);
-		AddEllipsoid(g, lower, {0, 0.13f, 0.66f}, {0.13f, 0.15f, 0.2f}, MakePaint(a, "accent", "primary"), 8, 4);
-		AddFrustum(g, lower, {0, -0.06f, 0.98f}, {0, -0.02f, 1.10f}, 0.07f, 0.f, 6, belly);
-		// Huit pattes en deux articles ; les groupes alternent comme chez une vraie araignée.
-		for (int s = -1; s <= 1; s += 2)
-			for (int k = 0; k < 4; ++k) {
-				const float fan = 0.95f - float(k) * 0.62f; // vers l'avant … vers l'arrière
-				const bool even = (k + (s > 0 ? 0 : 1)) % 2 == 0;
-				const int b = AddBone(g, even ? AvatarPart::LegRight : AvatarPart::LegLeft, kLower, {float(s) * 0.17f * rg.waist, -0.10f, -0.10f + float(k) * 0.10f},
-									  {0.f, float(s) * 0.45f, (even ? 1.f : -1.f) * 0.10f}, {0.f, float(s) * fan, 0.f});
-				const float reach = 0.42f + (k == 1 || k == 2 ? 0.05f : 0.12f);
-				const FVector3 knee{float(s) * reach, 0.24f, 0}, foot{float(s) * (reach + 0.27f), ground + 0.10f, 0};
-				AddFrustum(g, BoneId(b), {0, 0, 0}, knee, 0.05f, 0.036f, 6, main);
-				AddFrustum(g, BoneId(b), knee, foot, 0.036f, 0.f, 6, belly);
-			}
-		break;
-	}
-	case BodyPlan::Avian: {
-		const Paint scale = MakePaint(a, "accent", "leather");
-		AddEllipsoid(g, lower, {0, -0.03f, 0.01f}, {0.25f * rg.waist, 0.13f, depth + 0.05f}, main, 10, 5);
-		for (AvatarPart p : {AvatarPart::LegRight, AvatarPart::LegLeft}) {
-			AddFrustum(g, p, {0, ground * 0.48f, 0.05f}, {0, 0.02f, 0}, 0.045f, 0.125f, 8, main);
-			AddFrustum(g, p, {0, ground + 0.03f, 0}, {0, ground * 0.48f, 0.05f}, 0.026f, 0.036f, 6, scale);
-			for (int k = -1; k <= 1; ++k)
-				AddFrustum(g, p, {0, ground + 0.03f, 0}, {float(k) * 0.085f, ground + 0.012f, -0.17f}, 0.026f, 0.f, 4, scale);
-			AddFrustum(g, p, {0, ground + 0.03f, 0}, {0, ground + 0.012f, 0.11f}, 0.024f, 0.f, 4, scale);
-		}
-		break;
-	}
-	case BodyPlan::Reptilian: {
-		AddChamfer(g, lower, {-0.25f * rg.waist, -0.10f, -depth}, {0.25f * rg.waist, 0.04f, depth}, main);
-		for (AvatarPart p : {AvatarPart::LegRight, AvatarPart::LegLeft}) { // cuisse, jarret, patte
-			AddFrustum(g, p, {0, ground * 0.45f, -0.06f}, {0, 0.02f, 0}, 0.085f, 0.13f, 8, main);
-			AddFrustum(g, p, {0, ground * 0.78f, 0.08f}, {0, ground * 0.42f, -0.06f}, 0.055f, 0.088f, 8, main);
-			AddFrustum(g, p, {0, ground + 0.05f, -0.01f}, {0, ground * 0.80f, 0.08f}, 0.055f, 0.058f, 8, belly);
-			AddClawFoot(g, p, ground, 0.085f, main, claw, 3);
-		}
-		break;
-	}
-	default: break;
-	}
 }
 
 void BuildHead(Geom &g, const Appearance &a, const RigGeom &rg) {
@@ -776,8 +647,7 @@ void BuildBaseBody(Geom &g, const Appearance &a, const RigGeom &rg) {
 			if (a.rig.jointStyle == JointStyle::Spherical)
 				AddEllipsoid(g, leg, {0, rg.legBottom * 0.5f, 0}, FVector3(rg.legHalf * 1.08f), joint, 10, 6);
 		}
-	else
-		BuildLowerBody(g, a, rg);
+	BuildLowerBody(g, a, rg);
 }
 
 // ── Visage, coiffure, expressions ────────────────────────────────────────────
@@ -811,7 +681,11 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		// Écran : traits et pixels émissifs, la couleur suit l'iris et l'expression.
 		const float sx0 = -hw * 0.74f, sx1 = hw * 0.74f, sy0 = hh * 0.24f, sy1 = hh * 0.78f;
 		const Paint screenBg = Solid(sdl3::Rgba(7, 13, 18), MaterialType::Glass, PatternType::None, sdl3::Rgba(16, 34, 42), 0.25f);
+		const size_t screen = g.quads.size();
 		FrontPanel(g, AvatarPart::Head, sx0, sx1, sy0, sy1, fz - 0.026f, screenBg, 0.008f);
+		if (HasMarks(f))
+			for (size_t i = screen; i < g.quads.size(); ++i)
+				g.quads[i].canvas = true;
 		const Paint glow = Solid(eyeEmit || f.eyeEmission > 0.f ? iris : MixCol(iris, sdl3::Rgba(255, 255, 255), 0.15f), MaterialType::Emissive,
 								 PatternType::None, Shade(iris, 0.7f), 0.2f, std::max(1.2f, f.eyeEmission));
 		const float eyeY = hh * 0.58f + f.eyeHeight * hh * 0.5f;
@@ -850,67 +724,10 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 		} else {
 			FrontPanel(g, AvatarPart::Head, -mw * 0.6f, mw * 0.6f, my - 0.008f, my + 0.008f, z, glow, 0.006f);
 		}
-		// Joues / pixels décoratifs.
-		if (f.blush) {
-			const Paint bp = Solid(Shade(f.blushColor, 1.1f), MaterialType::Emissive, PatternType::None, f.blushColor, 0.3f, 0.5f);
-			for (int s = -1; s <= 1; s += 2)
-				FrontPanel(g, AvatarPart::Head, s * 0.155f * rg.hs - 0.025f, s * 0.155f * rg.hs + 0.025f, hh * 0.38f, hh * 0.44f, z, bp, 0.004f);
-		}
-		// Antennes / oreilles robot gérées par les accessoires et la coiffure.
-		// La coiffure se pose aussi sur un écran.
-	}
-
-	// Oreilles.
-	if (f.ears != EarShape::None && !hidden.ears) {
-		const float es = f.earScale * rg.hs;
-		const float ey = hh * 0.55f;
-		for (int side = -1; side <= 1; side += 2) {
-			const float bx = side * hw;
-			if (g.soft && SculptEar(g, a, rg, side))
-				continue;
-			switch (f.ears) {
-			case EarShape::Small:
-				AddBoxC(g, AvatarPart::Head, bx, ey - 0.04f * es, -0.03f * es, bx + side * 0.05f * es, ey + 0.05f * es, 0.04f * es, MakePaint(a, "skin", "secondary"));
-				break;
-			case EarShape::Pointed:
-				AddBoxC(g, AvatarPart::Head, bx, ey - 0.02f * es, -0.025f * es, bx + side * 0.09f * es, ey + 0.11f * es, 0.035f * es, MakePaint(a, "skin", "secondary"));
-				AddBoxC(g, AvatarPart::Head, bx + side * 0.02f * es, ey + 0.07f * es, -0.012f * es, bx + side * 0.13f * es, ey + 0.16f * es, 0.015f * es,
-						MakePaint(a, "skin", "secondary"));
-				break;
-			case EarShape::Round:
-				AddBoxC(g, AvatarPart::Head, bx, ey - 0.065f * es, -0.055f * es, bx + side * 0.06f * es, ey + 0.065f * es, 0.05f * es, MakePaint(a, "skin", "secondary"));
-				break;
-			case EarShape::Finned:
-				for (int k = 0; k < 3; ++k)
-					AddBoxC(g, AvatarPart::Head, bx + side * 0.02f * es, ey - 0.03f * es + float(k) * 0.045f * es, -0.02f * es,
-							bx + side * (0.11f - float(k) * 0.015f) * es, ey + 0.04f * es + float(k) * 0.045f * es, 0.025f * es,
-							MakePaint(a, "accent", "primary"));
-				break;
-			case EarShape::Robot:
-				AddBoxC(g, AvatarPart::Head, bx, ey - 0.015f * es, -0.025f * es, bx + side * 0.05f * es, ey + 0.025f * es, 0.025f * es,
-						MakePaint(a, "metal", "accent"));
-				AddBoxC(g, AvatarPart::Head, bx + side * 0.04f * es, ey - 0.02f * es, -0.02f * es, bx + side * 0.075f * es, ey + 0.02f * es, 0.02f * es,
-						MakePaint(a, "glow", "accent"));
-				break;
-			default: break;
-			}
-		}
+		// Joues et peintures : posées sur l'écran par `PaintMarks`.
 	}
 
 	if (!crt) {
-	// Peintures / marques (avant les yeux).
-	if (f.warPaint) {
-		const Paint wp = Solid(f.warPaintColor, MaterialType::Matte, PatternType::None, Shade(f.warPaintColor, 0.75f), 0.75f);
-		for (int side = -1; side <= 1; side += 2)
-			FrontPanel(g, AvatarPart::Head, side * 0.14f * rg.hs - 0.025f, side * 0.14f * rg.hs + 0.025f, hh * 0.20f, hh * 0.48f, fz, wp, 0.006f);
-		FrontPanel(g, AvatarPart::Head, -0.025f, 0.025f, hh * 0.70f, hh * 0.85f, fz, wp, 0.006f);
-	}
-	if (f.blush) {
-		const Paint bp = Solid(f.blushColor, MaterialType::Matte, PatternType::None, Shade(f.blushColor, 0.85f), 0.85f);
-		for (int side = -1; side <= 1; side += 2)
-			FrontPanel(g, AvatarPart::Head, side * 0.15f * rg.hs - 0.03f, side * 0.15f * rg.hs + 0.03f, hh * 0.28f, hh * 0.38f, fz, bp, 0.005f);
-	}
-
 	const float eyeY = hh * 0.61f + f.eyeHeight * hh * 0.5f;
 	const float eyeOX = 0.108f * rg.hs * f.eyeSpacing;
 	const float eyeW = 0.08f * rg.hs * f.eyeSize;
@@ -1160,14 +977,7 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 			for (FVector3 &p : g.quads[i].p)
 				p.x += f.mouthOffsetX * hw;
 	}
-	if (f.whiskers && !hidden.mouth) {
-		const Paint wh = Solid(sdl3::Rgba(244, 244, 240), MaterialType::Matte);
-		for (int side = -1; side <= 1; side += 2)
-			for (int k = -1; k <= 1; ++k)
-				FrontBar(g, AvatarPart::Head, side * 0.10f * rg.hs, hh * 0.36f + float(k) * 0.014f, side * 0.29f * rg.hs, hh * 0.37f + float(k) * 0.045f, 0.009f * rg.hs, fz - 0.008f, wh);
-	}
-
-	// Barbe, moustache, cicatrice.
+	// Moustache et barbe ; les moustaches de félin, la cicatrice et la barbe naissante sont peintes (marks.cpp).
 	if (f.mustache != MustacheStyle::None && !hidden.mouth) {
 		const Paint mp = Solid(f.hair == HairStyle::None ? sdl3::Rgba(90, 70, 55) : f.hairColor, MaterialType::Matte);
 		const float my = hh * 0.34f + f.mouthOffsetY * hh * 0.55f;
@@ -1178,34 +988,18 @@ void BuildFace(Geom &g, const Appearance &a, const RigGeom &rg, const Expression
 			FrontBar(g, AvatarPart::Head, mw, my, mw * 1.55f, my + 0.05f, 0.018f * rg.hs, fz - 0.012f, mp);
 		}
 	}
-	if (f.beard != BeardStyle::None && !hidden.mouth && !g.soft) {
+	if (f.beard != BeardStyle::None && f.beard != BeardStyle::Stubble && !hidden.mouth && !g.soft) {
 		const Paint bp = Solid(f.hair == HairStyle::None ? sdl3::Rgba(90, 70, 55) : f.hairColor, MaterialType::Matte, PatternType::None, Shade(f.hairColor, 0.75f), 0.8f);
 		const float chin = hh * 0.10f;
-		if (f.beard == BeardStyle::Stubble) {
-			for (int k = 0; k < 4; ++k)
-				FrontPanel(g, AvatarPart::Head, -0.11f * rg.hs + k * 0.055f * rg.hs, -0.08f * rg.hs + k * 0.055f * rg.hs, chin, chin + 0.03f * rg.hs, fz - 0.01f, bp, 0.004f);
-		} else {
-			FrontPanel(g, AvatarPart::Head, -hw * 0.72f, hw * 0.72f, chin - (f.beard == BeardStyle::Long ? 0.12f : 0.02f), hh * 0.25f, fz - 0.012f, bp, 0.016f);
-			for (int side = -1; side <= 1; side += 2)
-				FrontPanel(g, AvatarPart::Head, side * hw * 0.86f - 0.025f, side * hw * 0.86f + 0.025f, hh * 0.22f, hh * 0.44f, fz - 0.008f, bp, 0.008f);
-			if (f.beard == BeardStyle::Goatee)
-				AddBoxC(g, AvatarPart::Head, -0.045f * rg.hs, chin - 0.07f * rg.hs, fz - 0.02f, 0.045f * rg.hs, hh * 0.24f, fz - 0.002f, bp);
-			if (f.beard == BeardStyle::Braided) {
-				AddBoxC(g, AvatarPart::Head, -0.04f * rg.hs, chin - 0.22f * rg.hs, fz - 0.04f, 0.04f * rg.hs, chin, fz - 0.01f, bp, 0.05f, 0x3F, 4.2f);
-				AddBoxC(g, AvatarPart::Head, -0.055f * rg.hs, chin - 0.24f * rg.hs, fz - 0.045f, 0.055f * rg.hs, chin - 0.20f * rg.hs, fz - 0.005f,
-						Solid(PaletteAt(a, "accent").color, MaterialType::Metallic));
-			}
-		}
-	}
-	if (f.scar && !hidden.eyes) {
-		const Paint sp = Solid(f.scarColor, MaterialType::Matte);
-		FrontBar(g, AvatarPart::Head, 0.10f * rg.hs, hh * 0.55f, 0.17f * rg.hs, hh * 0.33f, 0.016f * rg.hs, fz - 0.014f, sp);
-	}
-	if (f.makeup && e != Expression::Ko && !hidden.eyes) {
-		const Paint mp = Solid(f.makeupColor, MaterialType::Matte);
-		for (int side = -1; side <= 1; side += 2) {
-			const float ex = side * eyeOX;
-			FrontBar(g, AvatarPart::Head, ex - eyeW * 0.6f, eyeY + eyeH * 0.62f, ex + eyeW * 0.6f, eyeY + eyeH * 0.72f, 0.016f * rg.hs, fz - 0.012f, mp);
+		FrontPanel(g, AvatarPart::Head, -hw * 0.72f, hw * 0.72f, chin - (f.beard == BeardStyle::Long ? 0.12f : 0.02f), hh * 0.25f, fz - 0.012f, bp, 0.016f);
+		for (int side = -1; side <= 1; side += 2)
+			FrontPanel(g, AvatarPart::Head, side * hw * 0.86f - 0.025f, side * hw * 0.86f + 0.025f, hh * 0.22f, hh * 0.44f, fz - 0.008f, bp, 0.008f);
+		if (f.beard == BeardStyle::Goatee)
+			AddBoxC(g, AvatarPart::Head, -0.045f * rg.hs, chin - 0.07f * rg.hs, fz - 0.02f, 0.045f * rg.hs, hh * 0.24f, fz - 0.002f, bp);
+		if (f.beard == BeardStyle::Braided) {
+			AddBoxC(g, AvatarPart::Head, -0.04f * rg.hs, chin - 0.22f * rg.hs, fz - 0.04f, 0.04f * rg.hs, chin, fz - 0.01f, bp, 0.05f, 0x3F, 4.2f);
+			AddBoxC(g, AvatarPart::Head, -0.055f * rg.hs, chin - 0.24f * rg.hs, fz - 0.045f, 0.055f * rg.hs, chin - 0.20f * rg.hs, fz - 0.005f,
+					Solid(PaletteAt(a, "accent").color, MaterialType::Metallic));
 		}
 	}
 
@@ -1353,301 +1147,15 @@ void AddSail(Geom &g, BoneId bone, FVector3 a, FVector3 b, FVector3 c, FVector3 
 	AddQuad(g, bone, tri ? std::array{a, c, b, b} : std::array{a, d, c, b}, paint);
 }
 
-/// Paire d'ailes : un os par aile, replié et battu par `PoseBones`.
-void AddWings(Geom &g, const RigGeom &rg, std::string_view style, const Paint &main, const Paint &accent, float size, float length, float spread,
-			  bool flaps, bool deployable) {
-	const float span = 0.85f * spread * size, h = 0.75f * length * size;
-	for (int s = -1; s <= 1; s += 2) {
-		const float fs = float(s);
-		const int b = int(g.bones.size());
-		Bone bone;
-		bone.source = AvatarPart::Body;
-		bone.parent = int(AvatarPart::Body);
-		bone.pivot = {fs * 0.07f * rg.sw, rg.bodyTop * 0.74f, rg.TorsoDepth() + 0.05f};
-		bone.gain = {};
-		bone.rest = {0.f, -fs * 0.42f, 0.f};
-		if (deployable)
-			bone.fold = {0.f, -fs * 0.92f, -fs * 0.30f};
-		bone.flap = flaps ? fs * 0.34f : 0.f;
-		g.bones.push_back(bone);
-		const BoneId w(b);
-		if (style == "bat") {
-			// Bras, main, trois doigts, membrane en festons.
-			const FVector3 root{0, 0, 0}, elbow{fs * span * 0.38f, h * 0.42f, 0}, tip{fs * span, h * 0.62f, 0};
-			const FVector3 f1{fs * span * 0.92f, -h * 0.30f, 0}, f2{fs * span * 0.55f, -h * 0.55f, 0}, f3{fs * span * 0.12f, -h * 0.48f, 0};
-			AddFrustum(g, w, root, elbow, 0.045f * size, 0.034f * size, 6, main);
-			AddFrustum(g, w, elbow, tip, 0.034f * size, 0.010f, 6, main);
-			AddFrustum(g, w, elbow, f1, 0.020f * size, 0.f, 4, main);
-			AddFrustum(g, w, elbow, f2, 0.020f * size, 0.f, 4, main);
-			AddFrustum(g, w, elbow, elbow + FVector3{fs * 0.02f, 0.13f * size, 0}, 0.03f * size, 0.f, 4, accent);
-			const auto between = [](FVector3 p, FVector3 q, float up) { return (p + q) * 0.5f + FVector3{0, up, 0}; };
-			const FVector3 m1 = between(tip, f1, 0.0f) - FVector3{fs * span * 0.10f, 0, 0}, m2 = between(f1, f2, h * 0.12f), m3 = between(f2, f3, h * 0.12f);
-			AddSail(g, w, elbow, tip, m1, f1, accent);
-			AddSail(g, w, elbow, f1, m2, f2, accent);
-			AddSail(g, w, elbow, f2, m3, f3, accent);
-			AddSail(g, w, elbow, f3, root, root, accent);
-		} else if (style == "insect") {
-			Paint pane = accent;
-			pane.mat = MaterialType::Glass;
-			pane.color.a = 130;
-			AddEllipsoid(g, w, {fs * span * 0.50f, h * 0.42f, 0}, {span * 0.50f, h * 0.30f, 0.008f}, pane, 10, 4);
-			AddEllipsoid(g, w, {fs * span * 0.36f, -h * 0.18f, 0.02f}, {span * 0.36f, h * 0.24f, 0.008f}, pane, 10, 4);
-			AddFrustum(g, w, {0, 0, 0}, {fs * span * 0.92f, h * 0.58f, 0}, 0.018f, 0.004f, 4, main);
-			AddFrustum(g, w, {0, 0, 0.02f}, {fs * span * 0.66f, -h * 0.26f, 0.02f}, 0.015f, 0.004f, 4, main);
-		} else if (style == "mech") {
-			AddEllipsoid(g, w, {0, 0, 0}, FVector3(0.06f * size), main, 8, 5);
-			AddFrustum(g, w, {0, 0, 0}, {fs * span * 0.42f, h * 0.34f, 0}, 0.04f * size, 0.034f * size, 6, main);
-			AddEllipsoid(g, w, {fs * span * 0.42f, h * 0.34f, 0}, FVector3(0.05f * size), main, 8, 5);
-			for (int k = 0; k < 4; ++k) { // lames et tranchant lumineux
-				const float t = float(k) / 3.f;
-				const FVector3 base{fs * span * (0.42f - 0.08f * t), h * (0.34f - 0.14f * t), 0.012f * float(k)};
-				const FVector3 end{fs * span * (1.02f - 0.42f * t), h * (0.60f - 1.02f * t), 0.012f * float(k)};
-				const FVector3 d = (end - base).Normalized(), n = FVector3{-d.y, d.x, 0} * (0.055f * size);
-				AddFin(g, w, base - n, base + n, end, 0.014f, main);
-				AddFrustum(g, w, base - n * 0.9f, end, 0.011f, 0.f, 4, accent);
-			}
-		} else { // plumes : bras garni de deux rangs
-			const FVector3 elbow{fs * span * 0.34f, h * 0.40f, 0}, wrist{fs * span * 0.72f, h * 0.52f, 0};
-			AddFrustum(g, w, {0, 0, 0}, elbow, 0.05f * size, 0.05f * size, 6, main);
-			AddFrustum(g, w, elbow, wrist, 0.05f * size, 0.03f * size, 6, main);
-			const int n = 8;
-			for (int k = 0; k < n; ++k) {
-				const float t = float(k) / float(n - 1);
-				const FVector3 base = t < 0.5f ? elbow * (t * 2.f) : elbow + (wrist - elbow) * (t * 2.f - 1.f);
-				const float ang = -1.62f + 1.55f * t * t, len = h * (0.52f + 0.42f * t);
-				const FVector3 d{fs * std::cos(ang), std::sin(ang), 0}, across{-d.y, d.x, 0};
-				const float half = 0.062f * size * (1.f + 0.25f * t);
-				const float z = 0.006f * float(k);
-				const FVector3 a = base + FVector3{0, 0, z}, mid = a + d * (len * 0.62f), end = a + d * len;
-				for (int f = -1; f <= 1; f += 2) {
-					const FVector3 dz{0, 0, float(f) * 0.009f};
-					std::array<FVector3, 4> shaft{a - across * half + dz, a + across * half + dz, mid + across * half + dz, mid - across * half + dz};
-					std::array<FVector3, 4> tipQ{mid - across * half + dz, mid + across * half + dz, end + dz, end + dz};
-					if (f * s > 0 ? (shaft[1] - shaft[0]).Cross(shaft[2] - shaft[0]).z * float(f) < 0.f : (shaft[1] - shaft[0]).Cross(shaft[2] - shaft[0]).z * float(f) < 0.f) {
-						std::swap(shaft[1], shaft[3]);
-						tipQ = {tipQ[1], tipQ[0], tipQ[2], tipQ[2]};
-					}
-					AddQuad(g, w, shaft, main);
-					AddQuad(g, w, tipQ, accent);
-				}
-				// Couverture courte, posée devant.
-				if (k % 2 == 0)
-					AddFin(g, w, a - across * half + FVector3{0, 0, -0.016f}, a + across * half + FVector3{0, 0, -0.016f}, a + d * (len * 0.42f) + FVector3{0, 0, -0.012f}, 0.012f, accent);
-			}
-		}
-	}
-}
-
-/// Hauteur du crâne à l'abscisse `x` : cornes et oreilles restent posées sur une tête ronde.
-float HeadTop(const Appearance &a, const RigGeom &rg, float x) {
-	const float hh = rg.headH;
-	const auto arc = [&](float r, float v) { return hh * 0.5f + v * std::sqrt(std::max(0.f, 1.f - (x / r) * (x / r))); };
-	if (a.wearSkin)
-		return hh;
-	switch (a.face.headShape) {
-	case HeadShape::Spherical: return arc(rg.headW * 1.04f, hh * 0.52f);
-	case HeadShape::Circular: return arc(hh * 0.54f, hh * 0.54f);
-	case HeadShape::Conical: return hh * (1.12f - 0.5f * std::min(std::fabs(x) / (rg.headW * 0.67f), 1.f));
-	default: break;
-	}
-	if (!rg.soft)
-		return hh;
-	const Ring top = PartRing(rg, AvatarPart::Head, hh * 0.9f);
-	const float k = std::min(std::fabs(x) / std::max(top.hx * 1.25f, 0.01f), 1.f);
-	return hh * (1.f - 0.16f * k * k * k);
-}
-
-void BuildEars(Geom &g, const Appearance &a, const Appendix &ap, const RigGeom &rg, const Paint &main, const Paint &accent) {
-	const float s = ap.size * rg.hs, len = ap.length;
-	const std::string &v = ap.variant;
-	const BoneId head = AvatarPart::Head;
-	for (int side = -1; side <= 1; side += 2) {
-		if (ap.count == 1 && side < 0)
-			continue;
-		const float fs = float(side);
-		const float x = fs * rg.headW * 0.66f * std::clamp(ap.spread, 0.3f, 1.4f), y = HeadTop(a, rg, x) - 0.03f;
-		const FVector3 side0{fs * rg.headW * 0.98f, rg.headH * 0.52f, 0.02f};
-		if (v == "elf") {
-			AddFin(g, head, side0 + FVector3{0, -0.055f * s, 0}, side0 + FVector3{0, 0.065f * s, 0}, side0 + FVector3{fs * 0.24f * s * len, 0.10f * s, 0.08f * s}, 0.026f * s, main);
-			g.detail = 1;
-			AddFin(g, head, side0 + FVector3{fs * 0.02f, -0.025f * s, -0.022f * s}, side0 + FVector3{fs * 0.02f, 0.035f * s, -0.022f * s},
-				   side0 + FVector3{fs * 0.17f * s * len, 0.075f * s, 0.035f * s}, 0.008f * s, accent);
-			g.detail = 0;
-		} else if (v == "rabbit") {
-			AddTaper(g, head, {x - 0.055f * s, y, -0.028f * s}, {x + 0.055f * s, y + 0.46f * s * len, 0.028f * s}, 0.75f, 1.f, 0.6f, 0.8f, main);
-			FrontPanel(g, head, x - 0.030f * s, x + 0.030f * s, y + 0.06f * s, y + 0.36f * s * len, -0.028f * s, accent, 0.006f);
-		} else if (v == "fin") {
-			for (int k = 0; k < 3; ++k) {
-				const float up = float(k - 1) * 0.075f * s;
-				AddFin(g, head, side0 + FVector3{0, up - 0.045f * s, 0}, side0 + FVector3{0, up + 0.045f * s, 0},
-					   side0 + FVector3{fs * (0.20f - 0.03f * std::fabs(float(k - 1))) * s * len, up * 1.9f, 0.10f * s}, 0.014f * s, k == 1 ? main : accent);
-			}
-		} else if (v == "round") { // disques d'ourson
-			const float r = 0.095f * s;
-			AddFrustum(g, head, {x, y + r * 0.7f, 0.03f * s}, {x, y + r * 0.7f, -0.03f * s}, r, r, 10, main);
-			AddFrustum(g, head, {x, y + r * 0.7f, 0.f}, {x, y + r * 0.7f, -0.036f * s}, r * 0.6f, r * 0.6f, 10, accent);
-		} else if (v == "robot") {
-			AddFrustum(g, head, side0 - FVector3{fs * 0.01f, 0, 0}, side0 + FVector3{fs * 0.055f * s, 0, 0}, 0.08f * s, 0.07f * s, 10, main);
-			AddFrustum(g, head, side0 + FVector3{fs * 0.05f * s, 0, 0}, side0 + FVector3{fs * 0.075f * s, 0, 0}, 0.04f * s, 0.04f * s, 10, accent);
-			AddFrustum(g, head, side0 + FVector3{fs * 0.03f * s, 0.05f * s, 0}, side0 + FVector3{fs * 0.03f * s, 0.22f * s * len, 0}, 0.012f * s, 0.008f * s, 5, main);
-		} else { // félin, tigre, renard : pyramides creuses vues de face
-			const bool fox = v == "fox", tiger = v == "tiger";
-			const float w = (fox ? 0.095f : 0.105f) * s, h = (fox ? 0.27f : tiger ? 0.17f : 0.20f) * s * len;
-			const FVector3 tip{x + fs * (fox ? 0.03f : 0.045f) * s, y + h, 0.01f};
-			AddFrustum(g, head, {x, y, 0.01f}, tip, w * 1.35f, tiger ? w * 0.5f : 0.f, 4, main, 0.5f, kPi / 4.f);
-			g.detail = 1;
-			AddFrontPoly(g, head, {x - w * 0.58f, y + 0.03f, -w * 0.51f}, {x + w * 0.58f, y + 0.03f, -w * 0.51f}, {tip.x, y + h * 0.80f, -w * 0.13f},
-						 {tip.x, y + h * 0.80f, -w * 0.13f}, accent);
-			g.detail = 0;
-		}
-	}
-}
-
-void BuildHorns(Geom &g, const Appearance &a, const Appendix &ap, const RigGeom &rg, const Paint &main, const Paint &accent) {
-	const float s = ap.size * rg.hs, len = ap.length;
-	const std::string &v = ap.variant;
-	const BoneId head = AvatarPart::Head;
-	TubeStyle hard;
-	hard.soft = false;
-	const int pairs = std::max(1, (ap.count + 1) / 2);
-	for (int p = 0; p < std::min(pairs, 3); ++p)
-		for (int side = -1; side <= 1; side += 2) {
-			if (ap.count == 1 && side < 0)
-				continue; // corne unique : au milieu
-			const float fs = ap.count == 1 ? 0.f : float(side), k = 1.f - 0.25f * float(p);
-			const float x = fs * rg.headW * (0.60f - 0.22f * float(p)) * std::clamp(ap.spread, 0.3f, 1.5f), y = HeadTop(a, rg, x) - 0.03f;
-			const float z = ap.count == 1 ? -rg.headD * 0.6f : -rg.headD * 0.25f + 0.17f * float(p) * rg.hs;
-			const FVector3 r{x, y, z};
-			const auto tube = [&](std::vector<FVector3> pts, float radius) {
-				std::vector<float> radii;
-				for (size_t i = 0; i < pts.size(); ++i)
-					radii.push_back(radius * (1.f - 0.92f * float(i) / float(pts.size() - 1)));
-				for (FVector3 &pt : pts)
-					pt = r + FVector3{pt.x * (fs == 0.f ? 0.f : fs), pt.y, pt.z} * (s * k);
-				const int n = int(pts.size());
-				AddTube(g, head, pts, radii, hard, [&](int i) { return i >= n - 2 ? accent : main; });
-			};
-			if (v == "curved")
-				tube({{0, 0, 0}, {0.05f, 0.09f * len, 0.01f}, {0.09f, 0.18f * len, 0.05f}, {0.09f, 0.26f * len, 0.12f}, {0.05f, 0.31f * len, 0.20f}}, 0.052f * s * k);
-			else if (v == "ram")
-				tube({{0, 0, 0}, {0.07f, 0.06f, 0.05f}, {0.13f, 0.02f, 0.13f}, {0.16f, -0.10f * len, 0.13f}, {0.17f, -0.17f * len, 0.03f}, {0.19f, -0.14f * len, -0.06f}, {0.21f, -0.06f * len, -0.06f}}, 0.068f * s * k);
-			else if (v == "antlers") {
-				tube({{0, 0, 0}, {0.05f, 0.12f * len, 0.03f}, {0.13f, 0.24f * len, 0.05f}, {0.15f, 0.40f * len, 0.02f}}, 0.032f * s * k);
-				tube({{0.05f, 0.12f * len, 0.03f}, {0.03f, 0.19f * len, -0.06f}, {0.04f, 0.27f * len, -0.10f}}, 0.022f * s * k);
-				tube({{0.12f, 0.23f * len, 0.05f}, {0.20f, 0.28f * len, 0.08f}, {0.24f, 0.37f * len, 0.08f}}, 0.022f * s * k);
-			} else if (v == "antennae") {
-				TubeStyle soft;
-				soft.soft = ap.physics;
-				soft.stiffness = 0.7f;
-				soft.sides = 5;
-				soft.phase = fs;
-				std::vector<FVector3> pts;
-				for (int i = 0; i < 5; ++i) {
-					const float t = float(i) / 4.f;
-					pts.push_back(r + FVector3{fs * 0.10f * t * s, 0.30f * len * t * s, (-0.02f - 0.10f * t * t) * s});
-				}
-				AddTube(g, head, pts, std::vector<float>(5, 0.014f * s), soft, [&](int) { return main; });
-				const int chain = soft.soft ? int(g.chains.size()) - 1 : -1;
-				const size_t first = g.quads.size();
-				AddEllipsoid(g, head, pts.back(), FVector3(0.038f * s), accent, 8, 5);
-				if (chain >= 0)
-					for (size_t i = first; i < g.quads.size(); ++i)
-						g.quads[i].chain = int16_t(chain), g.quads[i].gain = 1.f, g.quads[i].t = {1, 1, 1, 1};
-			} else { // droite
-				AddFrustum(g, head, r, r + FVector3{fs * 0.03f, 0.13f * len, 0} * (s * k), 0.05f * s * k, 0.03f * s * k, 8, main);
-				AddFrustum(g, head, r + FVector3{fs * 0.03f, 0.13f * len, 0} * (s * k), r + FVector3{fs * 0.05f, 0.27f * len, -0.01f} * (s * k), 0.03f * s * k, 0.f, 8, accent);
-			}
-			if (ap.count == 1)
-				break;
-		}
-}
-
-void BuildTail(Geom &g, const Appendix &ap, const RigGeom &rg, const Paint &main, const Paint &accent, bool robot) {
-	const TailRoot root = TailAt(rg);
-	const float s = ap.size, len = ap.length, floorY = rg.legBottom + 0.05f;
-	const std::string &v = ap.variant;
-	const int count = std::clamp(ap.count, 1, 9); // plusieurs queues : éventail
-	const bool horse = v == "horse", bushy = v == "canine", lizard = v == "lizard", feather = v == "feather";
-	for (int c = 0; c < count; ++c) {
-		const float fan = count == 1 ? 0.f : (float(c) / float(count - 1) * 2.f - 1.f) * 0.75f * std::max(ap.spread, 0.2f);
-		const auto place = [&](FVector3 p) { // écarte puis borne au sol
-			const float co = std::cos(fan), si = std::sin(fan);
-			FVector3 q{p.x + p.z * si * s, p.y * s, p.z * co * s};
-			q = root.at + FVector3{q.x, q.y + std::fabs(fan) * 0.05f, q.z};
-			q.y = std::max(q.y, floorY);
-			return q;
-		};
-		if (feather) { // croupion et plumes en éventail
-			for (int k = -2; k <= 2; ++k) {
-				const float ang = float(k) * 0.28f * std::max(ap.spread, 0.3f);
-				const FVector3 d = FVector3{std::sin(ang), -0.42f, std::cos(ang)}.Normalized();
-				const FVector3 a = root.at + FVector3{0, 0.02f, 0}, across = FVector3{std::cos(ang), 0, -std::sin(ang)} * (0.055f * s);
-				const FVector3 mid = a + d * (0.30f * len * s), end = a + d * (0.52f * len * s);
-				AddFin(g, BoneId(root.bone), mid - across, mid + across, a, 0.012f, main);
-				AddFin(g, BoneId(root.bone), mid - across, mid + across, end, 0.012f, k % 2 ? accent : main);
-			}
-			continue;
-		}
-		std::vector<FVector3> pts;
-		std::vector<float> radii;
-		const int n = lizard ? 8 : horse ? 6 : 7;
-		for (int i = 0; i < n; ++i) {
-			const float t = float(i) / float(n - 1);
-			if (horse) {
-				pts.push_back(place({0, 0.02f + 0.10f * std::sin(t * 2.2f) - 0.62f * t * t * len, 0.10f * std::min(1.f, t * 5.f) + 0.16f * std::sin(t * 1.9f)}));
-				radii.push_back((0.045f + 0.055f * std::sin(t * kPi * 0.85f)) * s);
-			} else if (lizard) {
-				pts.push_back(place({0, -0.52f * std::sin(std::min(t * 1.35f, 1.f) * kPi * 0.5f), 1.05f * t * len}));
-				radii.push_back(0.125f * (1.f - 0.93f * t) * s);
-			} else if (robot) {
-				pts.push_back(place({0, -0.18f * std::sin(t * kPi) + 0.10f * t, 0.70f * t * len}));
-				radii.push_back(0.052f * (1.f - 0.45f * t) * s);
-			} else if (bushy) {
-				pts.push_back(place({0, -0.20f * std::sin(t * 2.6f) + 0.05f * t, 0.72f * t * len}));
-				radii.push_back((0.035f + 0.095f * std::pow(std::sin(std::min(t * 0.92f + 0.05f, 1.f) * kPi), 0.8f)) * (t > 0.99f ? 0.15f : 1.f) * s);
-			} else { // félin : creux puis crochet vers le haut
-				pts.push_back(place({0, -0.26f * std::sin(t * 2.7f) + 0.34f * t * t * t, (0.62f * std::sin(t * 1.45f)) * len}));
-				radii.push_back(0.042f * (t > 0.99f ? 0.5f : 1.f - 0.15f * t) * s);
-			}
-		}
-		TubeStyle st;
-		st.sides = bushy || lizard ? 8 : 6;
-		st.soft = ap.physics;
-		st.stiffness = robot ? 0.8f : lizard ? 0.6f : horse ? 0.35f : 0.45f;
-		st.wave = robot ? 0.02f : horse ? 0.015f : 0.045f * s;
-		st.waveSpeed = lizard ? 1.4f : 2.1f;
-		st.phase = float(c) * 0.8f;
-		st.squash = lizard ? 0.85f : 1.f;
-		st.keepOut = 1;
-		const bool rings = v == "tiger" || robot;
-		AddTube(g, BoneId(root.bone), pts, radii, st, [&](int i) {
-			if (rings)
-				return i % 2 ? accent : main;
-			if (horse || lizard)
-				return main;
-			return i >= n - (bushy ? 3 : 2) ? accent : main;
-		});
-		if (robot) { // pointe lumineuse
-			const int chain = st.soft ? int(g.chains.size()) - 1 : -1;
-			const size_t first = g.quads.size();
-			AddFrustum(g, BoneId(root.bone), pts.back(), pts.back() + (pts.back() - pts[pts.size() - 2]).Normalized() * (0.12f * s), 0.05f * s, 0.f, 6, accent);
-			if (chain >= 0)
-				for (size_t i = first; i < g.quads.size(); ++i)
-					g.quads[i].chain = int16_t(chain), g.quads[i].gain = 1.f, g.quads[i].t = {1, 1, 1, 1};
-		}
-	}
-}
-
 void BuildAppendix(Geom &g, const Appearance &a, const Appendix &ap, const RigGeom &rg) {
-	const Paint main = MakePaint(a, ap.colorRole, ap.accentRole), accent = MakePaint(a, ap.accentRole, ap.colorRole);
+	Paint main = MakePaint(a, ap.colorRole, ap.accentRole), accent = MakePaint(a, ap.accentRole, ap.colorRole);
+	if (ap.ownColors)
+		main.color = accent.alt = ap.color, main.alt = accent.color = ap.accentColor;
+	if (BuildAttachment(g, a, ap, rg, main, accent))
+		return;
 	const float s = ap.size, len = ap.length, depth = rg.TorsoDepth(), by = rg.bodyTop;
 	const BoneId body = AvatarPart::Body, head = AvatarPart::Head;
 	switch (ap.type) {
-	case AppendixType::Tail: BuildTail(g, ap, rg, main, accent, ap.variant == "robot"); break;
-	case AppendixType::RobotTail: BuildTail(g, ap, rg, main, accent, true); break;
-	case AppendixType::Ears: BuildEars(g, a, ap, rg, main, accent); break;
-	case AppendixType::Horns: BuildHorns(g, a, ap, rg, main, accent); break;
-	case AppendixType::Wings: AddWings(g, rg, ap.variant, main, accent, s, len, ap.spread, ap.physics, ap.deployable); break;
 	case AppendixType::Fins:
 		if (ap.variant == "side") {
 			for (int side = -1; side <= 1; side += 2)
@@ -2502,12 +2010,13 @@ RigGeom MakeRigGeom(const Appearance &a) {
 	g.al = p.armLength;
 	g.ll = p.legLength;
 	g.hs = p.headScale;
+	g.bust = fem ? p.bust : 1.f;
 	g.bodyTop = 0.65f * g.tl;
 	g.armTop = 0.05f;
 	g.armBottom = -0.60f * g.al;
 	g.armHalf = 0.125f * g.at;
 	g.pivotArmX = 0.25f * g.sw + g.armHalf;
-	g.legHalf = 0.125f * (0.55f + 0.45f * g.at) * (0.75f + 0.25f * g.waist);
+	g.legHalf = 0.125f * (0.55f + 0.45f * g.at) * (0.75f + 0.25f * g.waist) * (g.plan == BodyPlan::Humanoid ? std::clamp(a.rig.lower.width, 0.6f, 1.5f) : 1.f);
 	g.pivotLegX = std::max(g.legHalf, 0.25f * g.waist - g.legHalf);
 	g.legBottom = -0.65f * g.ll;
 	g.groundLift = 0.65f * (g.ll - 1.f);
@@ -2523,6 +2032,12 @@ RigGeom MakeRigGeom(const Appearance &a) {
 	g.headW *= g.hs, g.headD *= g.hs, g.headH *= g.hs;
 	return g;
 }
+
+AnchorPlace PlaceOf(const RigGeom &rg, BodyAnchor anchor) {
+	const Anchor a = AnchorAt(rg, anchor);
+	return {a.bone.v, a.at};
+}
+BodyAnchor MirroredAnchor(BodyAnchor anchor) noexcept { return Mirrored(anchor); }
 
 GridFrame FrameOf(const RigGeom &rg, const CustomVoxelGrid &grid) {
 	const Anchor an = AnchorAt(rg, grid.anchor);
@@ -2553,6 +2068,9 @@ FaceOcclusion OcclusionOf(const Appearance &a) {
 		else if (s == "respirator")
 			o.mouth = true;
 	}
+	for (const MeshPiece &p : a.pieces) // un chapeau modelé aplatit la coiffure du catalogue
+		if (p.visible && p.kind == PieceKind::Clothing && p.anchor == BodyAnchor::Head)
+			o.hairTop = true;
 	return o;
 }
 
@@ -2585,63 +2103,259 @@ bool OutlinesOverlap(const Outline &a, const Outline &b, float edge) {
 
 /// Deux faces posées dans le même plan scintillent : la dernière venue avance d'un vingtième de pixel.
 /// Seules les faces parallèles aux axes sont concernées, les autres ne coïncident jamais par construction.
-/// Une surface lisse avance avec tous les sommets de sa pièce situés dans ce plan : elle reste fermée.
+/// Une surface lisse avance par zones planes entières, avec les sommets voisins : elle ne se fend ni ne penche.
 void SeparateCoplanar(Geom &g) {
 	constexpr float kStep = 0.0028f, kEdge = 0.0015f;
 	struct Flat {
 		float d, u0, u1, v0, v1;
 		int owner;
-		bool custom, smooth;
+		bool custom;
 		Outline line;
 	};
+	struct Zone {
+		int plane = 0; ///< os, axe et sens
+		bool smooth = false;
+		std::vector<size_t> quads;
+		std::vector<Flat> flats;
+	};
 	const auto at = [](auto &p, int k) -> auto & { return k == 0 ? p.x : k == 1 ? p.y : p.z; };
-	std::unordered_map<int, std::vector<Flat>> planes; // os et orientation → faces déjà posées
+	const auto spot = [](const FVector3 &p) {
+		const auto cell = [](float v) { return uint64_t(int64_t(std::lround(v * 20000.f)) & 0x1FFFFF); };
+		return cell(p.x) | cell(p.y) << 21 | cell(p.z) << 42;
+	};
+
+	std::vector<Zone> zones;
+	std::unordered_map<uint64_t, std::vector<std::pair<uint64_t, size_t>>> corners; // sommet → (plan et pièce, zone)
+	std::vector<size_t> parent;
+	const auto root = [&](size_t z) {
+		while (parent[z] != z)
+			z = parent[z] = parent[parent[z]];
+		return z;
+	};
 	for (size_t i = 0; i < g.quads.size(); ++i) {
-		Quad &q = g.quads[i];
-		if (q.face)
+		const Quad &q = g.quads[i];
+		if (q.face || q.group == QuadGroup::Piece) // une pièce modelée est déjà hors des autres
 			continue;
-		const FVector3 n = ((q.p[1] - q.p[0]).Cross(q.p[2] - q.p[0]) + (q.p[2] - q.p[0]).Cross(q.p[3] - q.p[0])).Normalized();
 		const float flat = q.smooth ? 0.9996f : 0.9999f;
-		const int axis = std::fabs(n.x) > flat ? 0 : std::fabs(n.y) > flat ? 1 : std::fabs(n.z) > flat ? 2 : -1;
+		const auto axisOf = [&](const FVector3 &v) { return std::fabs(v.x) > flat ? 0 : std::fabs(v.y) > flat ? 1 : std::fabs(v.z) > flat ? 2 : -1; };
+		FVector3 n = ((q.p[1] - q.p[0]).Cross(q.p[2] - q.p[0]) + (q.p[2] - q.p[0]).Cross(q.p[3] - q.p[0])).Normalized();
+		if (q.smooth && axisOf(n) < 0) // face gauche : un seul de ses triangles suffit à scintiller
+			n = (q.p[1] - q.p[0]).Cross(q.p[2] - q.p[0]).Normalized();
+		const int axis = axisOf(n);
 		if (axis < 0)
 			continue;
 		const float sign = at(n, axis) > 0.f ? 1.f : -1.f;
-		Flat f{at(q.p[0], axis) * sign, 1e9f, -1e9f, 1e9f, -1e9f, g.owners[i], q.group == QuadGroup::Custom, q.smooth, {}};
+		Flat f{at(q.p[0], axis) * sign, 1e9f, -1e9f, 1e9f, -1e9f, g.owners[i], q.group == QuadGroup::Custom, {}};
 		for (size_t k = 0; k < 4; ++k) {
 			const float u = at(q.p[k], (axis + 1) % 3), v = at(q.p[k], (axis + 2) % 3);
 			f.u0 = std::min(f.u0, u), f.u1 = std::max(f.u1, u), f.v0 = std::min(f.v0, v), f.v1 = std::max(f.v1, v);
 			f.line[k] = {u, v};
 		}
-		std::vector<Flat> &others = planes[int(q.bone) * 6 + axis * 2 + (sign > 0.f ? 1 : 0)];
-		const float before = f.d;
-		for (int pass = 0; pass < 8; ++pass) {
-			bool moved = false;
-			for (const Flat &o : others)
-				if (std::fabs(o.d - f.d) < kStep * 0.9f && !(f.custom && o.owner == f.owner) && f.u0 < o.u1 - kEdge && o.u0 < f.u1 - kEdge && f.v0 < o.v1 - kEdge && o.v0 < f.v1 - kEdge &&
-					((!f.smooth && !o.smooth) || OutlinesOverlap(f.line, o.line, kEdge)))
-					f.d = o.d + kStep, moved = true;
-			if (!moved)
-				break;
+		const int plane = int(q.bone) * 6 + axis * 2 + (sign > 0.f ? 1 : 0);
+		const size_t zone = zones.size();
+		zones.push_back({plane, q.smooth, {i}, {f}});
+		parent.push_back(zone);
+		if (!q.smooth)
+			continue;
+		const uint64_t kind = uint64_t(uint32_t(g.owners[i])) << 32 | uint32_t(plane);
+		for (const FVector3 &p : q.p) {
+			auto &here = corners[spot(p)];
+			if (const auto it = std::ranges::find(here, kind, &std::pair<uint64_t, size_t>::first); it != here.end()) {
+				const size_t a = root(it->second), b = root(zone);
+				parent[std::max(a, b)] = std::min(a, b);
+			} else
+				here.emplace_back(kind, zone);
 		}
-		others.push_back(f);
-		const float push = (f.d - before) * sign;
+	}
+	for (size_t z = 0; z < zones.size(); ++z)
+		if (const size_t r = root(z); r != z) {
+			zones[r].quads.push_back(zones[z].quads.front());
+			zones[r].flats.push_back(zones[z].flats.front());
+			zones[z].quads.clear(), zones[z].flats.clear();
+		}
+
+	std::unordered_map<int, std::vector<Flat>> planes; // faces déjà posées
+	for (Zone &zone : zones) {
+		if (zone.quads.empty())
+			continue;
+		std::vector<Flat> &others = planes[zone.plane];
+		float push = 0.f;
+		for (int pass = 0; pass < 12; ++pass) {
+			float more = 0.f;
+			for (const Flat &f : zone.flats)
+				for (const Flat &o : others) {
+					const float d = f.d + push;
+					if (std::fabs(o.d - d) < kStep * 0.9f && !(f.custom && o.owner == f.owner) && f.u0 < o.u1 - kEdge && o.u0 < f.u1 - kEdge && f.v0 < o.v1 - kEdge && o.v0 < f.v1 - kEdge &&
+						OutlinesOverlap(f.line, o.line, kEdge))
+						more = std::max(more, o.d + kStep - d);
+				}
+			if (more <= 0.f)
+				break;
+			push += more;
+		}
+		for (Flat &f : zone.flats)
+			f.d += push, others.push_back(f);
 		if (push == 0.f)
 			continue;
-		if (!q.smooth) {
-			for (FVector3 &p : q.p)
-				at(p, axis) += push;
+		const int axis = zone.plane % 6 / 2;
+		const float shift = zone.plane % 2 ? push : -push;
+		if (!zone.smooth) {
+			for (FVector3 &p : g.quads[zone.quads.front()].p)
+				at(p, axis) += shift;
 			continue;
 		}
-		const std::array<FVector3, 4> from = q.p;
+		std::unordered_set<uint64_t> moved;
+		for (const size_t i : zone.quads)
+			for (const FVector3 &p : g.quads[i].p)
+				moved.insert(spot(p));
+		const int owner = g.owners[zone.quads.front()];
+		const auto bone = g.quads[zone.quads.front()].bone;
 		for (size_t j = 0; j < g.quads.size(); ++j)
-			if (g.owners[j] == f.owner && g.quads[j].bone == q.bone && g.quads[j].smooth)
+			if (g.owners[j] == owner && g.quads[j].bone == bone && g.quads[j].smooth)
 				for (FVector3 &p : g.quads[j].p)
-					for (const FVector3 &w : from)
-						if ((p - w).LengthSq() < 1e-12f) {
-							at(p, axis) += push;
-							break;
-						}
+					if (moved.contains(spot(p)))
+						at(p, axis) += shift;
 	}
+}
+
+/// Retire la peau et les vêtements qu'une pièce ajustée et raide couvre de près : rien ne perce le tissu.
+/// `body` : première face des parties du corps remodelées, `first` : première face des autres pièces.
+void CullUnderPieces(Geom &g, const Appearance &a, size_t body, size_t first) {
+	constexpr float kUnder = 0.02f, kOver = 0.05f;
+	const auto opaque = [&](const Quad &q) { return q.skin >= 0 && q.chain < 0 && q.paint.mat != MaterialType::Glass && (q.image < 0 || a.images[size_t(q.image)].Opaque()); };
+	std::array<std::vector<FVector3>, 7> points;
+	std::array<std::vector<uint32_t>, 7> triangles;
+	for (size_t i = first; i < g.quads.size(); ++i) {
+		const Quad &q = g.quads[i];
+		if (q.bone >= 7 || !opaque(q))
+			continue;
+		const uint32_t at = uint32_t(points[q.bone].size());
+		points[q.bone].insert(points[q.bone].end(), q.p.begin(), q.p.end());
+		triangles[q.bone].insert(triangles[q.bone].end(), {at, at + 1, at + 2});
+		if (q.p[2] != q.p[3])
+			triangles[q.bone].insert(triangles[q.bone].end(), {at, at + 2, at + 3});
+	}
+	std::array<physics::Surface, 7> cover;
+	for (size_t b = 0; b < 7; ++b)
+		if (!triangles[b].empty())
+			cover[b] = physics::Surface(std::move(points[b]), std::move(triangles[b]));
+	size_t w = 0;
+	for (size_t i = 0; i < g.quads.size(); ++i) {
+		const Quad &q = g.quads[i];
+		const bool soft = i >= first || q.face || q.chain >= 0 || q.bone >= 7 || (i < body && q.group != QuadGroup::Body && q.group != QuadGroup::Layer) || cover[q.bone].Empty();
+		if (!soft) {
+			const FVector3 flat = ((q.p[1] - q.p[0]).Cross(q.p[2] - q.p[0]) + (q.p[2] - q.p[0]).Cross(q.p[3] - q.p[0])).Normalized();
+			if (std::ranges::all_of(std::array<size_t, 4>{0, 1, 2, 3}, [&](size_t k) {
+					const FVector3 n = q.smooth && q.n[k].LengthSq() > 0.5f ? q.n[k] : flat;
+					return cover[q.bone].Raycast({q.p[k] - n * kUnder, n}, kUnder + kOver).has_value();
+				}))
+				continue;
+		}
+		if (w != i)
+			g.quads[w] = g.quads[i], g.owners[w] = g.owners[i];
+		++w;
+	}
+	g.quads.resize(w);
+	g.owners.resize(w);
+}
+
+/// Cheveux sous un couvre-chef : ce qui dépasserait de peu à travers lui est ramené dessous ; le reste tombe librement.
+void TuckHair(Geom &g, const RigGeom &rg, const std::vector<std::pair<size_t, size_t>> &hats, const std::vector<std::pair<size_t, size_t>> &hair) {
+	constexpr float kMost = 0.25f, kGap = 0.006f;
+	constexpr uint8_t head = uint8_t(AvatarPart::Head);
+	std::vector<FVector3> points;
+	std::vector<uint32_t> triangles;
+	for (const auto &[first, last] : hats)
+		for (size_t i = first; i < last; ++i) {
+			const Quad &q = g.quads[i];
+			if (q.bone != head)
+				continue;
+			const uint32_t at = uint32_t(points.size());
+			points.insert(points.end(), q.p.begin(), q.p.end());
+			triangles.insert(triangles.end(), {at, at + 1, at + 2, at, at + 2, at + 3});
+		}
+	if (points.empty())
+		return;
+	const physics::Surface cover(std::move(points), std::move(triangles));
+	const FVector3 center{0.f, rg.headH * 0.45f, 0.f};
+	// Les coins ne suffisent pas : entre un coin sous la calotte et un autre sous le bord, la face ressortirait.
+	// Chaque face est donc sondée aussi au milieu, et ses coins rentrent ensemble ; un coin partagé reste soudé.
+	using Key = std::array<int, 3>;
+	const auto keyOf = [](const FVector3 &p) { return Key{int(std::lround(p.x * 2e4f)), int(std::lround(p.y * 2e4f)), int(std::lround(p.z * 2e4f))}; };
+	for (int pass = 0; pass < 4; ++pass) {
+		std::map<Key, float> pull;
+		for (const auto &[first, last] : hair)
+			for (size_t i = first; i < last; ++i) {
+				const Quad &q = g.quads[i];
+				if (q.bone != head)
+					continue;
+				float scale = 1.f;
+				const auto probe = [&](const FVector3 &p) {
+					const FVector3 out = p - center;
+					const float far = out.Length();
+					if (far < 1e-3f)
+						return 1.f;
+					const auto hit = cover.Raycast({center, out / far}, far + kGap);
+					return hit && far - hit->distance < kMost ? std::max(0.f, hit->distance - kGap) / far : 1.f;
+				};
+				for (size_t k = 0; k < 4; ++k) {
+					if (const float own = probe(q.p[k]); own < 1.f) {
+						float &f = pull.try_emplace(keyOf(q.p[k]), 1.f).first->second;
+						f = std::min(f, own);
+					}
+					scale = std::min(scale, probe((q.p[k] + q.p[(k + 1) % 4]) * 0.5f));
+				}
+				scale = std::min(scale, probe((q.p[0] + q.p[1] + q.p[2] + q.p[3]) * 0.25f));
+				if (scale < 1.f)
+					for (const FVector3 &p : q.p) {
+						float &f = pull.try_emplace(keyOf(p), 1.f).first->second;
+						f = std::min(f, scale);
+					}
+			}
+		if (pull.empty())
+			break;
+		for (const auto &[first, last] : hair)
+			for (size_t i = first; i < last; ++i)
+				if (Quad &q = g.quads[i]; q.bone == head)
+					for (FVector3 &p : q.p)
+						if (const auto f = pull.find(keyOf(p)); f != pull.end())
+							p = center + (p - center) * f->second;
+	}
+}
+
+/// Le devant de la tête reçoit les marques du visage : toutes les faces tournées vers l'avant de sa matière principale.
+void MarkCanvas(Geom &g, const RigGeom &rg, size_t first) {
+	const auto front = [&](const Quad &q) {
+		if (q.bone != uint8_t(AvatarPart::Head) || q.detail || q.image >= 0)
+			return false;
+		const FVector3 n = ((q.p[1] - q.p[0]).Cross(q.p[2] - q.p[0]) + (q.p[2] - q.p[0]).Cross(q.p[3] - q.p[0])).Normalized();
+		if (n.z > -0.22f)
+			return false;
+		if (!q.skinUv)
+			return true;
+		const auto r = voxel::AvatarPartBox(AvatarPart::Head).uv[5]; // image du skin : la face avant seulement
+		for (size_t k = 0; k < 4; ++k)
+			if (q.uv[k * 2] < std::min(r[0], r[2]) - 0.01f || q.uv[k * 2] > std::max(r[0], r[2]) + 0.01f || q.uv[k * 2 + 1] < std::min(r[1], r[3]) - 0.01f || q.uv[k * 2 + 1] > std::max(r[1], r[3]) + 0.01f)
+				return false;
+		return true;
+	};
+	const Quad *skin = nullptr; // la surface la plus en avant : la peau, ou le masque qui la couvre
+	float nearest = 0.f;
+	for (size_t i = first; i < g.quads.size(); ++i)
+		if (const Quad &q = g.quads[i]; front(q)) {
+			const FVector3 c = (q.p[0] + q.p[1] + q.p[2] + q.p[3]) * 0.25f;
+			const auto [left, right] = std::minmax({q.p[0].x, q.p[1].x, q.p[2].x, q.p[3].x});
+			const auto [bottom, top] = std::minmax({q.p[0].y, q.p[1].y, q.p[2].y, q.p[3].y});
+			const bool central = left < rg.headW * 0.6f && right > -rg.headW * 0.6f && bottom < rg.headH * 0.7f && top > rg.headH * 0.25f;
+			if (central && (!skin || c.z < nearest))
+				skin = &q, nearest = c.z;
+		}
+	if (!skin)
+		return;
+	const Paint paint = skin->paint;
+	for (size_t i = first; i < g.quads.size(); ++i)
+		if (front(g.quads[i]) && g.quads[i].paint == paint)
+			g.quads[i].canvas = true;
 }
 
 } // namespace
@@ -2678,7 +2392,32 @@ Geometry BuildGeometry(const Appearance &a, const GeometryOptions &options) {
 		return std::move(static_cast<Geometry &>(g));
 	}
 
+	if (options.bodyOnly) {
+		g.Begin(QuadGroup::Body);
+		BuildBaseBody(g, a, rg);
+		return std::move(static_cast<Geometry &>(g));
+	}
+	std::vector<std::pair<size_t, size_t>> hats, hair; // faces des couvre-chefs et des coiffures modelés
+	const auto addPieces = [&](int only, std::optional<bool> body = {}) { // `body` : les parties du corps seules, ou tout sauf elles
+		std::vector<PlacedPiece> own;
+		if (!options.placed)
+			own = PlacePieces(a, BodyShape(a));
+		for (const PlacedPiece &p : options.placed ? *options.placed : own)
+			if (const MeshPiece &piece = a.pieces[p.piece]; (only < 0 || p.piece == size_t(only)) && (!body || *body == (piece.kind == PieceKind::Body))) {
+				const size_t first = g.quads.size();
+				EmitPiece(g, a, p, g.lod);
+				if (piece.kind == PieceKind::Hair)
+					hair.emplace_back(first, g.quads.size());
+				else if (piece.kind == PieceKind::Clothing && piece.anchor == BodyAnchor::Head)
+					hats.emplace_back(first, g.quads.size());
+			}
+		g.owners.resize(g.quads.size(), g.owner);
+	};
+	const bool pieces = !options.noPieces && std::ranges::any_of(a.pieces, &MeshPiece::visible);
+
 	std::vector<Hider> hiders;
+	std::optional<decltype(g.owner)> hairOwner;
+	std::vector<decltype(g.owner)> hatOwners;
 	const auto addLayer = [&](const AvatarLayer &l) {
 		g.Begin(QuadGroup::Layer, l.stiffness, l.damping);
 		const size_t firstQuad = g.quads.size(), firstSolid = g.solids.size();
@@ -2699,7 +2438,7 @@ Geometry BuildGeometry(const Appearance &a, const GeometryOptions &options) {
 				return false;
 			if (q.bone == uint8_t(AvatarPart::LegRight) || q.bone == uint8_t(AvatarPart::LegLeft))
 				return true;
-			return (rg.plan == BodyPlan::Centaur || rg.plan == BodyPlan::Arachnid) && q.bone == uint8_t(AvatarPart::Body) &&
+			return rg.WideHips() && q.bone == uint8_t(AvatarPart::Body) &&
 				   std::ranges::all_of(q.p, [](const FVector3 &p) { return p.y < 0.005f; });
 		};
 		size_t w = firstQuad;
@@ -2736,12 +2475,39 @@ Geometry BuildGeometry(const Appearance &a, const GeometryOptions &options) {
 		return std::move(static_cast<Geometry &>(g));
 	}
 
+	if (options.onlyPiece >= 0) {
+		g.Begin(QuadGroup::Piece);
+		addPieces(options.onlyPiece);
+		return std::move(static_cast<Geometry &>(g));
+	}
+
 	if (!options.hideBody) {
 		g.Begin(QuadGroup::Body);
 		BuildBaseBody(g, a, rg);
+		const bool marks = ownFace && HasMarks(a.face) && a.face.headShape != HeadShape::Crt; // un écran porte les siennes
+		if (marks)
+			MarkCanvas(g, rg, 0);
+		if (pieces) { // parties du corps remodelées : l'originale s'efface
+			std::array<bool, 256> gone{};
+			for (const MeshPiece &p : a.pieces)
+				if (p.visible && p.replace && p.kind == PieceKind::Body) {
+					gone[AnchorAt(rg, p.anchor).bone.v] = true;
+					if (p.mirror)
+						gone[AnchorAt(rg, Mirrored(p.anchor)).bone.v] = true;
+				}
+			std::erase_if(g.quads, [&](const Quad &q) { return gone[q.bone]; });
+			g.owners.assign(g.quads.size(), g.owner);
+			std::erase_if(g.solids, [&](const Geom::Block &b) { return gone[b.bone]; });
+		}
 		addFace();
-		if (ownFace) {
+		if (ownFace) { // les oreilles ne changent pas avec l'expression
+			g.Begin(QuadGroup::Face);
+			BuildFaceEars(g, a, rg);
+		}
+		const bool ownHair = std::ranges::any_of(a.pieces, [](const MeshPiece &p) { return p.visible && p.kind == PieceKind::Hair; });
+		if (ownFace && !(pieces && ownHair)) {
 			g.Begin(QuadGroup::Layer, 0.55f, 0.82f);
+			hairOwner = g.owner;
 			BuildHair(g, a, rg);
 		}
 	}
@@ -2760,6 +2526,8 @@ Geometry BuildGeometry(const Appearance &a, const GeometryOptions &options) {
 	for (size_t i = 0; i < order.size(); ++i) {
 		g.lift = 0.0014f * float(i);
 		addLayer(*order[i]);
+		if (order[i]->slot == Slot::Head)
+			hatOwners.push_back(g.owner);
 	}
 	g.lift = 0.f;
 	for (const SocketAttachment &s : a.sockets) {
@@ -2791,7 +2559,72 @@ Geometry BuildGeometry(const Appearance &a, const GeometryOptions &options) {
 	if (options.cull)
 		CullHidden(g, hiders);
 	SeparateCoplanar(g);
+	if (pieces) {
+		g.Begin(QuadGroup::Piece);
+		const size_t body = g.quads.size();
+		addPieces(-1, true); // la peau remodelée ne cache ni cheveux ni vêtements, et se cache comme l'autre sous une pièce
+		if (ownFace && HasMarks(a.face) && !options.hideBody && std::ranges::any_of(a.pieces, [](const MeshPiece &p) { return p.visible && p.replace && p.kind == PieceKind::Body && p.anchor == BodyAnchor::Head; }))
+			MarkCanvas(g, rg, body);
+		const size_t first = g.quads.size();
+		addPieces(-1, false);
+		const auto owned = [&](const auto &wanted) { // faces des calques d'origine, par suites de même propriétaire
+			std::vector<std::pair<size_t, size_t>> out;
+			for (size_t i = 0; i < body; ++i)
+				if (wanted(g.owners[i])) {
+					if (!out.empty() && out.back().second == i)
+						++out.back().second;
+					else
+						out.emplace_back(i, i + 1);
+				}
+			return out;
+		};
+		if (!hats.empty() && hairOwner)
+			TuckHair(g, rg, hats, owned([&](auto o) { return o == *hairOwner; }));
+		if (!hair.empty()) {
+			auto all = owned([&](auto o) { return std::ranges::find(hatOwners, o) != hatOwners.end(); });
+			all.insert(all.end(), hats.begin(), hats.end());
+			TuckHair(g, rg, all, hair);
+		}
+		if (options.cull)
+			CullUnderPieces(g, a, body, first);
+	}
 	return std::move(static_cast<Geometry &>(g));
+}
+
+// Dans le plan (hauteur, profondeur) : la fibre neutre descend tout droit, suit un arc de rayon `radius` centré
+// derrière la jambe, puis repart tout droit. Un point garde son écart `d` à cette fibre.
+FVector3 HingeJoint::Bend(const FVector3 &p, float angle, FVector3 *normal) const noexcept {
+	const float top = y + half, length = 2.f * half, below = top - p.y;
+	if (Empty() || angle < 1e-3f)
+		return p;
+	const float radius = length / angle, s = std::clamp(below, 0.f, length), turn = angle * s / length;
+	const float c = std::cos(turn), n = std::sin(turn);
+	// La chair du creux s'écrase contre le pli au lieu de le traverser.
+	const float outside = below < 0.f ? -below : below - s;
+	const float d = std::min(p.z * side - back, 0.92f * radius + outside);
+	const float rest = below - s; // longueur droite, avant (< 0) ou après l'arc
+	if (normal) {
+		const FVector3 v = *normal;
+		const float z = v.z * side;
+		*normal = {v.x, v.y * c + z * n, (z * c - v.y * n) * side};
+	}
+	return {p.x, top - radius * n + d * n - rest * c, (back + radius * (1.f - c) + d * c + rest * n) * side};
+}
+
+FVector3 HingeJoint::Unbend(const FVector3 &p, float angle) const noexcept {
+	const float top = y + half, length = 2.f * half, z = p.z * side;
+	const float radius = length / std::max(angle, 1e-3f), c = std::cos(angle), n = std::sin(angle);
+	if (Empty() || angle < 1e-3f || (p.y >= top && z < back + radius))
+		return p;
+	const float dy = p.y - (top - radius * n), dz = z - (back + radius * (1.f - c));
+	const float rest = dz * n - dy * c, across = dy * n + dz * c;
+	if (rest >= 0.f && across < radius)
+		return {p.x, top - length - rest, (back + across) * side};
+	if (p.y >= top)
+		return p;
+	const float vy = top - p.y, vz = back + radius - z; // autour du centre de l'arc
+	const float turn = std::clamp(std::atan2(vy, vz), 0.f, angle);
+	return {p.x, top - turn / angle * length, (back + radius - std::hypot(vy, vz)) * side};
 }
 
 void PoseBones(const RigGeom &rg, const std::vector<Bone> &bones, const BoneInput &in, std::vector<BoneMatrix> &out) {
@@ -2815,6 +2648,12 @@ void PoseBones(const RigGeom &rg, const std::vector<Bone> &bones, const BoneInpu
 		}
 		BoneMatrix m = Rotation(r);
 		m.t = b.pivot;
+		if (const float bend = b.parent < 0 ? 0.f : BendOf(pose, size_t(b.parent)); bend > 0.f) { // attaché à un membre plié
+			const HingeJoint hinge = rg.Hinge(size_t(b.parent));
+			m.t = hinge.Bend(b.pivot, bend);
+			for (FVector3 *axis : {&m.x, &m.y, &m.z})
+				(void)hinge.Bend(b.pivot, bend, axis);
+		}
 		out[i] = Mul(b.parent < 0 ? root : out[size_t(b.parent)], m);
 	};
 	// La tête précède le buste dans l'ordre des parties, mais en dépend ; les os ajoutés suivent toujours leur parent.

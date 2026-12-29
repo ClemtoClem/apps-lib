@@ -370,7 +370,7 @@ void Client::Handle(const Frame &f) {
 			break;
 		m_game->SetTimeOfDay(t);
 		m_game->WorldInfo().dayCycle = cycle;
-		m_game->WorldInfo().dayLengthMinutes = std::max(1, length);
+		m_game->WorldInfo().dayLengthMinutes = parameters::world::kDayLength.Clamp(length);
 		break;
 	}
 	case ToClient::Weather: {
@@ -464,15 +464,15 @@ void Client::HandleAccepted(Reader &r) {
 	m_world = {};
 	m_world.name = m_serverName;
 	m_world.seed = r.U64();
-	m_world.generator = r.I32();
+	m_world.generator = parameters::world::kGenerator.Clamp(r.I32());
 	m_world.scriptGenerator = r.Text(200);
-	m_world.relief = r.F32();
+	m_world.relief = parameters::world::kRelief.Clamp(r.F32());
 	m_world.terrain = r.Text();
-	m_viewDistance = std::clamp(r.I32(), 2, 32);
-	m_world.startTime = r.F32();
+	m_viewDistance = parameters::graphics::kViewDistance.Clamp(r.I32());
+	m_world.startTime = parameters::world::kStartTime.Clamp(r.F32());
 	m_world.dayCycle = r.Bool();
-	m_world.dayLengthMinutes = std::max(1, r.I32());
-	m_world.difficulty = r.I32();
+	m_world.dayLengthMinutes = parameters::world::kDayLength.Clamp(r.I32());
+	m_world.difficulty = parameters::world::kDifficulty.Clamp(r.I32());
 	m_world.cheats = r.Bool();
 	m_world.creatures = false;
 	m_world.gameMode = 0;
@@ -952,7 +952,7 @@ std::vector<SavedServer> LoadServers(const std::filesystem::path &file) {
 		s.label = std::string((*j)["label"]->AsString());
 		s.host = std::string((*j)["host"]->AsString());
 		s.name = std::string((*j)["name"]->AsString());
-		s.port = uint16_t(std::clamp<int64_t>((*j)["port"]->AsInt(kDefaultPort), 1, 65535));
+		s.port = uint16_t(std::clamp<int64_t>((*j)["port"]->AsInt(kDefaultPort), parameters::server::kPort.min, parameters::server::kPort.max));
 		s.role = ParseRole((*j)["role"]->AsString("survival")).value_or(Role::Survival);
 		if (!s.host.empty())
 			out.push_back(std::move(s));

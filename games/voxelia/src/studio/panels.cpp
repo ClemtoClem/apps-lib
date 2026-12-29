@@ -1,4 +1,5 @@
 // Voxelia Studio — espaces de travail, World Outliner, propriétés d'entité, plugins.
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/plugins/plugin_toolchain.hpp"
 #include "voxelia/studio/panels.hpp"
 
@@ -15,6 +16,7 @@
 #include <i18n/i18n.hpp>
 #include <ui/i18n.hpp>
 
+#include "voxelia/studio/parameters.hpp"
 #include "voxelia/ui/plugins.hpp"
 #include "voxelia/ui/style.hpp"
 
@@ -30,7 +32,6 @@ using sdl3::Rgba;
 
 namespace {
 
-constexpr int kLayoutVersion = 6; // change quand un panneau s'ajoute ou disparaît (6 : données, problèmes)
 
 // Dispositions : structure, défauts et JSON communs à toutes les applications (ui/dock.hpp).
 ui::DockRegionState Region(std::vector<std::string> tabs, std::string active, float size, bool visible = true) {
@@ -67,15 +68,18 @@ std::vector<Workspace> DefaultWorkspaces() {
 		{{Region({"worldgen"}, "worldgen", 370), Region({"worldmap", "viewport"}, "worldmap", 0), Region({"sandbox"}, "sandbox", 330), Region({"console", "perf"}, "console", 160, false)}});
 	add("texts", MI::TRANSLATE,
 		{{Region({"plugins", "data"}, "plugins", 320), Region({"translations"}, "translations", 0), Region({"definition"}, "definition", 380, false), Region({"problems"}, "problems", 150, false)}});
+	add("avatar", MI::PERSON,
+		{{Region({"avatar_library", "avatar_parts"}, "avatar_library", 310), Region({"avatar_view", "paint"}, "avatar_view", 0), Region({"avatar_body", "avatar_piece"}, "avatar_body", 400),
+		  Region({"avatar_timeline", "console"}, "avatar_timeline", 230)}});
 	return w;
 }
 
 bool LoadWorkspaces(const fs::path &file, std::vector<Workspace> &workspaces, std::string &active) {
-	return ui::LoadDockWorkspaces(file, workspaces, active, kLayoutVersion);
+	return ui::LoadDockWorkspaces(file, workspaces, active, parameters::layout::kVersion);
 }
 
 bool SaveWorkspaces(const fs::path &file, const std::vector<Workspace> &workspaces, std::string_view active) {
-	return ui::SaveDockWorkspaces(file, workspaces, active, kLayoutVersion);
+	return ui::SaveDockWorkspaces(file, workspaces, active, parameters::layout::kVersion);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -84,7 +88,7 @@ bool SaveWorkspaces(const fs::path &file, const std::vector<Workspace> &workspac
 
 namespace {
 
-constexpr float kDistances[] = {0.f, 16.f, 32.f, 64.f, 128.f, 256.f};
+constexpr auto &kDistances = parameters::world::kOutlinerDistances;
 
 std::string_view CategoryLabel(voxel::EntityCategory c) {
 	switch (c) {
@@ -171,37 +175,37 @@ bool JointEditor(ui::Form &f, voxel::Joint &j, std::string_view target) {
 	const bool keep = !f.Button(std::string(ui::Tr("ui.action.delete")) + "##joint");
 	f.Label(i18n::Fmt("studio.joint.target_position", target, j.position, j.type == voxel::JointType::Hinge ? "°" : " m"), th.textDim, 12);
 	float anchor[3] = {j.anchor.x, j.anchor.y, j.anchor.z};
-	if (f.DragFloats(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, 2)) {
+	if (f.DragFloats(ui::Tr("ui.anchor.carrier.frame"), anchor, parameters::joint::kAnchor)) {
 		j.anchor = {anchor[0], anchor[1], anchor[2]};
 		j.initialized = false;
 	}
 	if (j.type == voxel::JointType::Slider) {
 		float axis[3] = {j.axis.x, j.axis.y, j.axis.z};
-		if (f.DragFloats(ui::Tr("ui.slide.axis"), axis, 0.02f, 2))
+		if (f.DragFloats(ui::Tr("ui.slide.axis"), axis, parameters::joint::kAxis))
 			j.axis = {axis[0], axis[1], axis[2]};
 	}
 	if (j.type == voxel::JointType::Pulley) {
 		float rl[2] = {j.ratio, j.length};
-		if (f.DragFloats(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, 2)) {
-			j.ratio = std::max(0.05f, rl[0]);
+		if (f.DragFloats(ui::Tr("ui.ratio.cable.length"), rl, parameters::joint::kPulley)) {
+			j.ratio = std::max(parameters::joint::kLeastPulleyRatio, rl[0]);
 			j.length = rl[1];
 		}
 	}
 	if (j.type == voxel::JointType::Rope) {
 		float len[1] = {j.length};
-		if (f.DragFloats(ui::Tr("studio.joint.rope_length"), len, 0.02f, 2, 0.f, 256.f))
+		if (f.DragFloats(ui::Tr("studio.joint.rope_length"), len, parameters::joint::kRopeLength))
 			j.length = len[0];
 	}
 	if (j.type != voxel::JointType::Attach && j.type != voxel::JointType::Rope) {
 		float lim[2] = {j.minLimit, j.maxLimit};
-		if (f.DragFloats(JointLimitsLabel(j.type), lim, j.type == voxel::JointType::Hinge ? 1.f : 0.05f, 2)) {
+		if (f.DragFloats(JointLimitsLabel(j.type), lim, j.type == voxel::JointType::Hinge ? parameters::joint::kAngleLimit : parameters::joint::kLimit)) {
 			j.minLimit = lim[0];
 			j.maxLimit = lim[1];
 		}
 		f.Checkbox(ui::Tr("ui.motor"), j.motor);
 		if (j.motor) {
 			float mv[2] = {j.motorSpeed, j.motorForce};
-			if (f.DragFloats(JointMotorLabel(j.type), mv, 0.05f, 2)) {
+			if (f.DragFloats(JointMotorLabel(j.type), mv, parameters::joint::kMotor)) {
 				j.motorSpeed = mv[0];
 				j.motorForce = std::max(0.f, mv[1]);
 			}
@@ -239,9 +243,8 @@ template <typename C> ui::WidgetBuilder ToggleRow(std::string_view label, Game &
 }
 
 /// Ligne « libellé : curseur » sur un champ flottant d'un composant.
-template <typename C> ui::WidgetBuilder SliderRow(std::string_view label, Game &game, ecs::Entity e, float value, float C::*field, float lo, float hi,
-												  int decimals, std::string_view suffix = {}) {
-	return ui::PropertyRow(label, ui::Slider(lo, hi).Value(value).ShowValue(decimals, suffix).Width(190.f).OnChange([&game, e, field](float v) {
+template <typename C> ui::WidgetBuilder SliderRow(std::string_view label, Game &game, ecs::Entity e, float value, float C::*field, const math::F32Parameter &p) {
+	return ui::PropertyRow(label, ui::Slider(p).Value(value).Width(parameters::layout::kPropertyControl).OnChange([&game, e, field](float v) {
 		if (C *c = game.Ecs().Get<C>(e))
 			c->*field = v;
 	}));
@@ -249,9 +252,8 @@ template <typename C> ui::WidgetBuilder SliderRow(std::string_view label, Game &
 
 /// Ligne « libellé : champ numérique » (glisser / taper) ; `apply` reçoit le composant et la valeur.
 template <typename C, typename Fn>
-ui::WidgetBuilder NumberRow(std::string_view label, Game &game, ecs::Entity e, float value, float step, int decimals, std::string_view suffix, float lo,
-							float hi, Fn apply) {
-	return ui::PropertyRow(label, ui::SpinBox(lo, hi, step).Value(value).ShowValue(decimals, suffix).Width(190.f).OnChange([&game, e, apply](float v) {
+ui::WidgetBuilder NumberRow(std::string_view label, Game &game, ecs::Entity e, float value, const math::F32Parameter &p, Fn apply) {
+	return ui::PropertyRow(label, ui::SpinBox(p).Value(value).Width(parameters::layout::kPropertyControl).OnChange([&game, e, apply](float v) {
 		if (C *c = game.Ecs().Get<C>(e))
 			apply(*c, v);
 	}));
@@ -259,13 +261,18 @@ ui::WidgetBuilder NumberRow(std::string_view label, Game &game, ecs::Entity e, f
 
 /// Champ vectoriel sur un composant : `apply(composant, axe, valeur)`.
 template <typename C, typename Fn>
-ui::WidgetBuilder VectorRow(std::string_view label, Game &game, ecs::Entity e, std::initializer_list<float> values, float step, int decimals, Fn apply,
-							std::string_view suffix = {}, float lo = -1e9f, float hi = 1e9f) {
+ui::WidgetBuilder VectorRow(std::string_view label, Game &game, ecs::Entity e, std::initializer_list<float> values, const math::F32Parameter &p, Fn apply) {
 	const std::vector<float> v(values);
-	return ui::VectorField(label, v, step, decimals, [&game, e, apply](int axis, float x) {
+	return ui::VectorField(label, v, p, [&game, e, apply](int axis, float x) {
 		if (C *c = game.Ecs().Get<C>(e))
 			apply(*c, axis, x);
-	}, suffix, lo, hi);
+	});
+}
+
+/// Portée en blocs : l'unité, traduite, vit dans `unit`.
+math::F32Parameter InBlocks(math::F32Parameter p, std::string_view unit) {
+	p.suffix = unit;
+	return p;
 }
 
 std::vector<std::string> JointOptions() {
@@ -291,38 +298,38 @@ ui::WidgetBuilder JointCard(Game &game, ecs::Entity e, size_t index, const voxel
 		}),
 	}));
 	col.Child(ui::PropertyRow(ui::Tr("studio.joint.type"), ui::ComboBox().Options(JointOptions()).SelectedIndex(int(j.type))
-												  .Width(190.f).OnIndexChanged(edit([](voxel::Joint &jt, int t) {
+												  .Width(parameters::layout::kPropertyControl).OnIndexChanged(edit([](voxel::Joint &jt, int t) {
 													  jt.type = voxel::JointType(t);
 													  jt.initialized = false; // nouvel état de référence
 													  jt.position = jt.velocity = 0;
 												  }))));
 	col.Child(ui::Label(i18n::Fmt("studio.joint.position", j.position, hinge ? "°" : " m")).FontSize(12.f).Opacity(0.7f));
 	const std::vector<float> anchor = {j.anchor.x, j.anchor.y, j.anchor.z};
-	col.Child(ui::VectorField(ui::Tr("ui.anchor.carrier.frame"), anchor, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) {
+	col.Child(ui::VectorField(ui::Tr("ui.anchor.carrier.frame"), anchor, parameters::joint::kAnchor, edit([](voxel::Joint &jt, int a, float v) {
 		jt.anchor[a] = v;
 		jt.initialized = false;
 	})));
 	if (j.type == voxel::JointType::Slider) {
 		const std::vector<float> axis = {j.axis.x, j.axis.y, j.axis.z};
-		col.Child(ui::VectorField(ui::Tr("ui.slide.axis"), axis, 0.02f, 2, edit([](voxel::Joint &jt, int a, float v) { jt.axis[a] = v; })));
+		col.Child(ui::VectorField(ui::Tr("ui.slide.axis"), axis, parameters::joint::kAxis, edit([](voxel::Joint &jt, int a, float v) { jt.axis[a] = v; })));
 	}
 	if (j.type == voxel::JointType::Pulley) {
 		const std::vector<float> rl = {j.ratio, j.length};
-		col.Child(ui::VectorField(ui::Tr("ui.ratio.cable.length"), rl, 0.01f, 2, edit([](voxel::Joint &jt, int a, float v) {
-			(a == 0 ? jt.ratio : jt.length) = a == 0 ? std::max(0.05f, v) : v;
+		col.Child(ui::VectorField(ui::Tr("ui.ratio.cable.length"), rl, parameters::joint::kPulley, edit([](voxel::Joint &jt, int a, float v) {
+			(a == 0 ? jt.ratio : jt.length) = a == 0 ? std::max(parameters::joint::kLeastPulleyRatio, v) : v;
 		})));
 	}
 	if (j.type == voxel::JointType::Rope)
-		col.Child(ui::PropertyRow(ui::Tr("ui.rope.length"), ui::SpinBox(0.f, 256.f, 0.02f).Value(j.length).ShowValue(2, " m").Width(190.f)
+		col.Child(ui::PropertyRow(ui::Tr("ui.rope.length"), ui::SpinBox(parameters::joint::kRopeLength).Value(j.length).Width(parameters::layout::kPropertyControl)
 																	 .OnChange(edit([](voxel::Joint &jt, float v) { jt.length = v; }))));
 	if (j.type != voxel::JointType::Attach && j.type != voxel::JointType::Rope) {
 		const std::vector<float> lim = {j.minLimit, j.maxLimit};
 		col.Child(ui::VectorField(JointLimitsLabel(j.type), lim,
-								  hinge ? 1.f : 0.05f, 2, edit([](voxel::Joint &jt, int a, float v) { (a == 0 ? jt.minLimit : jt.maxLimit) = v; })));
+								  hinge ? parameters::joint::kAngleLimit : parameters::joint::kLimit, edit([](voxel::Joint &jt, int a, float v) { (a == 0 ? jt.minLimit : jt.maxLimit) = v; })));
 		col.Child(ui::PropertyRow(ui::Tr("ui.motor"), ui::Switch().Selected(j.motor).OnClick(edit([](voxel::Joint &jt) { jt.motor = !jt.motor; }))));
 		if (j.motor) {
 			const std::vector<float> mv = {j.motorSpeed, j.motorForce};
-			col.Child(ui::VectorField(JointMotorLabel(j.type), mv, 0.05f, 2,
+			col.Child(ui::VectorField(JointMotorLabel(j.type), mv, parameters::joint::kMotor,
 									  edit([](voxel::Joint &jt, int a, float v) { (a == 0 ? jt.motorSpeed : jt.motorForce) = a == 0 ? v : std::max(0.f, v); })));
 			col.Child(ui::Row().Gap(6).Children({
 				ui::Button(ui::Tr("ui.reverse")).Grow().OnClick(edit([](voxel::Joint &jt) { jt.motorSpeed = -jt.motorSpeed; })),
@@ -336,6 +343,7 @@ ui::WidgetBuilder JointCard(Game &game, ecs::Entity e, size_t index, const voxel
 
 ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e, bool following, const std::vector<std::string> &sounds,
 								  const ui::Theme &th) {
+	const std::string unit = " " + std::string(ui::Tr("studio.unit.blocks"));
 	ecs::World &w = game.Ecs();
 	if (!e || !w.IsAlive(e))
 		return ui::Column().Children({ui::EmptyState(Ico(MI::TOUCH_APP), ui::Tr("world.no.entity.selected"),
@@ -372,12 +380,12 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 	// ── Transform et vitesse ──
 	if (const auto *t = w.Get<voxel::Transform>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(8);
-		body.Child(VectorRow<voxel::Transform>(ui::Tr("ui.position"), game, e, {t->position.x, t->position.y, t->position.z}, 0.05f, 2,
+		body.Child(VectorRow<voxel::Transform>(ui::Tr("ui.position"), game, e, {t->position.x, t->position.y, t->position.z}, parameters::entity::kPosition,
 											   [](voxel::Transform &c, int a, float v) { c.position[a] = v; }));
-		body.Child(NumberRow<voxel::Transform>(ui::Tr("ui.orientation.yaw"), game, e, t->yaw * 180.f / std::numbers::pi_v<float>, 0.5f, 1, "°", -720.f, 720.f,
-											   [](voxel::Transform &c, float v) { c.yaw = v * std::numbers::pi_v<float> / 180.f; }));
+		body.Child(NumberRow<voxel::Transform>(ui::Tr("ui.orientation.yaw"), game, e, t->yaw * parameters::kDegrees, parameters::entity::kYaw,
+											   [](voxel::Transform &c, float v) { c.yaw = v * parameters::kRadians; }));
 		if (const auto *v = w.Get<voxel::Velocity>(e))
-			body.Child(VectorRow<voxel::Velocity>(ui::Tr("ui.speed.m.s"), game, e, {v->value.x, v->value.y, v->value.z}, 0.05f, 2,
+			body.Child(VectorRow<voxel::Velocity>(ui::Tr("ui.speed.m.s"), game, e, {v->value.x, v->value.y, v->value.z}, parameters::entity::kVelocity,
 												  [](voxel::Velocity &c, int a, float x) { c.value[a] = x; }));
 		page.Child(Card(ui::Tr("ui.transform"), MI::OPEN_WITH, std::move(body)));
 	}
@@ -385,9 +393,9 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 	// ── Physique & collision (AABB) ──
 	if (const auto *b = w.Get<voxel::Body>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(VectorRow<voxel::Body>(ui::Tr("ui.collision.box.m"), game, e, {b->halfExtents.x * 2, b->halfExtents.y * 2, b->halfExtents.z * 2}, 0.01f, 2,
-										  [](voxel::Body &c, int a, float v) { c.halfExtents[a] = v * 0.5f; }, {}, 0.05f, 64.f));
-		body.Child(SliderRow<voxel::Body>(ui::Tr("ui.gravity"), game, e, b->gravity, &voxel::Body::gravity, -1.f, 1.f, 1));
+		body.Child(VectorRow<voxel::Body>(ui::Tr("ui.collision.box.m"), game, e, {b->halfExtents.x * 2, b->halfExtents.y * 2, b->halfExtents.z * 2}, parameters::entity::kCollisionSize,
+										  [](voxel::Body &c, int a, float v) { c.halfExtents[a] = v * 0.5f; }));
+		body.Child(SliderRow<voxel::Body>(ui::Tr("ui.gravity"), game, e, b->gravity, &voxel::Body::gravity, parameters::entity::kGravity));
 		body.Child(ToggleRow<voxel::Body>(ui::Tr("ui.collide.with.blocks"), game, e, b->collide, &voxel::Body::collide));
 		body.Child(ui::PropertyRow(ui::Tr("ui.state"), ui::Badge(ui::Tr(b->onGround ? "studio.properties.on_ground" : "studio.properties.in_air"), b->onGround ? th.success : th.textDim)));
 		page.Child(Card(ui::Tr("ui.physics.collision"), MI::VIEW_IN_AR, std::move(body)));
@@ -396,8 +404,8 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 	// ── Santé ──
 	if (const auto *h = w.Get<voxel::Health>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(SliderRow<voxel::Health>(ui::Tr("ui.health.points"), game, e, h->current, &voxel::Health::current, 0.f, std::max(1.f, h->max), 1));
-		body.Child(NumberRow<voxel::Health>(ui::Tr("ui.maximum"), game, e, h->max, 0.1f, 1, {}, 1.f, 10000.f, [](voxel::Health &c, float v) {
+		body.Child(SliderRow<voxel::Health>(ui::Tr("ui.health.points"), game, e, h->current, &voxel::Health::current, parameters::entity::kHealth.WithMax(std::max(parameters::entity::kMaxHealth.min, h->max))));
+		body.Child(NumberRow<voxel::Health>(ui::Tr("ui.maximum"), game, e, h->max, parameters::entity::kMaxHealth, [](voxel::Health &c, float v) {
 			c.max = v;
 			c.current = std::min(c.current, c.max);
 		}));
@@ -407,15 +415,15 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 	// ── Comportement ──
 	if (const auto *wd = w.Get<voxel::Wander>(e)) {
 		ui::WidgetBuilder body = ui::Column().Gap(6);
-		body.Child(NumberRow<voxel::Wander>(ui::Tr("ui.walk.speed"), game, e, wd->speed, 0.02f, 2, " m/s", 0.f, 20.f, [](voxel::Wander &c, float v) { c.speed = v; }));
+		body.Child(NumberRow<voxel::Wander>(ui::Tr("ui.walk.speed"), game, e, wd->speed, parameters::entity::kWalkSpeed, [](voxel::Wander &c, float v) { c.speed = v; }));
 		body.Child(ui::Label(ui::TrF("ui.next_turn", wd->timer)).FontSize(12.f).Opacity(0.7f));
 		page.Child(Card(ui::Tr("ui.behavior.wandering"), MI::PETS, std::move(body)));
 	}
 
 	// ── Apparence et données des plugins ──
-	if (const auto *sk = w.Get<voxel::Skin>(e))
+	if (const auto *sk = w.Get<voxel::Skin>(e); sk && !avatar::SplitLook(sk->id).skin.empty())
 		page.Child(Card(ui::Tr("ui.appearance"), MI::FACE,
-						ui::Column().Child(ui::PropertyRow(ui::Tr("ui.menu.skin"), ui::Label(sk->id.empty() ? std::string(ui::Tr("ui.default")) : sk->id).Ellipsis()))));
+						ui::Column().Child(ui::PropertyRow(ui::Tr("ui.menu.skin"), ui::Label(sk->id).Ellipsis()))));
 	if (const auto *p = w.Get<voxel::Props>(e); p && !p->json.empty())
 		page.Child(Card(ui::Tr("ui.plugins.properties_json"), MI::DESCRIPTION, ui::Column().Child(ui::Label(p->json).WordWrap().FontSize(12.f).Opacity(0.8f))));
 
@@ -430,11 +438,11 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 				world.Add(e, voxel::LightEmitter{});
 		})));
 		if (const auto *l = w.Get<voxel::LightEmitter>(e)) {
-			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.intensity"), game, e, l->intensity, &voxel::LightEmitter::intensity, 0.f, 4.f, 2));
-			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.range"), game, e, l->range, &voxel::LightEmitter::range, 1.f, 32.f, 1, " " + std::string(ui::Tr("studio.unit.blocks"))));
-			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.color.r.g.b"), game, e, {l->color.x * 255.f, l->color.y * 255.f, l->color.z * 255.f}, 1.f, 0,
-													  [](voxel::LightEmitter &c, int a, float v) { c.color[a] = v / 255.f; }, {}, 0.f, 255.f));
-			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.light.position"), game, e, {l->offset.x, l->offset.y, l->offset.z}, 0.02f, 2,
+			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.intensity"), game, e, l->intensity, &voxel::LightEmitter::intensity, parameters::entity::kLightIntensity));
+			body.Child(SliderRow<voxel::LightEmitter>(ui::Tr("ui.range"), game, e, l->range, &voxel::LightEmitter::range, InBlocks(parameters::entity::kLightRange, unit)));
+			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.color.r.g.b"), game, e, {l->color.x * 255.f, l->color.y * 255.f, l->color.z * 255.f}, parameters::entity::kLightColor,
+													  [](voxel::LightEmitter &c, int a, float v) { c.color[a] = v / 255.f; }));
+			body.Child(VectorRow<voxel::LightEmitter>(ui::Tr("ui.light.position"), game, e, {l->offset.x, l->offset.y, l->offset.z}, parameters::entity::kLightOffset,
 													  [](voxel::LightEmitter &c, int a, float v) { c.offset[a] = v; }));
 			body.Child(ToggleRow<voxel::LightEmitter>(ui::Tr("ui.on"), game, e, l->enabled, &voxel::LightEmitter::enabled));
 		}
@@ -449,7 +457,7 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 			if (world.Has<voxel::SoundEmitter>(e))
 				world.Remove<voxel::SoundEmitter>(e);
 			else
-				world.Add(e, voxel::SoundEmitter{first, 1.f, 16.f, true, true});
+				world.Add(e, voxel::SoundEmitter{first, parameters::entity::kSoundVolume.value, parameters::entity::kSoundRange.value, true, true});
 		})));
 		if (const auto *snd = w.Get<voxel::SoundEmitter>(e)) {
 			int index = -1;
@@ -457,12 +465,12 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 				if (sounds[i] == snd->sound)
 					index = int(i);
 			if (!sounds.empty())
-				body.Child(ui::PropertyRow(ui::Tr("ui.sound"), ui::ComboBox().Options(sounds).SelectedIndex(index).Width(190.f).OnIndexChanged([&game, e, sounds](int i) {
+				body.Child(ui::PropertyRow(ui::Tr("ui.sound"), ui::ComboBox().Options(sounds).SelectedIndex(index).Width(parameters::layout::kPropertyControl).OnIndexChanged([&game, e, sounds](int i) {
 					if (auto *c = game.Ecs().Get<voxel::SoundEmitter>(e); c && i >= 0 && size_t(i) < sounds.size())
 						c->sound = sounds[size_t(i)];
 				})));
-			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.volume"), game, e, snd->volume, &voxel::SoundEmitter::volume, 0.f, 2.f, 2));
-			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.range"), game, e, snd->range, &voxel::SoundEmitter::range, 2.f, 64.f, 0, " " + std::string(ui::Tr("studio.unit.blocks"))));
+			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.volume"), game, e, snd->volume, &voxel::SoundEmitter::volume, parameters::entity::kSoundVolume));
+			body.Child(SliderRow<voxel::SoundEmitter>(ui::Tr("ui.range"), game, e, snd->range, &voxel::SoundEmitter::range, InBlocks(parameters::entity::kSoundRange, unit)));
 			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("ui.loop"), game, e, snd->loop, &voxel::SoundEmitter::loop));
 			body.Child(ToggleRow<voxel::SoundEmitter>(ui::Tr("ui.active"), game, e, snd->enabled, &voxel::SoundEmitter::enabled));
 		}
@@ -471,7 +479,7 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 
 	// ── Masse ──
 	page.Child(Card(ui::Tr("ui.mass"), MI::SPEED, ui::Column().Child(ui::PropertyRow(ui::Tr("ui.mass.pulleys.counterweights"),
-		ui::SpinBox(0.1f, 100000.f, 1.f).Value(w.Has<voxel::Mass>(e) ? w.Get<voxel::Mass>(e)->kg : 70.f).ShowValue(0, " kg").Width(190.f).OnChange([&game, e](float v) {
+		ui::SpinBox(parameters::entity::kMass).Value(w.Has<voxel::Mass>(e) ? w.Get<voxel::Mass>(e)->kg : parameters::entity::kMass.value).Width(parameters::layout::kPropertyControl).OnChange([&game, e](float v) {
 			if (auto *m = game.Ecs().Get<voxel::Mass>(e))
 				m->kg = v;
 			else
@@ -508,7 +516,7 @@ ui::WidgetBuilder BuildProperties(PropertiesState &st, Game &game, ecs::Entity e
 		}
 		if (!near.empty()) {
 			st.newJointTarget = std::clamp(st.newJointTarget, 0, int(near.size()) - 1);
-			body.Child(ui::PropertyRow(ui::Tr("net.new.joint.to"), ui::ComboBox().Options(std::move(labels)).Bind(st.newJointTarget).Width(190.f)));
+			body.Child(ui::PropertyRow(ui::Tr("net.new.joint.to"), ui::ComboBox().Options(std::move(labels)).Bind(st.newJointTarget).Width(parameters::layout::kPropertyControl)));
 			body.Child(ui::Row().Gap(6).Children({
 				ui::ComboBox().Options(JointOptions()).Bind(st.newJointType).Grow(),
 				ui::PrimaryButton(ui::Tr("net.add.joint")).OnClick([&game, &st, e, near] {
@@ -1068,20 +1076,20 @@ ui::WidgetBuilder BuildWorldPanel(App &app) {
 	};
 	return ui::Column().Gap(10).Padding(4).Children({
 		ui::Section(ui::Tr("world.time"), Ico(MI::SCHEDULE)).Id("world.sec.time"),
-		ui::Slider(0.f, 0.999f).Id("world.time").OnChange(setTime),
+		ui::Slider(parameters::world::kTime.min, parameters::world::kTime.max).Id("world.time").OnChange(setTime),
 		ui::Row().Gap(6).Children({
-			ui::Button(ui::Tr("world.start_time.dawn")).Grow().OnClick([setTime] { setTime(0.27f); }),
-			ui::Button(ui::Tr("world.start_time.noon")).Grow().OnClick([setTime] { setTime(0.5f); }),
-			ui::Button(ui::Tr("world.start_time.night")).Grow().OnClick([setTime] { setTime(0.0f); }),
+			ui::Button(ui::Tr("world.start_time.dawn")).Grow().OnClick([setTime] { setTime(parameters::world::kDawn); }),
+			ui::Button(ui::Tr("world.start_time.noon")).Grow().OnClick([setTime] { setTime(parameters::world::kNoon); }),
+			ui::Button(ui::Tr("world.start_time.night")).Grow().OnClick([setTime] { setTime(parameters::world::kNight); }),
 		}),
 		ui::Section(ui::Tr("world.season"), Ico(MI::CALENDAR_MONTH)).Id("world.sec.season"),
 		ui::Label("").Id("world.season.status").Class("muted").FontSize(12.f).Ellipsis(),
-		ui::Slider(0.f, 3.999f).Id("world.season").Tooltip(std::string(ui::Tr("world.season.tip"))).OnChange(setSeason),
+		ui::Slider(parameters::world::kSeason.min, parameters::world::kSeason.max).Id("world.season").Tooltip(std::string(ui::Tr("world.season.tip"))).OnChange(setSeason),
 		ui::Row().Wrap().Gap(6).Children({
-			ui::Button(ui::Tr("game.season.spring")).Id("world.season.spring").Grow().OnClick([setSeason] { setSeason(0.5f); }),
-			ui::Button(ui::Tr("game.season.summer")).Id("world.season.summer").Grow().OnClick([setSeason] { setSeason(1.5f); }),
-			ui::Button(ui::Tr("game.season.autumn")).Id("world.season.autumn").Grow().OnClick([setSeason] { setSeason(2.5f); }),
-			ui::Button(ui::Tr("game.season.winter")).Id("world.season.winter").Grow().OnClick([setSeason] { setSeason(3.5f); }),
+			ui::Button(ui::Tr("game.season.spring")).Id("world.season.spring").Grow().OnClick([setSeason] { setSeason(parameters::world::kSpring); }),
+			ui::Button(ui::Tr("game.season.summer")).Id("world.season.summer").Grow().OnClick([setSeason] { setSeason(parameters::world::kSummer); }),
+			ui::Button(ui::Tr("game.season.autumn")).Id("world.season.autumn").Grow().OnClick([setSeason] { setSeason(parameters::world::kAutumn); }),
+			ui::Button(ui::Tr("game.season.winter")).Id("world.season.winter").Grow().OnClick([setSeason] { setSeason(parameters::world::kWinter); }),
 		}),
 		ui::Section(ui::Tr("world.weather"), Ico(MI::WB_SUNNY)).Id("world.sec.weather").Tooltip(std::string(ui::Tr("world.weather.tip"))),
 		ui::Label("").Id("world.weather.status").Class("muted").FontSize(12.f).Ellipsis(),

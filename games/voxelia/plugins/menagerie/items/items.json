@@ -1,0 +1,10 @@
+[
+ {"type": "item", "id": "venison", "displayName": "item.menagerie.venison.name", "description": "item.menagerie.venison.description", "icon": "menagerie:items/venison", "tags": ["food", "meat"], "food": 3, "saturation": 1.8},
+ {"type": "item", "id": "cooked_venison", "displayName": "item.menagerie.cooked_venison.name", "description": "item.menagerie.cooked_venison.description", "icon": "menagerie:items/cooked_venison", "tags": ["food", "meat"], "food": 8, "saturation": 12.8},
+ {"type": "item", "id": "boar_meat", "displayName": "item.menagerie.boar_meat.name", "description": "item.menagerie.boar_meat.description", "icon": "menagerie:items/boar_meat", "tags": ["food", "meat"], "food": 3, "saturation": 1.8},
+ {"type": "item", "id": "cooked_boar_meat", "displayName": "item.menagerie.cooked_boar_meat.name", "description": "item.menagerie.cooked_boar_meat.description", "icon": "menagerie:items/cooked_boar_meat", "tags": ["food", "meat"], "food": 8, "saturation": 12.8},
+ {"type": "item", "id": "deer_pelt", "displayName": "item.menagerie.deer_pelt.name", "description": "item.menagerie.deer_pelt.description", "icon": "menagerie:items/deer_pelt", "tags": ["material", "pelt"]},
+ {"type": "item", "id": "boar_pelt", "displayName": "item.menagerie.boar_pelt.name", "description": "item.menagerie.boar_pelt.description", "icon": "menagerie:items/boar_pelt", "tags": ["material", "pelt"]},
+ {"type": "item", "id": "boar_tusk", "displayName": "item.menagerie.boar_tusk.name", "description": "item.menagerie.boar_tusk.description", "icon": "menagerie:items/boar_tusk", "tags": ["material"]},
+ {"type": "item", "id": "owl_feather", "displayName": "item.menagerie.owl_feather.name", "description": "item.menagerie.owl_feather.description", "icon": "menagerie:items/owl_feather", "tags": ["material", "feather"]}
+]

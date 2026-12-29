@@ -34,7 +34,7 @@ class InGameEditor;
 int Run(int argc, char **argv);
 
 // ── Application : état partagé par la boucle, les menus et le Studio ──────
-enum class Screen { Main, NewWorld, Worlds, WorldSettings, Plugins, PluginDetail, PluginSettings, Settings, Skins, Playing, Paused, Features, Multiplayer, Connecting };
+enum class Screen { Main, NewWorld, Worlds, WorldSettings, Plugins, PluginDetail, PluginSettings, Settings, Playing, Paused, Features, Multiplayer, Connecting };
 
 struct Options {
 	std::string language; // --lang=CODE : langue de cette session (sans modifier les réglages)
@@ -46,6 +46,7 @@ struct Options {
 	fs::path plugins = "games/voxelia/plugins";
 	fs::path data; // ~/.local/share/apps-lib/voxelia (posé par ParseArgs)
 	int frames = -1;
+	float wait = 0.f; // --wait : secondes minimales avant l'arrêt
 	std::string screenshot;
 	std::vector<std::string> exec;
 	bool vsyncOverride = false, vsync = true;
@@ -145,8 +146,6 @@ public:
 	std::vector<std::pair<std::string, WorldSettings>> menuWorlds;
 	uint64_t menuWorldsAt = 0;
 	Screen menuWorldsScreen = Screen::Playing; // écran à la dernière mise à jour (entrée dans le menu)
-	// Sélecteur de skin
-	Screen skinReturn = Screen::Main; // écran de retour
 	/// Orientation de l'aperçu 3D du skin (glisser pour tourner, inertie, rotation au repos).
 	struct SkinView {
 		float yaw = 0.45f, pitch = 0.08f;
@@ -165,8 +164,8 @@ public:
 	/// Vignette du monde (image actuelle du jeu), affichée dans la liste des mondes.
 	void SaveThumbnail();
 	void CaptureMouse(bool on);
-	/// Ouvre l'écran du personnage ; « Valider » et Échap reviennent à `from`.
-	void OpenAvatarStudio(Screen from);
+	/// Ouvre l'espace « Avatar » du Studio, dans sa fenêtre.
+	void OpenAvatarStudio();
 	bool StartGame(const std::string &folder, const std::optional<WorldSettings> &fresh);
 	void LeaveGame();
 	/// Se connecte à un serveur (écran « Connexion »).
@@ -224,9 +223,6 @@ protected:
 	void OnTitleButton(std::string_view id) override;
 };
 
-/// Aperçus de skins de base (menus.cpp), réutilisés par la galerie du Studio d'avatar.
-void DrawSkinFrontPreview(App &app, const SkinDef &skin, const sdl3::FRect &area);
-void DrawSkin3DPreview(App &app, const SkinDef &skin, const sdl3::FRect &area, float dt, bool interactive);
 /// Console de jeu (app/menus.cpp).
 void DrawConsole(App &app);
 /// Construit l'interface conservée (factory builder) à l'initialisation (app/menus.cpp).

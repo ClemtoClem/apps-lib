@@ -215,6 +215,37 @@ std::optional<fs::path> AudioSystem::ResolveSound(std::string_view id) const {
 	return std::nullopt;
 }
 
+sdl3::MixAudio *AudioSystem::Load(std::string_view sound, const std::vector<uint8_t> *data) {
+	const auto path = data ? std::optional(fs::path("memory") / sound) : ResolveSound(sound);
+	if (!m_mixer || !path)
+		return nullptr;
+	if (const auto cached = m_audioCache.find(*path); cached != m_audioCache.end())
+		return &cached->second;
+	std::optional<sdl3::MixAudio> loaded;
+	if (data) {
+		if (auto io = sdl3::IOStream::FromConstMemory(data->data(), data->size()))
+			if (auto audio = sdl3::MixAudio::LoadIO(*m_mixer, io.Value(), true, false))
+				loaded = std::move(audio.Value());
+	} else if (auto audio = m_mixer->LoadAudio(String(path->string()), true)) {
+		loaded = std::move(audio.Value());
+	}
+	return loaded ? &m_audioCache.emplace(*path, std::move(*loaded)).first->second : nullptr;
+}
+
+void AudioSystem::Audition(std::string_view sound, std::shared_ptr<const std::vector<uint8_t>> data) {
+	sdl3::MixAudio *audio = Load(sound, data.get());
+	if (!audio)
+		return;
+	if (!m_auditionTrack)
+		if (auto track = m_mixer->CreateTrack())
+			m_auditionTrack.emplace(std::move(track.Value()));
+	if (!m_auditionTrack)
+		return;
+	m_auditionTrack->SetAudio(*audio);
+	m_auditionTrack->SetGain(m_master * m_effects);
+	m_auditionTrack->Play(0);
+}
+
 void AudioSystem::UpdateEmitters(std::span<const SoundSource> sources, const math::FVector3 &listener, float yaw) {
 	if (!m_mixer)
 		return;
@@ -228,21 +259,14 @@ void AudioSystem::UpdateEmitters(std::span<const SoundSource> sources, const mat
 		if (em.sound != src.sound || !em.track) { // nouveau son : piste (re)créée
 			em.sound = src.sound;
 			em.track.reset();
-			const auto path = ResolveSound(src.sound);
-			if (!path)
+			sdl3::MixAudio *audio = Load(src.sound, src.data.get());
+			if (!audio)
 				continue;
-			auto cached = m_audioCache.find(*path);
-			if (cached == m_audioCache.end()) {
-				auto audio = m_mixer->LoadAudio(String(path->string()), true);
-				if (!audio)
-					continue;
-				cached = m_audioCache.emplace(*path, std::move(audio.Value())).first;
-			}
 			auto track = m_mixer->CreateTrack();
 			if (!track)
 				continue;
 			em.track.emplace(std::move(track.Value()));
-			em.track->SetAudio(cached->second);
+			em.track->SetAudio(*audio);
 			em.track->Play(src.loop ? -1 : 0);
 		} else if (!src.loop && !em.track->IsPlaying()) {
 			m_finished.push_back(src.key);

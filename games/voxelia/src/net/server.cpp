@@ -317,8 +317,8 @@ bool Server::Start() {
 	ws.difficulty = m_config.difficulty;
 	(void)ws.Save(world);
 	m_settings.viewDistance = m_config.viewDistance;
-	m_settings.verticalDistance = 3;
-	m_settings.simulationDistance = 4;
+	m_settings.verticalDistance = parameters::graphics::kVerticalDistance.value;
+	m_settings.simulationDistance = parameters::performance::kSimulationDistance.value;
 	m_game = std::make_unique<Game>(m_content, m_settings, m_pluginSettings, jobs::ThreadPool::Global(), nullptr, m_ui);
 	GameOptions o;
 	o.headless = true;
@@ -607,7 +607,7 @@ void Server::Accept() {
 		if (!socket.IsSome())
 			return;
 		auto c = std::make_unique<Client>();
-		c->link = std::make_unique<Connection>(std::move(socket.Value()), kMaxToServer);
+		c->link = std::make_unique<Connection>(std::move(socket.Value()), kMaxBeforeLogin);
 		c->address = c->link->Address();
 		c->since = c->lastHeard = Seconds();
 		if (m_clients.size() >= size_t(m_config.maxPlayers) + 16) // connexions en trop : refusées tout de suite
@@ -800,6 +800,7 @@ void Server::Join(Client &c, Account &a) {
 	for (const auto &[id, name] : plugins)
 		w.Text(id).Text(name);
 	w.Text(dataio::WriteJson(m_content.features.OverridesJson(), -1).CStr());
+	c.link->SetMaxFrame(kMaxToServer);
 	c.link->Send(ToClient::Accepted, w);
 	Log(i18n::Msg("server.log.joined", c.name, RoleText(c.role), c.address));
 	Activity(c.name, i18n::Msg("server.activity.join"), std::format("{} — {}", RoleText(c.role), c.address));

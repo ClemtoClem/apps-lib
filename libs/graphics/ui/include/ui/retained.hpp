@@ -267,7 +267,16 @@ private:
 	Node *m_pressed = nullptr;
 	Node *m_clicked = nullptr;	///< widget cliqué cette image
 	Node *m_joystick = nullptr; ///< joystick tenu
-	std::vector<Node *> m_bound;   ///< widgets liés à une variable de l'application
+	/// Widget lié à des variables de l'application, et leurs valeurs lues au début de l'image :
+	/// elles disent à la fin qui, du widget ou d'un rappel de l'application, les a changées.
+	struct Bound {
+		Node *node = nullptr;
+		float value = 0.f;
+		bool checked = false;
+		int index = 0;
+		std::string text;
+	};
+	std::vector<Bound> m_bound;
 	std::vector<Node *> m_watched; ///< widgets avec un callback de visibilité, d'activation ou de taille
 	bool m_indexStale = true;	   ///< arbre changé : listes ci-dessus à refaire
 	bool m_ancestorStates = false; ///< une règle CSS dépend de l'état d'un ancêtre

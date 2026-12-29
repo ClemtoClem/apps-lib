@@ -90,7 +90,7 @@ void Game::UpdatePuppets(float dt) {
 		in.swing = p.swing;
 		in.holdingRight = p.held != 0;
 		in.holdingLeft = p.offhand != 0;
-		p.pose = voxel::BlendPose(p.pose, voxel::ComputeAvatarPose(in), std::min(1.f, dt * 14.f));
+		p.pose = avatar::BlendShortest(p.pose, AnimateAvatar(p.view, in, t->position, dt), std::min(1.f, dt * (p.view.clips.Playing() ? 26.f : 14.f)));
 		if ((t->position - m_camera.position).LengthSq() > 48.f * 48.f)
 			continue; // trop loin pour lire un visage
 		// Les déclencheurs se lisent sur l'état reçu : l'expression n'est pas envoyée.

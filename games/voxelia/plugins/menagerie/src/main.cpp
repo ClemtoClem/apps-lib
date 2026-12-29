@@ -1,5 +1,6 @@
 // Animaux de ferme, compagnons et faune, d'après le mod Luanti « Animalia » (ElCeejo) : lait, tonte, teinture,
-// ponte, reproduction, apprivoisement, monte, chasse, vol et bancs de poissons.
+// ponte, reproduction, apprivoisement, monte, chasse, vol et bancs de poissons. S'y ajoutent le cerf, le sanglier, la
+// chouette et le naturaliste.
 //
 // Ce que permet chaque espèce est écrit dans la section « husbandry » de son entité :
 //   {"food": […], "tame": 0.3, "breed": true, "milk": true, "sit": true, "guard": true,
@@ -127,7 +128,7 @@ bool Tend(Entity e, const Value &, double dt) {
 	if (Court(e, dt))
 		return true;
 	// Un appât en main attire toutes les espèces ; le compagnon, lui, ne quitte pas son maître.
-	if (const Entity near = entity::NearestPlayer(e, 9); near && care["food"].Contains(entity::Held(near))) {
+	if (const Entity near = entity::NearestPlayer(e, voxel::Setting("lure_range").AsNumber(9)); near && care["food"].Contains(entity::Held(near))) {
 		if (Approach(e, entity::Pos(near), 1.9) < 2)
 			entity::Stop(e);
 		return true;
@@ -333,6 +334,20 @@ bool PlayDead(Entity e, const Value &params, double) {
 	return dead;
 }
 
+/// L'animal farouche fuit le joueur qui approche debout ; accroupi, on peut s'approcher de près.
+bool Skittish(Entity e, const Value &params, double) {
+	const double range = params["range"] ? params.Num("range") : voxel::Setting("flee_distance").AsNumber(7), sneakRange = params.Num("sneakRange", 2.2);
+	const Vec3 p = entity::Pos(e);
+	for (const Entity player : entity::Players()) {
+		const Vec3 at = entity::Pos(player);
+		if (std::hypot(p.x - at.x, p.z - at.z) >= (entity::Sneaking(player) ? sneakRange : range))
+			continue;
+		(void)Approach(e, p + (p - at), params["speed"] ? params.Num("speed") : voxel::Setting("flee_speed").AsNumber(4)); // droit à l'opposé
+		return true;
+	}
+	return false;
+}
+
 /// Le rat ronge les cultures mûres (étiquette « ripe » d'un plugin de culture).
 bool Nibble(Entity e, const Value &, double dt) {
 	if (Random() > dt * 0.05)
@@ -439,16 +454,30 @@ void Release(const std::string &id, int count, Entity sender, Vec3 f) {
 	}
 }
 
+std::string NameOf(std::string_view species) { return i18n::Msg(std::format("entity.menagerie.{}.name", species)); }
+
+/// Espèces présentes autour du joueur, et météo.
+std::string Info(Entity sender, const std::vector<std::string> &names) {
+	std::string found;
+	for (const std::string &name : names)
+		if (const size_t count = world::Near(entity::Pos(sender), 128, "menagerie:" + name).size())
+			found += "\n  " + i18n::Msg(Message("info.species"), NameOf(name), name, count);
+	return i18n::Msg(Message("info.title")) + (found.empty() ? "\n  " + i18n::Msg(Message("info.none")) : found) + "\n  " +
+		   i18n::Msg(Message("info.weather"), i18n::Msg("game.weather." + world::Weather()), Floor(world::WeatherIntensity() * 100));
+}
+
 std::string Command(Entity sender, const Args &args) {
 	std::vector<std::string> names;
 	for (const std::string &id : content::Ids("entity"))
 		if (id.starts_with("menagerie:"))
 			names.push_back(id.substr(id.find(':') + 1));
+	if (!args.empty() && args[0] == "info")
+		return Info(sender, names);
 	if (args.empty() || !std::ranges::contains(names, args[0]))
 		return i18n::Msg(Message("species"), Join(names, ", "));
 	const int count = args.size() > 1 ? static_cast<int>(std::clamp(ToNumber(args[1]).value_or(1), 1.0, 12.0)) : 1;
 	Release("menagerie:" + args[0], count, sender, entity::Forward(sender));
-	return i18n::Msg(Message("spawned"), count, i18n::Msg(std::format("entity.menagerie.{}.name", args[0])));
+	return i18n::Msg(Message("spawned"), count, NameOf(args[0]));
 }
 
 void Init() {
@@ -456,6 +485,7 @@ void Init() {
 	voxel::Behavior("menagerie:ride", Ride);
 	voxel::Behavior("menagerie:hunt", Hunt);
 	voxel::Behavior("menagerie:play_dead", PlayDead);
+	voxel::Behavior("menagerie:skittish", Skittish);
 	voxel::Behavior("menagerie:nibble", Nibble);
 	voxel::Behavior("menagerie:flutter", Flutter);
 	voxel::Behavior("menagerie:shoal", Shoal);

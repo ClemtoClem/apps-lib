@@ -87,8 +87,9 @@ struct Server {
 
 struct NewServer {
 	std::string name{i18n::Tr("server.default.name")}, motd{i18n::Tr("server.default.motd")};
-	int port = 0; // 0 : le premier libre
-	int maxPlayers = 10, difficulty = 1, generator = 0;
+	int port = parameters::server::kNewPort.value; // 0 : le premier libre
+	int maxPlayers = parameters::server::kMaxPlayers.value;
+	int difficulty = parameters::world::kDifficulty.value, generator = parameters::world::kGenerator.value;
 	bool creatures = true, trees = true, cheats = true, announce = true;
 	bool open[kRoleCount] = {true, true, false, false, false};
 	std::string seed;			 // vide : au hasard

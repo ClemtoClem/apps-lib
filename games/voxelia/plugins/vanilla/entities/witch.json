@@ -27,6 +27,84 @@
    "hurt": "vanilla:hurt"
   }
  },
+ "appearance": {
+  "species": "human",
+  "gender": "feminine",
+  "variants": 4,
+  "hair": [
+   "long",
+   "wavy",
+   "curly"
+  ],
+  "nose": "bridge",
+  "mouth": [
+   "grin",
+   "fang"
+  ],
+  "brows": "angry",
+  "palette": {
+   "skin": [
+    [185, 201, 138],
+    [216, 200, 176],
+    [168, 184, 160]
+   ],
+   "hair": [
+    [42, 36, 48],
+    [122, 122, 128],
+    [90, 42, 90]
+   ],
+   "eyes": [
+    [200, 224, 74],
+    [176, 80, 208]
+   ],
+   "primary": [
+    {
+     "color": [58, 42, 74],
+     "material": "fabric"
+    },
+    {
+     "color": [42, 58, 52],
+     "material": "fabric"
+    }
+   ],
+   "secondary": [
+    {
+     "color": [90, 74, 106],
+     "material": "fabric"
+    }
+   ],
+   "accent": {
+    "color": [138, 208, 74],
+    "material": "fabric"
+   },
+   "glow": {
+    "color": [160, 96, 240],
+    "emission": 1.2
+   }
+  },
+  "wear": [
+   "robe",
+   "hat_wizard",
+   "pouch_belt",
+   "boots_high",
+   "belt_potion",
+   [
+    "shoulder_bird",
+    "shoulder_cat",
+    ""
+   ],
+   [
+    "cape",
+    ""
+   ]
+  ],
+  "proportions": {
+   "globalScale": [
+    0.95,
+    1.0
+   ]
+  }
+ },
  "collision": {
   "size": {
    "x": 0.6,

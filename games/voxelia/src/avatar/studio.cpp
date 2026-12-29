@@ -8,11 +8,13 @@
 #include <iterator>
 
 #include <core/hash.hpp>
+#include <polymesh/obj.hpp>
 #include <i18n/i18n.hpp>
 #include <sdl3/sdl3.hpp>
 #include <ui/i18n.hpp>
 
 #include "voxelia/app/app.hpp"
+#include "voxelia/avatar/piece.hpp"
 #include "voxelia/avatar/voxel_io.hpp"
 
 namespace voxelia::avatar {
@@ -36,7 +38,70 @@ AvatarStudio::AvatarStudio(App &app) {
 		library.active = app.settings.playerSkin.empty() ? DefaultAppearance() : SkinAppearance(app.settings.playerSkin);
 	applied = library.active;
 	draft = m_stable = applied;
+	m_stableHash = m_seenHash = m_appliedHash = ContentHash(applied);
+	m_folders = app.opt.data / "avatars";
 	FocusCamera();
+}
+
+void AvatarStudio::Attach(App &app, ui::Context &view) {
+	m_view = &view;
+	Open(app);
+}
+void AvatarStudio::Detach() {
+	if (!m_folder.empty() && m_synced.look != ContentHash(draft))
+		(void)SyncFolder();
+	m_view = nullptr;
+	preview = {};
+	thumbnails.Clear();
+}
+ui::Context &AvatarStudio::Ui(App &app) const { return m_view ? *m_view : app.Ui(); }
+
+bool AvatarStudio::SyncFolder() {
+	if (m_folder.empty())
+		return false;
+	m_writing = {}; // une écriture en cours finit seule : ses fichiers sont les mêmes, en plus ancien
+	Synced now;
+	now.ok = WriteFolder(draft, m_folder, m_unreadable, &now.files);
+	now.look = ContentHash(draft);
+	now.stamp = m_lastStamp = FolderStamp(m_folder);
+	m_synced = std::move(now);
+	return m_synced.ok;
+}
+
+void AvatarStudio::FollowFolder(App &app, float dt, bool busy) {
+	if (m_folder.empty() || !m_view)
+		return;
+	if (m_writing.Poll())
+		m_synced = *m_writing.Get(), m_lastStamp = m_synced.stamp;
+	if (m_writing.Loading() || busy)
+		return;
+	const uint64_t look = m_seenHash;
+	m_idle += dt, m_check += dt;
+	if (look != m_synced.look) {
+		if (m_idle > 1.f) // le brouillon est posé : ses fichiers suivent
+			m_writing.Request(jobs::ThreadPool::Global(), [draft = draft, folder = m_folder, keep = m_unreadable, look](std::stop_token) {
+				Synced now;
+				now.ok = WriteFolder(draft, folder, keep, &now.files);
+				now.look = look, now.stamp = FolderStamp(folder);
+				return now;
+			});
+		return;
+	}
+	if (m_check < 0.8f)
+		return;
+	m_check = 0.f;
+	const uint64_t stamp = FolderStamp(m_folder);
+	if (stamp == m_synced.stamp || stamp != std::exchange(m_lastStamp, stamp)) // un autre logiciel écrit peut-être encore
+		return;
+	BundleResult r = MergeFolder(draft, m_synced.files, m_folder);
+	m_synced.stamp = stamp;
+	m_unreadable = r.skipped;
+	if (!r.skipped.empty())
+		Ui(app).Notify(ui::TrArg(L("ui.avatar.bundle.skipped"), r.skipped.front()), Ui(app).Style().warning);
+	if (!r.look || ContentHash(*r.look) == look)
+		return;
+	draft = std::move(*r.look);
+	SetStatus(L("ui.avatar.bundle.reloaded"));
 }
 
 void AvatarStudio::Open(App &app) {
@@ -45,15 +110,24 @@ void AvatarStudio::Open(App &app) {
 		draft.baseSkin = !app.settings.playerSkin.empty() ? app.settings.playerSkin : app.content.skins.empty() ? "" : app.content.skins.front().id;
 	m_undo.clear(), m_redo.clear(), m_actions.clear();
 	m_stable = draft;
-	m_stableHash = m_seenHash = AppearanceHash(draft);
+	m_stableHash = m_seenHash = ContentHash(draft);
+	m_appliedHash = ContentHash(applied);
+	// Dossier de travail : ce qui y a changé depuis la dernière fois rejoint le brouillon.
+	m_folder = library.folder.empty() ? FreeFolder(m_folders, applied.name) : m_folders / library.folder;
+	library.folder = m_folder.filename().string();
+	m_synced = {}, m_unreadable.clear(), m_idle = m_check = 0.f;
+	if (std::error_code ec; std::filesystem::exists(m_folder / "avatar.json", ec)) {
+		BundleResult r = MergeFolder(draft, HashFiles(PackLook(draft)), m_folder);
+		m_unreadable = r.skipped;
+		if (r.look && ContentHash(*r.look) != m_stableHash)
+			draft = std::move(*r.look), SetStatus(L("ui.avatar.bundle.reloaded"));
+	}
 	trig = {};
 	stroke = {};
 	cursor.reset();
-	category = StudioCategory::Morphology;
-	pose = PreviewPose::Idle;
 	skinPickerOpen = gameplayPreview = dragging = false;
 	spin = 0.f;
-	selectedLayerId.clear(), openColor.clear(), search.clear(), statusMessage.clear();
+	selectedLayerId.clear(), selectedPiece.clear(), selectedOrnament.clear(), openColor.clear(), search.clear();
 	slotFilter = -1, activeCustomLayer = selectedShape = selectedAppendix = 0;
 	hexEdit = ColorToHex(PaletteAt(draft, PaletteRole(size_t(paletteRole))).color);
 	FocusCamera();
@@ -75,7 +149,7 @@ bool AvatarStudio::Apply(App &app) {
 		draft.name = L("ui.avatar.outfit.unnamed");
 	if (!Validate(draft).errors.empty()) {
 		statusMessage = L("ui.avatar.apply.errors");
-		app.Ui().Notify(statusMessage, app.Ui().Style().danger);
+		Ui(app).Notify(statusMessage, Ui(app).Style().danger);
 		Select(StudioCategory::Wardrobe, 3);
 		return false;
 	}
@@ -84,11 +158,13 @@ bool AvatarStudio::Apply(App &app) {
 	library.active = draft;
 	if (!SaveLibrary(LibraryPath(app), library)) {
 		statusMessage = L("ui.avatar.apply.save_failed");
-		app.Ui().Notify(statusMessage, app.Ui().Style().danger);
+		Ui(app).Notify(statusMessage, Ui(app).Style().danger);
 		Touch();
 		return false;
 	}
 	applied = draft;
+	m_appliedHash = m_seenHash = ContentHash(applied);
+	(void)SyncFolder();
 	app.playerAppearance = std::make_shared<Appearance>(applied);
 	if (!applied.baseSkin.empty()) {
 		app.settings.playerSkin = applied.baseSkin;
@@ -101,7 +177,7 @@ bool AvatarStudio::Apply(App &app) {
 	if (app.client)
 		app.client->SendAppearance(applied);
 	statusMessage = ui::TrArg(L("ui.avatar.applied"), applied.name);
-	app.Ui().Notify(statusMessage, app.Ui().Style().success);
+	Ui(app).Notify(statusMessage, Ui(app).Style().success);
 	Touch();
 	return true;
 }
@@ -122,12 +198,6 @@ void AvatarStudio::Update(App &app, float dt) {
 		action();
 		Touch();
 	}
-	if (const ui::Context &keys = app.Ui(); keys.Ctrl() && !app.interface->Typing()) { // dans un champ, le raccourci annule la saisie
-		if (keys.KeycodePressed(SDLK_Y) || (keys.Shift() && keys.KeycodePressed(SDLK_Z)))
-			Redo();
-		else if (keys.KeycodePressed(SDLK_Z))
-			Undo();
-	}
 	animTime += dt;
 	thumbnails.BeginFrame();
 	for (float *t : {&trig.damage, &trig.emote, &trig.jump, &trig.fall, &trig.attack, &trig.cold, &trig.rain, &trig.heal, &trig.forcedBlink, &trig.micro})
@@ -140,21 +210,23 @@ void AvatarStudio::Update(App &app, float dt) {
 		spin *= std::exp(-6.f * dt);
 	}
 	// Historique : un geste terminé fait une étape.
-	const uint64_t hash = AppearanceHash(draft);
-	const ui::Context &u = app.Ui();
-	const bool busy = u.MouseDown(sdl3::MouseButton::Left) || u.MouseDown(sdl3::MouseButton::Right);
+	const uint64_t hash = ContentHash(draft);
+	const ui::Context &u = Ui(app);
+	const bool busy = hold || u.MouseDown(sdl3::MouseButton::Left) || u.MouseDown(sdl3::MouseButton::Right);
 	if (!busy && (m_refresh || hash != m_seenHash)) { // libellés, budget, vignettes
+		m_idle = hash != m_seenHash ? 0.f : m_idle;
 		m_seenHash = hash;
 		m_refresh = false;
 		Touch();
 	}
 	if (hash != m_stableHash && !busy) {
 		m_undo.push_back(std::exchange(m_stable, draft));
-		if (m_undo.size() > 60)
+		if (m_undo.size() > parameters::history::kAvatar)
 			m_undo.erase(m_undo.begin());
 		m_redo.clear();
 		m_stableHash = hash;
 	}
+	FollowFolder(app, dt, busy);
 }
 
 void AvatarStudio::Undo() {
@@ -163,7 +235,7 @@ void AvatarStudio::Undo() {
 	m_redo.push_back(std::move(draft));
 	draft = m_stable = std::move(m_undo.back());
 	m_undo.pop_back();
-	m_stableHash = AppearanceHash(draft);
+	m_stableHash = ContentHash(draft);
 }
 void AvatarStudio::Redo() {
 	if (m_redo.empty())
@@ -171,7 +243,7 @@ void AvatarStudio::Redo() {
 	m_undo.push_back(std::move(draft));
 	draft = m_stable = std::move(m_redo.back());
 	m_redo.pop_back();
-	m_stableHash = AppearanceHash(draft);
+	m_stableHash = ContentHash(draft);
 }
 
 ExpressionState AvatarStudio::CurrentExpression() const {
@@ -200,7 +272,7 @@ ExpressionState AvatarStudio::CurrentExpression() const {
 }
 
 const Validation &AvatarStudio::CurrentValidation() {
-	if (const uint64_t hash = AppearanceHash(draft) ^ (draft.name.empty() ? 1 : 0); hash != m_validationHash) {
+	if (const uint64_t hash = ContentHash(draft) ^ (draft.name.empty() ? 1 : 0); hash != m_validationHash) {
 		m_validationHash = hash;
 		m_validation = Validate(draft);
 	}
@@ -222,9 +294,20 @@ void AvatarStudio::Select(StudioCategory c, int tab) {
 void AvatarStudio::FocusCamera() {
 	PreviewCamera c;
 	switch (category) {
+	case StudioCategory::Morphology:
+		switch (MorphologyMenu(Tab())) {
+		case MorphologyMenu::Chest: c.focus = PreviewFocus::Torso, c.yaw = 0.8f; break;
+		case MorphologyMenu::Lower: c.yaw = 0.8f; break; // pattes et queues dépassent largement les jambes
+		case MorphologyMenu::Wings: c.yaw = 2.6f, c.zoom = 0.8f; break;
+		case MorphologyMenu::Tail: c.yaw = 2.3f; break;
+		default: break;
+		}
+		break;
 	case StudioCategory::Face:
 		c.focus = PreviewFocus::Head;
 		c.yaw = 0.35f;
+		if (const FaceMenu menu = FaceMenu(Tab()); menu == FaceMenu::Ears || menu == FaceMenu::Horns)
+			c.yaw = 0.6f, c.zoom = 0.75f; // elles dépassent de la tête
 		break;
 	case StudioCategory::Outfit: {
 		const AvatarLayer *layer = FindLayer(draft, selectedLayerId);
@@ -348,6 +431,12 @@ void AvatarStudio::RunFile(FileTask task, std::string path) {
 	case FileTask::ExportJson: sdl3::dialog::ShowSaveFile(done, {filter("ui.avatar.file.json", "json")}, String("avatar.json")); break;
 	case FileTask::ExportPng: sdl3::dialog::ShowSaveFile(done, {filter("ui.avatar.file.png", "png")}, String("avatar.png")); break;
 	case FileTask::ExportVoxels: sdl3::dialog::ShowSaveFile(done, {filter("ui.avatar.file.voxels", "vox;qb")}, String("avatar.vox")); break;
+	case FileTask::ImportBundle: sdl3::dialog::ShowOpenFile(done, {filter("ui.avatar.file.bundle", "voxavatar;zip;7z")}, String(""), false); break;
+	case FileTask::ExportBundle: sdl3::dialog::ShowSaveFile(done, {filter("ui.avatar.file.bundle", "voxavatar;zip")}, String("avatar.voxavatar")); break;
+	case FileTask::ImportImage: sdl3::dialog::ShowOpenFile(done, {filter("ui.avatar.file.image", "png;jpg;jpeg;webp;bmp")}, String(""), false); break;
+	case FileTask::ImportSound: sdl3::dialog::ShowOpenFile(done, {filter("ui.avatar.file.sound", "wav;ogg")}, String(""), false); break;
+	case FileTask::ImportMesh: sdl3::dialog::ShowOpenFile(done, {filter("ui.avatar.file.mesh", "obj")}, String(""), false); break;
+	case FileTask::ExportMesh: sdl3::dialog::ShowSaveFile(done, {filter("ui.avatar.file.mesh", "obj")}, String("piece.obj")); break;
 	default: break;
 	}
 }
@@ -365,7 +454,7 @@ void AvatarStudio::FinishFile(App &app, FileTask task, const std::string &path) 
 			break;
 		}
 		std::ifstream in(path, std::ios::binary);
-		if (!in || fs::file_size(path, ec) > 4u << 20)
+		if (!in || fs::file_size(path, ec) > 24u << 20)
 			SetStatus(L("ui.avatar.share.import_failed"));
 		else
 			Import(FromJsonText(std::string(std::istreambuf_iterator<char>(in), {})));
@@ -381,7 +470,7 @@ void AvatarStudio::FinishFile(App &app, FileTask task, const std::string &path) 
 	}
 	case FileTask::ExportPng: {
 		fs::create_directories(fs::path(path).parent_path(), ec);
-		constexpr int kW = 480, kH = 640;
+		constexpr int kW = parameters::avatarCamera::kPortraitWidth, kH = parameters::avatarCamera::kPortraitHeight;
 		PreviewCamera cam;
 		cam.zoom = 0.94f;
 		PreviewSettings ps;
@@ -422,6 +511,98 @@ void AvatarStudio::FinishFile(App &app, FileTask task, const std::string &path) 
 		const CustomVoxelLayer *layer = ActiveVoxelLayer();
 		const std::string error = layer ? ExportVoxelFile(withExtension(".vox"), layer->grid) : "ui.avatar.voxel.error.empty";
 		SetStatus(L(error.empty() ? "ui.avatar.voxel.exported" : error));
+		break;
+	}
+	case FileTask::ExportBundle: {
+		const std::string error = avatar::ExportBundle(draft, withExtension(".voxavatar"));
+		SetStatus(L(error.empty() ? "ui.avatar.share.exported" : error));
+		break;
+	}
+	case FileTask::ImportBundle: {
+		(void)SyncFolder(); // l'ancien personnage garde son dossier
+		BundleResult r = avatar::ImportBundle(path, m_folders);
+		if (!r.look || !Validate(*r.look).errors.empty()) {
+			SetStatus(L(r.look ? "ui.avatar.share.invalid_budget" : r.error));
+			break;
+		}
+		draft = std::move(*r.look);
+		m_unreadable.clear();
+		if (!r.folder.empty())
+			m_folder = r.folder, library.folder = m_folder.filename().string();
+		m_synced = {.files = HashFiles(PackLook(draft)), .look = ContentHash(draft), .stamp = FolderStamp(m_folder), .ok = true};
+		m_lastStamp = m_synced.stamp;
+		selectedLayerId.clear();
+		activeCustomLayer = 0;
+		SetStatus(!r.error.empty() ? L(r.error) : r.skipped.empty() ? ui::TrArg(L("ui.avatar.bundle.extracted"), m_folder.string()) : ui::TrArg(L("ui.avatar.bundle.skipped"), r.skipped.front()));
+		break;
+	}
+	case FileTask::ImportImage: {
+		auto image = LoadPieceImage(fs::path(path).stem().string(), ReadBytes(path, 32u << 20));
+		if (!image || draft.images.size() >= PieceLimits{}.images) {
+			SetStatus(L("ui.avatar.image.import_failed"));
+			break;
+		}
+		if (image->name.empty())
+			image->name = "image";
+		if (const auto known = std::ranges::find(draft.images, image->name, &PieceImage::name); known != draft.images.end())
+			*known = std::move(*image); // même nom : nouvelle version
+		else
+			draft.images.push_back(std::move(*image));
+		SanitizePieces(draft);
+		SetStatus(L("ui.avatar.image.imported"));
+		break;
+	}
+	case FileTask::ImportSound: {
+		AvatarSound sound;
+		sound.name = fs::path(path).stem().string();
+		sound.SetData(ReadBytes(path, ClipLimits{}.soundBytes));
+		const size_t before = draft.sounds.size();
+		if (sound.Valid())
+			std::erase_if(draft.sounds, [&](const AvatarSound &s) { return s.name == sound.name; }), draft.sounds.push_back(std::move(sound));
+		SanitizeClips(draft);
+		SetStatus(L(draft.sounds.size() >= std::max(before, size_t(1)) ? "ui.avatar.sound.imported" : "ui.avatar.sound.import_failed"));
+		break;
+	}
+	case FileTask::ImportMesh: {
+		const std::vector<uint8_t> text = ReadBytes(path, BundleLimits{}.fileBytes);
+		const PieceLimits most;
+		const polymesh::ObjLimits size{.points = most.points, .faces = most.triangles};
+		std::vector<std::string> materials;
+		auto mesh = polymesh::ReadObj({reinterpret_cast<const char *>(text.data()), text.size()}, &materials, size);
+		if (!mesh || mesh->TriangleCount() > most.triangles || (filePiece < 0 && draft.pieces.size() >= most.pieces)) {
+			SetStatus(L("ui.avatar.mesh.import_failed"));
+			break;
+		}
+		if (filePiece < 0 || size_t(filePiece) >= draft.pieces.size()) {
+			MeshPiece p;
+			p.id = FreePieceId(draft, fs::path(path).stem().string());
+			p.name = fs::path(path).stem().string();
+			// Un modèle venu d'ailleurs a rarement la bonne échelle : le plus grand côté tient dans un mètre.
+			const math::FAABB box = mesh->Bounds();
+			const FVector3 extent = box.max - box.min;
+			if (const float side = std::max({extent.x, extent.y, extent.z}); side > 1.f)
+				for (FVector3 &v : mesh->points)
+					v = (v - box.Center()) * (1.f / side);
+			ShapeFor(p, draft);
+			draft.pieces.push_back(std::move(p));
+			filePiece = int(draft.pieces.size()) - 1;
+		}
+		MeshPiece &p = draft.pieces[size_t(filePiece)];
+		p.materials.resize(std::clamp(materials.size(), p.materials.size(), most.materials));
+		for (polymesh::Face &f : mesh->faces)
+			f.material = std::min<uint16_t>(f.material, uint16_t(p.materials.size() - 1));
+		p.SetMesh(std::move(*mesh));
+		SetStatus(L("ui.avatar.mesh.imported"));
+		break;
+	}
+	case FileTask::ExportMesh: {
+		if (filePiece < 0 || size_t(filePiece) >= draft.pieces.size())
+			break;
+		const MeshPiece &p = draft.pieces[size_t(filePiece)];
+		std::ofstream out(withExtension(".obj"), std::ios::binary);
+		out << polymesh::WriteObj(p.Mesh(), p.id);
+		out.close();
+		SetStatus(L(out ? "ui.avatar.share.exported" : "ui.avatar.share.export_failed"));
 		break;
 	}
 	default: break;

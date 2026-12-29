@@ -11,40 +11,40 @@
 namespace voxelia {
 
 namespace {
-/// Lecture/écriture symétriques d'un champ (évite de dupliquer la liste des clés).
+/// Lecture/écriture symétriques d'un champ (évite de dupliquer la liste des clés) ; un nombre vient avec son réglage.
 template <typename Fn> void VisitSettings(Settings &s, Fn &&f) {
-	f("viewDistance", s.viewDistance);
-	f("verticalDistance", s.verticalDistance);
-	f("fov", s.fov);
+	f("viewDistance", s.viewDistance, parameters::graphics::kViewDistance);
+	f("verticalDistance", s.verticalDistance, parameters::graphics::kVerticalDistance);
+	f("fov", s.fov, parameters::graphics::kFov);
 	f("vsync", s.vsync);
-	f("fogStart", s.fogStart);
-	f("brightness", s.brightness);
+	f("fogStart", s.fogStart, parameters::graphics::kFogStart);
+	f("brightness", s.brightness, parameters::graphics::kBrightness);
 	f("showEntities", s.showEntities);
-	f("entityRenderRadius", s.entityRenderRadius);
-	f("maxEntities", s.maxEntities);
-	f("textureLodInterval", s.textureLodInterval);
-	f("reflectionBounces", s.reflectionBounces);
+	f("entityRenderRadius", s.entityRenderRadius, parameters::graphics::kEntityRenderRadius);
+	f("maxEntities", s.maxEntities, parameters::graphics::kMaxEntities);
+	f("textureLodInterval", s.textureLodInterval, parameters::graphics::kTextureLodInterval);
+	f("reflectionBounces", s.reflectionBounces, parameters::graphics::kReflectionBounces);
 	f("connectedGlass", s.connectedGlass);
 	f("sunShadows", s.sunShadows);
-	f("sensitivityMilli", s.sensitivity);
+	f("sensitivityMilli", s.sensitivity, parameters::controls::kSensitivity);
 	f("invertY", s.invertY);
-	f("flySpeed", s.flySpeed);
-	f("sprintFlySpeed", s.sprintFlySpeed);
-	f("masterVolume", s.masterVolume);
-	f("musicVolume", s.musicVolume);
-	f("effectsVolume", s.effectsVolume);
+	f("flySpeed", s.flySpeed, parameters::controls::kFlySpeed);
+	f("sprintFlySpeed", s.sprintFlySpeed, parameters::controls::kSprintFlySpeed);
+	f("masterVolume", s.masterVolume, parameters::audio::kMasterVolume);
+	f("musicVolume", s.musicVolume, parameters::audio::kMusicVolume);
+	f("effectsVolume", s.effectsVolume, parameters::audio::kEffectsVolume);
 	f("menuMusic", s.menuMusic);
 	f("shuffleMusic", s.shuffleMusic);
-	f("uiScale", s.uiScale);
+	f("uiScale", s.uiScale, parameters::graphics::kUiScale);
 	f("showDebug", s.showDebug);
 	f("showTips", s.showTips);
 	f("language", s.language);
 	f("menuBackground", s.menuBackground);
-	f("simulationDistance", s.simulationDistance);
-	f("entityQueryRadius", s.entityQueryRadius);
-	f("maxPendingLoads", s.maxPendingLoads);
-	f("maxPendingMeshes", s.maxPendingMeshes);
-	f("uploadBudgetMB", s.uploadBudgetMB);
+	f("simulationDistance", s.simulationDistance, parameters::performance::kSimulationDistance);
+	f("entityQueryRadius", s.entityQueryRadius, parameters::performance::kEntityQueryRadius);
+	f("maxPendingLoads", s.maxPendingLoads, parameters::performance::kMaxPendingLoads);
+	f("maxPendingMeshes", s.maxPendingMeshes, parameters::performance::kMaxPendingMeshes);
+	f("uploadBudgetMB", s.uploadBudgetMB, parameters::performance::kUploadBudget);
 }
 
 template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, T &v) {
@@ -62,6 +62,17 @@ template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, 
 	else
 		v = std::string(f->AsString(v));
 }
+
+/// Nombre borné : une valeur hors des bornes du réglage y est ramenée.
+template <typename T> void ReadField(const dataio::NodePtr &j, const char *key, T &v, const math::Parameter<T> &p) {
+	const dataio::NodePtr f = j->Get(key);
+	if (!f)
+		return;
+	if constexpr (std::is_integral_v<T>)
+		v = T(std::clamp<int64_t>(f->AsInt(v), p.min, p.max));
+	else
+		v = p.Clamp(f->AsFloat(v));
+}
 } // namespace
 
 Settings Settings::Load(const fs::path &file) {
@@ -70,9 +81,9 @@ Settings Settings::Load(const fs::path &file) {
 	if (!r)
 		return s;
 	const dataio::NodePtr &j = r.Value();
-	VisitSettings(s, [&](const char *key, auto &v) { ReadField(j, key, v); });
+	VisitSettings(s, [&](const char *key, auto &v, const auto &...p) { ReadField(j, key, v, p...); });
 	if (const dataio::NodePtr old = j->Get("sensitivity"); old && !j->Get("sensitivityMilli")) // ancien format (radians/pixel)
-		s.sensitivity = old->AsFloat(0.0025f) * 1000.f;
+		s.sensitivity = parameters::controls::kSensitivity.Clamp(old->AsFloat(0.0025f) * 1000.f);
 	s.lastWorld = std::string((*j)["lastWorld"]->AsString(s.lastWorld));
 	s.playerName = std::string((*j)["playerName"]->AsString(s.playerName));
 	s.playerSkin = std::string((*j)["playerSkin"]->AsString(s.playerSkin));
@@ -85,7 +96,7 @@ Settings Settings::Load(const fs::path &file) {
 bool Settings::Save(const fs::path &file) const {
 	dataio::NodePtr j = dataio::Node::MakeObject();
 	Settings copy = *this;
-	VisitSettings(copy, [&](const char *key, auto &v) {
+	VisitSettings(copy, [&](const char *key, auto &v, const auto &...) {
 		using T = std::decay_t<decltype(v)>;
 		if constexpr (std::is_same_v<T, bool>)
 			j->Set(key, dataio::Node::MakeBool(v));
@@ -117,20 +128,20 @@ std::optional<WorldSettings> WorldSettings::Load(const fs::path &dir) {
 	WorldSettings w;
 	ReadField(j, "name", w.name);
 	ReadField(j, "description", w.description);
-	ReadField(j, "gameMode", w.gameMode);
+	ReadField(j, "gameMode", w.gameMode, parameters::world::kGameMode);
 	ReadField(j, "cheats", w.cheats);
-	ReadField(j, "difficulty", w.difficulty);
-	ReadField(j, "generator", w.generator);
+	ReadField(j, "difficulty", w.difficulty, parameters::world::kDifficulty);
+	ReadField(j, "generator", w.generator, parameters::world::kGenerator);
 	ReadField(j, "scriptGenerator", w.scriptGenerator);
-	ReadField(j, "relief", w.relief);
+	ReadField(j, "relief", w.relief, parameters::world::kRelief);
 	if (const dataio::NodePtr tj = j->Get("terrain"); tj && tj->IsObject())
 		w.terrain = dataio::WriteJson(tj, -1);
 	w.seed = static_cast<uint64_t>((*j)["seed"]->AsNumber(0));
 	ReadField(j, "creatures", w.creatures);
 	ReadField(j, "trees", w.trees);
 	ReadField(j, "dayCycle", w.dayCycle);
-	ReadField(j, "dayLengthMinutes", w.dayLengthMinutes);
-	ReadField(j, "startTime", w.startTime);
+	ReadField(j, "dayLengthMinutes", w.dayLengthMinutes, parameters::world::kDayLength);
+	ReadField(j, "startTime", w.startTime, parameters::world::kStartTime);
 	ReadField(j, "created", w.created);
 	ReadField(j, "lastPlayed", w.lastPlayed);
 	ReadField(j, "playSeconds", w.playSeconds);
@@ -179,7 +190,7 @@ voxel::TerrainSettings WorldSettings::Terrain() const {
 			return t;
 		}
 	voxel::TerrainSettings t;
-	t.type = static_cast<voxel::GeneratorType>(std::clamp(generator, 0, 4));
+	t.type = static_cast<voxel::GeneratorType>(parameters::world::kGenerator.Clamp(generator));
 	t.relief = relief;
 	t.creatures = creatures;
 	t.trees = trees;

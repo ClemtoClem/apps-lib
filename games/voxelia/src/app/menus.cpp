@@ -60,43 +60,6 @@ sdl3::Texture *SkinTexture(App &app, const SkinDef &skin) {
 	return &ins->second;
 }
 
-/// Personnage vu de face d'après un skin (gabarit 64×32 ou 64×64, haute définition
-/// acceptée) : tête, torse, bras, jambes, puis calques (veste, chapeau). Le
-/// personnage (16×32 unités) est centré dans `area` en gardant ses proportions.
-void DrawSkinFront(App &app, const SkinDef &skin, const Rect &area) {
-	sdl3::Texture *tex = SkinTexture(app, skin);
-	if (!tex)
-		return;
-	sdl3::Canvas &c = app.Canvas();
-	const float tw = float(tex->GetWidth()), th = float(tex->GetHeight());
-	if (tw <= 0.f || th <= 0.f)
-		return;
-	const float k = std::min(area.w / 16.f, area.h / 32.f);
-	const float ox = std::round(area.x + (area.w - 16.f * k) * 0.5f), oy = std::round(area.y + (area.h - 32.f * k) * 0.5f);
-	const float t = tw / 64.f; // facteur des skins haute définition
-	const bool tall = th >= tw; // 64×64 : membres gauches et calques distincts
-	auto part = [&](float sx, float sy, float sw, float sh, float dx, float dy, bool flip = false) {
-		c.ImageRegion(*tex, tw, th, {sx * t, sy * t, sw * t, sh * t}, {ox + dx * k, oy + dy * k, sw * k, sh * k}, flip);
-	};
-	part(8, 8, 8, 8, 4, 0);	   // tête
-	part(20, 20, 8, 12, 4, 8); // torse
-	part(44, 20, 4, 12, 0, 8); // bras droit
-	part(4, 20, 4, 12, 4, 20); // jambe droite
-	if (tall) {
-		part(36, 52, 4, 12, 12, 8); // bras gauche
-		part(20, 52, 4, 12, 8, 20); // jambe gauche
-		part(20, 36, 8, 12, 4, 8);	// veste
-		part(44, 36, 4, 12, 0, 8);	// manche droite
-		part(52, 52, 4, 12, 12, 8); // manche gauche
-		part(4, 36, 4, 12, 4, 20);	// pantalon droit
-		part(4, 52, 4, 12, 8, 20);	// pantalon gauche
-	} else {
-		part(44, 20, 4, 12, 12, 8, true); // membres gauches = miroir des droits
-		part(4, 20, 4, 12, 8, 20, true);
-	}
-	part(40, 8, 8, 8, 4, 0); // chapeau (calque)
-}
-
 /// Personnage en 3D d'après un skin : six pavés (tête, torse, bras, jambes) et leurs
 /// calques (chapeau, veste, manches, pantalon), texturés selon le gabarit 64×64
 /// (ou 64×32, membres gauches en miroir), tournés, projetés en perspective sur le
@@ -317,7 +280,7 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 			app.screen = Screen::Settings;
 		}),
 		ui::MenuButton(ui::Tr("ui.menu.player_skin"), ui::Tr("ui.choose.your.appearance"), Ico(icons::MaterialIcons::PERSON)).OnClick([&app] {
-			app.OpenAvatarStudio(Screen::Main);
+			app.OpenAvatarStudio();
 		}),
 		ui::MenuButton(ui::Tr("ui.menu.open_studio"), ui::Tr("studio.plugin.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
 	});
@@ -406,7 +369,7 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 				}).Grow().Tooltip(std::string(ui::Tr("ui.drag.to.rotate.the.character"))),
 				MenuCard(Ico(icons::MaterialIcons::PERSON), th.accent, ui::Tr("ui.player"), ui::Label(playerLabel).FontSize(12.f).Opacity(0.7f).Ellipsis(),
 						 ui::Button(ui::Tr("ui.action.change")).OnClick([&app] {
-							 app.OpenAvatarStudio(Screen::Main);
+							 app.OpenAvatarStudio();
 						 })),
 			}),
 		}));
@@ -459,8 +422,6 @@ uint64_t ScreenKey(App &app) {
 	k.Add(app.audio.CurrentTrack()).Add(app.content.plugins.Plugins().size()).Add(app.settings.disabledPlugins.size()).Add(app.settings.game).Add(app.settings.playerSkin);
 	if (app.screen == Screen::Main)
 		k.Add(app.tipIndex).Add(app.settings.showTips).Add(app.settings.lastWorld).Add(app.menuWorlds.size()).Add(app.content.skins.size());
-	if (app.screen == Screen::Skins)
-		k.Add(app.avatarStudio->Revision());
 	return k.value;
 }
 
@@ -482,8 +443,6 @@ void UpdateInterface(App &app, float dt) {
 		app.menuWorldsAt = now + 3000;
 	}
 	app.menuWorldsScreen = app.screen;
-	if (app.screen == Screen::Skins)
-		app.avatarStudio->Update(app, dt);
 	// Astuce tournante.
 	if (app.screen == Screen::Main && app.settings.showTips && (app.tipTimer += dt) > 9.f) {
 		app.tipTimer = 0;
@@ -493,9 +452,6 @@ void UpdateInterface(App &app, float dt) {
 		ui::WidgetBuilder body = ui::Box().Grow();
 		switch (app.screen) {
 		case Screen::Main: body = BuildMainMenu(app); break;
-		case Screen::Skins:
-			body = avatar::BuildAvatarStudio(app);
-			break;
 		case Screen::Playing:
 			if (app.consoleOpen && app.game)
 				body = BuildConsole(app);
@@ -503,14 +459,12 @@ void UpdateInterface(App &app, float dt) {
 		default: break; // écrans de formulaire : `formsUi`
 		}
 		ui::WidgetBuilder root = ui::Column().Grow().Children({std::move(body).Grow()});
-		if (app.screen != Screen::Playing && app.screen != Screen::Skins)
+		if (app.screen != Screen::Playing)
 			root.Child(BuildStatusBar(app));
 		return root;
 	});
 }
 
-void DrawSkinFrontPreview(App &app, const SkinDef &skin, const sdl3::FRect &area) { DrawSkinFront(app, skin, area); }
-void DrawSkin3DPreview(App &app, const SkinDef &skin, const sdl3::FRect &area, float dt, bool interactive) { DrawSkin3D(app, skin, area, dt, interactive); }
 
 void DrawConsole(App &app) { UpdateInterface(app, 0.f); } // console : partie de l'interface retenue
 

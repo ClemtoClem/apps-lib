@@ -15,6 +15,7 @@
 #include <i18n/i18n.hpp>
 
 #include "voxelia/commands/commands.hpp"
+#include "voxelia/avatar/npc.hpp"
 #include "voxelia/game/game.hpp"
 #include "voxelia/game/rotation.hpp"
 
@@ -258,19 +259,19 @@ void Game::ApplySettings() {
 		c.simulationDistance = 1;
 		c.entityQueryRadius = 0;
 	} else {
-		c.viewDistance = std::clamp(m_settings.viewDistance, 2, 32);
-		c.verticalDistance = std::clamp(m_settings.verticalDistance, 1, 8);
-		c.simulationDistance = std::clamp(m_settings.simulationDistance, 1, 16);
-		c.entityQueryRadius = std::clamp(m_settings.entityQueryRadius, 0, 8);
+		c.viewDistance = parameters::graphics::kViewDistance.Clamp(m_settings.viewDistance);
+		c.verticalDistance = parameters::graphics::kVerticalDistance.Clamp(m_settings.verticalDistance);
+		c.simulationDistance = parameters::performance::kSimulationDistance.Clamp(m_settings.simulationDistance);
+		c.entityQueryRadius = parameters::performance::kEntityQueryRadius.Clamp(m_settings.entityQueryRadius);
 	}
 	if (m_options.maxViewDistance > 0) { // le serveur n'envoie pas plus loin
 		c.viewDistance = std::min(c.viewDistance, m_options.maxViewDistance);
-		c.verticalDistance = std::min(c.verticalDistance, 3);
+		c.verticalDistance = std::min(c.verticalDistance, parameters::graphics::kVerticalDistance.value);
 	}
-	c.maxPendingLoads = std::clamp(m_settings.maxPendingLoads, 4, 256);
-	c.maxPendingMeshes = std::clamp(m_settings.maxPendingMeshes, 2, 128);
+	c.maxPendingLoads = parameters::performance::kMaxPendingLoads.Clamp(m_settings.maxPendingLoads);
+	c.maxPendingMeshes = parameters::performance::kMaxPendingMeshes.Clamp(m_settings.maxPendingMeshes);
 	if (m_renderer)
-		m_renderer->SetUploadBudget(size_t(std::clamp(m_settings.uploadBudgetMB, 1, 256)) << 20);
+		m_renderer->SetUploadBudget(size_t(parameters::performance::kUploadBudget.Clamp(m_settings.uploadBudgetMB)) << 20);
 	m_camera.fovY = m_settings.fov * math::DEG2RAD;
 	m_camera.zFar = float(c.viewDistance + 2) * voxel::kChunkSize * 1.5f;
 }
@@ -360,7 +361,7 @@ void Game::ApplyWorldSettings(const WorldSettings &w) {
 	m_worldSettings.dayLengthMinutes = w.dayLengthMinutes;
 	m_permissions.cheats = w.cheats;
 	if (modeChanged)
-		m_playerMode = std::clamp(w.gameMode, 0, 1);
+		m_playerMode = parameters::world::kGameMode.Clamp(w.gameMode);
 	if (modeChanged || !CanFly())
 		m_flying = CanFly() && w.gameMode == 1;
 }
@@ -559,7 +560,7 @@ void Game::FixedTick(float dt) {
 	if (m_dimension.fixedTime) {
 		m_timeOfDay = *m_dimension.fixedTime;
 	} else if (m_worldSettings.dayCycle) {
-		m_timeOfDay += dt / (float(std::max(1, m_worldSettings.dayLengthMinutes)) * 60.f);
+		m_timeOfDay += dt / (float(parameters::world::kDayLength.Clamp(m_worldSettings.dayLengthMinutes)) * 60.f);
 		m_timeOfDay -= std::floor(m_timeOfDay);
 	}
 	UpdateSeasons(dt);
@@ -1589,7 +1590,7 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 	ai.swing = m_swing;
 	ai.holdingRight = !Held(true).Empty();
 	ai.holdingLeft = !m_offhand.Empty();
-	m_pose = voxel::BlendPose(m_pose, voxel::ComputeAvatarPose(ai), 1.f - std::exp(-dt * 14.f));
+	m_pose = avatar::BlendShortest(m_pose, AnimateAvatar(m_avatar, ai, t->position, dt), 1.f - std::exp(-dt * (m_avatar.clips.Playing() ? 26.f : 14.f)));
 	if (!m_options.headless) {
 		avatar::ExpressionInputs face;
 		const auto *h = m_ecs.Get<voxel::Health>(m_player);
@@ -1963,14 +1964,18 @@ void Game::PlaySound(std::string sound, const math::FVector3 &at, float volume) 
 }
 
 const Game::EntityVisual &Game::VisualOf(std::string_view kind, std::string_view skinId) {
-	const std::string key = skinId.empty() ? std::string(kind) : std::format("{}|{}", kind, skinId);
+	const bool dressed = FeatureOn("vanilla:creature_accessories");
+	if (!dressed)
+		skinId = avatar::SplitLook(skinId).skin;
+	const std::string key = std::format("{}|{}{}", kind, skinId, dressed ? "" : "-");
 	if (const auto it = m_entityVisuals.find(key); it != m_entityVisuals.end())
 		return it->second;
 	EntityVisual v;
 	if (const EntityRig *known = m_content.FindEntityRig(kind)) {
 		EntityRig chosen = *known;
-		if (!skinId.empty())
-			chosen.skin = skinId;
+		const auto [skinName, variant] = avatar::SplitLook(skinId);
+		if (!skinName.empty())
+			chosen.skin = skinName;
 		const EntityRig *rig = &chosen;
 		if (const auto mit = m_content.rigModels.find(rig->model); mit != m_content.rigModels.end())
 			if (auto skin = m_content.EntitySkinImage(*rig); skin && skin->GetWidth() > 0) {
@@ -1992,6 +1997,9 @@ const Game::EntityVisual &Game::VisualOf(std::string_view kind, std::string_view
 					const auto image = m_content.EntitySkinImage(other);
 					v.materials.push_back(image && image->GetWidth() > 0 ? m_renderer->UploadModel(std::format("entity:{}#{}", key, i), image->ToRgba8(), image->GetWidth(), image->GetHeight()) : v.handle);
 				}
+				if (dressed && rig->accessories)
+					for (const avatar::AccessoryImage &image : avatar::Accessorize(v.model, rig->accessories, kind, variant.value_or(0)))
+						v.materials.push_back(m_renderer->UploadModel(std::format("entity:{}+{}", key, v.materials.size()), image.rgba, image.width, image.height));
 			}
 	}
 	if (!v.handle && !kind.empty() && kind != "voxel:item")
@@ -2046,6 +2054,7 @@ void Game::ReloadEntityModels() {
 			m_renderer->ReleaseModel(v.handle);
 		}
 	m_entityVisuals.clear();
+	ForgetNpcs(true);
 }
 
 void Game::CollectLights(const math::FVector3 &eye, std::vector<voxel::PointLight> &out) {
@@ -2074,6 +2083,8 @@ void Game::CollectLights(const math::FVector3 &eye, std::vector<voxel::PointLigh
 	for (const auto &[id, p] : m_puppets)
 		if (p.player)
 			AvatarLights(p.view, all, eye);
+	for (const auto &[id, n] : m_npcs)
+		AvatarLights(n.view, all, eye);
 	const size_t n = std::min(all.size(), voxel::kMaxPointLights);
 	std::ranges::partial_sort(all, all.begin() + std::ptrdiff_t(n), {}, &std::pair<float, voxel::PointLight>::first);
 	for (size_t i = 0; i < n; ++i)
@@ -2089,7 +2100,7 @@ void Game::CollectSounds(const math::FVector3 &listener, std::vector<SoundSource
 			out.push_back({e.Bits(), s.sound, t.position, s.volume, s.range, s.loop});
 		});
 	for (const OneShot &o : m_oneShots) // sons ponctuels (portes, lampes, armure…)
-		out.push_back({o.key, o.sound, o.position, o.volume, 24.f, false});
+		out.push_back({o.key, o.sound, o.position, o.volume, 24.f, false, false, o.data});
 	for (const Ambient &a : m_ambients) // ambiances des plugins : sur l'auditeur, en fondu
 		if (a.gain > 0.001f)
 			out.push_back({a.key, a.sound, listener, a.volume * a.gain, 1000.f, a.loop, a.music});
@@ -2332,6 +2343,11 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			m_sceneDraws.push_back({handle, world, tint, shader, uint32_t(first), uint32_t(m_sceneVertices.size() - first)});
 	};
 	const auto &ctx3 = *m_content.meshContext;
+	m_npcVertices.clear();
+	m_npcEye = eye;
+	m_npcFrustum.reset();
+	if (!thirdPersonAvatar) // le même format d'image que le rendu, avec un peu de marge
+		m_npcFrustum = math::FFrustum::FromMatrix(m_camera.ViewProjection(m_viewAspect * 1.05f));
 	if (m_settings.showEntities && !m_options.preview) {
 		std::vector<voxel::ModelVertex> verts;
 		// Un modèle à plusieurs matières demande un dessin par image.
@@ -2343,7 +2359,7 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 				emitModel(i == 0 ? v.handle : v.materials[i - 1], world, tint, first, v.shader);
 			}
 		};
-		m_world->ForEachEntityNear(eye, std::clamp(m_settings.entityRenderRadius, 0, 6), [&](ecs::Entity e) {
+		m_world->ForEachEntityNear(eye, parameters::graphics::kEntityRenderRadius.Clamp(m_settings.entityRenderRadius), [&](ecs::Entity e) {
 			if (e == m_player || std::ranges::any_of(m_puppets, [&](const auto &p) { return p.second.player && p.second.entity == e; }))
 				return;
 			const auto *t = m_ecs.Get<voxel::Transform>(e);
@@ -2372,22 +2388,34 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 				return;
 			}
 			const auto *look = m_ecs.Get<voxel::Skin>(e);
+			const auto *vel = m_ecs.Get<voxel::Velocity>(e);
+			const float speed = vel ? std::sqrt(vel->value.x * vel->value.x + vel->value.z * vel->value.z) : 0.f;
+			const auto *growth = m_ecs.Get<voxel::Growth>(e);
+			const float grown = growth ? growth->scale : 1.f;
+			const auto hit = m_hurtTimes.find(e.Bits());
+			const bool hurt = hit != m_hurtTimes.end() && now - hit->second < 0.25f; // coup reçu : rouge
+			math::FVector4 tint = tintAt(t->position);
+			if (hurt) {
+				tint.y *= 0.4f;
+				tint.z *= 0.4f;
+			}
+			if (DrawNpc({.key = e.Bits(), .kind = kindId, .look = look ? std::string_view(look->id) : std::string_view{},
+						 .feet = t->position - math::FVector3{0.f, b->halfExtents.y - (b->onGround ? SlopeSink(t->position, b->halfExtents) : 0.f), 0.f},
+						 .yaw = t->yaw, .speed = speed, .grown = grown, .state = CreatureMotionState(e), .onGround = b->onGround, .hurt = hurt, .deadFor = -1.f,
+						 .played = m_ecs.Get<voxel::PlayedClip>(e), .tint = tint}))
+				return;
 			const EntityVisual &v = VisualOf(kindId, look ? std::string_view(look->id) : std::string_view{});
 			if (!v.handle) { // aucun modèle : boîte de couleur
 				const sdl3::Color c = KindColor(kindId);
 				m_boxes.push_back({t->position, b->halfExtents, c.r, c.g, c.b, 255});
 				return;
 			}
-			const auto *vel = m_ecs.Get<voxel::Velocity>(e);
-			const float speed = vel ? std::sqrt(vel->value.x * vel->value.x + vel->value.z * vel->value.z) : 0.f;
 			EntityMotion &mo = m_entityMotion[e.Bits()];
 			const float dt = std::clamp(now - mo.last, 0.f, 0.1f);
 			mo.last = now;
 			const float target = std::clamp(speed / 1.4f, 0.f, 1.f);
 			mo.amount += (target - mo.amount) * std::min(1.f, dt * 8.f);
 			mo.phase += speed * dt * (speed > 2.4f ? 4.2f : 3.2f); // l'allure suit la distance parcourue
-			const auto *growth = m_ecs.Get<voxel::Growth>(e);
-			const float grown = growth ? growth->scale : 1.f;
 			const voxel::MotionState state = CreatureMotionState(e);
 			const voxel::Animation *asked = PlayedClipOf(e, v.model, now);
 			const voxel::Animation *clip = asked ? asked : voxel::ClipFor(v.model, state);
@@ -2429,17 +2457,15 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			const math::FMatrix4 stand = sprung ? chassis->second.Pose(*vehicle, *t).Matrix() : math::FMatrix4::Translation(feet) * RotationY(t->yaw);
 			const math::FMatrix4 world = stand * RotationY(math::PI + v.yaw) *
 										 math::FMatrix4::Translation(v.offset * grown) * math::FMatrix4::Scale({v.scale * grown, v.scale * grown, v.scale * grown}) * rootM;
-			math::FVector4 tint = tintAt(t->position);
-			if (const auto hit = m_hurtTimes.find(e.Bits()); hit != m_hurtTimes.end() && now - hit->second < 0.25f) { // coup reçu : rouge
-				tint.y *= 0.4f;
-				tint.z *= 0.4f;
-			}
 			emitVisual(v, pose, world, tint);
 		});
 		// Cadavres : animation de mort (effondrement sur le flanc) puis disparition.
 		for (const CorpseAnim &c : m_corpseAnims) {
 			const float elapsed = now - c.start;
 			if (elapsed < 0.f || elapsed > 2.5f)
+				continue;
+			if (DrawNpc({.key = c.key, .kind = c.kind, .look = c.skin, .feet = c.center - math::FVector3{0.f, c.half.y, 0.f}, .yaw = c.yaw, .speed = 0.f, .grown = 1.f,
+						 .state = voxel::MotionState::Idle, .onGround = true, .hurt = false, .deadFor = elapsed, .played = nullptr, .tint = tintAt(c.center + math::FVector3{0.f, c.half.y * 0.5f, 0.f})}))
 				continue;
 			const EntityVisual &v = VisualOf(c.kind, c.skin);
 			if (!v.handle)
@@ -2465,6 +2491,8 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 			emitVisual(v, pose, world, tintAt(c.center + math::FVector3{0.f, c.half.y * 0.5f, 0.f}));
 		}
 	}
+	FlushNpcs();
+	ForgetNpcs(false);
 	DrawAssemblies();
 	DrawSwingingBlocks();
 	// Fosses marines : un fond sombre remplace le ciel que l'eau laisserait voir, là où le vrai
@@ -2606,7 +2634,10 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		DrawAvatar({.view = p.view, .gear = gear, .skin = skin ? std::string_view(skin->id) : std::string_view{}, .pose = p.pose, .state = p.state, .animTime = p.animTime, .walkPhase = p.walkPhase,
 					.origin = t->position, .yaw = facing, .body = body, .tint = tintAt(t->position), .distance = distance, .firstPerson = false, .animate = distance < 24.f});
 	}
-	return {m_sceneVertices, m_sceneDraws, m_sceneDetail};
+	for (voxel::ModelDraw &d : m_sceneDraws) // les PNJ viennent après tout le reste
+		if (d.first & kNpcRange)
+			d.first = (d.first & ~kNpcRange) + uint32_t(m_sceneVertices.size());
+	return {m_sceneVertices, m_sceneDraws, m_sceneDetail, m_npcVertices};
 }
 
 void Game::Render(app::Application &ctx) {
@@ -2707,6 +2738,7 @@ void Game::Render(app::Application &ctx) {
 	params.sunShadowSteps = m_settings.sunShadows ? 20 : 0;
 	if (SeasonsOn())
 		params.season = {m_season, m_snowNear, SeasonFoliage(m_season)};
+	m_viewAspect = ctx.Aspect();
 	const voxel::SceneContent content = BuildSceneContent(m_camera.position, params.daylight, params.minLight, false);
 	std::optional<voxel::BoxInstance> outline;
 	if (m_target) {

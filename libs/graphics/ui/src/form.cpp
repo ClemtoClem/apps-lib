@@ -266,14 +266,21 @@ bool Form::Checkbox(std::string_view label, bool &value, std::string_view toolti
 }
 
 bool Form::SliderFloat(std::string_view label, float &value, float min, float max, int decimals, std::string_view suffix) {
+	math::F32Parameter p; // sans pas : curseur continu
+	p.value = p.min = min, p.max = max, p.decimals = decimals, p.suffix = suffix;
+	return Slider(label, value, p);
+}
+bool Form::Slider(std::string_view label, float &value, const math::F32Parameter &p) {
 	const uint64_t id = IdOf(label);
 	const auto s = Share(id);
 	const bool changed = s->values[0] != s->pushed[0];
 	if (changed)
 		value = s->values[0];
 	s->values[0] = s->pushed[0] = value;
-	Add(Signature{id}.Add(label).Add(min).Add(max).value, [s, id, text = Shown(label), min, max, decimals, unit = std::string(suffix)] {
-		WidgetBuilder slider = Slider(min, max).Id(Name(id)).Bind(s->values[0]).ShowValue(decimals, unit).Grow().MinWidth(90.f);
+	Add(Signature{id}.Add(label).Add(p.min).Add(p.max).Add(p.step).Add(p.value).Add(p.decimals).Add(p.suffix).value, [s, id, text = Shown(label), p, unit = std::string(p.suffix)] {
+		math::F32Parameter q = p;
+		q.suffix = unit; // celle de `p` peut avoir disparu
+		WidgetBuilder slider = ui::Slider(q).Id(Name(id)).Bind(s->values[0]).Grow().MinWidth(90.f);
 		return text.empty() ? slider : ui::Row().Class("form-row").Gap(8.f).AlignItems(Align::Center).Shrink(0.f)
 			.Children({ui::Label(text).FontSize(13.f).Ellipsis().Width(Length::Pct(38.f)).Tooltip(text), std::move(slider)});
 	});
@@ -285,6 +292,20 @@ bool Form::SliderInt(std::string_view label, int &value, int min, int max) {
 	value = int(std::lround(v));
 	return changed;
 }
+bool Form::Slider(std::string_view label, int &value, const math::I32Parameter &p) {
+	float v = float(value);
+	const bool changed = Slider(label, v, p.Float()) && int(std::lround(v)) != value;
+	value = int(std::lround(v));
+	return changed;
+}
+bool Form::Number(std::string_view label, float &value, const math::F32Parameter &p) { return Number(label, value, p.step, p.decimals, p.min, p.max, p.suffix); }
+bool Form::Number(std::string_view label, int &value, const math::I32Parameter &p) {
+	float v = float(value);
+	const bool changed = Number(label, v, p.Float()) && int(std::lround(v)) != value;
+	value = p.Clamp(int(std::lround(v)));
+	return changed;
+}
+bool Form::DragFloats(std::string_view label, std::span<float> values, const math::F32Parameter &p) { return DragFloats(label, values, p.step, p.decimals, p.min, p.max); }
 
 bool Form::Number(std::string_view label, float &value, float step, int decimals, float min, float max, std::string_view suffix) {
 	const uint64_t id = IdOf(label);

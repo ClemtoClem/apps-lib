@@ -419,6 +419,20 @@
  },
  {
   "type": "feature",
+  "id": "npc_bodies",
+  "name": "feature.vanilla.npc_bodies.name",
+  "category": "feature.vanilla.npc_bodies.category",
+  "description": "feature.vanilla.npc_bodies.description"
+ },
+ {
+  "type": "feature",
+  "id": "creature_accessories",
+  "name": "feature.vanilla.creature_accessories.name",
+  "category": "feature.vanilla.creature_accessories.category",
+  "description": "feature.vanilla.creature_accessories.description"
+ },
+ {
+  "type": "feature",
   "id": "music",
   "name": "feature.vanilla.music.name",
   "category": "feature.vanilla.music.category",
