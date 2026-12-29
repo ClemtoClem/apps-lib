@@ -21,6 +21,8 @@
 #include <ui/ui.hpp>
 #include <voxel/voxel.hpp>
 
+#include "voxelia/avatar/mesh.hpp"
+#include "voxelia/avatar/preview.hpp"
 #include "voxelia/game/hud_view.hpp"
 #include "voxelia/audio/audio.hpp"
 #include "voxelia/content/content.hpp"
@@ -50,6 +52,43 @@ struct PlayerInput {
 	bool pickBlock = false;		   // clic du milieu : sélectionne le bloc visé dans la barre d'outils
 	bool drop = false;			   // Q : jette un objet de la main active
 	bool dropStack = false;		   // Ctrl+Q : jette toute la pile tenue
+};
+
+/// Émotes de la roue, dans `PlayerInput::gesture` et sur le réseau : après les gestes du corps
+/// viennent les expressions, puis les micro-expressions.
+inline constexpr int kEmoteExpression = 64, kEmoteMicro = 96, kEmoteClear = 127;
+
+/// Objets tenus et armure d'un personnage.
+struct AvatarGear {
+	ItemStack right, left;
+	std::array<ItemStack, size_t(ArmorSlot::Count)> armor{};
+};
+
+/// Personnage visible dans le monde : apparence, maillage animé, visage et équipement.
+struct AvatarView {
+	std::shared_ptr<const avatar::Appearance> look; // choisie par le joueur ; nulle : le skin seul
+	avatar::ExpressionState expression;
+	// Emote choisie dans la roue.
+	std::optional<avatar::Expression> manual;
+	avatar::MicroExpression micro = avatar::MicroExpression::None;
+	float manualTime = 0.f, microTime = 0.f;
+	float hurtTime = 0.f, healTime = 0.f, health = -1.f;
+	// Préparé pour le dessin (`Game::DressAvatar`).
+	std::shared_ptr<const avatar::Appearance> source, base, worn; // `base` : `look` avec le bon skin ; `worn` : sali et en armure
+	std::array<std::optional<sdl3::Color>, size_t(ArmorSlot::Count)> armor{};
+	std::string skin;
+	uint64_t wornHash = 0, key = 0;
+	std::array<float, 3> dirt{}; // boue, poussière, neige (0 … 3)
+	std::array<uint8_t, 3> dirtLevel{};
+	avatar::AvatarInstance instance;
+	float deploy = 0.f, flap = 0.f, lastTime = -1.f;
+	math::FVector3 origin{};
+	float yaw = 0.f;
+	bool drawn = false; // dessiné à la dernière image : ses lueurs éclairent
+	// Atlas 128×64 des objets tenus et de l'armure (et du skin, pour un rig retouché).
+	std::string gearKey;
+	std::vector<uint8_t> gearAtlas;
+	uint64_t gearModel = 0;
 };
 
 /// Vue de la caméra du joueur.
@@ -306,9 +345,7 @@ public:
 		float speed = 0;
 		ItemId held = 0, offhand = 0;
 		std::array<ItemId, 4> armor{};
-		std::string textureKey;
-		std::vector<uint8_t> atlas;
-		uint64_t model = 0;
+		AvatarView view;
 	};
 	[[nodiscard]] std::unordered_map<uint64_t, Puppet> &Puppets() noexcept { return m_puppets; }
 	ecs::Entity EnsurePuppet(uint64_t id, std::string_view kind, std::string_view skin, std::string_view props, bool player, float scale = 1.f);
@@ -369,8 +406,9 @@ public:
 	void Teleport(const math::FVector3 &p);
 	/// Applique un skin au joueur (composant ECS `Skin`).
 	void SetPlayerSkin(std::string_view id);
+	/// Applique l'apparence complète (visage, palette, morphologie) au joueur.
+	void SetPlayerAppearance(std::shared_ptr<const avatar::Appearance> appearance) { m_avatar.look = std::move(appearance); }
 	/// Téléverse la texture de skin du joueur vers le renderer.
-	void UploadPlayerSkin();
 	[[nodiscard]] const voxel::Camera &Camera() const noexcept { return m_camera; }
 	/// Caméra imposée (mode éditeur : caméra libre) ; le streaming des chunks la suit.
 	void SetCameraOverride(std::optional<voxel::Camera> camera) noexcept { m_cameraOverride = camera; }
@@ -514,7 +552,7 @@ public:
 	void CloseForm(bool notify = true);
 	[[nodiscard]] bool FormOpen() const noexcept { return m_form.has_value(); }
 	/// Fenêtre modale du jeu ouverte (inventaire ou formulaire) : souris libre, joueur immobile.
-	[[nodiscard]] bool ModalOpen() const noexcept { return m_inventoryOpen || m_form.has_value() || m_slotsWindow.has_value(); }
+	[[nodiscard]] bool ModalOpen() const noexcept { return m_emoteWheel || m_inventoryOpen || m_form.has_value() || m_slotsWindow.has_value(); }
 	/// Fenêtre de cases (`game.open_ui(p, "slots", …)`) : le plugin donne le contenu et reçoit « slots_changed »
 	/// à chaque modification, puis « slots_closed ».
 	void OpenSlots(const Value &spec);
@@ -544,6 +582,14 @@ public:
 	[[nodiscard]] bool Swinging() const noexcept { return m_swing < 1.f; }
 	/// Joue un geste (coucou, grands signes, petit coucou, enfilage d'armure).
 	void PlayGesture(voxel::AvatarGesture g);
+	/// Joue le code d'une émote (`PlayerInput::gesture`) : geste du corps ou expression du visage.
+	void PlayEmote(int code);
+	static void ApplyEmote(AvatarView &v, int code);
+	/// Roue des émotes : gestes, expressions et micro-expressions.
+	void ToggleEmoteWheel() { m_emoteWheel = !m_emoteWheel; }
+	[[nodiscard]] bool EmoteWheelOpen() const noexcept { return m_emoteWheel; }
+	void DrawEmoteWheel(sdl3::Canvas &c, const sdl3::FRect &area);
+	[[nodiscard]] AvatarView &PlayerAvatar() noexcept { return m_avatar; }
 	/// S'assoit sur le bloc (chaise) / se couche dans le lit en (x, y, z) ; faux si impossible.
 	bool SitOn(const math::IVec3 &block);
 	bool SleepIn(const math::IVec3 &block);
@@ -660,11 +706,11 @@ private:
 	};
 	void CoverGround(const CoverColumn &column, bool onlyLess);
 	void UpdateFallingLeaves(float dt);
-	void RefreshAvatarTexture();
+	void RefreshAvatarGear(AvatarView &v, const AvatarGear &gear, std::string_view skin);
 	/// (Re)charge le rig édité de l'avatar (`<core>/models/player_avatar.json`) si modifié.
 	void EnsureAvatarRig();
 	/// Pose du rig de l'avatar : animation nommée selon l'état, sinon pose procédurale.
-	[[nodiscard]] std::vector<voxel::PartOffset> AvatarRigPose() const;
+	[[nodiscard]] std::vector<voxel::PartOffset> AvatarRigPose(const voxel::AvatarPose &pose, voxel::AvatarState state, float time) const;
 	/// Poignée GPU du rig d'une entité (téléversé une fois, mis en cache par kind).
 	[[nodiscard]] uint64_t EntityModel(std::string_view kind);
 	/// Clic gauche/droit sur un bloc ou une entité : fonctions des plugins, puis action par défaut.
@@ -870,13 +916,23 @@ private:
 	float m_climbTop = 0, m_climbTime = 0;
 	float m_backstrokeBlend = 0; // caméra vers le ciel en dos crawlé
 	CameraMode m_cameraMode = CameraMode::FirstPerson;
-	std::string m_avatarTextureKey; // objets tenus / armure de la texture courante
-	std::vector<uint8_t> m_avatarAtlas; // atlas 128×64 (skin + objets + armure), partagé avec le rig
+	AvatarView m_avatar; // personnage du joueur
+	avatar::AvatarPreview m_doll; // inventaire
+	std::pair<std::string, std::vector<uint8_t>> m_dollSkin;
+	avatar::ThumbnailCache m_emoteFaces;
+	bool m_emoteWheel = false;
+	int m_queuedEmote = 0; // choisie dans la roue, jouée à la prochaine image
+	avatar::AvatarCache m_avatarCache;
+	struct AvatarTexture {
+		std::weak_ptr<const avatar::AvatarModel> model;
+		uint64_t handle = 0;
+	};
+	std::unordered_map<uint64_t, AvatarTexture> m_avatarTextures; // une image par apparence visible
 	// Avatar édité (rig, forme + animations) rechargé depuis <core>/models/player_avatar.json.
 	std::optional<voxel::Model> m_avatarRig;
 	fs::path m_avatarRigPath;
 	std::filesystem::file_time_type m_avatarRigMtime{};
-	uint64_t m_avatarModelHandle = 0; // poignée UploadModel du rig (0 : avatar procédural)
+	bool m_avatarRigEdited = false; // forme ou animations changées dans l'atelier du Studio
 	// Entités : poignée de modèle par kind (rig téléversé une fois).
 	struct EntityVisual { // modèle d'un genre de créature, ajusté à son image
 		voxel::Model model;
@@ -929,7 +985,6 @@ private:
 	std::vector<voxel::ModelVertex> m_sceneVertices; // modèles de l'image
 	std::vector<voxel::ModelDraw> m_sceneDraws;		 // dessins des modèles de l'image
 	std::vector<voxel::DetailVertex> m_sceneDetail;	 // objets au sol, particules, fissures
-	bool m_avatarThirdPerson = false;				 // Studio : avatar complet (tête visible)
 	voxel::ParticleSystem m_particles;
 	// Volume de lumière autour de la caméra.
 	static constexpr int kLightVolume = 48;
@@ -943,7 +998,31 @@ private:
 	/// Animation demandée par un plugin, tant qu'elle dure (sinon vide).
 	[[nodiscard]] const voxel::Animation *PlayedClipOf(ecs::Entity e, const voxel::Model &model, float now) const;
 	const DroppedItem &DroppedOf(ecs::Entity e, std::string_view props);
-	void BuildAvatar(std::vector<voxel::ModelVertex> &out);
+	/// Un personnage à dessiner (joueur local ou distant), game/avatar_view.cpp.
+	struct AvatarDraw {
+		AvatarView &view;
+		const AvatarGear &gear;
+		std::string_view skin;
+		const voxel::AvatarPose &pose;
+		voxel::AvatarState state = voxel::AvatarState::Stand;
+		float animTime = 0.f, walkPhase = 0.f;
+		math::FVector3 origin{};
+		float yaw = 0.f;
+		math::FMatrix4 body;
+		math::FVector4 tint{1.f, 1.f, 1.f, 1.f};
+		float distance = 0.f;
+		bool firstPerson = false, animate = true;
+	};
+	void DrawAvatar(const AvatarDraw &d);
+	/// Choisit le maillage de l'apparence portée ; faux tant qu'il n'y en a aucun à montrer.
+	bool DressAvatar(AvatarView &v, std::string_view skin, std::span<const ItemStack> armor, bool wait);
+	[[nodiscard]] uint64_t AvatarImage(const std::shared_ptr<const avatar::AvatarModel> &model);
+	void SoilAvatar(AvatarView &v, const math::FVector3 &feet, bool swimming, bool walking, float dt);
+	[[nodiscard]] std::vector<voxel::AvatarBox> GearBoxes(const AvatarGear &gear, const avatar::RigGeom *rig, bool firstPerson, bool hands) const;
+	void AvatarLights(const AvatarView &v, std::vector<std::pair<float, voxel::PointLight>> &out, const math::FVector3 &eye) const;
+	void ReleaseAvatar(AvatarView &v);
+	/// Horloges et priorités communes au joueur local et aux autres.
+	void UpdateExpression(AvatarView &v, avatar::ExpressionInputs in, const math::FVector3 &head, float yaw, float dt);
 	void UpdateLightVolume();
 	/// Emprise de la forme d'un bloc (unités bloc centrées) ; cube plein par défaut.
 	void BlockExtent(voxel::BlockId id, math::FVector3 &lo, math::FVector3 &hi, uint8_t orient = 0) const;
@@ -961,8 +1040,6 @@ private:
 	float m_itemNameTimer = 0;	 // affichage du nom de l'objet en main après un changement
 	int m_lastShownSlot = -1;
 	ItemId m_lastShownItem = 0;
-	std::optional<sdl3::Texture> m_skinPreview; // skin du joueur (aperçu de l'inventaire)
-	std::optional<std::string> m_skinPreviewKey; // vide : rien de chargé (« » = apparence par défaut)
 	bool m_worldLoadEmitted = false;
 	double m_lastUpdateMs = 0;
 	float m_breakCooldown = 0;

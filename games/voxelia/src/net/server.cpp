@@ -108,6 +108,9 @@ struct Client {
 	std::unique_ptr<Connection> link;
 	State state = State::New;
 	std::string address, name, skin;
+	std::string avatar; // apparence contrôlée (code de partage)
+	uint64_t avatarHash = 0;
+	double nextAvatar = 0; // une apparence toutes les deux secondes au plus
 	Role role = Role::Survival;
 	std::vector<uint8_t> nonce;
 	double since = 0, lastHeard = 0, lastPing = 0, pingSent = 0, closeAt = 0;
@@ -173,6 +176,8 @@ private:
 	void HandleHello(Client &c, Reader &r);
 	void HandleAuth(Client &c, Reader &r);
 	void HandleCommand(Client &c, std::string line);
+	void HandleAppearance(Client &c, Reader &r);
+	void SendAppearance(Client &c, uint64_t hash);
 	void HandleInventory(Client &c, Reader &r);
 	void Refuse(Client &c, std::string_view why);
 	void Join(Client &c, Account &a);
@@ -802,7 +807,44 @@ void Server::Join(Client &c, Account &a) {
 	if (!m_config.motd.empty())
 		Say(c.entity, m_config.motd, sdl3::Rgba(255, 220, 140));
 	m_permissionRevision = ~0ull; // commandes permises : à envoyer
+	for (const auto &other : m_clients)
+		if (other->state == Client::State::Playing && other->avatarHash) {
+			Writer ref;
+			ref.U64(other->entity.Bits()).U64(other->avatarHash);
+			c.link->Send(ToClient::AvatarRef, ref);
+		}
 	SendPlayers();
+}
+
+void Server::HandleAppearance(Client &c, Reader &r) {
+	const std::string code = r.Text(kMaxAppearance);
+	if (!r.Ok())
+		return Kick(c, i18n::Msg("server.error.unreadable"));
+	if (Seconds() < c.nextAvatar)
+		return Say(c.entity, i18n::Msg("server.avatar.too_fast"), sdl3::Rgba(255, 190, 110));
+	c.nextAvatar = Seconds() + 2.0;
+	// Le décodage ramène déjà tout dans les bornes ; les budgets (voxels, triangles, calques) sont ceux du
+	// serveur, jamais ceux du fichier.
+	const auto look = avatar::DecodeShareCode(code);
+	if (!look || !avatar::Validate(*look).errors.empty())
+		return Say(c.entity, i18n::Msg("server.avatar.refused"), sdl3::Rgba(255, 190, 110));
+	c.avatar = avatar::EncodeShareCode(*look);
+	c.avatarHash = core::HashString(c.avatar);
+	c.skin = i18n::StripControls(look->baseSkin);
+	m_game->Ecs().Add(c.entity, voxel::Skin{c.skin});
+	Writer ref;
+	ref.U64(c.entity.Bits()).U64(c.avatarHash);
+	Broadcast(ToClient::AvatarRef, ref);
+}
+
+void Server::SendAppearance(Client &c, uint64_t hash) {
+	for (const auto &other : m_clients)
+		if (other->avatarHash == hash && hash) {
+			Writer w;
+			w.U64(hash).Text(other->avatar);
+			c.link->Send(ToClient::AvatarData, w);
+			return;
+		}
 }
 
 void Server::Leave(Client &c, std::string_view key, std::string_view reason) {
@@ -963,6 +1005,8 @@ void Server::Handle(Client &c, const Frame &f) {
 			HandleCommand(c, std::move(line));
 		break;
 	}
+	case ToServer::Appearance: HandleAppearance(c, r); break;
+	case ToServer::AvatarNeed: SendAppearance(c, r.U64()); break;
 	case ToServer::Pong: c.ping = float((Seconds() - c.pingSent) * 1000.0); break;
 	case ToServer::Bye: Leave(c, "server.player.quit"); break;
 	default: break;

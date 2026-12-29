@@ -1,0 +1,2158 @@
+// Écrit par tools/luanti/import_circuits.py
+[
+	{
+		"id": "wire",
+		"displayName": "block.circuits.wire.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/wire"
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "pickaxe",
+			"drops": "vanilla:redstone",
+			"solid": false
+		},
+		"circuit": {
+			"role": "wire",
+			"on": false,
+			"other": "circuits:wire_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.12,
+				-0.5,
+				-0.12,
+				0.12,
+				-0.44,
+				0.12
+			]
+		],
+		"connects": {
+			"to": [
+				"#circuit"
+			],
+			"north": [
+				[
+					-0.07,
+					-0.5,
+					-0.5,
+					0.07,
+					-0.45,
+					-0.07
+				]
+			],
+			"south": [
+				[
+					-0.07,
+					-0.5,
+					0.07,
+					0.07,
+					-0.45,
+					0.5
+				]
+			],
+			"west": [
+				[
+					-0.5,
+					-0.5,
+					-0.07,
+					-0.07,
+					-0.45,
+					0.07
+				]
+			],
+			"east": [
+				[
+					0.07,
+					-0.5,
+					-0.07,
+					0.5,
+					-0.45,
+					0.07
+				]
+			]
+		},
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false
+		},
+		"description": "block.circuits.wire.description",
+		"item": false
+	},
+	{
+		"id": "wire_on",
+		"displayName": "block.circuits.wire_on.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/wire_on",
+			"light": 5
+		},
+		"sounds": "vanilla:sand",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "pickaxe",
+			"drops": "vanilla:redstone",
+			"solid": false
+		},
+		"circuit": {
+			"role": "wire",
+			"on": true,
+			"other": "circuits:wire"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.12,
+				-0.5,
+				-0.12,
+				0.12,
+				-0.44,
+				0.12
+			]
+		],
+		"connects": {
+			"to": [
+				"#circuit"
+			],
+			"north": [
+				[
+					-0.07,
+					-0.5,
+					-0.5,
+					0.07,
+					-0.45,
+					-0.07
+				]
+			],
+			"south": [
+				[
+					-0.07,
+					-0.5,
+					0.07,
+					0.07,
+					-0.45,
+					0.5
+				]
+			],
+			"west": [
+				[
+					-0.5,
+					-0.5,
+					-0.07,
+					-0.07,
+					-0.45,
+					0.07
+				]
+			],
+			"east": [
+				[
+					0.07,
+					-0.5,
+					-0.07,
+					0.5,
+					-0.45,
+					0.07
+				]
+			]
+		},
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false
+		},
+		"description": "block.circuits.wire_on.description"
+	},
+	{
+		"id": "lever",
+		"displayName": "block.circuits.lever.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/lever"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"on": false,
+			"other": "circuits:lever_on"
+		},
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false,
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.2,
+						-0.5,
+						-0.27,
+						0.2,
+						0.2,
+						0.27
+					]
+				]
+			}
+		},
+		"type": "obj",
+		"path": "models/lever.obj",
+		"description": "block.circuits.lever.description"
+	},
+	{
+		"id": "lever_on",
+		"displayName": "block.circuits.lever_on.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/lever_on"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:lever",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"on": true,
+			"other": "circuits:lever"
+		},
+		"item": false,
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false,
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.2,
+						-0.5,
+						-0.27,
+						0.2,
+						0.2,
+						0.27
+					]
+				]
+			}
+		},
+		"type": "obj",
+		"path": "models/lever_on.obj",
+		"description": "block.circuits.lever_on.description"
+	},
+	{
+		"id": "button_stone",
+		"displayName": "block.circuits.button_stone.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"seconds": 1.0,
+			"on": false,
+			"other": "circuits:button_stone_on"
+		},
+		"physics": {
+			"solid": false
+		},
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.2,
+				-0.5,
+				-0.13,
+				0.2,
+				-0.36,
+				0.13
+			]
+		],
+		"description": "block.circuits.button_stone.description"
+	},
+	{
+		"id": "button_stone_on",
+		"displayName": "block.circuits.button_stone_on.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:button_stone",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"seconds": 1.0,
+			"on": true,
+			"other": "circuits:button_stone"
+		},
+		"item": false,
+		"physics": {
+			"solid": false
+		},
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.2,
+				-0.5,
+				-0.13,
+				0.2,
+				-0.46,
+				0.13
+			]
+		],
+		"description": "block.circuits.button_stone_on.description"
+	},
+	{
+		"id": "plate_stone",
+		"displayName": "block.circuits.plate_stone.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "step",
+			"seconds": 0.4,
+			"items": false,
+			"on": false,
+			"other": "circuits:plate_stone_on"
+		},
+		"physics": {
+			"solid": false
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.44,
+				-0.5,
+				-0.44,
+				0.44,
+				-0.44,
+				0.44
+			]
+		],
+		"description": "block.circuits.plate_stone.description"
+	},
+	{
+		"id": "plate_stone_on",
+		"displayName": "block.circuits.plate_stone_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"texture": "vanilla:stone"
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:plate_stone",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "step",
+			"seconds": 0.4,
+			"items": false,
+			"on": true,
+			"other": "circuits:plate_stone"
+		},
+		"item": false,
+		"physics": {
+			"solid": false
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.44,
+				-0.5,
+				-0.44,
+				0.44,
+				-0.475,
+				0.44
+			]
+		],
+		"description": "block.circuits.plate_stone_on.description"
+	},
+	{
+		"id": "button_wood",
+		"displayName": "block.circuits.button_wood.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"seconds": 1.6,
+			"on": false,
+			"other": "circuits:button_wood_on"
+		},
+		"physics": {
+			"solid": false
+		},
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.2,
+				-0.5,
+				-0.13,
+				0.2,
+				-0.36,
+				0.13
+			]
+		],
+		"description": "block.circuits.button_wood.description"
+	},
+	{
+		"id": "button_wood_on",
+		"displayName": "block.circuits.button_wood_on.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:button_wood",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "use",
+			"seconds": 1.6,
+			"on": true,
+			"other": "circuits:button_wood"
+		},
+		"item": false,
+		"physics": {
+			"solid": false
+		},
+		"interact": {
+			"call": "circuits:use"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.2,
+				-0.5,
+				-0.13,
+				0.2,
+				-0.46,
+				0.13
+			]
+		],
+		"description": "block.circuits.button_wood_on.description"
+	},
+	{
+		"id": "plate_wood",
+		"displayName": "block.circuits.plate_wood.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "step",
+			"seconds": 0.4,
+			"items": true,
+			"on": false,
+			"other": "circuits:plate_wood_on"
+		},
+		"physics": {
+			"solid": false
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.44,
+				-0.5,
+				-0.44,
+				0.44,
+				-0.44,
+				0.44
+			]
+		],
+		"description": "block.circuits.plate_wood.description"
+	},
+	{
+		"id": "plate_wood_on",
+		"displayName": "block.circuits.plate_wood_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"texture": "vanilla:oak_planks"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:plate_wood",
+			"solid": false
+		},
+		"circuit": {
+			"role": "source",
+			"attached": true,
+			"trigger": "step",
+			"seconds": 0.4,
+			"items": true,
+			"on": true,
+			"other": "circuits:plate_wood"
+		},
+		"item": false,
+		"physics": {
+			"solid": false
+		},
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.44,
+				-0.5,
+				-0.44,
+				0.44,
+				-0.475,
+				0.44
+			]
+		],
+		"description": "block.circuits.plate_wood_on.description"
+	},
+	{
+		"id": "torch_off",
+		"displayName": "block.circuits.torch_off.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/torch_off"
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "pickaxe",
+			"drops": "circuits:torch",
+			"solid": false
+		},
+		"circuit": {
+			"role": "torch",
+			"attached": true,
+			"delay": 0.1,
+			"on": false,
+			"other": "circuits:torch"
+		},
+		"item": false,
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false,
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.1,
+						-0.5,
+						-0.1,
+						0.1,
+						0.22,
+						0.1
+					]
+				]
+			}
+		},
+		"type": "obj",
+		"path": "models/torch_off.obj",
+		"description": "block.circuits.torch_off.description"
+	},
+	{
+		"id": "torch",
+		"displayName": "block.circuits.torch.name",
+		"tags": [
+			"circuit",
+			"circuit_attached"
+		],
+		"graphics": {
+			"texture": "circuits:blocks/torch",
+			"light": 8
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 0,
+			"tool": "pickaxe",
+			"solid": false
+		},
+		"circuit": {
+			"role": "torch",
+			"attached": true,
+			"delay": 0.1,
+			"on": true,
+			"other": "circuits:torch_off"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"physics": {
+			"solid": false,
+			"collision": {
+				"shape": "FIXED",
+				"fixed": [
+					[
+						-0.1,
+						-0.5,
+						-0.1,
+						0.1,
+						0.22,
+						0.1
+					]
+				]
+			}
+		},
+		"type": "obj",
+		"path": "models/torch.obj",
+		"description": "block.circuits.torch.description"
+	},
+	{
+		"id": "repeater_1",
+		"displayName": "block.circuits.repeater_1.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_1",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.1,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_2",
+			"on": false,
+			"other": "circuits:repeater_1_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_1.description"
+	},
+	{
+		"id": "repeater_1_on",
+		"displayName": "block.circuits.repeater_1_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_1_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.1,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_2",
+			"on": true,
+			"other": "circuits:repeater_1"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_1_on.description"
+	},
+	{
+		"id": "repeater_2",
+		"displayName": "block.circuits.repeater_2.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_2",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.2,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_3",
+			"on": false,
+			"other": "circuits:repeater_2_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_2.description",
+		"item": false
+	},
+	{
+		"id": "repeater_2_on",
+		"displayName": "block.circuits.repeater_2_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_2_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.2,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_3",
+			"on": true,
+			"other": "circuits:repeater_2"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_2_on.description"
+	},
+	{
+		"id": "repeater_3",
+		"displayName": "block.circuits.repeater_3.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_3",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.3,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_4",
+			"on": false,
+			"other": "circuits:repeater_3_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_3.description",
+		"item": false
+	},
+	{
+		"id": "repeater_3_on",
+		"displayName": "block.circuits.repeater_3_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_3_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.3,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_4",
+			"on": true,
+			"other": "circuits:repeater_3"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_3_on.description"
+	},
+	{
+		"id": "repeater_4",
+		"displayName": "block.circuits.repeater_4.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_4",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.4,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_1",
+			"on": false,
+			"other": "circuits:repeater_4_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_4.description",
+		"item": false
+	},
+	{
+		"id": "repeater_4_on",
+		"displayName": "block.circuits.repeater_4_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/repeater_4_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:repeater_1"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.4,
+			"logic": "or",
+			"inputs": [
+				"back"
+			],
+			"next": "circuits:repeater_1",
+			"on": true,
+			"other": "circuits:repeater_4"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"interact": {
+			"call": "circuits:use"
+		},
+		"description": "block.circuits.repeater_4_on.description"
+	},
+	{
+		"id": "gate_not",
+		"displayName": "block.circuits.gate_not.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_not",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nor",
+			"inputs": [
+				"back"
+			],
+			"on": false,
+			"other": "circuits:gate_not_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_not.description"
+	},
+	{
+		"id": "gate_not_on",
+		"displayName": "block.circuits.gate_not_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_not_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_not"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nor",
+			"inputs": [
+				"back"
+			],
+			"on": true,
+			"other": "circuits:gate_not"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_not_on.description"
+	},
+	{
+		"id": "gate_and",
+		"displayName": "block.circuits.gate_and.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_and",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "and",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": false,
+			"other": "circuits:gate_and_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_and.description"
+	},
+	{
+		"id": "gate_and_on",
+		"displayName": "block.circuits.gate_and_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_and_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_and"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "and",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": true,
+			"other": "circuits:gate_and"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_and_on.description"
+	},
+	{
+		"id": "gate_nand",
+		"displayName": "block.circuits.gate_nand.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_nand",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nand",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": false,
+			"other": "circuits:gate_nand_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_nand.description"
+	},
+	{
+		"id": "gate_nand_on",
+		"displayName": "block.circuits.gate_nand_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_nand_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_nand"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nand",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": true,
+			"other": "circuits:gate_nand"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_nand_on.description"
+	},
+	{
+		"id": "gate_or",
+		"displayName": "block.circuits.gate_or.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_or",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "or",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": false,
+			"other": "circuits:gate_or_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_or.description"
+	},
+	{
+		"id": "gate_or_on",
+		"displayName": "block.circuits.gate_or_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_or_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_or"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "or",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": true,
+			"other": "circuits:gate_or"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_or_on.description"
+	},
+	{
+		"id": "gate_nor",
+		"displayName": "block.circuits.gate_nor.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_nor",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nor",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": false,
+			"other": "circuits:gate_nor_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_nor.description"
+	},
+	{
+		"id": "gate_nor_on",
+		"displayName": "block.circuits.gate_nor_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_nor_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_nor"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "nor",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": true,
+			"other": "circuits:gate_nor"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_nor_on.description"
+	},
+	{
+		"id": "gate_xor",
+		"displayName": "block.circuits.gate_xor.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_xor",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "xor",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": false,
+			"other": "circuits:gate_xor_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_xor.description"
+	},
+	{
+		"id": "gate_xor_on",
+		"displayName": "block.circuits.gate_xor_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/gate_xor_on",
+				"side": "circuits:blocks/gate_side",
+				"bottom": "circuits:blocks/gate_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:gate_xor"
+		},
+		"circuit": {
+			"role": "gate",
+			"delay": 0.05,
+			"logic": "xor",
+			"inputs": [
+				"left",
+				"right"
+			],
+			"on": true,
+			"other": "circuits:gate_xor"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.375,
+				0.5
+			]
+		],
+		"description": "block.circuits.gate_xor_on.description"
+	},
+	{
+		"id": "clock",
+		"displayName": "block.circuits.clock.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/clock",
+				"side": "vanilla:stone",
+				"bottom": "vanilla:stone"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "clock",
+			"trigger": "clock",
+			"on": false,
+			"other": "circuits:clock_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			]
+		],
+		"description": "block.circuits.clock.description"
+	},
+	{
+		"id": "clock_on",
+		"displayName": "block.circuits.clock_on.name",
+		"tags": [
+			"circuit",
+			"circuit_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/clock_on",
+				"side": "vanilla:stone",
+				"bottom": "vanilla:stone"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:clock"
+		},
+		"circuit": {
+			"role": "clock",
+			"trigger": "clock",
+			"on": true,
+			"other": "circuits:clock"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.25,
+				0.5
+			]
+		],
+		"description": "block.circuits.clock_on.description"
+	},
+	{
+		"id": "light_sensor",
+		"displayName": "block.circuits.light_sensor.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:daylight_detector_top^colorize(16,18,30,0.45)",
+				"side": "vanilla:daylight_detector_side",
+				"bottom": "vanilla:daylight_detector_side"
+			}
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "source",
+			"trigger": "light",
+			"on": false,
+			"other": "circuits:light_sensor_on"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.125,
+				0.5
+			]
+		],
+		"description": "block.circuits.light_sensor.description"
+	},
+	{
+		"id": "light_sensor_on",
+		"displayName": "block.circuits.light_sensor_on.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:daylight_detector_top",
+				"side": "vanilla:daylight_detector_side",
+				"bottom": "vanilla:daylight_detector_side"
+			}
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.4,
+			"tool": "pickaxe",
+			"drops": "circuits:light_sensor"
+		},
+		"circuit": {
+			"role": "source",
+			"trigger": "light",
+			"on": true,
+			"other": "circuits:light_sensor"
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				-0.125,
+				0.5
+			]
+		],
+		"description": "block.circuits.light_sensor_on.description"
+	},
+	{
+		"id": "detector",
+		"displayName": "block.circuits.detector.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/detector",
+				"side": "circuits:blocks/detector",
+				"bottom": "vanilla:stone"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "source",
+			"trigger": "near",
+			"on": false,
+			"other": "circuits:detector_on"
+		},
+		"description": "block.circuits.detector.description"
+	},
+	{
+		"id": "detector_on",
+		"displayName": "block.circuits.detector_on.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "circuits:blocks/detector_on",
+				"side": "circuits:blocks/detector_on",
+				"bottom": "vanilla:stone"
+			},
+			"light": 5
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "circuits:detector"
+		},
+		"circuit": {
+			"role": "source",
+			"trigger": "near",
+			"on": true,
+			"other": "circuits:detector"
+		},
+		"item": false,
+		"description": "block.circuits.detector_on.description"
+	},
+	{
+		"id": "lamp",
+		"displayName": "block.circuits.lamp.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"texture": "vanilla:redstone_lamp"
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "load",
+			"on": false,
+			"other": "circuits:lamp_on"
+		},
+		"description": "block.circuits.lamp.description"
+	},
+	{
+		"id": "lamp_on",
+		"displayName": "block.circuits.lamp_on.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"texture": "vanilla:redstone_lamp_on",
+			"light": 15
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": 0.3,
+			"tool": "pickaxe",
+			"drops": "circuits:lamp"
+		},
+		"circuit": {
+			"role": "load",
+			"on": true,
+			"other": "circuits:lamp"
+		},
+		"item": false,
+		"description": "block.circuits.lamp_on.description"
+	},
+	{
+		"id": "piston",
+		"displayName": "block.circuits.piston.name",
+		"tags": [
+			"circuit",
+			"circuit_facing"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top",
+				"side": "vanilla:piston_side",
+				"bottom": "vanilla:piston_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "piston",
+			"sticky": false,
+			"head": "circuits:piston_head",
+			"delay": 0.05,
+			"on": false,
+			"other": "circuits:piston_on"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"description": "block.circuits.piston.description"
+	},
+	{
+		"id": "piston_on",
+		"displayName": "block.circuits.piston_on.name",
+		"tags": [
+			"circuit",
+			"circuit_facing"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_inner",
+				"side": "vanilla:piston_side",
+				"bottom": "vanilla:piston_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "circuits:piston"
+		},
+		"circuit": {
+			"role": "piston",
+			"sticky": false,
+			"head": "circuits:piston_head",
+			"delay": 0.05,
+			"on": true,
+			"other": "circuits:piston"
+		},
+		"item": false,
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			]
+		],
+		"description": "block.circuits.piston_on.description"
+	},
+	{
+		"id": "piston_head",
+		"displayName": "block.circuits.piston_head.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top",
+				"bottom": "vanilla:piston_top",
+				"side": "vanilla:oak_planks"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "circuits:piston"
+		},
+		"circuit": {
+			"role": "head"
+		},
+		"item": false,
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				0.25,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				-0.75,
+				-0.125,
+				0.125,
+				0.25,
+				0.125
+			]
+		]
+	},
+	{
+		"id": "piston_sticky",
+		"displayName": "block.circuits.piston_sticky.name",
+		"tags": [
+			"circuit",
+			"circuit_facing"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top_sticky",
+				"side": "vanilla:piston_side",
+				"bottom": "vanilla:piston_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe"
+		},
+		"circuit": {
+			"role": "piston",
+			"sticky": true,
+			"head": "circuits:piston_sticky_head",
+			"delay": 0.05,
+			"on": false,
+			"other": "circuits:piston_sticky_on"
+		},
+		"orientation": {
+			"auto": false
+		},
+		"description": "block.circuits.piston_sticky.description"
+	},
+	{
+		"id": "piston_sticky_on",
+		"displayName": "block.circuits.piston_sticky_on.name",
+		"tags": [
+			"circuit",
+			"circuit_facing"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_inner",
+				"side": "vanilla:piston_side",
+				"bottom": "vanilla:piston_bottom"
+			}
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "circuits:piston_sticky"
+		},
+		"circuit": {
+			"role": "piston",
+			"sticky": true,
+			"head": "circuits:piston_sticky_head",
+			"delay": 0.05,
+			"on": true,
+			"other": "circuits:piston_sticky"
+		},
+		"item": false,
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				-0.5,
+				-0.5,
+				0.5,
+				0.25,
+				0.5
+			]
+		],
+		"description": "block.circuits.piston_sticky_on.description"
+	},
+	{
+		"id": "piston_sticky_head",
+		"displayName": "block.circuits.piston_sticky_head.name",
+		"tags": [
+			"circuit"
+		],
+		"graphics": {
+			"textures": {
+				"top": "vanilla:piston_top_sticky",
+				"bottom": "vanilla:piston_top",
+				"side": "vanilla:oak_planks"
+			}
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": 1.5,
+			"tool": "pickaxe",
+			"drops": "circuits:piston_sticky"
+		},
+		"circuit": {
+			"role": "head"
+		},
+		"item": false,
+		"orientation": {
+			"auto": false
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.5,
+				0.25,
+				-0.5,
+				0.5,
+				0.5,
+				0.5
+			],
+			[
+				-0.125,
+				-0.75,
+				-0.125,
+				0.125,
+				0.25,
+				0.125
+			]
+		]
+	}
+]

@@ -13,6 +13,7 @@
 #include "voxelia/app/multiplayer.hpp"
 #include "voxelia/app/terminal.hpp"
 #include "voxelia/audio/audio.hpp"
+#include "voxelia/avatar/studio.hpp"
 #include "voxelia/common.hpp"
 #include "voxelia/content/content.hpp"
 #include "voxelia/core/worlds.hpp"
@@ -145,10 +146,7 @@ public:
 	uint64_t menuWorldsAt = 0;
 	Screen menuWorldsScreen = Screen::Playing; // écran à la dernière mise à jour (entrée dans le menu)
 	// Sélecteur de skin
-	std::string selectedSkin;		 // skin affiché dans le menu
 	Screen skinReturn = Screen::Main; // écran de retour
-	std::string skinQuery;			 // filtre de recherche
-	int skinPage = 0;
 	/// Orientation de l'aperçu 3D du skin (glisser pour tourner, inertie, rotation au repos).
 	struct SkinView {
 		float yaw = 0.45f, pitch = 0.08f;
@@ -158,12 +156,17 @@ public:
 		bool dragging = false;
 	} skinView;
 	std::map<std::string, sdl3::Texture> skinTextures; // aperçus mis en cache
+	// Apparence complète du joueur (Studio d'avatar) et brouillon de l'écran de personnalisation.
+	std::shared_ptr<avatar::Appearance> playerAppearance;
+	std::unique_ptr<avatar::AvatarStudio> avatarStudio;
 
 	[[nodiscard]] fs::path WorldsDir() const { return opt.data / "worlds"; }
 	[[nodiscard]] std::vector<std::pair<std::string, WorldSettings>> ListWorlds() const;
 	/// Vignette du monde (image actuelle du jeu), affichée dans la liste des mondes.
 	void SaveThumbnail();
 	void CaptureMouse(bool on);
+	/// Ouvre l'écran du personnage ; « Valider » et Échap reviennent à `from`.
+	void OpenAvatarStudio(Screen from);
 	bool StartGame(const std::string &folder, const std::optional<WorldSettings> &fresh);
 	void LeaveGame();
 	/// Se connecte à un serveur (écran « Connexion »).
@@ -221,6 +224,9 @@ protected:
 	void OnTitleButton(std::string_view id) override;
 };
 
+/// Aperçus de skins de base (menus.cpp), réutilisés par la galerie du Studio d'avatar.
+void DrawSkinFrontPreview(App &app, const SkinDef &skin, const sdl3::FRect &area);
+void DrawSkin3DPreview(App &app, const SkinDef &skin, const sdl3::FRect &area, float dt, bool interactive);
 /// Console de jeu (app/menus.cpp).
 void DrawConsole(App &app);
 /// Construit l'interface conservée (factory builder) à l'initialisation (app/menus.cpp).

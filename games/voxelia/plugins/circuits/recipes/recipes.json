@@ -1,0 +1,332 @@
+[
+	{
+		"type": "recipe",
+		"id": "lever",
+		"category": "stations",
+		"pattern": [
+			"S",
+			"C"
+		],
+		"key": {
+			"S": "vanilla:stick",
+			"C": "vanilla:cobble"
+		},
+		"result": {
+			"item": "circuits:lever",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "button_stone",
+		"category": "stations",
+		"pattern": [
+			"S"
+		],
+		"key": {
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:button_stone",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "button_wood",
+		"category": "stations",
+		"pattern": [
+			"P"
+		],
+		"key": {
+			"P": "vanilla:oak_planks"
+		},
+		"result": {
+			"item": "circuits:button_wood",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "plate_stone",
+		"category": "stations",
+		"pattern": [
+			"SS"
+		],
+		"key": {
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:plate_stone",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "plate_wood",
+		"category": "stations",
+		"pattern": [
+			"PP"
+		],
+		"key": {
+			"P": "vanilla:oak_planks"
+		},
+		"result": {
+			"item": "circuits:plate_wood",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "torch",
+		"category": "stations",
+		"pattern": [
+			"R",
+			"S"
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"S": "vanilla:stick"
+		},
+		"result": {
+			"item": "circuits:torch",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "repeater_1",
+		"category": "stations",
+		"pattern": [
+			"TRT",
+			"SSS"
+		],
+		"key": {
+			"T": "circuits:torch",
+			"R": "vanilla:redstone",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:repeater_1",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_not",
+		"category": "stations",
+		"pattern": [
+			"RT ",
+			"SSS"
+		],
+		"key": {
+			"T": "circuits:torch",
+			"R": "vanilla:redstone",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:gate_not",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_and",
+		"category": "stations",
+		"pattern": [
+			"TTT",
+			"SSS"
+		],
+		"key": {
+			"T": "circuits:torch",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:gate_and",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_nand",
+		"category": "stations",
+		"pattern": [
+			"TTT",
+			"SRS"
+		],
+		"key": {
+			"T": "circuits:torch",
+			"S": "vanilla:stone",
+			"R": "vanilla:redstone"
+		},
+		"result": {
+			"item": "circuits:gate_nand",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_or",
+		"category": "stations",
+		"pattern": [
+			"R R",
+			"SSS"
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:gate_or",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_nor",
+		"category": "stations",
+		"pattern": [
+			"RTR",
+			"SRS"
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"S": "vanilla:stone",
+			"T": "circuits:torch"
+		},
+		"result": {
+			"item": "circuits:gate_nor",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "gate_xor",
+		"category": "stations",
+		"pattern": [
+			"TRT",
+			"SRS"
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"S": "vanilla:stone",
+			"T": "circuits:torch"
+		},
+		"result": {
+			"item": "circuits:gate_xor",
+			"count": 2
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "clock",
+		"category": "stations",
+		"pattern": [
+			" R ",
+			"RQR",
+			"SSS"
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"Q": "circuits:torch",
+			"S": "vanilla:stone"
+		},
+		"result": {
+			"item": "circuits:clock",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "light_sensor",
+		"category": "stations",
+		"pattern": [
+			"GGG",
+			"RRR",
+			"PPP"
+		],
+		"key": {
+			"G": "vanilla:glass",
+			"R": "vanilla:redstone",
+			"P": "vanilla:oak_planks"
+		},
+		"result": {
+			"item": "circuits:light_sensor",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "detector",
+		"category": "stations",
+		"pattern": [
+			"SRS",
+			"RTR",
+			"SRS"
+		],
+		"key": {
+			"S": "vanilla:stone",
+			"R": "vanilla:redstone",
+			"T": "circuits:torch"
+		},
+		"result": {
+			"item": "circuits:detector",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "lamp",
+		"category": "stations",
+		"pattern": [
+			" R ",
+			"RLR",
+			" R "
+		],
+		"key": {
+			"R": "vanilla:redstone",
+			"L": "vanilla:glass"
+		},
+		"result": {
+			"item": "circuits:lamp",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "piston",
+		"category": "stations",
+		"pattern": [
+			"PPP",
+			"CIC",
+			"CRC"
+		],
+		"key": {
+			"P": "vanilla:oak_planks",
+			"C": "vanilla:cobble",
+			"I": "vanilla:iron_ingot",
+			"R": "vanilla:redstone"
+		},
+		"result": {
+			"item": "circuits:piston",
+			"count": 1
+		}
+	},
+	{
+		"type": "recipe",
+		"id": "piston_sticky",
+		"category": "stations",
+		"pattern": [
+			"S",
+			"P"
+		],
+		"key": {
+			"S": "vanilla:slime_ball",
+			"P": "circuits:piston"
+		},
+		"result": {
+			"item": "circuits:piston_sticky",
+			"count": 1
+		}
+	}
+]

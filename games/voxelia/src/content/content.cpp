@@ -16,6 +16,7 @@
 #include <i18n/i18n.hpp>
 #include <sdl3/render/canvas.hpp>
 
+#include "voxelia/avatar/voxel_io.hpp"
 #include "voxelia/content/content.hpp"
 
 namespace voxelia {
@@ -666,6 +667,14 @@ std::optional<fs::path> Content::PlayerSkinPath(std::string_view id) const {
 		if (auto p = SkinTexturePath(skin.texture))
 			return p;
 	return std::nullopt;
+}
+
+std::vector<uint8_t> Content::PlayerSkinPixels(std::string_view id) const {
+	const auto path = PlayerSkinPath(id);
+	if (!path)
+		return {};
+	const auto img = sdl3::LoadImageRgba(*path);
+	return img ? avatar::NormalizeSkin(img.Value().ToRgba8(), img.Value().GetWidth(), img.Value().GetHeight()) : std::vector<uint8_t>{};
 }
 
 const EntityRig *Content::FindEntityRig(std::string_view kind) const noexcept {

@@ -119,7 +119,7 @@ TEST(Plugins_ShippedLibrariesLoad) {
 	for (const std::string &e : host.LoadErrors())
 		std::printf("  %s\n", i18n::Localize(e).c_str());
 	CHECK(host.LoadErrors().empty());
-	CHECK_EQ(host.PluginCount(), size_t{12}); // plugins normaux dont les dépendances sont actives
+	CHECK_EQ(host.PluginCount(), size_t{13}); // plugins normaux dont les dépendances sont actives
 	CHECK(host.HookCount() > 0 && host.CommandCount() > 0 && host.BehaviorCount() > 0);
 	CHECK(host.HasGenerator("vanilla:islands"));
 }

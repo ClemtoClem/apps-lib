@@ -1,0 +1,909 @@
+// Écrit par tools/luanti/import_bomber.py
+[
+	{
+		"id": "floor",
+		"displayName": "block.bomber.floor.name",
+		"tags": [
+			"bomber",
+			"bomber_floor"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/floor",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "arrow",
+		"displayName": "block.bomber.arrow.name",
+		"tags": [
+			"bomber",
+			"bomber_floor",
+			"bomber_arrow"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/arrow",
+				"side": "bomber:blocks/floor",
+				"bottom": "bomber:blocks/floor"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"orientation": {
+			"auto": true
+		},
+		"description": "block.bomber.arrow.description"
+	},
+	{
+		"id": "mortar",
+		"displayName": "block.bomber.mortar.name",
+		"tags": [
+			"bomber",
+			"bomber_floor",
+			"bomber_mortar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/mortar",
+				"side": "bomber:blocks/floor",
+				"bottom": "bomber:blocks/floor"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"description": "block.bomber.mortar.description"
+	},
+	{
+		"id": "forest_floor",
+		"displayName": "block.bomber.forest_floor.name",
+		"tags": [
+			"bomber",
+			"bomber_floor"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/forest_floor",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "forest_arrow",
+		"displayName": "block.bomber.forest_arrow.name",
+		"tags": [
+			"bomber",
+			"bomber_floor",
+			"bomber_arrow"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/forest_arrow",
+				"side": "bomber:blocks/forest_floor",
+				"bottom": "bomber:blocks/forest_floor"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"orientation": {
+			"auto": true
+		},
+		"description": "block.bomber.forest_arrow.description"
+	},
+	{
+		"id": "forest_mortar",
+		"displayName": "block.bomber.forest_mortar.name",
+		"tags": [
+			"bomber",
+			"bomber_floor",
+			"bomber_mortar"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/forest_mortar",
+				"side": "bomber:blocks/forest_floor",
+				"bottom": "bomber:blocks/forest_floor"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"description": "block.bomber.forest_mortar.description"
+	},
+	{
+		"id": "wall",
+		"displayName": "block.bomber.wall.name",
+		"tags": [
+			"bomber"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/wall",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "brick",
+		"displayName": "block.bomber.brick.name",
+		"tags": [
+			"bomber",
+			"bomber_breakable"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/brick",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "crate",
+		"displayName": "block.bomber.crate.name",
+		"tags": [
+			"bomber",
+			"bomber_breakable",
+			"bomber_crate"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/crate",
+			"light": 4
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		}
+	},
+	{
+		"id": "ice",
+		"displayName": "block.bomber.ice.name",
+		"tags": [
+			"bomber",
+			"bomber_floor"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/ice",
+			"light": 5,
+			"reflectivity": 0.35
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"surface": {
+				"slipperiness": 0.9
+			}
+		}
+	},
+	{
+		"id": "forest_ice",
+		"displayName": "block.bomber.forest_ice.name",
+		"tags": [
+			"bomber",
+			"bomber_floor"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/forest_ice",
+				"bottom": "bomber:blocks/forest_ice",
+				"side": "bomber:blocks/forest_ice_side"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:dirt",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"physics": {
+			"surface": {
+				"slipperiness": 0.9
+			}
+		}
+	},
+	{
+		"id": "forest_wall",
+		"displayName": "block.bomber.forest_wall.name",
+		"tags": [
+			"bomber"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/forest_wall",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "vanilla:stone",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/forest_wall.obj"
+	},
+	{
+		"id": "forest_brick",
+		"displayName": "block.bomber.forest_brick.name",
+		"tags": [
+			"bomber",
+			"bomber_breakable"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/forest_brick",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "vanilla:leaves",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"type": "obj",
+		"path": "models/forest_brick.obj"
+	},
+	{
+		"id": "forest_crate",
+		"displayName": "block.bomber.forest_crate.name",
+		"tags": [
+			"bomber",
+			"bomber_breakable",
+			"bomber_crate"
+		],
+		"graphics": {
+			"textures": {
+				"top": "bomber:blocks/forest_crate_top",
+				"bottom": "bomber:blocks/forest_crate_bottom",
+				"side": "bomber:blocks/forest_crate"
+			},
+			"light": 4
+		},
+		"sounds": "vanilla:wood",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe"
+		},
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.4375,
+				-0.375,
+				-0.4375,
+				0.4375,
+				0.375,
+				0.4375
+			],
+			[
+				-0.3125,
+				-0.5,
+				-0.3125,
+				0.3125,
+				-0.375,
+				0.3125
+			],
+			[
+				-0.375,
+				0.375,
+				-0.375,
+				0.375,
+				0.4375,
+				0.375
+			]
+		],
+		"physics": {
+			"collision": {
+				"shape": "FULL_CUBE"
+			}
+		}
+	},
+	{
+		"id": "blast",
+		"displayName": "block.bomber.blast.name",
+		"tags": [
+			"bomber",
+			"bomber_blast"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/blast",
+			"material": "CUTOUT",
+			"light": 15,
+			"backfaceCulling": false
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"item": false,
+		"type": "nodebox",
+		"nodebox": [
+			[
+				-0.46,
+				-0.46,
+				-0.46,
+				0.46,
+				0.46,
+				0.46
+			]
+		],
+		"physics": {
+			"solid": false
+		}
+	},
+	{
+		"id": "barrier",
+		"displayName": "block.bomber.barrier.name",
+		"tags": [
+			"bomber",
+			"bomber_barrier"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/barrier",
+			"material": "CUTOUT",
+			"light": 4
+		},
+		"sounds": "vanilla:wool",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"selectable": false
+		},
+		"item": false
+	},
+	{
+		"id": "power_bomb",
+		"displayName": "block.bomber.power_bomb.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_bomb",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/bomb",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_bomb.description"
+	},
+	{
+		"id": "power_fire",
+		"displayName": "block.bomber.power_fire.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_fire",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/fire",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_fire.description"
+	},
+	{
+		"id": "power_speed",
+		"displayName": "block.bomber.power_speed.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_speed",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/speed",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_speed.description"
+	},
+	{
+		"id": "power_life",
+		"displayName": "block.bomber.power_life.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_life",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/life",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_life.description"
+	},
+	{
+		"id": "power_throw",
+		"displayName": "block.bomber.power_throw.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_throw",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/throw",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_throw.description"
+	},
+	{
+		"id": "power_kick",
+		"displayName": "block.bomber.power_kick.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_kick",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/kick",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_kick.description"
+	},
+	{
+		"id": "power_multi",
+		"displayName": "block.bomber.power_multi.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_multi",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/multi",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_multi.description"
+	},
+	{
+		"id": "power_revive",
+		"displayName": "block.bomber.power_revive.name",
+		"tags": [
+			"bomber",
+			"bomber_power"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_revive",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/revive",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_revive.description"
+	},
+	{
+		"id": "power_superfast",
+		"displayName": "block.bomber.power_superfast.name",
+		"tags": [
+			"bomber",
+			"bomber_power",
+			"bomber_bad"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_superfast",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/superfast",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_superfast.description"
+	},
+	{
+		"id": "power_slow",
+		"displayName": "block.bomber.power_slow.name",
+		"tags": [
+			"bomber",
+			"bomber_power",
+			"bomber_bad"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_slow",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/slow",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_slow.description"
+	},
+	{
+		"id": "power_dizzy",
+		"displayName": "block.bomber.power_dizzy.name",
+		"tags": [
+			"bomber",
+			"bomber_power",
+			"bomber_bad"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_dizzy",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/dizzy",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_dizzy.description"
+	},
+	{
+		"id": "power_no_bomb",
+		"displayName": "block.bomber.power_no_bomb.name",
+		"tags": [
+			"bomber",
+			"bomber_power",
+			"bomber_bad"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_no_bomb",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/no_bomb",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_no_bomb.description"
+	},
+	{
+		"id": "power_party",
+		"displayName": "block.bomber.power_party.name",
+		"tags": [
+			"bomber",
+			"bomber_power",
+			"bomber_bad"
+		],
+		"graphics": {
+			"texture": "bomber:blocks/power_party",
+			"light": 9
+		},
+		"sounds": "vanilla:glass",
+		"gameplay": {
+			"hardness": -1,
+			"tool": "pickaxe",
+			"solid": false,
+			"selectable": false
+		},
+		"icon": "bomber:items/party",
+		"type": "nodebox",
+		"size": {
+			"x": 0.56,
+			"y": 0.56,
+			"z": 0.56
+		},
+		"nodebox": [
+			[
+				-0.28,
+				-0.42,
+				-0.28,
+				0.28,
+				0.14,
+				0.28
+			]
+		],
+		"physics": {
+			"solid": false
+		},
+		"description": "block.bomber.power_party.description"
+	}
+]

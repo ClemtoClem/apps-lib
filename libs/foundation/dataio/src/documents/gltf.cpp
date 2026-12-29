@@ -1,8 +1,12 @@
 // Définitions de data/gltf.hpp
 #include "dataio/documents/gltf.hpp"
 
+#include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <iterator>
+
+#include "dataio/base64.hpp"
 
 namespace dataio::gltf {
 
@@ -14,6 +18,43 @@ std::vector<uint8_t> ReadBytes(const String &path, bool &ok) {
 	if (!in)
 		return {};
 	return std::vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+/// Octets d'une URI `data:…;base64,…`.
+std::optional<std::vector<uint8_t>> DecodeDataUri(const String &uri) {
+	const std::string_view text(uri.data(), uri.size());
+	const size_t comma = text.find(',');
+	if (comma == std::string_view::npos || text.substr(0, comma).find(";base64") == std::string_view::npos)
+		return std::nullopt;
+	return Base64Decode(text.substr(comma + 1));
+}
+
+uint32_t ReadU32(const std::vector<uint8_t> &b, size_t at) {
+	return uint32_t(b[at]) | uint32_t(b[at + 1]) << 8 | uint32_t(b[at + 2]) << 16 | uint32_t(b[at + 3]) << 24;
+}
+
+/// Produit de matrices 4×4 par colonnes.
+void Multiply(const float *a, const float *b, float *out) {
+	for (int c = 0; c < 4; ++c)
+		for (int r = 0; r < 4; ++r)
+			out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+}
+
+void LocalMatrix(const Node &n, float *m) {
+	if (n.hasMatrix) {
+		std::copy(n.matrix, n.matrix + 16, m);
+		return;
+	}
+	const float x = n.rotation[0], y = n.rotation[1], z = n.rotation[2], w = n.rotation[3];
+	const float r[9] = {1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z),
+						2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)};
+	for (int c = 0; c < 3; ++c) {
+		for (int i = 0; i < 3; ++i)
+			m[c * 4 + i] = r[c * 3 + i] * n.scale[c];
+		m[c * 4 + 3] = 0.f;
+		m[12 + c] = n.translation[c];
+	}
+	m[15] = 1.f;
 }
 } // namespace
 
@@ -358,6 +399,10 @@ Result<Document, String> ParseJson(const NodePtr &root, const String &baseDirect
 			detail::ReadFloatArray(entry ? entry->Get("translation") : nullptr, node.translation, 3);
 			detail::ReadFloatArray(entry ? entry->Get("rotation") : nullptr, node.rotation, 4);
 			detail::ReadFloatArray(entry ? entry->Get("scale") : nullptr, node.scale, 3);
+			if (auto matrix = entry ? entry->Get("matrix") : nullptr; matrix && matrix->IsArray() && matrix->GetSize() == 16) {
+				node.hasMatrix = true;
+				detail::ReadFloatArray(matrix, node.matrix, 16);
+			}
 			document.nodes.push_back(std::move(node));
 		}
 	}
@@ -396,6 +441,7 @@ Result<Document, String> ParseJson(const NodePtr &root, const String &baseDirect
 			Image image;
 			image.name = detail::NodeStr(entry ? entry->Get("name") : nullptr);
 			image.uri = detail::NodeStr(entry ? entry->Get("uri") : nullptr);
+			image.bufferView = detail::NodeInt(entry ? entry->Get("bufferView") : nullptr, -1);
 			document.images.push_back(std::move(image));
 		}
 	}
@@ -413,14 +459,87 @@ Result<Document, String> ParseJson(const NodePtr &root, const String &baseDirect
 	return Ok(std::move(document));
 }
 
+Result<std::vector<uint8_t>, String> Document::ReadImage(int imageIndex) const {
+	if (imageIndex < 0 || size_t(imageIndex) >= images.size())
+		return Err(String("glTF : image hors des bornes"));
+	const Image &image = images[size_t(imageIndex)];
+	if (image.bufferView >= 0) {
+		if (size_t(image.bufferView) >= bufferViews.size())
+			return Err(String("glTF : vue de tampon d'image hors des bornes"));
+		const BufferView &view = bufferViews[size_t(image.bufferView)];
+		if (view.buffer < 0 || size_t(view.buffer) >= buffers.size())
+			return Err(String("glTF : tampon d'image hors des bornes"));
+		const std::vector<uint8_t> &data = buffers[size_t(view.buffer)].data;
+		if (view.byteOffset > data.size() || view.byteLength > data.size() - view.byteOffset)
+			return Err(String("glTF : image embarquée tronquée"));
+		return Ok(std::vector<uint8_t>(data.begin() + long(view.byteOffset), data.begin() + long(view.byteOffset + view.byteLength)));
+	}
+	if (image.uri.StartsWith("data:")) {
+		if (auto bytes = DecodeDataUri(image.uri))
+			return Ok(std::move(*bytes));
+		return Err(String("glTF : image `data:` invalide"));
+	}
+	bool readable = false;
+	std::vector<uint8_t> bytes = image.uri.IsEmpty() ? std::vector<uint8_t>{} : ReadBytes(ResolveUri(image.uri), readable);
+	if (!readable)
+		return Err(String::Format("glTF : image illisible `{}`", image.uri.CStr()));
+	return Ok(std::move(bytes));
+}
+
+std::vector<MeshInstance> Document::Instances() const {
+	std::vector<MeshInstance> out;
+	std::vector<int> roots;
+	const int scene = defaultScene >= 0 ? defaultScene : 0;
+	if (size_t(scene) < scenes.size())
+		roots = scenes[size_t(scene)].nodes;
+	struct Step {
+		int node;
+		MeshInstance at;
+	};
+	std::vector<Step> stack;
+	for (auto it = roots.rbegin(); it != roots.rend(); ++it)
+		stack.push_back({*it, {}});
+	// Un document fautif peut former une boucle : chaque nœud n'est visité qu'une fois.
+	std::vector<bool> seen(nodes.size(), false);
+	while (!stack.empty()) {
+		const Step step = stack.back();
+		stack.pop_back();
+		if (step.node < 0 || size_t(step.node) >= nodes.size() || seen[size_t(step.node)])
+			continue;
+		seen[size_t(step.node)] = true;
+		const Node &node = nodes[size_t(step.node)];
+		float local[16];
+		LocalMatrix(node, local);
+		MeshInstance here;
+		Multiply(step.at.world, local, here.world);
+		here.mesh = node.mesh;
+		if (node.mesh >= 0 && size_t(node.mesh) < meshes.size())
+			out.push_back(here);
+		for (auto it = node.children.rbegin(); it != node.children.rend(); ++it)
+			stack.push_back({*it, here});
+	}
+	if (out.empty() && roots.empty())
+		for (size_t i = 0; i < meshes.size(); ++i) {
+			MeshInstance here;
+			here.mesh = int(i);
+			out.push_back(here);
+		}
+	return out;
+}
+
 Option<String> LoadBuffers(Document &document) {
 	for (Buffer &buffer : document.buffers) {
 		if (!buffer.data.empty())
 			continue;
 		if (buffer.uri.IsEmpty())
-			return Some(String("glTF : tampon sans `uri` (donnée embarquée / .glb non gérée)"));
-		if (buffer.uri.StartsWith("data:"))
-			return Some(String("glTF : tampon en URI `data:` (base64 embarqué) non géré"));
+			return Some(String("glTF : tampon sans `uri` ni données embarquées"));
+		if (buffer.uri.StartsWith("data:")) {
+			auto bytes = DecodeDataUri(buffer.uri);
+			if (!bytes || bytes->size() < buffer.byteLength)
+				return Some(String("glTF : tampon `data:` invalide ou tronqué"));
+			buffer.data = std::move(*bytes);
+			continue;
+		}
 
 		String path = document.ResolveUri(buffer.uri);
 		bool readable = false;
@@ -441,7 +560,23 @@ Result<Document, String> LoadFile(const String &path, bool loadBuffers) {
 	if (!readable)
 		return Err(String::Format("glTF : {} illisible", path.CStr()));
 
-	String text(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+	// Conteneur `.glb` : en-tête de 12 octets, morceau JSON puis morceau binaire.
+	size_t jsonAt = 0, jsonSize = bytes.size(), binaryAt = 0, binarySize = 0;
+	if (bytes.size() >= 20 && std::memcmp(bytes.data(), "glTF", 4) == 0) {
+		jsonSize = 0;
+		for (size_t at = 12; at + 8 <= bytes.size();) {
+			const size_t size = ReadU32(bytes, at), kind = ReadU32(bytes, at + 4);
+			at += 8;
+			if (size > bytes.size() - at)
+				return Err(String::Format("glTF : {} tronqué", path.CStr()));
+			if (kind == 0x4E4F534Au && jsonSize == 0) // « JSON »
+				jsonAt = at, jsonSize = size;
+			else if (kind == 0x004E4942u && binarySize == 0) // « BIN »
+				binaryAt = at, binarySize = size;
+			at += (size + 3) & ~size_t(3);
+		}
+	}
+	String text(reinterpret_cast<const char *>(bytes.data() + jsonAt), jsonSize);
 	JsonDocument json;
 	if (auto error = json.DecodeStr(text); error.IsSome())
 		return Err(String::Format("glTF : {} : {}", path.CStr(), error.Unwrap().Format().CStr()));
@@ -451,6 +586,8 @@ Result<Document, String> LoadFile(const String &path, bool loadBuffers) {
 		return Err(String::Format("{} : {}", path.CStr(), document.Error().CStr()));
 
 	Document loaded = std::move(document).Unwrap();
+	if (binarySize > 0 && !loaded.buffers.empty() && loaded.buffers[0].uri.IsEmpty())
+		loaded.buffers[0].data.assign(bytes.begin() + long(binaryAt), bytes.begin() + long(binaryAt + binarySize));
 	if (loadBuffers)
 		if (auto error = LoadBuffers(loaded); error.IsSome())
 			return Err(error.Unwrap());

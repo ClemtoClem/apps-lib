@@ -1,0 +1,47 @@
+{
+	"type": "entity",
+	"id": "bomb",
+	"displayName": "entity.bomber.bomb.name",
+	"description": "entity.bomber.bomb.description",
+	"tags": [
+		"bomber",
+		"bomber_bomb"
+	],
+	"persistent": false,
+	"shape": {
+		"type": "rig",
+		"template": "bomber:bomb",
+		"scale": 0.45,
+		"yaw": 0.0,
+		"offset": [
+			0,
+			0.45,
+			0
+		]
+	},
+	"assets": {
+		"skins": [
+			"bomber:entities/bomb"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.8,
+			"y": 0.8,
+			"z": 0.8
+		},
+		"collider": [
+			0.8,
+			0.8,
+			0.8
+		]
+	},
+	"physics": {
+		"mass": 40,
+		"maxSpeed": 6,
+		"gravityScale": 0,
+		"pushable": false
+	},
+	"health": 1000,
+	"behaviors": []
+}

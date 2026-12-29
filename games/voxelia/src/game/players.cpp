@@ -621,8 +621,7 @@ void Game::UpdateRemotePlayer(ecs::Entity e, const RemoteInput &in, float dt) {
 		}
 		if (keys.swapHands)
 			std::swap(m_slots[size_t(m_hotbarIndex) % kHotbarSlots], m_offhand);
-		if (keys.gesture > 0 && keys.gesture < int(voxel::AvatarGesture::Count))
-			PlayGesture(voxel::AvatarGesture(keys.gesture));
+		PlayEmote(keys.gesture);
 		if (loaded)
 			Interact(keys, dt);
 	});

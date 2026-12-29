@@ -1,0 +1,64 @@
+[
+	{
+		"type": "feature",
+		"id": "wires",
+		"name": "feature.circuits.wires.name",
+		"category": "feature.circuits.category",
+		"description": "feature.circuits.wires.description",
+		"params": {
+			"maxLength": {
+				"value": 1024,
+				"min": 16,
+				"max": 8192,
+				"step": 16,
+				"label": "feature.circuits.wires.param.maxLength.label"
+			},
+			"clockPeriod": {
+				"value": 1.0,
+				"min": 0.2,
+				"max": 30,
+				"step": 0.1,
+				"label": "feature.circuits.wires.param.clockPeriod.label"
+			}
+		}
+	},
+	{
+		"type": "feature",
+		"id": "pistons",
+		"name": "feature.circuits.pistons.name",
+		"category": "feature.circuits.category",
+		"description": "feature.circuits.pistons.description",
+		"params": {
+			"maxPush": {
+				"value": 12,
+				"min": 1,
+				"max": 64,
+				"step": 1,
+				"label": "feature.circuits.pistons.param.maxPush.label"
+			}
+		}
+	},
+	{
+		"type": "feature",
+		"id": "openings",
+		"name": "feature.circuits.openings.name",
+		"category": "feature.circuits.category",
+		"description": "feature.circuits.openings.description"
+	},
+	{
+		"type": "feature",
+		"id": "sensors",
+		"name": "feature.circuits.sensors.name",
+		"category": "feature.circuits.category",
+		"description": "feature.circuits.sensors.description",
+		"params": {
+			"radius": {
+				"value": 6,
+				"min": 1,
+				"max": 32,
+				"step": 1,
+				"label": "feature.circuits.sensors.param.radius.label"
+			}
+		}
+	}
+]

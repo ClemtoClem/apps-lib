@@ -56,13 +56,13 @@ TEST(Schema_CoversEveryShippedDefinition) {
 				printf("%s : %s : %s\n", d.Key().c_str(), issue.path.c_str(), i18n::Localize(issue.message).c_str());
 	}
 	CHECK_EQ(issues, size_t{0});
-	CHECK_EQ(counts["block"], size_t{2131});
-	CHECK_EQ(counts["item"], size_t{375});
-	CHECK_EQ(counts["recipe"], size_t{897});
-	CHECK_EQ(counts["entity"], size_t{112});
-	CHECK_EQ(counts["feature"], size_t{41});
+	CHECK_EQ(counts["block"], size_t{2208});
+	CHECK_EQ(counts["item"], size_t{376});
+	CHECK_EQ(counts["recipe"], size_t{916});
+	CHECK_EQ(counts["entity"], size_t{114});
+	CHECK_EQ(counts["feature"], size_t{46});
 	CHECK_EQ(counts["structure"], size_t{81});
-	CHECK_EQ(counts["plugin"], size_t{21});
+	CHECK_EQ(counts["plugin"], size_t{23});
 	for (const KindSchema &k : schemas.Kinds())
 		CHECK(counts[k.id] > 0);
 }

@@ -23,7 +23,9 @@
  */
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -98,10 +100,7 @@ struct AvatarBox {
 /// Position de l'œil (repère du corps) pour la posture donnée.
 [[nodiscard]] math::FVector3 AvatarEye(const AvatarPose &pose) noexcept;
 
-/// Sommet compatible avec `voxel::ModelVertex` : position, normale, UV normalisés.
-struct AvatarVertex {
-	float x, y, z, nx, ny, nz, u, v;
-};
+using AvatarVertex = ModelVertex;
 
 struct AvatarMeshOptions {
 	bool head = true;					// faux en vue à la première personne
@@ -109,6 +108,11 @@ struct AvatarMeshOptions {
 	std::vector<AvatarBox> extras;		// objets tenus, armure (UV dans la même texture)
 	float armThickness = 1.f;			// épaisseur des bras (< 1 : bras affinés à la première personne)
 };
+
+/// Place un point d'une partie (local à son pivot) dans le repère du corps.
+using AvatarPlacer = std::function<math::FVector3(AvatarPart, const math::FVector3 &)>;
+/// Triangles de boîtes attachées aux parties, posées par `place` : posture, rig ou os de l'appelant.
+void BuildAvatarBoxes(std::span<const AvatarBox> boxes, float textureWidth, float textureHeight, const AvatarPlacer &place, std::vector<ModelVertex> &out);
 
 /// Triangles du corps posé (6 sommets par face) ajoutés à `out`.
 void BuildAvatarMesh(const AvatarPose &pose, const AvatarMeshOptions &options, std::vector<AvatarVertex> &out);

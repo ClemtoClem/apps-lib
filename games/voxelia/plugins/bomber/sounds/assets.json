@@ -1,0 +1,52 @@
+[
+	{
+		"type": "sound",
+		"id": "alarm",
+		"path": "sounds/alarm.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "bad",
+		"path": "sounds/bad.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "death",
+		"path": "sounds/death.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "explode",
+		"path": "sounds/explode.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "fall",
+		"path": "sounds/fall.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "good",
+		"path": "sounds/good.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "place",
+		"path": "sounds/place.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "revive",
+		"path": "sounds/revive.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "theme",
+		"path": "sounds/theme.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "win",
+		"path": "sounds/win.ogg"
+	}
+]

@@ -1,0 +1,17 @@
+{
+	"id": "circuits",
+	"name": "plugin.circuits.name",
+	"author": "voxelia, Jeija",
+	"version": "1.0.0",
+	"priority": 6,
+	"category": "plugin.circuits.category",
+	"description": "plugin.circuits.description",
+	"dependencies": [
+		"vanilla"
+	],
+	"tags": [
+		"redstone",
+		"logic",
+		"mechanisms"
+	]
+}

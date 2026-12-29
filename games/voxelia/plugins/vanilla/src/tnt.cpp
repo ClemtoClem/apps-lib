@@ -1,4 +1,5 @@
 // TNT : clic droit (ou briquet, feu, explosion voisine) pour l'allumer, explosion après la mèche.
+#include <algorithm>
 #include <utility>
 
 #include "vanilla.hpp"
@@ -40,6 +41,15 @@ void RegisterTnt() {
 			return true;
 		IgniteTnt(ev.At());
 		return false; // rien n'est posé
+	});
+
+	// Allumage par un autre plugin (circuits) ; faux si ce n'est pas une TNT, ou si elle brûle déjà.
+	voxel::Service("vanilla:ignite_tnt", [](std::span<const Value> a) {
+		const Cell at{a[0].AsInt(), a[1].AsInt(), a[2].AsInt()};
+		if (world::Get(at) != "vanilla:tnt" || std::ranges::contains(State<Fuses>().burning, at, &Fuse::at))
+			return Value(false);
+		IgniteTnt(at);
+		return Value(true);
 	});
 
 	voxel::System("tnt", [](double dt) {

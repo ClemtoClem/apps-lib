@@ -927,46 +927,22 @@ const std::vector<std::pair<const Recipe *, bool>> &Game::SortedRecipes() {
 }
 
 void Game::DrawPaperDoll(sdl3::Canvas &c, const sdl3::FRect &r) {
-	// Aperçu de face de la skin (régions avant de la texture 64×64) avec l'armure portée.
-	const auto *skin = m_ecs.Get<voxel::Skin>(m_player);
-	const std::string key = skin ? skin->id : std::string();
-	if (key != m_skinPreviewKey) {
-		m_skinPreviewKey = key;
-		m_skinPreview.reset();
-		if (auto path = m_content.PlayerSkinPath(key))
-			if (auto img = sdl3::LoadImageRgba(*path)) {
-				const sdl3::Surface &image = img.Value();
-				if (image.GetWidth() == 64)
-					if (auto t = sdl3::Texture::Create(c.Renderer(), image.GetWidth(), image.GetHeight(), sdl3::PixelFormat::RGBA32)) {
-						m_skinPreview.emplace(std::move(t.Value()));
-						m_skinPreview->SetScaleMode(sdl3::ScaleMode::NEAREST);
-						m_skinPreview->SetBlendMode(sdl3::BlendMode::BLEND);
-						m_skinPreview->Update(image.Pixels(), image.GetWidth() * 4);
-					}
-			}
-	}
-	const float px = std::floor(std::min(r.w / 16.f, r.h / 32.f)); // 16×32 texels de face
-	const sdl3::FRect doll = ui::Place(r, 16.f * px, 32.f * px, ui::Anchor::Center);
-	auto part = [&](float sx, float sy, float sw, float sh, float dx, float dy, std::optional<ArmorSlot> slot) {
-		const sdl3::FRect dst{doll.x + dx * px, doll.y + dy * px, sw * px, sh * px};
-		if (m_skinPreview)
-			c.ImageRegion(*m_skinPreview, 64.f, float(m_skinPreview->GetHeight()), {sx, sy, sw, sh}, dst);
-		else
-			c.FillRect(dst, sdl3::Rgba(120, 130, 150));
-		if (slot && !m_armor[size_t(*slot)].Empty())
-			if (const ItemDef *d = m_content.Item(m_armor[size_t(*slot)].id))
-				c.FillRect(dst.Inset(-px * 0.4f), sdl3::WithAlpha(d->color, 200));
-	};
-	const bool tall = !m_skinPreview || m_skinPreview->GetHeight() >= 64;
-	part(8, 8, 8, 8, 4, 0, ArmorSlot::Head);   // tête
-	part(20, 20, 8, 12, 4, 8, ArmorSlot::Chest); // torse
-	part(44, 20, 4, 12, 0, 8, ArmorSlot::Chest); // bras droit (à gauche de l'image)
-	part(tall ? 36.f : 44.f, tall ? 52.f : 20.f, 4, 12, 12, 8, ArmorSlot::Chest);
-	part(4, 20, 4, 12, 4, 20, ArmorSlot::Legs);
-	part(tall ? 20.f : 4.f, tall ? 52.f : 20.f, 4, 12, 8, 20, ArmorSlot::Legs);
-	if (!m_armor[size_t(ArmorSlot::Feet)].Empty())
-		if (const ItemDef *d = m_content.Item(m_armor[size_t(ArmorSlot::Feet)].id))
-			c.FillRect({doll.x + 4.f * px - px * 0.4f, doll.y + 28.f * px, 8.f * px + px * 0.8f, 4.f * px + px * 0.4f}, sdl3::WithAlpha(d->color, 220));
+	// Le personnage du monde, armure comprise.
+	if (!DressAvatar(m_avatar, m_avatar.skin, m_armor, false) && !m_avatar.worn)
+		return;
+	const avatar::Appearance &look = *m_avatar.worn;
+	avatar::PreviewCamera camera;
+	camera.yaw = 0.35f;
+	avatar::PreviewSettings st;
+	st.time = m_entityAnimTime;
+	st.transparentBackground = true;
+	st.gridBackground = false;
+	st.deploy = 0.25f;
+	st.expression = m_avatar.expression;
+	if (look.wearSkin && m_dollSkin.first != look.baseSkin)
+		m_dollSkin = {look.baseSkin, m_content.PlayerSkinPixels(look.baseSkin)};
+	st.skin = m_dollSkin.second;
+	m_doll.Draw(c, look, r, camera, st);
 }
 
 namespace {

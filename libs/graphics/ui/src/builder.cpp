@@ -25,7 +25,12 @@ WidgetBuilder &WidgetBuilder::Id(std::string id) {
 	return *this;
 }
 WidgetBuilder &WidgetBuilder::Class(std::string name) {
-	m_node->classes.push_back(std::move(name));
+	for (size_t at = 0; at < name.size();) { // « a b » : deux classes, comme en HTML
+		const size_t end = std::min(name.find(' ', at), name.size());
+		if (end > at)
+			m_node->classes.push_back(name.substr(at, end - at));
+		at = end + 1;
+	}
 	return *this;
 }
 WidgetBuilder &WidgetBuilder::Classes(std::initializer_list<std::string> names) {
@@ -1024,6 +1029,7 @@ WidgetBuilder ColorPicker(std::string_view id, Color &color, float height) {
 	WidgetBuilder b("custom");
 	b.Spec().id = std::string(id);
 	b.Spec().customImmediate = [&color, height, key = std::string(id)](Context &ctx) { ctx.ColorPicker(key, color, height); };
+	b.Height(height); // un widget « custom » n'a pas de hauteur propre
 	return b;
 }
 

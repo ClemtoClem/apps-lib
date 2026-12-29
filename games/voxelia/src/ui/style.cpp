@@ -199,6 +199,42 @@ tabbar { gap: 4px; }
 .file-tab { color: #8a93a5; background-color: transparent; }
 .file-tab:hover { background-color: rgba(255, 255, 255, 0.05); }
 .file-tab.selected { background-color: @raised@; color: #ffffff; border-top: 2px @accent@; }
+
+/* ── Studio d'avatar (src/avatar/studio_panels.cpp) ── */
+.avatar-studio { background-color: @backdrop@; }
+.avatar-topbar { background-color: @surface@; border-bottom: 1px @border@; }
+.avatar-topbar lineedit { padding: 4px 9px; border-radius: 8px; }
+.avatar-rail { background-color: rgba(13, 16, 23, 0.9); border-right: 1px @border@; }
+.avatar-rail-item { border-radius: 10px; padding: 0px 6px; color: #8a93a5; }
+.avatar-rail-item:hover { background-color: rgba(255, 255, 255, 0.06); color: #ffffff; }
+.avatar-rail-item.selected { background-color: @selection@; color: #ffffff; }
+.avatar-tabs { background-color: rgba(0, 0, 0, 0.22); border-radius: 9px; padding: 3px; }
+.avatar-tab { background-color: transparent; border: none; color: #8a93a5; padding: 5px 4px; border-radius: 7px; font-size: 12px; }
+.avatar-tab:hover { background-color: rgba(255, 255, 255, 0.07); color: #ffffff; }
+.avatar-tab.selected { background-color: @accent@; color: @accent-text@; font-weight: 700; }
+.avatar-chip { background-color: rgba(255, 255, 255, 0.05); border: 1px rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 3px 10px; font-size: 12px; }
+.avatar-viewbar button.avatar-chip { padding: 3px 8px; }
+button.avatar-pad { font-size: 12px; padding: 7px 4px; }
+.avatar-chip:hover { background-color: rgba(255, 255, 255, 0.11); }
+.avatar-chip.selected { background-color: @selection@; border: 1px @accent@; color: #ffffff; }
+.avatar-center { background-color: rgba(18, 22, 31, 0.92); }
+.avatar-viewbar { background-color: @surface-glass@; border: 1px @border@; border-radius: 12px; }
+.avatar-inspector { background-color: rgba(16, 19, 27, 0.96); border-left: 1px @border@; }
+.avatar-panel { background-color: rgba(255, 255, 255, 0.032); border: 1px rgba(255, 255, 255, 0.055); border-radius: 10px; padding: 7px; }
+.avatar-panel:hover { background-color: rgba(255, 255, 255, 0.05); }
+.avatar-panel.selected { background-color: @selection@; border: 1px @accent-soft@; }
+.avatar-thumb { background-color: rgba(28, 32, 42, 0.9); border: 1px rgba(58, 66, 82, 1); border-radius: 8px; }
+.avatar-thumb:hover { background-color: rgba(42, 49, 64, 0.96); border-color: @accent-soft@; }
+.avatar-thumb.selected { background-color: @selection@; border: 1px @accent@; }
+button.selected { background-color: @accent@; color: @accent-text@; font-weight: 700; }
+button.selected:hover { background-color: @accent-hover@; }
+.avatar-inspector button { font-size: 12.5px; padding: 6px 9px; }
+.avatar-inspector button.avatar-chip { font-size: 12px; padding: 3px 9px; }
+.avatar-inspector button.avatar-tab { font-size: 12px; padding: 5px 4px; }
+.avatar-inspector slider { min-height: 22px; }
+.avatar-inspector combobox { padding: 4px 7px; }
+.avatar-inspector lineedit { padding: 5px 8px; }
+.avatar-inspector checkbox { font-size: 12px; }
 )css";
 
 [[nodiscard]] std::string Hex(sdl3::Color c) { return std::format("#{:02x}{:02x}{:02x}", c.r, c.g, c.b); }

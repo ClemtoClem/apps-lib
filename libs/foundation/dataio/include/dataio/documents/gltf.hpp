@@ -1,6 +1,6 @@
 #pragma once
 /**
- * dataio::gltf — lecture de documents glTF 2.0 (`.gltf`, JSON) par-dessus
+ * dataio::gltf — lecture de documents glTF 2.0 (`.gltf` JSON et `.glb` binaire) par-dessus
  * `dataio::JsonDocument`.
  *
  * Le module `dataio::` sait déjà décoder du JSON en `dataio::Node` ; ce fichier
@@ -23,10 +23,9 @@
  * d'accesseurs vers `float`/`uint32_t`.
  *
  * ── Ce qui ne l'est PAS (limites explicites) ─────────────────────────────
- * `.glb` (conteneur binaire), accesseurs *sparse*, animations, peaux
- * (`skins`), extensions, et `byteStride` non contigu (entrelacement) — dans
- * ce dernier cas le décodage ÉCHOUE avec un message clair plutôt que de
- * rendre des données fausses silencieusement.
+ * Accesseurs *sparse*, animations, peaux (`skins`), extensions, et `byteStride`
+ * non contigu (entrelacement) — dans ce dernier cas le décodage ÉCHOUE avec un
+ * message clair plutôt que de rendre des données fausses silencieusement.
  *
  * Aucune exception (cf. memory/feedback_no_exceptions.md) : tout remonte en
  * `Result<…, String>`.
@@ -61,7 +60,7 @@ enum class ComponentType : int {
 [[nodiscard]] size_t ComponentCount(const String &type) noexcept;
 
 struct Buffer {
-	String uri; ///< vide si le tampon est embarqué (non géré, cf. en-tête)
+	String uri; ///< vide pour le tampon embarqué d'un `.glb` (rempli par `LoadFile`)
 	size_t byteLength = 0;
 	std::vector<uint8_t> data; ///< rempli par `LoadBuffers`
 };
@@ -102,7 +101,8 @@ struct Material {
 
 struct Image {
 	String name;
-	String uri; ///< chemin relatif au document (vide si embarquée)
+	String uri; ///< chemin relatif au document, URI `data:`, ou vide si embarquée
+	int bufferView = -1; ///< image embarquée dans un tampon
 };
 
 struct Texture {
@@ -138,6 +138,14 @@ struct Node {
 	float translation[3] = {0.f, 0.f, 0.f};
 	float rotation[4] = {0.f, 0.f, 0.f, 1.f}; ///< quaternion (x, y, z, w)
 	float scale[3] = {1.f, 1.f, 1.f};
+	bool hasMatrix = false; ///< `matrix` remplace translation, rotation et échelle
+	float matrix[16] = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f}; ///< par colonnes
+};
+
+/// Une instance de maillage dans la scène, avec sa matrice monde (par colonnes).
+struct MeshInstance {
+	int mesh = -1;
+	float world[16] = {1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 1.f};
 };
 
 struct Scene {
@@ -178,6 +186,13 @@ public:
 	/// Rend les indices d'une primitive sous forme d'`uint32_t`, quel que
 	/// soit leur type de stockage (byte/short/int).
 	[[nodiscard]] Result<std::vector<uint32_t>, String> ReadIndices(int accessorIndex) const;
+
+	/// Octets encodés (PNG, JPEG…) d'une image : fichier voisin, URI `data:` ou tampon.
+	[[nodiscard]] Result<std::vector<uint8_t>, String> ReadImage(int imageIndex) const;
+
+	/// Maillages de la scène par défaut, hiérarchie appliquée. Sans scène, chaque
+	/// maillage est rendu une fois avec la matrice identité.
+	[[nodiscard]] std::vector<MeshInstance> Instances() const;
 
 	/// Chemin d'une image, résolu par rapport au document.
 	[[nodiscard]] String ResolveUri(const String &uri) const;
@@ -231,14 +246,13 @@ void ReadFloatArray(const NodePtr &node, float *out, size_t count);
 /// `baseDirectory` sert à résoudre les URI relatives (tampons, images).
 [[nodiscard]] Result<Document, String> ParseJson(const NodePtr &root, const String &baseDirectory = String());
 
-/// Charge les tampons binaires référencés par URI (`.bin` à côté du
-/// document). Un tampon sans URI (donnée embarquée en base64 ou conteneur
-/// `.glb`) est SIGNALÉ comme non géré plutôt que laissé vide en silence :
-/// sinon l'échec ne surviendrait qu'au premier `ReadFloats`, très loin de sa
-/// cause.
+/// Charge les tampons binaires : fichiers voisins (`.bin`) et URI `data:` en base64.
+/// Un tampon sans URI ni données (morceau binaire d'un `.glb` absent) est SIGNALÉ
+/// plutôt que laissé vide en silence : sinon l'échec ne surviendrait qu'au premier
+/// `ReadFloats`, très loin de sa cause.
 [[nodiscard]] Option<String> LoadBuffers(Document &document);
 
-/// Lit un `.gltf` depuis le disque : JSON → `Document` → tampons chargés.
+/// Lit un `.gltf` ou un `.glb` depuis le disque : JSON → `Document` → tampons chargés.
 /// `loadBuffers = false` pour n'inspecter que la structure (lister les
 /// maillages et les textures d'un fichier sans lire les mégaoctets de
 /// géométrie) — c'est ce que fait le navigateur de ressources de

@@ -50,6 +50,7 @@ seuls l'application, les menus et le Studio incluent `app/app.hpp`.
 | F10 | Voxelia Studio |
 | F11 | plein écran |
 | Échap | pause |
+| C | roue des émotes : expressions, clins d'œil, gestes |
 | V / B / N | gestes (coucou, grands signes, petit coucou) · K : style de nage · X : échanger les mains |
 
 **Studio** (global) : Ctrl+Maj+P palette de commandes, Ctrl+P ouvrir un fichier ou une définition, Ctrl+1 à Ctrl+7 espaces de travail,
@@ -705,8 +706,8 @@ deux mains et les pièces d'armure (atlas 128×64 : skin, objets, couleurs d'arm
 
 Le **rig éditable** (`BuildAvatarRig`, enregistré dans `<core>/models/player_avatar.json`)
 reprend exactement cette géométrie : parties en absolu autour de leur pivot (cou, épaules,
-hanches), avatar centré de 1,8 bloc (pieds à −0,9). Il est rendu par le jeu quand le fichier
-existe ; sinon, le maillage procédural s'y substitue. La forme et les animations du rig se
+hanches), avatar centré de 1,8 bloc (pieds à −0,9). Il est rendu par le jeu quand le rig a
+été retouché et que le joueur porte un simple skin ; sinon, le personnage du studio d'avatar le remplace. La forme et les animations du rig se
 modifient dans l'atelier de modélisation (onglet « Modèles » → « Avatar du joueur »).
 
 - **Première personne** : la caméra est à l'avant du visage, à hauteur des yeux ; la tête n'est
@@ -730,3 +731,35 @@ un monde jetable, sans fenêtre ; `--exec '/commande'` et `--exec 'wait 10'` y a
 `--click x,y`, `--drag x0,y0,x1,y1`, `--type texte` et `--key ctrl+c` simulent des gestes, dans l'ordre donné.
 `--hold primary,forward` garde des touches enfoncées (casser, avancer…), une fois les `--exec` appliqués ; `use:2` presse deux fois au lieu de maintenir. Dans le Studio,
 `--studio-drag x0,y0,x1,y1` simule un geste de souris ; on peut en donner plusieurs à la suite.
+
+### Studio d'avatar (`voxelia/avatar/`)
+
+Menu principal → « Changer », ou pause → skin. Le personnage est une donnée (`Appearance`), convertie
+en un maillage opaque et un maillage translucide partagés par tous les joueurs qui la portent.
+
+| Fichier | Rôle |
+| --- | --- |
+| `appearance` | Schéma JSON v2, catalogue, espèces, limites (`Validate`, `Sanitize`), hachage, code `VXA1:`, portrait PNG |
+| `geometry` | Corps, visage, vêtements, appendices, formes et voxels → quadrilatères ; faces cachées retirées |
+| `build`, `sculpt`, `wear` | Style sculpté : surfaces profilées, corps, visage et coiffures, puis vêtements et accessoires |
+| `mesh` | Atlas unique 512×512, trois niveaux de détail, ombre ambiante cuite, cape et cheveux souples, cuisson en arrière-plan |
+| `voxel_io` | Outils de sculpture ; `.vox`, `.qb`, `.obj`, `.gltf`/`.glb`, skin PNG en relief |
+| `preview` | Rendu du studio, des vignettes et des portraits |
+| `studio`, `studio_panels` | État (annuler/rétablir) et interface |
+
+- Style de corps (`rig.jointStyle`) : `sculpted` par défaut (volumes arrondis, vêtements ajustés, normales
+  continues) ; `cubes`, `chamfer` et `spherical` gardent les membres en boîtes. Une apparence v1 passe au
+  style sculpté à la lecture, sauf si ses membres sont flottants.
+- Matières : le code de matière et l'ombre ambiante sont rangés dans la longueur de la normale
+  (`PackSurface`). `model.frag` (`ShadeAvatar`) et `preview.cpp` font le même calcul : modifier les deux.
+- Une pièce suit le corps avec `PartRing` (section à une hauteur donnée) et `AddShell` ; les pièces
+  `profiled` ont le même dessin dans tous les styles. Une chaîne souple doit exister à tous les niveaux de détail.
+- L'armure portée en jeu remplace les vêtements du même emplacement (`WearArmor`), à la couleur de l'objet.
+- Ordre des couches : rig → corps → sous-couche → vêtements et armure → voxels → accessoires.
+- Expressions : `KO > dégâts > émote > action > état de base`, clignement par-dessus.
+- La silhouette ne change jamais la boîte de collision ni la hauteur des yeux.
+- Réseau : le client envoie son JSON, le serveur le revérifie (200 Kio, une fois toutes les 2 s) et ne
+  diffuse que son hachage ; chaque client demande les apparences qui lui manquent.
+- Salissures en jeu : fonctionnalité `vanilla:avatar_dirt`, désactivable par monde.
+- **C** : roue des émotes. Dans le studio, **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.
+- Apparence et tenues enregistrées dans `avatar.json`, dans le dossier de données du jeu.

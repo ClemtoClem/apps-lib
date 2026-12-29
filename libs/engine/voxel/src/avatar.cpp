@@ -1,6 +1,7 @@
 #include "voxel/avatar.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <initializer_list>
 
@@ -545,105 +546,69 @@ std::vector<PartOffset> AvatarPoseForRig(const AvatarPose &pose, const Model &ri
 	return out;
 }
 
-void BuildAvatarMesh(const AvatarPose &pose, const AvatarMeshOptions &options, std::vector<AvatarVertex> &out) {
-	const float su = 1.f / options.textureWidth, sv = 1.f / options.textureHeight;
-	auto emitBox = [&](const AvatarBox &b) {
-		const FVector3 &mn = b.min, &mx = b.max;
-		// Coins (sens antihoraire vu de l'extérieur) et UV par face, ordre +X, −X, +Y, −Y, +Z, −Z.
-		struct Corner {
-			FVector3 p;
-			int u, v; // 0 : u0/v0, 1 : u1/v1
-		};
-		const std::array<std::array<Corner, 4>, 6> faces = {{
-			{{{{mx.x, mn.y, mx.z}, 1, 1}, {{mx.x, mn.y, mn.z}, 0, 1}, {{mx.x, mx.y, mn.z}, 0, 0}, {{mx.x, mx.y, mx.z}, 1, 0}}},
-			{{{{mn.x, mn.y, mn.z}, 0, 1}, {{mn.x, mn.y, mx.z}, 1, 1}, {{mn.x, mx.y, mx.z}, 1, 0}, {{mn.x, mx.y, mn.z}, 0, 0}}},
-			{{{{mn.x, mx.y, mx.z}, 0, 1}, {{mx.x, mx.y, mx.z}, 1, 1}, {{mx.x, mx.y, mn.z}, 1, 0}, {{mn.x, mx.y, mn.z}, 0, 0}}},
-			{{{{mn.x, mn.y, mn.z}, 0, 0}, {{mx.x, mn.y, mn.z}, 1, 0}, {{mx.x, mn.y, mx.z}, 1, 1}, {{mn.x, mn.y, mx.z}, 0, 1}}},
-			{{{{mn.x, mn.y, mx.z}, 0, 1}, {{mx.x, mn.y, mx.z}, 1, 1}, {{mx.x, mx.y, mx.z}, 1, 0}, {{mn.x, mx.y, mx.z}, 0, 0}}},
-			{{{{mx.x, mn.y, mn.z}, 1, 1}, {{mn.x, mn.y, mn.z}, 0, 1}, {{mn.x, mx.y, mn.z}, 0, 0}, {{mx.x, mx.y, mn.z}, 1, 0}}},
-		}};
+void BuildAvatarBoxes(std::span<const AvatarBox> boxes, float textureWidth, float textureHeight, const AvatarPlacer &place, std::vector<ModelVertex> &out) {
+	const float su = 1.f / textureWidth, sv = 1.f / textureHeight;
+	// Coins (bit 0 : x, bit 1 : y, bit 2 : z ; à 1 : côté max) en sens antihoraire vu de l'extérieur, et
+	// UV (bit 0 : u1, bit 1 : v1) par face, ordre +X, −X, +Y, −Y, +Z, −Z.
+	static constexpr uint8_t kCorner[6][4] = {{5, 1, 3, 7}, {0, 4, 6, 2}, {6, 7, 3, 2}, {0, 1, 5, 4}, {4, 5, 7, 6}, {1, 0, 2, 3}};
+	static constexpr uint8_t kUv[6][4] = {{3, 2, 0, 1}, {2, 3, 1, 0}, {2, 3, 1, 0}, {0, 1, 3, 2}, {2, 3, 1, 0}, {3, 2, 0, 1}};
+	for (const AvatarBox &b : boxes) {
+		std::array<FVector3, 8> corner;
+		for (size_t i = 0; i < 8; ++i)
+			corner[i] = place(b.part, {i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z});
 		for (size_t f = 0; f < 6; ++f) {
-			FVector3 w[4];
-			float uu[4], vv[4];
-			for (size_t i = 0; i < 4; ++i) {
-				w[i] = AvatarTransform(pose, b.part, faces[f][i].p);
-				uu[i] = (faces[f][i].u ? b.uv[f][2] : b.uv[f][0]) * su;
-				vv[i] = (faces[f][i].v ? b.uv[f][3] : b.uv[f][1]) * sv;
-			}
-			FVector3 n = (w[1] - w[0]).Cross(w[2] - w[0]);
+			const FVector3 &p0 = corner[kCorner[f][0]];
+			FVector3 n = (corner[kCorner[f][1]] - p0).Cross(corner[kCorner[f][2]] - p0);
 			const float len = n.Length();
 			n = len > 1e-8f ? n * (1.f / len) : FVector3{0.f, 1.f, 0.f};
-			for (size_t i : {0u, 1u, 2u, 0u, 2u, 3u})
-				out.push_back({w[i].x, w[i].y, w[i].z, n.x, n.y, n.z, uu[i], vv[i]});
+			for (size_t i : {0u, 1u, 2u, 0u, 2u, 3u}) {
+				const FVector3 &w = corner[kCorner[f][i]];
+				out.push_back({w.x, w.y, w.z, n.x, n.y, n.z, (kUv[f][i] & 1 ? b.uv[f][2] : b.uv[f][0]) * su, (kUv[f][i] & 2 ? b.uv[f][3] : b.uv[f][1]) * sv});
+			}
 		}
-	};
-	auto slim = [&](AvatarBox b) {
-		if ((b.part == AvatarPart::ArmRight || b.part == AvatarPart::ArmLeft) && options.armThickness != 1.f) {
+	}
+}
+
+void BuildAvatarMesh(const AvatarPose &pose, const AvatarMeshOptions &options, std::vector<AvatarVertex> &out) {
+	const auto arm = [](AvatarPart p) { return p == AvatarPart::ArmRight || p == AvatarPart::ArmLeft; };
+	const auto slim = [&](AvatarBox b) {
+		if (arm(b.part)) {
 			b.min.x *= options.armThickness, b.max.x *= options.armThickness;
 			b.min.z *= options.armThickness, b.max.z *= options.armThickness;
 		}
 		return b;
 	};
-	for (size_t i = 0; i < kAvatarParts; ++i) {
-		if (!options.head && AvatarPart(i) == AvatarPart::Head)
-			continue;
-		emitBox(slim(AvatarPartBox(AvatarPart(i))));
-	}
+	std::vector<AvatarBox> boxes;
+	for (size_t i = 0; i < kAvatarParts; ++i)
+		if (options.head || AvatarPart(i) != AvatarPart::Head)
+			boxes.push_back(slim(AvatarPartBox(AvatarPart(i))));
 	for (const AvatarBox &b : options.extras)
 		if (options.head || b.part != AvatarPart::Head)
-			emitBox(b.part == AvatarPart::ArmRight || b.part == AvatarPart::ArmLeft ? (b.max.y - b.min.y > 0.5f ? slim(b) : b) : b);
+			boxes.push_back(b.max.y - b.min.y > 0.5f ? slim(b) : b); // manches d'armure : affinées avec le bras
+	BuildAvatarBoxes(boxes, options.textureWidth, options.textureHeight, [&](AvatarPart part, const FVector3 &p) { return AvatarTransform(pose, part, p); }, out);
 }
 
 void BuildAvatarExtrasMesh(const Model &rig, std::span<const PartOffset> pose, std::span<const AvatarBox> boxes, float textureWidth,
 						   float textureHeight, std::vector<ModelVertex> &out) {
-	const float su = 1.f / textureWidth, sv = 1.f / textureHeight;
-	const float inv = 1.f / rig.unitsPerBlock;
-	// Index de partie du rig pour chaque AvatarPart (par nom).
-	std::array<int, kAvatarParts> partIndex;
-	partIndex.fill(-1);
-	for (size_t i = 0; i < rig.parts.size(); ++i)
-		for (size_t p = 0; p < kAvatarParts; ++p)
+	struct Joint {
+		FVector3 rotation, offset;
+		bool known = false;
+	};
+	std::array<Joint, kAvatarParts> joints{};
+	for (size_t p = 0; p < kAvatarParts; ++p)
+		for (size_t i = 0; i < rig.parts.size() && i < pose.size(); ++i)
 			if (rig.parts[i].name == kAvatarPartRigNames[p]) {
-				partIndex[p] = int(i);
+				// Les boîtes sont relatives à l'articulation (épaule, cou…) : elles tournent autour d'elle.
+				joints[p] = {rig.parts[i].rotation + pose[i].rotation, (rig.parts[i].pivot + pose[i].position) * (1.f / rig.unitsPerBlock), true};
 				break;
 			}
-	static constexpr FVector3 kNormals[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-	for (const AvatarBox &b : boxes) {
-		const int pi = partIndex[size_t(b.part)];
-		if (pi < 0 || size_t(pi) >= pose.size())
-			continue;
-		const FVector3 rot = rig.parts[size_t(pi)].rotation + pose[size_t(pi)].rotation; // degrés
-		// Les boîtes sont relatives à l'articulation (épaule, cou…) : elles tournent autour d'elle.
-		const FVector3 off = (rig.parts[size_t(pi)].pivot + pose[size_t(pi)].position) * inv; // blocs
-		const FVector3 &mn = b.min, &mx = b.max;
-		struct Corner {
-			FVector3 p;
-			int u, v; // 0 : u0/v0, 1 : u1/v1
-		};
-		// Même table de coins/UV que `BuildAvatarMesh` (sens antihoraire vu de l'extérieur).
-		const std::array<std::array<Corner, 4>, 6> faces = {{
-			{{{{mx.x, mn.y, mx.z}, 1, 1}, {{mx.x, mn.y, mn.z}, 0, 1}, {{mx.x, mx.y, mn.z}, 0, 0}, {{mx.x, mx.y, mx.z}, 1, 0}}},
-			{{{{mn.x, mn.y, mn.z}, 0, 1}, {{mn.x, mn.y, mx.z}, 1, 1}, {{mn.x, mx.y, mx.z}, 1, 0}, {{mn.x, mx.y, mn.z}, 0, 0}}},
-			{{{{mn.x, mx.y, mx.z}, 0, 1}, {{mx.x, mx.y, mx.z}, 1, 1}, {{mx.x, mx.y, mn.z}, 1, 0}, {{mn.x, mx.y, mn.z}, 0, 0}}},
-			{{{{mn.x, mn.y, mn.z}, 0, 0}, {{mx.x, mn.y, mn.z}, 1, 0}, {{mx.x, mn.y, mx.z}, 1, 1}, {{mn.x, mn.y, mx.z}, 0, 1}}},
-			{{{{mn.x, mn.y, mx.z}, 0, 1}, {{mx.x, mn.y, mx.z}, 1, 1}, {{mx.x, mx.y, mx.z}, 1, 0}, {{mn.x, mx.y, mx.z}, 0, 0}}},
-			{{{{mx.x, mn.y, mn.z}, 1, 1}, {{mn.x, mn.y, mn.z}, 0, 1}, {{mn.x, mx.y, mn.z}, 0, 0}, {{mx.x, mx.y, mn.z}, 1, 0}}},
-		}};
-		for (size_t f = 0; f < 6; ++f) {
-			FVector3 w[4];
-			float uu[4], vv[4];
-			for (size_t i = 0; i < 4; ++i) {
-				// Boîtes décrites face à −Z : demi-tour vers le repère du rig (+Z).
-				const FVector3 &c = faces[f][i].p;
-				w[i] = RotateEuler({-c.x, c.y, -c.z}, rot) + off;
-				uu[i] = (faces[f][i].u ? b.uv[f][2] : b.uv[f][0]) * su;
-				vv[i] = (faces[f][i].v ? b.uv[f][3] : b.uv[f][1]) * sv;
-			}
-			const FVector3 n = RotateEuler({-kNormals[f].x, kNormals[f].y, -kNormals[f].z}, rot);
-			for (size_t i : {0u, 1u, 2u, 0u, 2u, 3u})
-				out.push_back({w[i].x, w[i].y, w[i].z, n.x, n.y, n.z, uu[i], vv[i]});
-		}
-	}
+	std::vector<AvatarBox> kept;
+	std::ranges::copy_if(boxes, std::back_inserter(kept), [&](const AvatarBox &b) { return joints[size_t(b.part)].known; });
+	// Boîtes décrites face à −Z : demi-tour vers le repère du rig (+Z).
+	BuildAvatarBoxes(kept, textureWidth, textureHeight, [&](AvatarPart part, const FVector3 &p) {
+		const Joint &j = joints[size_t(part)];
+		return RotateEuler({-p.x, p.y, -p.z}, j.rotation) + j.offset;
+	}, out);
 }
 
 } // namespace voxel

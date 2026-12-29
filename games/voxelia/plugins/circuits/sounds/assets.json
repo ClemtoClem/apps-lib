@@ -1,0 +1,107 @@
+[
+	{
+		"type": "sound",
+		"id": "click_off",
+		"path": "sounds/click_off.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "click_on",
+		"path": "sounds/click_on.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "lever",
+		"path": "sounds/lever.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_0",
+		"path": "sounds/note_0.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_1",
+		"path": "sounds/note_1.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_10",
+		"path": "sounds/note_10.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_11",
+		"path": "sounds/note_11.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_2",
+		"path": "sounds/note_2.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_3",
+		"path": "sounds/note_3.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_4",
+		"path": "sounds/note_4.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_5",
+		"path": "sounds/note_5.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_6",
+		"path": "sounds/note_6.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_7",
+		"path": "sounds/note_7.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_8",
+		"path": "sounds/note_8.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_9",
+		"path": "sounds/note_9.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_crash",
+		"path": "sounds/note_crash.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_hihat",
+		"path": "sounds/note_hihat.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_kick",
+		"path": "sounds/note_kick.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "note_snare",
+		"path": "sounds/note_snare.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "piston_extend",
+		"path": "sounds/piston_extend.ogg"
+	},
+	{
+		"type": "sound",
+		"id": "piston_retract",
+		"path": "sounds/piston_retract.ogg"
+	}
+]

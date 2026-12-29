@@ -5,6 +5,7 @@
 // vérifier le décodage des accesseurs contre des données produites par un
 // exportateur réel.
 #include <cpp-maker/test.hpp>
+#include <dataio/base64.hpp>
 #include <dataio/documents/gltf.hpp>
 
 #include <cmath>
@@ -301,4 +302,61 @@ TEST(GltfWriter, RejectsInconsistentScenes) {
 	EXPECT_TRUE(gltf::ValidateScene(scene).Value().Contains("CUBICSPLINE"));
 	scene.animations[0].channels[0].interpolation = "LINEAR";
 	EXPECT_TRUE(gltf::ValidateScene(scene).IsNone());
+}
+
+TEST(Gltf, ReadsBinaryContainersDataUrisAndNodeTransforms) {
+	const auto dir = std::filesystem::temp_directory_path() / "apps_lib_glb_test";
+	std::filesystem::create_directories(dir);
+	std::vector<uint8_t> bin;
+	for (const float f : {0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 0.f}) {
+		const auto *p = reinterpret_cast<const uint8_t *>(&f);
+		bin.insert(bin.end(), p, p + 4);
+	}
+	bin.insert(bin.end(), {9, 8, 7, 6}); // image embarquée (octets quelconques)
+	const auto json = [&](const std::string &buffer) {
+		std::string s = R"({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],
+"nodes":[{"translation":[2,0,0],"children":[1]},{"mesh":0,"scale":[3,1,1]},{"mesh":0}],
+"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"images":[{"bufferView":1}],
+"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}],
+"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":4}],"buffers":[)" + buffer + "]}";
+		while (s.size() % 4)
+			s += ' ';
+		return s;
+	};
+	const auto check = [](const String &path) {
+		auto loaded = gltf::LoadFile(path);
+		ASSERT_TRUE(loaded.IsOk());
+		const gltf::Document &doc = loaded.Value();
+		auto positions = doc.ReadFloats(0);
+		ASSERT_TRUE(positions.IsOk());
+		EXPECT_EQ(positions.Value()[3], 1.f);
+		auto image = doc.ReadImage(0);
+		ASSERT_TRUE(image.IsOk());
+		EXPECT_TRUE(image.Value() == (std::vector<uint8_t>{9, 8, 7, 6}));
+		// Le nœud 2 est hors de la scène ; le nœud 1 hérite de la translation de son parent.
+		const auto instances = doc.Instances();
+		ASSERT_TRUE(instances.size() == 1);
+		EXPECT_EQ(instances[0].world[0], 3.f);
+		EXPECT_EQ(instances[0].world[12], 2.f);
+	};
+	{
+		const std::string text = json(R"({"byteLength":40})");
+		std::ofstream out(dir / "a.glb", std::ios::binary);
+		const auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char *>(&v), 4); };
+		out.write("glTF", 4), u32(2), u32(uint32_t(12 + 8 + text.size() + 8 + bin.size()));
+		u32(uint32_t(text.size())), out.write("JSON", 4), out.write(text.data(), long(text.size()));
+		u32(uint32_t(bin.size())), out.write("BIN\0", 4), out.write(reinterpret_cast<const char *>(bin.data()), long(bin.size()));
+	}
+	check(String((dir / "a.glb").string().c_str()));
+	{
+		std::ofstream out(dir / "b.gltf", std::ios::binary);
+		out << json("{\"byteLength\":40,\"uri\":\"data:application/octet-stream;base64," + Base64Encode(bin) + "\"}");
+	}
+	check(String((dir / "b.gltf").string().c_str()));
+	{ // conteneur coupé : une erreur, pas une lecture hors du fichier
+		std::ofstream out(dir / "c.glb", std::ios::binary);
+		out.write("glTF\2\0\0\0\xff\0\0\0\xff\xff\0\0JSON{}", 22);
+	}
+	EXPECT_TRUE(gltf::LoadFile(String((dir / "c.glb").string().c_str())).IsError());
+	std::filesystem::remove_all(dir);
 }

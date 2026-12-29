@@ -16,6 +16,7 @@
 
 #include "voxelia/commands/commands.hpp"
 #include "voxelia/game/game.hpp"
+#include "voxelia/game/rotation.hpp"
 
 namespace voxelia {
 
@@ -63,69 +64,6 @@ std::optional<std::pair<ecs::Entity, float>> PickEntityRay(ecs::World &ecs, cons
 	return best;
 }
 
-/// Pixels 16×16 (moyenne par blocs) d'une couche de texture de bloc.
-void LayerThumbnail(const std::vector<uint8_t> &layers, uint16_t layer, uint8_t *out16, int outPitch) {
-	constexpr int kStep = voxel::kTextureSize / 16;
-	const uint8_t *px = layers.data() + size_t(layer) * voxel::kTextureSize * voxel::kTextureSize * 4;
-	for (int y = 0; y < 16; ++y)
-		for (int x = 0; x < 16; ++x) {
-			uint32_t acc[4] = {};
-			for (int sy = 0; sy < kStep; ++sy)
-				for (int sx = 0; sx < kStep; ++sx) {
-					const uint8_t *q = px + (size_t(y * kStep + sy) * voxel::kTextureSize + size_t(x * kStep + sx)) * 4;
-					for (int k = 0; k < 4; ++k)
-						acc[k] += q[k];
-				}
-			uint8_t *o = out16 + size_t(y) * size_t(outPitch) + size_t(x) * 4;
-			for (int k = 0; k < 4; ++k)
-				o[k] = uint8_t(acc[k] / uint32_t(kStep * kStep));
-		}
-}
-
-/// Matrice de rotation autour de Y (colonne-majeure).
-math::FMatrix4 RotationY(float yaw) {
-	math::FMatrix4 m = math::FMatrix4::Identity();
-	m.m[0][0] = std::cos(yaw);
-	m.m[0][2] = std::sin(yaw);
-	m.m[2][0] = -std::sin(yaw);
-	m.m[2][2] = std::cos(yaw);
-	return m;
-}
-
-/// Rotation d'Euler (radians, X puis Y puis Z — convention de `voxel::RotateEulerXYZ`).
-math::FMatrix4 RotationXYZ(const math::FVector3 &r) {
-	const float cx = std::cos(r.x), sx = std::sin(r.x);
-	const float cy = std::cos(r.y), sy = std::sin(r.y);
-	const float cz = std::cos(r.z), sz = std::sin(r.z);
-	math::FMatrix4 m = math::FMatrix4::Identity();
-	// Rz · Ry · Rx (colonne-majeure ; Rx appliquée en premier).
-	m.m[0][0] = cy * cz;
-	m.m[0][1] = cy * sz;
-	m.m[0][2] = -sy;
-	m.m[1][0] = sx * sy * cz - cx * sz;
-	m.m[1][1] = sx * sy * sz + cx * cz;
-	m.m[1][2] = sx * cy;
-	m.m[2][0] = cx * sy * cz + sx * sz;
-	m.m[2][1] = cx * sy * sz - sx * cz;
-	m.m[2][2] = cx * cy;
-	return m;
-}
-
-/// Nom d'animation d'un état de l'avatar (cherché dans les animations du rig édité).
-const char *AvatarAnimName(voxel::AvatarState s) {
-	switch (s) {
-	case voxel::AvatarState::Walk: return "walk";
-	case voxel::AvatarState::Crouch: return "crouch";
-	case voxel::AvatarState::Sit: return "sit";
-	case voxel::AvatarState::Sleep: return "sleep";
-	case voxel::AvatarState::Swim: return "swim";
-	case voxel::AvatarState::FreeFall: return "freefall";
-	case voxel::AvatarState::Fly: return "fly";
-	case voxel::AvatarState::Climb: return "climb";
-	case voxel::AvatarState::Ride: return "ride";
-	default: return "idle";
-	}
-}
 } // namespace
 
 const char *WeatherId(WeatherKind w) noexcept {
@@ -225,7 +163,6 @@ bool Game::Open(const fs::path &worldDir, const WorldSettings &world, GameOption
 	}
 	// Avatar du joueur (skin + objets tenus + armure) : maillage posé à chaque image.
 	if (!m_options.headless)
-		RefreshAvatarTexture();
 	m_timeOfDay = std::strtof(m_world->Storage().GetMeta("time", std::to_string(world.startTime)).c_str(), nullptr);
 	m_weather = ParseWeather(m_world->Storage().GetMeta("weather", "clear")).value_or(WeatherKind::Clear);
 	m_weatherTimer = std::max(5.f, std::strtof(m_world->Storage().GetMeta("weatherTimer", "120").c_str(), nullptr));
@@ -394,12 +331,6 @@ void Game::SetupScriptGenerator(bool newPlayer) {
 void Game::SetPlayerSkin(std::string_view id) {
 	if (m_player)
 		m_ecs.Add(m_player, voxel::Skin{std::string(id)});
-	UploadPlayerSkin();
-}
-
-void Game::UploadPlayerSkin() {
-	m_avatarTextureKey.clear(); // force la reconstruction de la texture de l'avatar
-	RefreshAvatarTexture();
 }
 
 void Game::ReloadPlugins() {
@@ -546,6 +477,9 @@ void Game::Update(const PlayerInput &in, float dt) {
 	if (m_content.features.Revision() != m_featureRevision)
 		ApplyEngineFeatures();
 	m_input = Dead() || ModalOpen() || m_frozen ? PlayerInput{} : in;
+	const int emote = Dead() || m_frozen ? 0 : std::exchange(m_queuedEmote, 0);
+	if (emote)
+		m_input.gesture = emote;
 	// Mort (ou immobilisé par un administrateur) : plus de commandes.
 	if (!m_options.headless) {
 		PlayerInput none{};
@@ -554,7 +488,10 @@ void Game::Update(const PlayerInput &in, float dt) {
 			none.lookDY = in.lookDY;
 		}
 		const bool stopped = Dead() || m_frozen;
-		UpdatePlayer(stopped ? none : in, dt);
+		PlayerInput keys = stopped ? none : in;
+		if (emote)
+			keys.gesture = emote;
+		UpdatePlayer(keys, dt);
 		Interact(stopped ? none : in, dt);
 	}
 	if (m_options.headless)
@@ -666,8 +603,7 @@ void Game::UpdatePlayer(const PlayerInput &in, float dt) {
 	}
 	if (in.cycleCamera)
 		m_cameraMode = CameraMode((uint8_t(m_cameraMode) + 1) % uint8_t(CameraMode::Count));
-	if (in.gesture > 0 && in.gesture < int(voxel::AvatarGesture::Count))
-		PlayGesture(voxel::AvatarGesture(in.gesture));
+	PlayEmote(in.gesture);
 	if (in.swapHands)
 		std::swap(m_slots[size_t(m_hotbarIndex) % kHotbarSlots], m_offhand);
 
@@ -1566,6 +1502,16 @@ void Game::StandUp() {
 	m_fallStartY = t->position.y;
 }
 
+void Game::PlayEmote(int code) {
+	if (code > 0 && code < int(voxel::AvatarGesture::Count))
+		return PlayGesture(voxel::AvatarGesture(code));
+	if (code < kEmoteExpression)
+		return;
+	ApplyEmote(m_avatar, code);
+	if (m_options.sink)
+		m_options.sink->Gesture(m_player, code);
+}
+
 void Game::PlayGesture(voxel::AvatarGesture g) {
 	if (g == voxel::AvatarGesture::None || g >= voxel::AvatarGesture::Count)
 		return;
@@ -1644,6 +1590,26 @@ void Game::UpdateAvatar(const PlayerInput &in, float dt) {
 	ai.holdingRight = !Held(true).Empty();
 	ai.holdingLeft = !m_offhand.Empty();
 	m_pose = voxel::BlendPose(m_pose, voxel::ComputeAvatarPose(ai), 1.f - std::exp(-dt * 14.f));
+	if (!m_options.headless) {
+		avatar::ExpressionInputs face;
+		const auto *h = m_ecs.Get<voxel::Health>(m_player);
+		face.dead = Dead() || state == S::Sleep; // yeux fermés
+		if (h) {
+			if (m_avatar.health >= 0.f && h->current > m_avatar.health + 0.4f)
+				m_avatar.healTime = 1.2f;
+			m_avatar.health = h->current;
+		}
+		if (m_hurtFlash > 0.f)
+			m_avatar.hurtTime = std::max(m_avatar.hurtTime, 0.6f);
+		face.emote = m_gesture != voxel::AvatarGesture::None && m_gesture != voxel::AvatarGesture::EquipArmor ? 1.f : 0.f;
+		face.sprinting = state == S::Walk && m_horizontalSpeed > 5.2f;
+		face.jump = !b->onGround && !m_flying && v->value.y > 0.5f ? 1.f : 0.f;
+		face.fall = state == S::FreeFall ? 1.f : 0.f;
+		face.attack = m_swing < 1.f ? 1.f : 0.f;
+		face.inventoryFull = std::ranges::none_of(m_slots, &ItemStack::Empty);
+		UpdateExpression(m_avatar, face, m_bodyOrigin + math::FVector3{0.f, 0.75f, 0.f}, m_bodyYaw, dt);
+		SoilAvatar(m_avatar, t->position - math::FVector3{0.f, b->halfExtents.y, 0.f}, inLiquid, b->onGround && m_horizontalSpeed > 0.5f, dt);
+	}
 
 	// Sommeil : la nuit passe après quelques secondes au lit.
 	if (m_bed) {
@@ -1996,108 +1962,6 @@ void Game::PlaySound(std::string sound, const math::FVector3 &at, float volume) 
 	m_oneShots.push_back({(uint64_t(1) << 62) | m_nextSoundKey++, std::move(sound), at, volume, 3.f});
 }
 
-// ── Avatar : texture (skin + objets tenus + armure) et maillage posé ─────────
-
-void Game::RefreshAvatarTexture() {
-	const auto *skin = m_ecs.Get<voxel::Skin>(m_player);
-	const ItemStack &right = Held(true), &left = m_offhand;
-	std::string key = std::format("{}|{}|{}", skin ? skin->id : std::string(), right.Empty() ? 0u : right.id, left.Empty() ? 0u : left.id);
-	for (const ItemStack &a : m_armor)
-		key += std::format("|{}", a.Empty() ? 0u : a.id);
-	if (key == m_avatarTextureKey)
-		return;
-	m_avatarTextureKey = key;
-	// Atlas 128×64 : skin (64×64) à gauche ; objets tenus et couleurs d'armure à droite.
-	constexpr int kW = 128, kH = 64;
-	std::vector<uint8_t> px(size_t(kW) * kH * 4, 0);
-	auto put = [&](int x, int y, const uint8_t *rgba) { std::memcpy(&px[(size_t(y) * kW + size_t(x)) * 4], rgba, 4); };
-	if (auto path = m_content.PlayerSkinPath(skin ? std::string_view(skin->id) : std::string_view{}))
-			if (auto img = sdl3::LoadImageRgba(*path)) {
-				const sdl3::Surface &skinImg = img.Value();
-				if (skinImg.GetWidth() == 64 && (skinImg.GetHeight() == 64 || skinImg.GetHeight() == 32)) {
-					for (int y = 0; y < skinImg.GetHeight(); ++y)
-						for (int x = 0; x < 64; ++x)
-							put(x, y, &skinImg.Pixels()[(size_t(y) * 64 + size_t(x)) * 4]);
-					if (skinImg.GetHeight() == 32) // ancien format : bras et jambe gauches = droits
-						for (int y = 0; y < 16; ++y)
-							for (int x = 0; x < 16; ++x) {
-								uint8_t leg[4], arm[4];
-								std::memcpy(leg, &px[(size_t(16 + y) * kW + size_t(x)) * 4], 4);
-								std::memcpy(arm, &px[(size_t(16 + y) * kW + size_t(40 + x)) * 4], 4);
-								put(16 + x, 48 + y, leg);
-								put(32 + x, 48 + y, arm);
-							}
-				}
-			}
-	auto item = [&](const ItemStack &s, int row) {
-		if (s.Empty())
-			return;
-		uint8_t *side = &px[(size_t(row) * kW + 64) * 4];
-		uint8_t *top = &px[(size_t(row) * kW + 80) * 4];
-		if (IsBlockItem(s.id)) {
-			const voxel::BlockDef &def = m_content.blocks.Get(voxel::BlockId(s.id));
-			LayerThumbnail(m_content.textureLayers, def.layers[size_t(voxel::Face::NegZ)], side, kW * 4);
-			LayerThumbnail(m_content.textureLayers, def.layers[size_t(voxel::Face::PosY)], top, kW * 4);
-		} else if (const ItemDef *d = m_content.Item(s.id); d && d->icon.size() == 16 * 16 * 4) {
-			for (int y = 0; y < 16; ++y)
-				std::memcpy(side + size_t(y) * kW * 4, &d->icon[size_t(y) * 16 * 4], 16 * 4);
-		}
-	};
-	item(right, 0);
-	item(left, 16);
-	for (size_t a = 0; a < m_armor.size(); ++a) {
-		const ItemDef *d = m_content.Item(m_armor[a].id);
-		if (!d || m_armor[a].Empty())
-			continue;
-		for (int y = 0; y < 8; ++y)
-			for (int x = 0; x < 8; ++x) {
-				const float shade = 0.82f + 0.18f * float((x * 7 + y * 13) % 5) / 4.f; // grain discret
-				const uint8_t c[4] = {uint8_t(float(d->color.r) * shade), uint8_t(float(d->color.g) * shade), uint8_t(float(d->color.b) * shade), 255};
-				put(96 + int(a) * 8 + x, y, c);
-			}
-	}
-	m_avatarAtlas = std::move(px);
-	if (m_avatarModelHandle) // nouvelle image : re-téléversée à la prochaine image
-		m_renderer->ReleaseModel(m_avatarModelHandle);
-	m_avatarModelHandle = 0;
-}
-
-void Game::EnsureAvatarRig() {
-	const voxel::PluginInfo *core = m_content.plugins.Find("vanilla");
-	fs::path path = core ? core->directory / "models" / "player_avatar.json" : fs::path{};
-	if (path != m_avatarRigPath) {
-		m_avatarRigPath = path;
-		m_avatarRig.reset();
-		m_avatarRigMtime = {};
-		m_avatarModelHandle = 0;
-	}
-	if (path.empty())
-		return;
-	std::error_code ec;
-	const auto mtime = fs::last_write_time(path, ec);
-	if (ec || mtime == m_avatarRigMtime)
-		return;
-	m_avatarRigMtime = mtime;
-	m_avatarRig.reset();
-	if (auto parsed = dataio::LoadJsonFile(path.string()))
-		if (auto rig = voxel::ParseRig(parsed.Value()))
-			m_avatarRig = std::move(rig.Value());
-	// Nouveau contenu : le rig (s'il existe) sera re-téléversé à la prochaine image.
-	m_avatarModelHandle = 0;
-}
-
-std::vector<voxel::PartOffset> Game::AvatarRigPose() const {
-	const voxel::Model &m = *m_avatarRig;
-	// Animation nommée selon l'état, puis « idle », puis « stand ».
-	const char *primary = AvatarAnimName(m_avatarState);
-	for (const char *candidate : {primary, "idle", "stand"}) {
-		for (const voxel::Animation &a : m.animations)
-			if (a.name == candidate)
-				return voxel::SamplePose(m, &a, m_animTime);
-	}
-	return voxel::AvatarPoseForRig(m_pose, m);
-}
-
 const Game::EntityVisual &Game::VisualOf(std::string_view kind, std::string_view skinId) {
 	const std::string key = skinId.empty() ? std::string(kind) : std::format("{}|{}", kind, skinId);
 	if (const auto it = m_entityVisuals.find(key); it != m_entityVisuals.end())
@@ -2184,89 +2048,6 @@ void Game::ReloadEntityModels() {
 	m_entityVisuals.clear();
 }
 
-void Game::BuildAvatar(std::vector<voxel::ModelVertex> &out) {
-	RefreshAvatarTexture();
-	EnsureAvatarRig();
-	const bool firstPerson = !m_avatarThirdPerson && m_cameraMode == CameraMode::FirstPerson && !m_cameraOverride;
-	// Boîtes attachées (objets tenus, armure) : mêmes pour l'avatar procédural et le rig.
-	std::vector<voxel::AvatarBox> extras;
-	auto heldBox = [&](const ItemStack &s, bool rightHand, float row) {
-		if (s.Empty() || m_avatarState == voxel::AvatarState::Ride) // les mains tiennent le volant
-			return;
-		const std::array<float, 4> side{64.f, row, 80.f, row + 16.f}, top{80.f, row, 96.f, row + 16.f};
-		// En vue subjective, l'objet est un peu plus petit et avancé pour ne pas masquer l'écran.
-		extras.push_back(voxel::AvatarHeldBox(rightHand, !IsBlockItem(s.id), side, top, firstPerson ? 0.56f : 1.f, firstPerson ? -0.14f : 0.f));
-	};
-	heldBox(Held(true), true, 0.f);
-	heldBox(m_offhand, false, 16.f);
-	using P = voxel::AvatarPart;
-	auto armor = [&](ArmorSlot slot, std::initializer_list<P> parts, float inflate) {
-		if (m_armor[size_t(slot)].Empty())
-			return;
-		const float u = 96.f + float(slot) * 8.f;
-		for (P part : parts) {
-			voxel::AvatarBox box = voxel::AvatarPartBox(part, inflate);
-			for (auto &f : box.uv)
-				f = {u + 1.f, 1.f, u + 7.f, 7.f};
-			if (slot == ArmorSlot::Feet) // bottes : bas des jambes
-				box.max.y = box.min.y + 0.24f;
-			extras.push_back(box);
-		}
-	};
-	armor(ArmorSlot::Head, {P::Head}, 0.05f);
-	armor(ArmorSlot::Chest, {P::Body, P::ArmRight, P::ArmLeft}, 0.045f);
-	armor(ArmorSlot::Legs, {P::LegRight, P::LegLeft}, 0.035f);
-	armor(ArmorSlot::Feet, {P::LegRight, P::LegLeft}, 0.055f);
-	if (firstPerson) // la tête (et ce qui s'y attache) est masquée en vue subjective
-		std::erase_if(extras, [](const voxel::AvatarBox &b) { return b.part == P::Head; });
-
-	// Avatar édité (rig) : forme + animations ; le maillage suit la pose à chaque image.
-	if (m_avatarRig && !m_avatarRig->parts.empty()) {
-		const std::vector<voxel::PartOffset> pose = AvatarRigPose();
-		// Tête masquée en vue subjective.
-		int headPart = -1;
-		if (firstPerson)
-			for (size_t i = 0; i < m_avatarRig->parts.size(); ++i)
-				if (m_avatarRig->parts[i].name == "head") {
-					headPart = int(i);
-					break;
-				}
-		const bool headWasVisible = headPart >= 0 && m_avatarRig->parts[size_t(headPart)].visible;
-		if (headPart >= 0)
-			m_avatarRig->parts[size_t(headPart)].visible = false;
-		std::vector<voxel::ModelVertex> verts;
-		voxel::BuildModelMesh(*m_avatarRig, pose, verts);
-		if (headPart >= 0)
-			m_avatarRig->parts[size_t(headPart)].visible = headWasVisible;
-		// Le rig (textureWidth 64) est posé sur l'atlas 128×64 : peau dans la moitié gauche.
-		const float su = float(m_avatarRig->textureWidth) / 128.f;
-		const float sv = float(m_avatarRig->textureHeight) / 64.f;
-		for (voxel::ModelVertex &v : verts) {
-			v.u *= su;
-			v.v *= sv;
-		}
-		// Objets tenus et armure (UV déjà normalisés sur l'atlas 128×64).
-		voxel::BuildAvatarExtrasMesh(*m_avatarRig, pose, extras, 128.f, 64.f, verts);
-		out.insert(out.end(), verts.begin(), verts.end());
-		return;
-	}
-
-	voxel::AvatarMeshOptions opt;
-	opt.head = !firstPerson;
-	opt.textureWidth = 128.f;
-	opt.textureHeight = 64.f;
-	if (!opt.head)
-		opt.armThickness = 0.72f; // première personne : bras moins envahissants
-	opt.extras = std::move(extras);
-	std::vector<voxel::AvatarVertex> verts;
-	verts.reserve(600);
-	voxel::BuildAvatarMesh(m_pose, opt, verts);
-	static_assert(sizeof(voxel::AvatarVertex) == sizeof(voxel::ModelVertex));
-	const size_t first = out.size();
-	out.resize(first + verts.size());
-	std::memcpy(out.data() + first, verts.data(), verts.size() * sizeof(voxel::ModelVertex));
-}
-
 void Game::CollectLights(const math::FVector3 &eye, std::vector<voxel::PointLight> &out) {
 	out.clear();
 	std::vector<std::pair<float, voxel::PointLight>> all;
@@ -2289,6 +2070,10 @@ void Game::CollectLights(const math::FVector3 &eye, std::vector<voxel::PointLigh
 		light.radius = 0.5f;
 		all.push_back({d, light});
 	});
+	AvatarLights(m_avatar, all, eye);
+	for (const auto &[id, p] : m_puppets)
+		if (p.player)
+			AvatarLights(p.view, all, eye);
 	const size_t n = std::min(all.size(), voxel::kMaxPointLights);
 	std::ranges::partial_sort(all, all.begin() + std::ptrdiff_t(n), {}, &std::pair<float, voxel::PointLight>::first);
 	for (size_t i = 0; i < n; ++i)
@@ -2775,56 +2560,28 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 	// Avatar du joueur (skin animée) — à la première personne, la caméra est sur le visage :
 	// corps, bras, jambes et objets tenus visibles, sans la tête. L'aperçu du menu n'en a pas.
 	if (const auto *t = m_ecs.Get<voxel::Transform>(m_player); t && !m_options.preview) {
-		const size_t first = m_sceneVertices.size();
-		const bool wasThird = m_avatarThirdPerson;
-		m_avatarThirdPerson = thirdPersonAvatar;
-		BuildAvatar(m_sceneVertices);
-		m_avatarThirdPerson = wasThird;
-		if (!m_avatarModelHandle && !m_avatarAtlas.empty())
-			m_avatarModelHandle = m_renderer->UploadModel(std::format("avatar:{}", ++m_avatarAtlasRevision), m_avatarAtlas, 128, 64);
-		const bool rig = m_avatarRig && !m_avatarRig->parts.empty();
-		// Rig édité (comme ceux des plugins) : modélisé face à +Z, le joueur regarde vers −Z. Le demi-tour
-		// est fait en premier : l'inclinaison du corps (nage, vol) reste dans le sens du joueur.
+		// Le demi-tour, l'inclinaison dans un véhicule et la gravité inversée s'appliquent au corps entier.
 		const auto *standing = m_ecs.Get<voxel::Body>(m_player);
-		const float sink = thirdPersonAvatar && standing && standing->onGround && !m_riding && !m_seat && !m_bed && m_playerGravity > 0.f ? SlopeSink(t->position, standing->halfExtents) : 0.f;
+		const bool firstPerson = !thirdPersonAvatar && m_cameraMode == CameraMode::FirstPerson && !m_cameraOverride;
+		const float sink = !firstPerson && standing && standing->onGround && !m_riding && !m_seat && !m_bed && m_playerGravity > 0.f ? SlopeSink(t->position, standing->halfExtents) : 0.f;
 		const float flip = m_flip * m_flip * (3.f - 2.f * m_flip) * math::PI; // gravité inversée : tête en bas
-		const math::FMatrix4 body = math::FMatrix4::Translation(m_bodyOrigin + math::FVector3{0.f, sink, 0.f}) * RotationY(m_bodyYaw) *
+		const math::FVector3 origin = m_bodyOrigin + math::FVector3{0.f, sink, 0.f};
+		const math::FMatrix4 body = math::FMatrix4::Translation(origin) * RotationY(m_bodyYaw) *
 									(m_riding ? RotationXYZ({m_riding->pitch, 0.f, 0.f}) * RotationXYZ({0.f, 0.f, m_riding->roll}) : RotationXYZ({0.f, 0.f, flip}));
-		const math::FMatrix4 model = rig ? body * math::FMatrix4::Translation(m_pose.rootOffset) * RotationXYZ(m_pose.rootRotation) * RotationY(math::PI) : body;
-		emitModel(m_avatarModelHandle, model, tintAt(t->position), first);
+		const auto *skin = m_ecs.Get<voxel::Skin>(m_player);
+		const AvatarGear gear{Held(true), m_offhand, m_armor};
+		DrawAvatar({.view = m_avatar, .gear = gear, .skin = skin ? std::string_view(skin->id) : std::string_view{}, .pose = m_pose, .state = m_avatarState, .animTime = m_animTime, .walkPhase = m_walkPhase,
+					.origin = origin, .yaw = m_bodyYaw, .body = body, .tint = tintAt(t->position), .distance = (origin - eye).Length(), .firstPerson = firstPerson, .animate = true});
 	}
 	// Autres joueurs : même dessin que le joueur local, avec leur apparence, leur posture et leurs objets.
 	for (auto &[id, p] : m_puppets) {
 		const auto *t = m_ecs.Get<voxel::Transform>(p.entity);
 		if (!p.player || !t || (t->position - eye).Length() > 96.f)
 			continue;
-		ItemStack heldNow = p.held ? ItemStack{p.held, 1} : ItemStack{}, offNow = p.offhand ? ItemStack{p.offhand, 1} : ItemStack{};
-		std::array<ItemStack, size_t(ArmorSlot::Count)> armorNow{};
-		for (size_t a = 0; a < armorNow.size() && a < p.armor.size(); ++a)
-			armorNow[a] = p.armor[a] ? ItemStack{p.armor[a], 1} : ItemStack{};
-		CameraMode view = CameraMode::ThirdBack;
-		auto exchange = [&] { // les champs de l'avatar, le temps du dessin
-			std::swap(m_player, p.entity);
-			std::swap(m_slots[size_t(m_hotbarIndex) % kHotbarSlots], heldNow);
-			std::swap(m_offhand, offNow);
-			std::swap(m_armor, armorNow);
-			std::swap(m_pose, p.pose);
-			std::swap(m_avatarState, p.state);
-			std::swap(m_animTime, p.animTime);
-			std::swap(m_avatarTextureKey, p.textureKey);
-			std::swap(m_avatarAtlas, p.atlas);
-			std::swap(m_avatarModelHandle, p.model);
-			std::swap(m_cameraMode, view);
-		};
-		const size_t first = m_sceneVertices.size();
-		exchange();
-		BuildAvatar(m_sceneVertices);
-		if (!m_avatarModelHandle && !m_avatarAtlas.empty())
-			m_avatarModelHandle = m_renderer->UploadModel(std::format("avatar:{}", ++m_avatarAtlasRevision), m_avatarAtlas, 128, 64);
-		const uint64_t handle = m_avatarModelHandle;
-		const voxel::AvatarPose pose = m_pose;
-		exchange();
-		const bool rig = m_avatarRig && !m_avatarRig->parts.empty();
+		const float distance = (t->position - eye).Length();
+		p.view.drawn = false;
+		if (!thirdPersonAvatar && distance > 6.f && (t->position - eye).Dot(m_camera.Forward()) < 0.2f * distance)
+			continue; // derrière la caméra
 		// Assis dans un véhicule : le corps penche avec lui.
 		math::FMatrix4 lean = RotationXYZ({0.f, 0.f, p.flipped ? math::PI : 0.f});
 		float facing = t->yaw;
@@ -2840,8 +2597,14 @@ voxel::SceneContent Game::BuildSceneContent(const math::FVector3 &eye, float day
 		const auto *puppetBody = m_ecs.Get<voxel::Body>(p.entity);
 		const float sink = puppetBody && p.speed < 12.f && (p.state == voxel::AvatarState::Stand || p.state == voxel::AvatarState::Walk) ? SlopeSink(t->position, puppetBody->halfExtents) : 0.f;
 		const math::FMatrix4 body = math::FMatrix4::Translation(t->position + math::FVector3{0.f, sink + (p.crouching ? (p.flipped ? -0.15f : 0.15f) : 0.f), 0.f}) * RotationY(facing) * lean;
-		const math::FMatrix4 model = rig ? body * math::FMatrix4::Translation(pose.rootOffset) * RotationXYZ(pose.rootRotation) * RotationY(math::PI) : body;
-		emitModel(handle, model, tintAt(t->position), first);
+		AvatarGear gear;
+		gear.right = p.held ? ItemStack{p.held, 1} : ItemStack{};
+		gear.left = p.offhand ? ItemStack{p.offhand, 1} : ItemStack{};
+		for (size_t a = 0; a < gear.armor.size() && a < p.armor.size(); ++a)
+			gear.armor[a] = p.armor[a] ? ItemStack{p.armor[a], 1} : ItemStack{};
+		const auto *skin = m_ecs.Get<voxel::Skin>(p.entity);
+		DrawAvatar({.view = p.view, .gear = gear, .skin = skin ? std::string_view(skin->id) : std::string_view{}, .pose = p.pose, .state = p.state, .animTime = p.animTime, .walkPhase = p.walkPhase,
+					.origin = t->position, .yaw = facing, .body = body, .tint = tintAt(t->position), .distance = distance, .firstPerson = false, .animate = distance < 24.f});
 	}
 	return {m_sceneVertices, m_sceneDraws, m_sceneDetail};
 }

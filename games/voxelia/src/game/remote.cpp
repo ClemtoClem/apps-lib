@@ -35,8 +35,7 @@ void Game::RemovePuppet(uint64_t id) {
 	const auto it = m_puppets.find(id);
 	if (it == m_puppets.end())
 		return;
-	if (it->second.model && m_renderer)
-		m_renderer->ReleaseModel(it->second.model);
+	ReleaseAvatar(it->second.view);
 	if (m_ecs.IsAlive(it->second.entity))
 		m_world->DespawnEntity(it->second.entity);
 	m_puppets.erase(it);
@@ -92,6 +91,21 @@ void Game::UpdatePuppets(float dt) {
 		in.holdingRight = p.held != 0;
 		in.holdingLeft = p.offhand != 0;
 		p.pose = voxel::BlendPose(p.pose, voxel::ComputeAvatarPose(in), std::min(1.f, dt * 14.f));
+		if ((t->position - m_camera.position).LengthSq() > 48.f * 48.f)
+			continue; // trop loin pour lire un visage
+		// Les déclencheurs se lisent sur l'état reçu : l'expression n'est pas envoyée.
+		using S = voxel::AvatarState;
+		const auto *b = m_ecs.Get<voxel::Body>(p.entity);
+		const bool ground = b && b->onGround;
+		avatar::ExpressionInputs face;
+		face.dead = p.state == S::Sleep;
+		face.emote = p.gesture != voxel::AvatarGesture::None && p.gesture != voxel::AvatarGesture::EquipArmor ? 1.f : 0.f;
+		face.sprinting = p.state == S::Walk && p.speed > 5.2f;
+		face.jump = !ground && p.state != S::Fly && d.y > 0.5f * dt ? 1.f : 0.f;
+		face.fall = p.state == S::FreeFall ? 1.f : 0.f;
+		face.attack = p.swing < 1.f ? 1.f : 0.f;
+		UpdateExpression(p.view, face, t->position + math::FVector3{0.f, 0.75f, 0.f}, t->yaw, dt);
+		SoilAvatar(p.view, t->position - math::FVector3{0.f, 0.9f, 0.f}, p.state == S::Swim, ground && p.speed > 0.5f, dt);
 	}
 }
 

@@ -1,0 +1,62 @@
+{
+	"id": "bomber",
+	"name": "plugin.bomber.name",
+	"author": "voxelia, MisterE, threehymns",
+	"version": "1.0.0",
+	"kind": "game",
+	"priority": 5,
+	"category": "plugin.bomber.category",
+	"description": "plugin.bomber.description",
+	"dependencies": [
+		"vanilla",
+		"toolkit"
+	],
+	"tags": [
+		"bomber",
+		"arcade",
+		"pvp"
+	],
+	"generators": [
+		{
+			"id": "arenas",
+			"base": "empty",
+			"name": "generator.bomber.arenas.name",
+			"description": "generator.bomber.arenas.description"
+		}
+	],
+	"settings": [
+		{
+			"id": "rivals",
+			"type": "int",
+			"default": 3,
+			"min": 0,
+			"max": 11,
+			"label": "plugin.bomber.setting.rivals.label",
+			"description": "plugin.bomber.setting.rivals.description"
+		},
+		{
+			"id": "skill",
+			"type": "int",
+			"default": 2,
+			"min": 1,
+			"max": 3,
+			"label": "plugin.bomber.setting.skill.label",
+			"description": "plugin.bomber.setting.skill.description"
+		},
+		{
+			"id": "sudden",
+			"type": "int",
+			"default": 180,
+			"min": 30,
+			"max": 1800,
+			"label": "plugin.bomber.setting.sudden.label",
+			"unit": "plugin.bomber.setting.sudden.unit"
+		},
+		{
+			"id": "forest",
+			"type": "bool",
+			"default": true,
+			"label": "plugin.bomber.setting.forest.label"
+		}
+	]
+}

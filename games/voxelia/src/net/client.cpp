@@ -315,9 +315,40 @@ void Client::Handle(const Frame &f) {
 			m_game->StartSwing(root, from, orient);
 		break;
 	}
+	case ToClient::AvatarRef: {
+		const uint64_t id = r.U64(), hash = r.U64();
+		if (!r.Ok() || id == m_self)
+			break;
+		m_avatarOf[id] = hash;
+		if (!m_avatars.contains(hash)) {
+			m_avatars[hash] = nullptr;
+			Writer w;
+			w.U64(hash);
+			m_link->Send(ToServer::AvatarNeed, w);
+		}
+		DressPuppet(id);
+		break;
+	}
+	case ToClient::AvatarData: {
+		const uint64_t hash = r.U64();
+		const std::string code = r.Text(kMaxAppearance);
+		if (const auto it = m_avatars.find(hash); r.Ok() && it != m_avatars.end())
+			if (auto look = avatar::DecodeShareCode(code)) { // déjà contrôlée par le serveur, bornée ici aussi
+				it->second = std::make_shared<const avatar::Appearance>(std::move(*look));
+				for (const auto &[id, of] : m_avatarOf)
+					if (of == hash)
+						DressPuppet(id);
+			}
+		break;
+	}
 	case ToClient::Gesture: {
 		const uint64_t id = r.U64();
 		const int gesture = r.U8();
+		if (gesture >= kEmoteExpression) {
+			if (const auto it = m_game->Puppets().find(id); it != m_game->Puppets().end())
+				Game::ApplyEmote(it->second.view, gesture);
+			break;
+		}
 		if (const auto it = m_game->Puppets().find(id); it != m_game->Puppets().end() && gesture > 0 && gesture < int(voxel::AvatarGesture::Count)) {
 			it->second.gesture = voxel::AvatarGesture(gesture);
 			it->second.gestureTime = 0.f;
@@ -519,6 +550,7 @@ void Client::HandleEntities(Reader &r) {
 		if (fresh && player) {
 			p.name = name;
 			p.role = role < kRoleCount ? Role(role) : Role::Visitor;
+			DressPuppet(id);
 		}
 		Reader b(body);
 		const math::FVector3 at = b.Vec();
@@ -538,7 +570,7 @@ void Client::HandleEntities(Reader &r) {
 		p.time = 0.f;
 		if (auto *h = m_game->Ecs().Get<voxel::Health>(p.entity)) {
 			if (!fresh && health < h->current - 0.01f)
-				m_game->MarkHurt(p.entity);
+				m_game->MarkHurt(p.entity), p.view.hurtTime = 0.6f;
 			h->max = std::max(h->max, health);
 			h->current = health;
 		}
@@ -781,6 +813,29 @@ void Client::Command(std::string_view line) {
 	Writer w;
 	w.Text(text);
 	m_link->Send(ToServer::Command, w);
+}
+
+void Client::SendAppearance(const avatar::Appearance &look) {
+	if (m_stage != Stage::Playing)
+		return;
+	const std::string code = avatar::EncodeShareCode(look);
+	if (code.size() > kMaxAppearance)
+		return m_game->ReceiveSay(i18n::Msg("server.avatar.too_large"), sdl3::Color::FromName("orange").value_or(sdl3::Color{}));
+	Writer w;
+	w.Text(code);
+	m_link->Send(ToServer::Appearance, w);
+}
+
+void Client::DressPuppet(uint64_t id) {
+	const auto of = m_avatarOf.find(id);
+	const auto it = m_game->Puppets().find(id);
+	if (of == m_avatarOf.end() || it == m_game->Puppets().end())
+		return;
+	const auto look = m_avatars.find(of->second);
+	if (look == m_avatars.end() || !look->second)
+		return;
+	it->second.view.look = look->second;
+	m_game->Ecs().Add(it->second.entity, voxel::Skin{look->second->baseSkin});
 }
 
 void Client::DropItem(uint32_t item, int count) {

@@ -1,0 +1,14 @@
+[
+	{
+		"type": "item",
+		"id": "bomb",
+		"displayName": "item.bomber.bomb.name",
+		"icon": "bomber:items/bomb_placed",
+		"tags": [
+			"bomber"
+		],
+		"maxStack": 64,
+		"onUse": "bomber:place",
+		"description": "item.bomber.bomb.description"
+	}
+]

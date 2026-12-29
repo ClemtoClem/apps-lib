@@ -1,0 +1,14 @@
+{
+	"kind": "config",
+	"groups": {
+		"circuits": {
+			"values": {
+				"circuits": {
+					"blocks": {"*": {"role": "choice source load note tnt", "on": "bool =false", "other": "ref block"}},
+					"instruments": {"*": "sound"},
+					"fixed": ["tag"]
+				}
+			}
+		}
+	}
+}

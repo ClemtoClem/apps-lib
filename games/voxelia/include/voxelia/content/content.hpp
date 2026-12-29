@@ -217,6 +217,8 @@ struct Content {
 	/// Texture de la skin du joueur `id` (skin déclarée, ou texture directe) ; à défaut, celle de
 	/// la première skin du catalogue — l'avatar n'est jamais invisible faute de skin choisie.
 	[[nodiscard]] std::optional<fs::path> PlayerSkinPath(std::string_view id) const;
+	/// Pixels de ce skin au format 64×64 RGBA ; vide si l'image est illisible.
+	[[nodiscard]] std::vector<uint8_t> PlayerSkinPixels(std::string_view id) const;
 	/// Charge les templates JSON (`templates/**/*.json`) des plugins.
 	void LoadTemplates();
 	/// Charge les définitions d'entités (un fichier par entité dans `entities/`, + ancien `creatures/`),

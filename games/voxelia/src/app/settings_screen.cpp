@@ -748,11 +748,7 @@ ui::WidgetBuilder BuildPauseModal(App &app) {
 				app.screen = Screen::Settings;
 			}),
 			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PERSON)).Id("pause.skin").OnClick([&app] {
-				app.selectedSkin = app.settings.playerSkin;
-				app.skinQuery.clear();
-				app.skinPage = 0;
-				app.skinReturn = Screen::Paused;
-				app.screen = Screen::Skins;
+				app.OpenAvatarStudio(Screen::Paused);
 			}),
 			ui::MenuButton("", "", ui::icons::Codepoint(ui::icons::MaterialIcons::PUBLIC)).Id("pause.worldsettings").OnClick([&app] {
 				app.editWorld = app.game->WorldInfo();

@@ -1,0 +1,22 @@
+{
+	"kind": "block",
+	"groups": {
+		"circuit": {
+			"circuit": {
+				"role": "choice wire source gate torch clock load piston head note tnt",
+				"on": "bool =false",
+				"other": "ref block",
+				"attached": "bool =false",
+				"trigger": "choice use step light near clock",
+				"seconds": "float 0 600 =0",
+				"items": "bool =false",
+				"logic": "choice or and nand nor xor =or",
+				"inputs": ["choice back left right"],
+				"delay": "float 0 60 =0",
+				"next": "ref block",
+				"sticky": "bool =false",
+				"head": "ref block"
+			}
+		}
+	}
+}

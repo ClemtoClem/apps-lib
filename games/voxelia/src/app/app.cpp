@@ -150,6 +150,12 @@ void App::ReloadContentIfNeeded() {
 	contentDirty = false;
 }
 
+void App::OpenAvatarStudio(Screen from) {
+	skinReturn = from;
+	avatarStudio->Open(*this);
+	screen = Screen::Skins;
+}
+
 bool App::StartGame(const std::string &folder, const std::optional<WorldSettings> &fresh) {
 	ReloadContentIfNeeded();
 	background.reset(); // libère le monde de fond (et ses maillages GPU)
@@ -176,6 +182,8 @@ bool App::StartGame(const std::string &folder, const std::optional<WorldSettings
 		ResetGame();
 		return false;
 	}
+	if (game && playerAppearance)
+		game->SetPlayerAppearance(playerAppearance);
 	settings.lastWorld = folder;
 	settings.Save(settingsFile);
 	screen = Screen::Playing;
@@ -216,7 +224,11 @@ void App::UpdateClient(double now) {
 			Ui().Notify(std::string(ui::Tr("app.error.prepare_game")), Ui().Style().danger);
 			return;
 		}
+		if (playerAppearance)
+			game->SetPlayerAppearance(playerAppearance);
 		client->Attach(*game);
+		if (playerAppearance)
+			client->SendAppearance(*playerAppearance);
 		screen = Screen::Playing;
 		consoleOpen = false;
 		SetSceneVisible(true);
@@ -567,6 +579,11 @@ void HandleEvents(App &app) {
 					return;
 				}
 			} else {
+				if (app.game->EmoteWheelOpen()) {
+					if (justPressed(SDLK_ESCAPE) || justPressed(SDLK_C))
+						app.game->ToggleEmoteWheel();
+					return;
+				}
 				if (justPressed(SDLK_ESCAPE)) {
 					if (app.game->SlotsOpen()) {
 						app.game->CloseSlots();
@@ -653,6 +670,8 @@ void HandleEvents(App &app) {
 						app.player.gesture = int(voxel::AvatarGesture::WaveBoth);
 					if (justPressed(SDLK_N))
 						app.player.gesture = int(voxel::AvatarGesture::WaveSmall);
+					if (justPressed(SDLK_C)) // roue des émotes : la souris est libérée avec les fenêtres du jeu
+						app.game->ToggleEmoteWheel();
 					if (justPressed(SDLK_K))
 						app.player.cycleSwimStyle = true;
 					if (justPressed(SDLK_X))
@@ -677,7 +696,10 @@ void HandleEvents(App &app) {
 			case Screen::PluginSettings: app.screen = app.pluginReturn; break;
 			case Screen::WorldSettings: app.screen = app.game ? Screen::Paused : Screen::Worlds; break;
 			case Screen::Features: app.screen = app.game ? Screen::Paused : Screen::Main; break;
-			case Screen::Skins: app.screen = app.skinReturn; break;
+			case Screen::Skins:
+				app.avatarStudio->Cancel(app);
+				app.screen = app.skinReturn;
+				break;
 			case Screen::Connecting:
 				app.client.reset();
 				app.screen = Screen::Multiplayer;
@@ -784,6 +806,8 @@ void SelectScreen(App &app, const std::string &name) {
 	for (const auto &[key, s] : map)
 		if (name == key && ((s != Screen::Paused && s != Screen::Features) || app.game)) {
 			app.screen = s;
+			if (s == Screen::Skins)
+				app.avatarStudio->Open(app);
 			if (s == Screen::Paused)
 				app.CaptureMouse(false);
 		}
@@ -923,6 +947,8 @@ bool App::OnInit() {
 	setup.fallback = "en";
 	setup.preferred = ui::SystemLanguages();
 	(void)i18n::Setup(setup);
+	avatarStudio = std::make_unique<avatar::AvatarStudio>(*this);
+	playerAppearance = std::make_shared<avatar::Appearance>(avatarStudio->applied);
 	BuildInterface(*this); // interface conservée (factory builder), rendue par Begin/Render/End
 	// Les entrées (souris, clavier) sont filtrées sur la fenêtre du jeu : elles ne
 	// proviennent plus du Studio, et réciproquement.
@@ -1111,6 +1137,8 @@ void App::OnRender(const sdl3::FRect &area, double) {
 	Canvas().PushClip(area);
 	if (!hudHidden && game && (screen == Screen::Playing || screen == Screen::Paused || screen == Screen::Features)) {
 		game->DrawHud(Canvas(), dt, area);
+		if (screen == Screen::Playing)
+			game->DrawEmoteWheel(Canvas(), area);
 		if (editor && editor->active && screen == Screen::Playing)
 			editor->Draw(Ui(), *game);
 	}

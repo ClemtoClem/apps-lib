@@ -1,0 +1,50 @@
+{
+	"type": "creature",
+	"id": "rival",
+	"displayName": "entity.bomber.rival.name",
+	"description": "entity.bomber.rival.description",
+	"tags": [
+		"bomber",
+		"bomber_rival"
+	],
+	"persistent": false,
+	"shape": {
+		"type": "rig",
+		"template": "vanilla:biped",
+		"scale": 0.94,
+		"yaw": 0.0
+	},
+	"animations": {
+		"template": "vanilla:biped"
+	},
+	"assets": {
+		"skins": [
+			"bomber:entities/rival_red",
+			"bomber:entities/rival_blue",
+			"bomber:entities/rival_green",
+			"bomber:entities/rival_yellow",
+			"bomber:entities/rival_violet",
+			"bomber:entities/rival_orange",
+			"bomber:entities/rival_cyan"
+		]
+	},
+	"collision": {
+		"size": {
+			"x": 0.55,
+			"y": 1.75,
+			"z": 0.55
+		},
+		"collider": [
+			0.55,
+			1.75,
+			0.55
+		]
+	},
+	"physics": {
+		"mass": 30,
+		"maxSpeed": 4,
+		"jumpSpeed": 7
+	},
+	"health": 20,
+	"behaviors": []
+}

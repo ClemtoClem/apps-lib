@@ -72,6 +72,9 @@ int TestPlugins(const std::filesystem::path &pluginsDir, const std::vector<std::
 		Game game(content, settings, pluginSettings, pool, nullptr, ui);
 		WorldSettings world;
 		world.gameMode = 0;
+		if (const voxel::PluginInfo *played = games.empty() ? nullptr : all.Find(*games.begin())) // un jeu s'essaie sur son terrain
+			if (const auto g = std::ranges::find(played->generators, false, &voxel::PluginGenerator::hidden); g != played->generators.end())
+				UsePluginGenerator(world, *g);
 		GameOptions options;
 		options.persistent = false;
 		if (!game.Open(fs::path(dir) / "worlds" / "test", world, options)) {

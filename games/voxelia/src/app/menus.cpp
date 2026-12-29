@@ -21,6 +21,7 @@
 #include <core/string.hpp>
 
 #include "voxelia/app/app.hpp"
+#include "voxelia/avatar/preview.hpp"
 #include "voxelia/ui/style.hpp"
 
 namespace voxelia {
@@ -316,11 +317,7 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 			app.screen = Screen::Settings;
 		}),
 		ui::MenuButton(ui::Tr("ui.menu.player_skin"), ui::Tr("ui.choose.your.appearance"), Ico(icons::MaterialIcons::PERSON)).OnClick([&app] {
-			app.selectedSkin = app.settings.playerSkin;
-			app.skinQuery.clear();
-			app.skinPage = 0;
-			app.skinReturn = Screen::Main;
-			app.screen = Screen::Skins;
+			app.OpenAvatarStudio(Screen::Main);
 		}),
 		ui::MenuButton(ui::Tr("ui.menu.open_studio"), ui::Tr("studio.plugin.ide.in.another.window.f10"), Ico(icons::MaterialIcons::VIEW_IN_AR)).OnClick([&app] { app.OpenStudio(); }),
 	});
@@ -350,23 +347,66 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 	if (!skin && !app.content.skins.empty())
 		skin = &app.content.skins.front();
 	const float colW = std::min(300.f, c.Width() - panelW - 80.f);
-	if (skin && colW > 180.f) {
-		const std::string skinId = skin->id;
+	if ((skin || app.playerAppearance) && colW > 180.f) {
+		const std::string skinId = skin ? skin->id : std::string();
+		const std::string playerLabel = app.playerAppearance && !app.playerAppearance->name.empty() ? app.playerAppearance->name
+																							 : skinId.substr(skinId.find(':') + 1);
 		right.Child(ui::Row().Grow().Children({
 			ui::Spacer(),
 			ui::Column().Width(colW).Gap(10).Children({
 				// Personnage en 3D, glisser pour le faire tourner (dessin et saisie immédiats).
 				ui::Custom([&app, skinId](ui::Context &u) {
-					if (const SkinDef *s = app.content.FindSkin(skinId))
-						DrawSkin3D(app, *s, u.Remaining(), u.Dt(), true);
+					const sdl3::FRect area = u.Remaining();
+					if (!app.playerAppearance) {
+						if (const SkinDef *s = app.content.FindSkin(skinId))
+							DrawSkin3D(app, *s, area, u.Dt(), true);
+						return;
+					}
+					App::SkinView &v = app.skinView;
+					const auto it = u.Interact(u.MakeId("##skin3d"), area);
+					if (it.held) {
+						if (!v.dragging) {
+							v.dragging = true;
+							v.lastX = u.MouseX();
+							v.lastY = u.MouseY();
+						}
+						const float dx = u.MouseX() - v.lastX, dy = u.MouseY() - v.lastY;
+						v.yaw += dx * 0.012f;
+						v.pitch = std::clamp(v.pitch + dy * 0.008f, -0.7f, 0.7f);
+						v.velocity = u.Dt() > 0 ? std::clamp(dx * 0.012f / u.Dt(), -12.f, 12.f) : 0.f;
+						v.lastX = u.MouseX();
+						v.lastY = u.MouseY();
+						v.idle = 0.f;
+					} else {
+						v.dragging = false;
+					}
+					if (!v.dragging) {
+						v.yaw += v.velocity * u.Dt();
+						v.velocity *= std::exp(-3.5f * u.Dt());
+						v.idle += u.Dt();
+						if (v.idle > 2.5f && std::fabs(v.velocity) < 0.3f) {
+							v.yaw += 0.4f * u.Dt();
+							v.pitch += (0.08f - v.pitch) * std::min(1.f, 1.5f * u.Dt());
+						}
+					}
+					avatar::PreviewCamera cam;
+					cam.yaw = v.yaw;
+					cam.pitch = v.pitch;
+					cam.zoom = 1.0f;
+					avatar::PreviewSettings ps;
+					ps.time = float(sdl3::GetTicksMS()) / 1000.f;
+					// Le regard suit le pointeur.
+					const float lookX = std::clamp((u.MouseX() - area.Center().x) / 320.f, -1.f, 1.f), lookY = std::clamp((area.Center().y - u.MouseY()) / 320.f, -1.f, 1.f);
+					ps.expression = avatar::ResolveExpression(app.playerAppearance->face, avatar::ExpressionInputs{.time = ps.time, .lookX = lookX, .lookY = lookY});
+					ps.gridBackground = false;
+					ps.transparentBackground = true;
+					ps.skin = app.avatarStudio->AppliedSkin(app);
+					ps.deploy = 0.25f;
+					app.avatarStudio->menuPreview.Draw(u.Canvas(), *app.playerAppearance, area, cam, ps);
 				}).Grow().Tooltip(std::string(ui::Tr("ui.drag.to.rotate.the.character"))),
-				MenuCard(Ico(icons::MaterialIcons::PERSON), th.accent, ui::Tr("ui.player"), ui::Label(skinId.substr(skinId.find(':') + 1)).FontSize(12.f).Opacity(0.7f).Ellipsis(),
+				MenuCard(Ico(icons::MaterialIcons::PERSON), th.accent, ui::Tr("ui.player"), ui::Label(playerLabel).FontSize(12.f).Opacity(0.7f).Ellipsis(),
 						 ui::Button(ui::Tr("ui.action.change")).OnClick([&app] {
-							 app.selectedSkin = app.settings.playerSkin;
-							 app.skinQuery.clear();
-							 app.skinPage = 0;
-							 app.skinReturn = Screen::Main;
-							 app.screen = Screen::Skins;
+							 app.OpenAvatarStudio(Screen::Main);
 						 })),
 			}),
 		}));
@@ -385,79 +425,6 @@ ui::WidgetBuilder BuildMainMenu(App &app) {
 			}),
 		}));
 	return ui::Row().Grow().Children({std::move(side), std::move(right)});
-}
-
-ui::WidgetBuilder BuildSkinScreen(App &app) {
-	const ui::Theme &th = app.Ui().Style();
-	const SkinDef *selected = app.content.FindSkin(app.selectedSkin);
-	if (!selected && !app.content.skins.empty()) {
-		app.selectedSkin = app.content.skins.front().id;
-		selected = &app.content.skins.front();
-	}
-	std::vector<const SkinDef *> shown;
-	const std::string q = String(app.skinQuery).ToLower();
-	for (const SkinDef &sk : app.content.skins)
-		if (q.empty() || String(sk.name).ToLower().find(q) != std::string::npos || String(sk.id).ToLower().find(q) != std::string::npos)
-			shown.push_back(&sk);
-	// Autant de rangées que la fenêtre en contient (fenêtre, titre, recherche et marges déduits).
-	constexpr int kCols = 10;
-	constexpr float kCellH = 112.f, kGap = 8.f;
-	const int kRows = std::clamp(int((std::min(680.f, app.Canvas().Height() - 60.f) - 150.f + kGap) / (kCellH + kGap)), 1, 8), kPerPage = kCols * kRows;
-	const int pages = std::max(1, int((shown.size() + size_t(kPerPage) - 1) / size_t(kPerPage)));
-	app.skinPage = std::clamp(app.skinPage, 0, pages - 1);
-
-	// ── Aperçu (gauche) ──
-	ui::WidgetBuilder preview = ui::Column().Class("card").Gap(10).Padding(16).Width(290.f);
-	if (selected) {
-		const std::string id = selected->id, label = id.substr(id.find(':') + 1);
-		preview.Child(ui::Custom([&app, id](ui::Context &u) {
-			if (const SkinDef *s = app.content.FindSkin(id))
-				DrawSkin3D(app, *s, u.Remaining(), u.Dt(), true);
-		}).Grow());
-		preview.Child(ui::Label(label).Bold().TextAlign(ui::TextAlign::Center).Ellipsis());
-		if (app.settings.playerSkin == id)
-			preview.Child(ui::Badge(ui::Tr("ui.current.skin"), th.success).AlignSelf(ui::Align::Center));
-		else
-			preview.Child(ui::PrimaryButton(ui::Tr("ui.use.this.skin")).OnClick([&app, id, label] {
-				app.settings.playerSkin = id;
-				app.settings.Save(app.settingsFile);
-				if (app.game)
-					app.game->SetPlayerSkin(id);
-				app.Ui().Notify(ui::TrArg("ui.skin.applied", label), app.Ui().Style().success);
-				app.screen = app.skinReturn;
-			}));
-	}
-	// ── Recherche, pagination, grille (droite) ──
-	ui::WidgetBuilder grid = ui::Box().Display(ui::Display::Grid).GridColumns(kCols).Gap(kGap).Grow().OnWheelY([&app, pages](float dy) {
-		app.skinPage = std::clamp(app.skinPage - (dy > 0 ? 1 : -1), 0, pages - 1);
-	});
-	for (int i = 0; i < kPerPage; ++i) {
-		const size_t idx = size_t(app.skinPage) * size_t(kPerPage) + size_t(i);
-		if (idx >= shown.size())
-			break;
-		const std::string id = shown[idx]->id;
-		grid.Child(ui::Custom([&app, id](sdl3::Canvas &, const sdl3::FRect &r) {
-			if (const SkinDef *s = app.content.FindSkin(id))
-				DrawSkinFront(app, *s, r);
-		}).Class(id == app.selectedSkin ? "skin-cell selected" : "skin-cell").Height(kCellH).Tooltip(id).OnButtonLeft([&app, id] { app.selectedSkin = id; }));
-	}
-	ui::WidgetBuilder right = ui::Column().Gap(12).Grow().Children({
-		ui::Row().Gap(8).AlignItems(ui::Align::Center).Children({
-			ui::ImageView(Ico(icons::MaterialIcons::SEARCH)).Width(22.f).Height(22.f).Opacity(0.7f),
-			ui::LineEdit().Id("skins.search").Bind(app.skinQuery).Placeholder(std::string(ui::Tr("ui.skin_search.placeholder"))).AutoFocus().Grow().OnEdited([&app] { app.skinPage = 0; }),
-			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_BACK)).Tooltip(std::string(ui::Tr("ui.previous.page"))).Disabled(app.skinPage == 0).OnClick([&app] { --app.skinPage; }),
-			ui::Label(ui::TrF("ui.page", app.skinPage + 1, pages)).Width(110.f).TextAlign(ui::TextAlign::Center),
-			ui::ToolButton(Ico(icons::MaterialIcons::ARROW_FORWARD)).Tooltip(std::string(ui::Tr("ui.next.page"))).Disabled(app.skinPage + 1 >= pages).OnClick([&app] { ++app.skinPage; }),
-		}),
-	});
-	if (shown.empty())
-		right.Child(ui::EmptyState(Ico(icons::MaterialIcons::SEARCH), ui::Tr("ui.no.skin.matches.the.search")).Grow());
-	else
-		right.Child(std::move(grid));
-	return ui::Modal().Title(std::string(ui::Tr("ui.menu.player_skin"))).Width(1180).Height(680).OnClose([&app] { app.screen = app.skinReturn; }).Child(ui::Column().Gap(12).Children({
-		ui::Label(ui::TrF("studio.skins.available.plugin.textures.skins", app.content.skins.size())).Class("muted").FontSize(13.f),
-		ui::Row().Gap(20).Grow().Children({std::move(preview), std::move(right)}),
-	}));
 }
 
 ui::WidgetBuilder BuildConsole(App &app) {
@@ -493,7 +460,7 @@ uint64_t ScreenKey(App &app) {
 	if (app.screen == Screen::Main)
 		k.Add(app.tipIndex).Add(app.settings.showTips).Add(app.settings.lastWorld).Add(app.menuWorlds.size()).Add(app.content.skins.size());
 	if (app.screen == Screen::Skins)
-		k.Add(app.skinQuery).Add(app.skinPage).Add(app.selectedSkin);
+		k.Add(app.avatarStudio->Revision());
 	return k.value;
 }
 
@@ -515,6 +482,8 @@ void UpdateInterface(App &app, float dt) {
 		app.menuWorldsAt = now + 3000;
 	}
 	app.menuWorldsScreen = app.screen;
+	if (app.screen == Screen::Skins)
+		app.avatarStudio->Update(app, dt);
 	// Astuce tournante.
 	if (app.screen == Screen::Main && app.settings.showTips && (app.tipTimer += dt) > 9.f) {
 		app.tipTimer = 0;
@@ -524,7 +493,9 @@ void UpdateInterface(App &app, float dt) {
 		ui::WidgetBuilder body = ui::Box().Grow();
 		switch (app.screen) {
 		case Screen::Main: body = BuildMainMenu(app); break;
-		case Screen::Skins: body = BuildSkinScreen(app); break;
+		case Screen::Skins:
+			body = avatar::BuildAvatarStudio(app);
+			break;
 		case Screen::Playing:
 			if (app.consoleOpen && app.game)
 				body = BuildConsole(app);
@@ -532,11 +503,14 @@ void UpdateInterface(App &app, float dt) {
 		default: break; // écrans de formulaire : `formsUi`
 		}
 		ui::WidgetBuilder root = ui::Column().Grow().Children({std::move(body).Grow()});
-		if (app.screen != Screen::Playing)
+		if (app.screen != Screen::Playing && app.screen != Screen::Skins)
 			root.Child(BuildStatusBar(app));
 		return root;
 	});
 }
+
+void DrawSkinFrontPreview(App &app, const SkinDef &skin, const sdl3::FRect &area) { DrawSkinFront(app, skin, area); }
+void DrawSkin3DPreview(App &app, const SkinDef &skin, const sdl3::FRect &area, float dt, bool interactive) { DrawSkin3D(app, skin, area, dt, interactive); }
 
 void DrawConsole(App &app) { UpdateInterface(app, 0.f); } // console : partie de l'interface retenue
 

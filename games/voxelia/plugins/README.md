@@ -14,8 +14,8 @@ games/voxelia/plugins/
     README.md
   vanilla/             # core gameplay (blocks, creatures, dimensions, items)
   backrooms/  edit/  elevators/  wildlife/  karts/  nowhere/  lost/   # normal
-  menagerie/  dragons/  cars/  farming/  wilds/  decor/               # normal, from Luanti mods
-  race/  skyblock/  labyrinth/                                        # games
+  menagerie/  dragons/  cars/  farming/  wilds/  decor/  circuits/    # normal, from Luanti mods
+  race/  skyblock/  labyrinth/  bomber/                                # games
   arena/  warden/                                                     # servers only
   toolkit/  warden_lib/                                               # libraries
 ```
@@ -254,7 +254,7 @@ Improve what exists first; a second version of the same thing is never the answe
 - In the entity, `materials` gives the picture of each material and `offset` moves the model.
   `entity::SetScale(e, 0.5)` and `entity::SetSkin(e, id)` change a single individual, and are saved with it.
 
-`tools/luanti/` holds the scripts that made `menagerie`, `dragons`, `cars`, `farming`, `wilds`, `decor` and `labyrinth`
+`tools/luanti/` holds the scripts that made `menagerie`, `dragons`, `cars`, `farming`, `wilds`, `decor`, `labyrinth`, `bomber` and `circuits`
 out of Luanti mods. Look at a mod's licence before importing it.
 
 ## Breaking blocks

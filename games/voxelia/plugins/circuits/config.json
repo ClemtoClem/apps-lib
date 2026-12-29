@@ -1,0 +1,33 @@
+// Circuits : « blocks » donne un rôle à des blocs d'autres plugins, « instruments » le son d'une boîte à musique selon le bloc du dessous, « fixed » les blocs qu'un piston ne pousse pas.
+{
+	"type": "config",
+	"values": {
+		"circuits": {
+			"blocks": {
+				"vanilla:redstone_block": {
+					"role": "source",
+					"on": true
+				},
+				"vanilla:note_block": {
+					"role": "note"
+				},
+				"vanilla:tnt": {
+					"role": "tnt"
+				}
+			},
+			"instruments": {
+				"#stone": "circuits:note_kick",
+				"#sand": "circuits:note_snare",
+				"vanilla:sand": "circuits:note_snare",
+				"vanilla:gravel": "circuits:note_snare",
+				"#glass": "circuits:note_hihat",
+				"vanilla:glass": "circuits:note_hihat",
+				"vanilla:gold_block": "circuits:note_crash"
+			},
+			"fixed": [
+				"vanilla:bedrock",
+				"vanilla:obsidian"
+			]
+		}
+	}
+}

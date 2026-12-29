@@ -46,6 +46,8 @@ public:
 	/// À appeler après la mise à jour de la partie : envoie ce que le joueur a fait.
 	void SendInput(double now);
 	void Leave();
+	/// Envoie l'apparence du joueur ; les autres clients la demandent par son empreinte.
+	void SendAppearance(const avatar::Appearance &look);
 	[[nodiscard]] Stage GetStage() const noexcept { return m_stage; }
 	/// Message à traduire (`i18n::Localize`) ; `Status` est déjà dans la langue courante.
 	[[nodiscard]] const std::string &Error() const noexcept { return m_error; }
@@ -81,6 +83,7 @@ private:
 	void FollowRide();
 	void HandleAssembly(Reader &r);
 	void HandleBlocks(Reader &r);
+	void DressPuppet(uint64_t id);
 	void SendInventory(const std::vector<ItemStack> *window);
 	[[nodiscard]] voxel::BlockId LocalBlock(uint32_t id) const { return id < m_blocks.size() ? m_blocks[id] : voxel::kAir; }
 	[[nodiscard]] ItemId LocalItem(uint32_t id) const;
@@ -112,6 +115,9 @@ private:
 	std::vector<ItemId> m_items;
 	std::unordered_map<ItemId, uint32_t> m_toServer;
 	std::vector<std::pair<std::string, Role>> m_players;
+	// Apparences : annoncées par joueur, gardées une fois par empreinte.
+	std::unordered_map<uint64_t, uint64_t> m_avatarOf;
+	std::unordered_map<uint64_t, std::shared_ptr<const avatar::Appearance>> m_avatars; // nulle : demandée
 	// Monde.
 	std::vector<math::IVec3> m_requests;
 	struct PendingBlock {

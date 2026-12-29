@@ -1,0 +1,22 @@
+{
+	"kind": "config",
+	"groups": {
+		"bomber": {
+			"values": {
+				"bomber": {
+					"names": ["text"],
+					"powers": {"*": "int 0 1000"},
+					"arenas": [
+						{
+							"id": "text",
+							"name": "message",
+							"author": "text",
+							"spawns": ["ivec3"],
+							"layers": [["text"]]
+						}
+					]
+				}
+			}
+		}
+	}
+}

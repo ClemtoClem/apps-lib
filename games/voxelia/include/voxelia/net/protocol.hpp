@@ -17,21 +17,26 @@
 
 namespace voxelia::net {
 
-inline constexpr uint16_t kProtocol = 2;
+inline constexpr uint16_t kProtocol = 3;
 inline constexpr uint16_t kDefaultPort = 25650;
 inline constexpr uint16_t kDiscoveryPort = 25651;
 inline constexpr size_t kMaxToClient = 8u << 20, kMaxToServer = 256u << 10;
+inline constexpr size_t kMaxAppearance = 200u << 10; // code de partage d'un personnage
 inline constexpr uint32_t kPasswordRounds = 20'000;
 
 /// Du client vers le serveur.
 enum class ToServer : uint8_t {
 	Hello = 1, Auth, ConsoleHello, Input, ChunkRequest, Inventory, Craft, FormSubmit, FormClose, SlotsChanged, SlotsClosed, Command, Pong, DropItem, Bye,
+	Appearance, // apparence du joueur (code de partage compact)
+	AvatarNeed, // empreinte d'une apparence annoncée et inconnue ici
 };
 /// Du serveur vers le client.
 enum class ToClient : uint8_t {
 	Welcome = 1, Accepted, Refused, Say, Reply, Chunk, ChunkDrop, Blocks, Entities, State, Inventory, Teleport, Velocity, Sound, Ambient, StopAmbient, Particles, OpenUi,
 	CloseUi, Highlight, Swing, Gesture, PostEffect, Time, Players, Ping, Kick, Commands, ConsoleLine, Stats, Assembly, AssemblyCell,
 	Weather,
+	AvatarRef,	// joueur → empreinte de son apparence
+	AvatarData, // empreinte → apparence
 };
 
 class Writer {

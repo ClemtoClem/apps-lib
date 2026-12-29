@@ -412,6 +412,13 @@
  },
  {
   "type": "feature",
+  "id": "avatar_dirt",
+  "name": "feature.vanilla.avatar_dirt.name",
+  "category": "feature.vanilla.avatar_dirt.category",
+  "description": "feature.vanilla.avatar_dirt.description"
+ },
+ {
+  "type": "feature",
   "id": "music",
   "name": "feature.vanilla.music.name",
   "category": "feature.vanilla.music.category",
