@@ -1,0 +1,163 @@
+#pragma once
+/**
+ * @file level.hpp
+ * @brief Niveau de MUTE : pièces, murs, mobilier, portes, gravats, lampes, objets à récupérer,
+ *        cachettes et navigation à étages.
+ *
+ * Deux origines : le dépôt SITE-07 dessiné dans Sandbox (`assets/world/facility.json`) et les
+ * bâtiments assemblés par `building.hpp` d'après une graine. Hôte et clients reconstruisent le
+ * même niveau à partir de (`MapId`, graine) : le réseau ne transporte jamais la géométrie.
+ */
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include <audio/acoustic.hpp>
+#include <math/math.hpp>
+
+#include "mute/core/items.hpp"
+#include "mute/core/nav.hpp"
+#include "mute/core/props.hpp"
+#include "mute/core/types.hpp"
+
+namespace mute {
+
+/// Matière d'une paroi : choisit la texture (rendu) et, au sol, le son des pas.
+enum class Surface : uint8_t {
+	Concrete, DarkConcrete, Tiles, WhiteTiles, Linoleum, Carpet, Parquet, Marble, MetalPlate,
+	Plaster, PaintedWall, Wallpaper, Brick, MetalPanel, CeilingPanel, Steel, Hazard, Wood, Glass, Count,
+};
+/// Sol sous les pieds : le bruit des pas en dépend.
+enum class FloorKind : uint8_t { Hard, Tile, Carpet, Wood, Metal, Water, Count };
+/// Ce que l'abandon a fait à une pièce.
+enum class Wear : uint8_t { None, Rust, Overgrown, Flooded, Burnt, Count };
+
+enum class RoomKind : uint8_t {
+	Bay, Corridor, Stairs, Atrium, Office, OpenSpace, Meeting, Archive, Server, Reception, Living, Bedroom, Kitchen, Bathroom,
+	Shop, Clothing, Grocery, Storage, Cafe, Gallery, Exhibit, Turbine, Control, Electrical, Workshop, Lab, Cryo, Filter, Pumps, Chemical, Count,
+};
+/// Identifiant stable (« open_space »), clé i18n `mute.room.<id>`.
+[[nodiscard]] const char *RoomName(RoomKind kind) noexcept;
+
+/// Écart de niveau (dB) apporté par le sol à un bruit de pas, et son des pas associé.
+[[nodiscard]] float FloorNoiseDb(FloorKind floor) noexcept;
+[[nodiscard]] FloorKind FloorOf(Surface surface) noexcept;
+
+struct Room {
+	RoomKind kind = RoomKind::Corridor;
+	int storey = 0;
+	math::FAABB box{};	 ///< du sol au plafond, entre les murs
+	Surface floor = Surface::Concrete, wall = Surface::Plaster, ceiling = Surface::CeilingPanel;
+	FloorKind steps = FloorKind::Hard;
+	Wear wear = Wear::None;
+	bool treasure = false;	///< fermée par des gravats, mieux dotée
+	float light = 0.1f;		///< éclairement moyen 0..1 (vision des créatures)
+	[[nodiscard]] bool Contains(const math::FVector3 &p) const noexcept {
+		return p.x >= box.min.x && p.x <= box.max.x && p.z >= box.min.z && p.z <= box.max.z && p.y >= box.min.y - 0.3f && p.y <= box.max.y + 0.3f;
+	}
+	[[nodiscard]] float Area() const noexcept { return (box.max.x - box.min.x) * (box.max.z - box.min.z); }
+};
+
+struct LevelBox {
+	std::string name; ///< décor dessiné dans Sandbox ; vide pour un bâtiment assemblé
+	math::FVector3 center{};
+	math::FVector3 half{};
+	Surface surface = Surface::Concrete;
+	uint32_t color = 0; ///< teinte 0xRRGGBB ; 0 : celle de la matière
+	int16_t room = -1;
+	bool solid = true;
+	bool visible = true;
+	bool cylinder = false;
+	bool emissive = false;
+};
+
+/// Porte battante : `center` au sol, au milieu du passage ; `alongX` : le mur suit l'axe X.
+struct Door {
+	uint16_t id = 0;
+	math::FVector3 center{};
+	float width = 1.1f, height = 2.1f;
+	bool alongX = true;
+	int8_t swing = 1; ///< côté vers lequel elle s'ouvre
+	int8_t hinge = 1; ///< gond à droite (+1) ou à gauche (−1) sur l'axe du mur
+	Surface surface = Surface::Wood;
+};
+
+/// Passage bouché : à dégager bloc par bloc (bruyant).
+struct Rubble {
+	uint16_t id = 0;
+	math::FVector3 center{};
+	float width = 1.1f, height = 2.1f;
+	bool alongX = true;
+};
+
+struct LootSpawn {
+	uint16_t id = 0; ///< identifiant réseau (1..)
+	ItemKind kind = ItemKind::Vase;
+	math::FVector3 center{};
+	math::FVector3 half{};
+	float yaw = 0.f;
+	int room = -1;
+};
+
+struct LightSpawn {
+	math::FVector3 position{};
+	math::FVector3 color{0.85f, 0.9f, 1.f};
+	float intensity = 10.f;
+	float range = 11.f;
+	float flicker = 0.f; ///< 0 : stable ; 1 : mourante
+	int room = -1;		 ///< pièce éclairée (−1 : sans limite)
+	bool on = true;
+	bool sign = false;	 ///< panneau de sortie : lueur, pas de plafonnier
+};
+
+struct MachineSpawn {
+	math::FVector3 position{};
+	float levelDb = 60.f;
+	audio::NoiseSourceKind kind = audio::NoiseSourceKind::Machine;
+	float lowPassHz = 2500.f;
+	bool alarm = false;
+};
+
+struct LevelData {
+	MapId map = MapId::Facility;
+	uint64_t seed = 0;
+	std::vector<Room> rooms;
+	std::vector<LevelBox> statics;
+	std::vector<PropSpawn> props;
+	std::vector<Door> doors;
+	std::vector<Rubble> rubble;
+	std::vector<LootSpawn> loots;
+	std::vector<math::FVector3> playerSpawns;
+	std::vector<math::FVector3> enemySpawns;
+	std::vector<math::FAABB> hideSpots; ///< volumes où un robot replié échappe aux regards
+	std::vector<LightSpawn> lights;
+	std::vector<MachineSpawn> machines;
+	math::FVector3 extractionCenter{};
+	math::FVector3 extractionHalf{2.1f, 0.5f, 1.5f};
+	math::FVector3 cartPosition{};
+	NavGrid nav;
+
+	[[nodiscard]] bool InExtraction(const math::FVector3 &feet, float margin = 0.f) const noexcept;
+	/// Pièce contenant `p`, −1 hors du bâtiment.
+	[[nodiscard]] int RoomAt(const math::FVector3 &p) const noexcept;
+	[[nodiscard]] FloorKind FloorAt(const math::FVector3 &p) const noexcept;
+	/// `p` (pieds d'un robot replié) est-il dans une cachette ?
+	[[nodiscard]] bool Hidden(const math::FVector3 &p) const noexcept;
+	/// Valeur totale des objets intacts.
+	[[nodiscard]] uint32_t LootValue() const noexcept;
+	[[nodiscard]] math::FAABB Bounds() const noexcept;
+};
+
+/// Niveau minuscule (deux pièces) : tests, et repli si le fichier Sandbox est illisible.
+[[nodiscard]] LevelData BuiltinFacilityLevel();
+/// Charge le dépôt produit par Sandbox. En cas d'échec : niveau de repli et message dans `error`.
+[[nodiscard]] LevelData LoadFacilityLevel(const std::string &path, std::string *error = nullptr);
+/// Niveau d'une mission : le dépôt, ou un bâtiment assemblé d'après la graine.
+[[nodiscard]] LevelData MakeLevel(MapId map, uint64_t seed);
+
+/// Ajoute les cachettes et les machines du mobilier (`props`).
+void IndexProps(LevelData &level);
+/// Marque dans `nav` ce que boîtes et meubles rendent infranchissable, puis portes et gravats.
+void BlockNavigation(LevelData &level);
+
+} // namespace mute

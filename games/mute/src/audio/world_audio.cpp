@@ -1,0 +1,240 @@
+// Définitions de mute/audio/world_audio.hpp
+#include "mute/audio/world_audio.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace mute {
+
+namespace {
+
+constexpr float kLoopEvery = 0.1f; ///< les sons continus se replacent dix fois par seconde
+constexpr size_t kMaxLoops = 14;
+
+constexpr size_t kMaxDrips = 2;
+
+/// Volume d'un son d'après son niveau à 1 m : l'écart réel (60 dB entre un pas feutré et un
+/// hurlement) est resserré pour rester audible dans un casque, et plafonné pour ne pas l'agresser.
+float Loudness(float db) { return std::clamp(std::pow(10.f, (db - 74.f) / 44.f), 0.03f, 1.1f); }
+/// Éclaboussures et gouttes sont faites de bruit : à crête égale, elles sonnent bien plus fort.
+float Trim(FloorKind floor) { return floor == FloorKind::Water ? 0.5f : 1.f; }
+/// Distance à laquelle il s'éteint : 18 m pour un pas, toute la carte pour un cri.
+float Reach(float db) { return std::clamp(12.f + (db - 40.f) * 1.25f, 10.f, 95.f); }
+
+float Softness(const Room &room) {
+	float soft = room.steps == FloorKind::Carpet ? 0.6f : room.steps == FloorKind::Wood ? 0.35f : 0.12f;
+	if (room.kind == RoomKind::Clothing || room.kind == RoomKind::Living || room.kind == RoomKind::Bedroom || room.kind == RoomKind::Archive)
+		soft += 0.25f;
+	return room.wear == Wear::Burnt ? soft * 0.7f : soft;
+}
+
+} // namespace
+
+void WorldAudio::Reset() {
+	m_loops.clear();
+	m_loopTimer = 0.f;
+	m_farTimer = 15.f;
+	m_tension = m_chase = 0.f;
+	m_engine.SetLoops({});
+	m_engine.SetThreat(0.f, false);
+}
+
+float WorldAudio::Occlusion(const MissionSimulation &sim, const FVector3 &from) const {
+	// Les couloirs et les cages d'escalier laissent passer plus qu'un mur plein : on plafonne.
+	float o = 0.72f * sim.Field().QueryOcclusion(from, m_ears.position).BlockedFraction();
+	if (std::abs(from.y - m_ears.position.y) > 2.6f)
+		o = std::min(0.85f, o + 0.13f);
+	return o;
+}
+
+void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
+	using Type = SimEvent::Type;
+	PlayOptions o;
+	o.volume = Loudness(e.intensity);
+	o.reach = Reach(e.intensity);
+	o.occlusion = Occlusion(sim, e.position);
+	const auto play = [&](SoundId id, float volume = 1.f, float pitch = 1.f) {
+		PlayOptions now = o;
+		now.volume *= volume;
+		now.pitch = pitch;
+		m_engine.Play(id, e.position, now);
+	};
+	const bool mine = e.player != 0 && e.player == self;
+	switch (e.type) {
+	case Type::Footstep:
+		if (e.player == 0) {
+			play(PaceSound(e.Monster()), 1.25f);
+			if (e.Floor() == FloorKind::Water && !SpeciesDef(e.Monster()).flies)
+				play(StepSound(FloorKind::Water), 0.7f * Trim(FloorKind::Water), 0.8f);
+			break;
+		}
+		play(StepSound(e.Floor()), Trim(e.Floor()));
+		break;
+	case Type::Land: play(StepSound(e.Floor()), 1.2f * Trim(e.Floor()), 0.82f); break;
+	case Type::Impact: play(ImpactSound(e.Material())); break;
+	case Type::Crack: play(SoundId::Crack, 1.1f); break;
+	case Type::Break: play(BreakSound(e.Material()), 1.2f); break;
+	case Type::Grab: play(SoundId::Grab, mine ? 1.2f : 0.8f); break;
+	case Type::Drop: play(SoundId::Drop, mine ? 1.2f : 0.8f); break;
+	case Type::Extract: play(SoundId::Extract, 1.4f); break;
+	case Type::QuotaReached:
+		o.reach = 120.f;
+		o.reverb = 0.4f;
+		play(SoundId::Alarm, 0.7f);
+		m_engine.PlayStinger(Stinger::Quota);
+		break;
+	case Type::DoorOpen:
+	case Type::DoorClose: {
+		const bool quiet = e.value > 0.5f;
+		play(e.Material() == SurfaceMaterial::Metal ? SoundId::DoorCreakSteel : SoundId::DoorCreakWood, quiet ? 0.9f : 1.2f, quiet ? 0.72f : 1.1f);
+		if (e.type == Type::DoorClose)
+			play(SoundId::DoorClose, 0.9f);
+		break;
+	}
+	case Type::DoorSlam: play(SoundId::DoorSlam, 1.1f); break;
+	case Type::RubbleHit: play(SoundId::RubbleHit); break;
+	case Type::RubbleCleared: play(SoundId::RubbleFall, 1.1f); break;
+	case Type::Growl:
+		o.reverb = 0.35f;
+		play(GrowlSound(e.Monster()), 1.1f);
+		break;
+	case Type::Alert:
+		o.reverb = 0.35f;
+		play(AlertSound(e.Monster()), 1.1f);
+		if (mine)
+			m_engine.PlayStinger(Stinger::Spotted);
+		break;
+	case Type::Scream: // résonne dans tout l'étage
+		o.reverb = 0.6f;
+		o.reference = 4.f;
+		o.occlusion *= 0.7f;
+		play(SoundId::Scream);
+		break;
+	case Type::Swing: play(SoundId::Swing, 1.2f); break;
+	case Type::Hit: play(SoundId::Hit, mine ? 1.4f : 1.f); break;
+	case Type::Downed: play(SoundId::Downed, 1.1f); break;
+	case Type::Revived: play(SoundId::Revived, 1.6f); break;
+	case Type::Lamp: play(SoundId::LampClick, mine ? 2.2f : 1.4f); break;
+	case Type::Arrival: play(SoundId::FarBang, 1.2f); break; // une porte de service, quelque part
+	case Type::CartFull: play(SoundId::UiDeny, 1.6f); break;
+	case Type::MissionEnd: break;
+	}
+}
+
+void WorldAudio::RefreshLoops(const MissionSimulation &sim, uint16_t self) {
+	const LevelData &level = sim.Level();
+	const FVector3 ear = m_ears.position;
+	m_loops.clear();
+	std::vector<std::pair<float, LoopSource>> near;
+	const auto offer = [&](uint32_t key, SoundId id, const FVector3 &at, float volume, float reach, float pitch = 1.f, float lowPass = 20000.f) {
+		const float d = at.Distance(ear);
+		if (d < reach)
+			near.push_back({d / reach / volume, {key, id, at, {.volume = volume, .pitch = pitch, .reverb = 0.12f, .reference = 1.f, .reach = reach, .lowPassHz = lowPass}}});
+	};
+	for (size_t i = 0; i < level.machines.size(); ++i) {
+		const MachineSpawn &m = level.machines[i];
+		if (!m.alarm)
+			offer(0x1000u + uint32_t(i), SoundId::Machine, m.position, Loudness(m.levelDb) * 0.5f, Reach(m.levelDb) * 0.7f, 0.9f + 0.05f * float(i % 5), m.lowPassHz);
+	}
+	for (size_t i = 0; i < level.lights.size(); ++i)
+		if (level.lights[i].on && !level.lights[i].sign) // le ballast d'un néon fatigué grésille
+			offer(0x2000u + uint32_t(i), SoundId::Hum, level.lights[i].position, 0.05f + 0.12f * level.lights[i].flicker, 8.f, 1.f, 6000.f);
+	// L'eau goutte dans les salles inondées ; un étage entier sous l'eau n'en fait pas une averse.
+	std::vector<std::pair<float, size_t>> pools;
+	for (size_t i = 0; i < level.rooms.size(); ++i)
+		if (level.rooms[i].wear == Wear::Flooded)
+			pools.emplace_back(level.rooms[i].box.Center().Distance(ear), i);
+	std::ranges::sort(pools);
+	for (size_t i = 0; i < std::min(pools.size(), kMaxDrips); ++i) {
+		const math::FAABB &b = level.rooms[pools[i].second].box;
+		offer(0x4000u + uint32_t(pools[i].second), SoundId::Drip, {(b.min.x + b.max.x) * 0.5f, b.min.y + 0.1f, (b.min.z + b.max.z) * 0.5f}, 0.16f, 14.f);
+	}
+	for (const MonsterView &m : sim.Monsters()) {
+		const SpeciesDefinition &def = SpeciesDef(m.species);
+		const bool hunting = m.state == AIState::Chase || m.state == AIState::Attack;
+		offer(0x8000u + m.id, BreathSound(m.species), m.visualFeet + FVector3{0.f, def.half.y * 1.6f, 0.f}, hunting ? 0.7f : 0.45f, hunting ? 20.f : 14.f, hunting ? 1.25f : 1.f);
+	}
+	const size_t keep = std::min(near.size(), kMaxLoops);
+	std::ranges::partial_sort(near, near.begin() + std::ptrdiff_t(keep), {}, [](const auto &e) { return e.first; });
+	for (size_t i = 0; i < keep; ++i) {
+		near[i].second.options.occlusion = Occlusion(sim, near[i].second.position);
+		m_loops.push_back(near[i].second);
+	}
+	m_engine.SetLoops(m_loops);
+	PlaceVoices(sim, self);
+}
+
+void WorldAudio::Ride(float progress, const audio::ListenerPose &ears, float dt) {
+	m_ears = ears;
+	m_engine.SetListener(ears);
+	m_engine.SetRoom(12.f, 0.5f);
+	const float pace = std::clamp((1.f - progress) * 8.f, 0.f, 1.f);
+	PlayOptions o;
+	o.volume = 0.32f + 0.24f * pace;
+	o.pitch = 0.62f + 0.38f * pace;
+	o.reference = 3.f;
+	o.reverb = 0.1f;
+	const LoopSource engine{1, SoundId::Engine, {0.f, 0.2f, 3.6f}, o};
+	m_engine.SetLoops({&engine, 1});
+	if ((m_farTimer -= dt * pace) <= 0.f) {
+		m_farTimer = m_dice.Range(1.2f, 5.f);
+		PlayOptions r;
+		r.volume = m_dice.Range(0.12f, 0.4f);
+		r.pitch = m_dice.Range(0.85f, 1.15f);
+		r.reverb = 0.15f;
+		m_engine.Play(SoundId::Rattle, {m_dice.Range(-1.f, 1.f), m_dice.Range(0.f, 2.f), m_dice.Range(-2.4f, 2.4f)}, r);
+	}
+}
+
+void WorldAudio::PlaceVoices(const MissionSimulation &sim, uint16_t self) {
+	for (const PlayerView &p : sim.Players())
+		if (p.id != self) {
+			const FVector3 mouth = p.visualFeet + FVector3{0.f, p.eyeHeight, 0.f};
+			m_engine.SetVoiceSource(p.id, mouth, Occlusion(sim, mouth));
+		}
+}
+
+void WorldAudio::MeasureThreat(const MissionSimulation &sim, uint16_t self, float dt) {
+	const auto me = sim.Player(self);
+	float danger = 0.f;
+	bool hunted = false;
+	if (me && !me->downed && sim.MissionActive())
+		for (const MonsterView &m : sim.Monsters()) {
+			const float d = m.visualFeet.Distance(me->visualFeet);
+			const bool after = m.target == self && (m.state == AIState::Chase || m.state == AIState::Attack || m.state == AIState::Scream);
+			hunted = hunted || (after && d < 26.f);
+			const float mood = after ? 1.f : m.state == AIState::Investigate || m.state == AIState::Search ? 0.85f : 0.45f + 0.5f * m.awareness;
+			danger = std::max(danger, std::min(1.f, SpeciesDef(m.species).threat) * mood * std::clamp(1.25f - d / 16.f, 0.f, 1.f));
+		}
+	// La peur monte vite et retombe lentement.
+	m_tension += (danger - m_tension) * (1.f - std::exp(-dt / (danger > m_tension ? 1.2f : 6.f)));
+	m_chase = hunted ? 2.5f : std::max(0.f, m_chase - dt);
+	m_engine.SetThreat(m_tension, m_chase > 0.f);
+}
+
+void WorldAudio::Update(const MissionSimulation &sim, uint16_t self, const audio::ListenerPose &ears, float dt) {
+	m_ears = ears;
+	m_engine.SetListener(ears);
+	MeasureThreat(sim, self, dt);
+	if ((m_loopTimer -= dt) <= 0.f) {
+		m_loopTimer = kLoopEvery;
+		const LevelData &level = sim.Level();
+		if (const int room = level.RoomAt(ears.position); room >= 0) {
+			const Room &r = level.rooms[size_t(room)];
+			m_engine.SetRoom(r.Area() * (r.box.max.y - r.box.min.y), Softness(r));
+		}
+		RefreshLoops(sim, self);
+	}
+	// Le bâtiment travaille, loin de là, et jamais pendant une poursuite.
+	if ((m_farTimer -= dt) <= 0.f) {
+		m_farTimer = m_dice.Range(14.f, 38.f);
+		if (!Chased()) {
+			const float a = m_dice.Range(0.f, 2.f * kPi), r = m_dice.Range(14.f, 26.f);
+			const SoundId id = SoundId(uint8_t(SoundId::FarGroan) + uint8_t(m_dice.Int(0, 2)));
+			m_engine.Play(id, ears.position + FVector3{std::cos(a) * r, m_dice.Range(-1.f, 3.f), std::sin(a) * r}, {.volume = m_dice.Range(0.5f, 0.9f), .occlusion = 0.5f, .reverb = 1.f, .reference = 4.f, .reach = 60.f});
+		}
+	}
+}
+
+} // namespace mute

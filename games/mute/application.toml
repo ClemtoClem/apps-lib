@@ -1,23 +1,16 @@
 [application]
 name = "mute"
-version = "0.1.0"
-description = "Un jeu d'extraction coopératif en multijoueur où vous devez récupérer et transporter des objets fragiles soumis à la physique sans faire de bruit — ni en les cognant, ni en parlant dans votre micro — sous peine d'alerter les créatures qui traquent la moindre onde sonore dans l'obscurité."
+version = "1.0.0"
+description = "MUTE — jeu d'extraction coopératif d'horreur inspiré de R.E.P.O. : objets fragiles soumis à la physique, bruit mesuré en 3D (micro inclus), créatures acoustiques, solo et multijoueur avec voix de proximité."
 language = "c++"
 
 [dependencies]
-modules = []         # « layer.module », « module » ou « layer.* »
+modules = ["foundation.core", "foundation.i18n", "foundation.math", "foundation.ecs", "foundation.events", "foundation.dataio", "foundation.jobs", "engine.generator", "engine.physics", "engine.audio", "platform.sdl3", "platform.net", "platform.remote", "graphics.ui", "graphics.app", "graphics.remote_ui"]
 pkg_config = []
 system = []
 
 [run]
-args = []            # arguments par défaut de « cpp-maker run »
+args = []
 
-[package]
-# Icône et métadonnées du paquet (deb, snap, flatpak, rpm, appimage).
-# icon = "assets/icon.svg"          # PNG/SVG, relatif à l'application ou au projet
-# summary = ""                      # défaut : description
-# homepage = "https://example.com"
-# license = "MIT"
-# maintainer = "Nom <email>"
-# id = "org.example.app"            # ID Flatpak (défaut : org.<projet>.<Nom>)
-categories = "Utility"
+[review]
+status = "requested"

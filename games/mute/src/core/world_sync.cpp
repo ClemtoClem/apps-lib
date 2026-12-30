@@ -1,0 +1,258 @@
+// Instantanés réseau : écriture par l'hôte, application et prédiction chez le client.
+#include <algorithm>
+#include <cmath>
+
+#include "world_impl.hpp"
+
+namespace mute {
+
+net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t timeMs) const {
+	const Impl &im = *m_impl;
+	net::GameSnapshot snap;
+	snap.sequence = sequence;
+	snap.timeMs = timeMs;
+	snap.mission = im.mission;
+	im.Each<PlayerC>(im.players, [&](uint16_t id, const TransformC &t, const physics::Body &, const PlayerC &p) {
+		net::PlayerState s;
+		s.id = id;
+		s.name = p.name;
+		s.lastInputSequence = p.input.sequence;
+		s.position = t.position;
+		s.yaw = t.yaw;
+		s.pitch = t.pitch;
+		s.health = p.health;
+		s.stamina = p.stamina;
+		s.heldItem = p.pushing ? kHeldCart : p.seat != 0 ? uint16_t(kHeldSeat + p.seat) : p.mate != 0 ? uint16_t(kHeldMate | p.mate) : p.heldItem;
+		s.collectedValue = p.tally.collectedValue;
+		s.flags = p.flags;
+		s.voiceDb = p.voiceDb;
+		snap.players.push_back(std::move(s));
+	});
+	im.Each<ItemC>(im.items, [&](uint16_t id, const TransformC &t, const physics::Body &body, const ItemC &ic) {
+		net::ItemState s;
+		s.id = id;
+		s.kind = uint8_t(ic.kind);
+		s.position = t.position;
+		s.velocity = body.velocity;
+		s.yaw = ic.yaw;
+		s.integrity = uint16_t(std::clamp(std::lround(ic.integrity * 10.f), 0l, 1000l));
+		s.value = CurrentValue(ItemDef(ic.kind), ic.integrity);
+		s.state = ic.state;
+		s.heldBy = ic.heldBy;
+		s.weightGrams = uint16_t(std::min(ItemDef(ic.kind).massKg * 1000.f, 65535.f));
+		snap.items.push_back(s);
+	});
+	net::ItemState trolley; // le chariot voyage avec les objets
+	trolley.id = kCartItem;
+	trolley.kind = 0xff;
+	trolley.position = im.cart.position;
+	trolley.yaw = im.cart.yaw;
+	trolley.state = im.cart.refused;
+	trolley.heldBy = im.cart.pusher;
+	trolley.velocity = im.physics.GetBody(im.cart.body).velocity;
+	snap.items.push_back(trolley);
+	im.Each<MonsterC>(im.monsters, [&](uint16_t id, const TransformC &t, const physics::Body &, const MonsterC &m) {
+		net::EnemyState s;
+		s.id = id;
+		s.kind = uint8_t(m.brain.Kind());
+		s.position = t.position;
+		s.investigateTarget = m.brain.Goal();
+		s.yaw = t.yaw;
+		s.state = uint8_t(m.brain.State());
+		s.targetPlayer = uint8_t(m.brain.Target());
+		s.alert = m.brain.Awareness();
+		snap.enemies.push_back(s);
+	});
+	for (size_t i = 0; i < im.doors.size(); ++i)
+		snap.objects.push_back({im.level.doors[i].id, uint8_t(im.doors[i].opening), uint8_t(std::lround(im.doors[i].open * 255.f))});
+	for (size_t i = 0; i < im.rubble.size(); ++i)
+		snap.objects.push_back({im.level.rubble[i].id, uint8_t(im.rubble[i].cleared >= 1.f), uint8_t(im.rubble[i].cleared * 255.f)});
+	const size_t skip = im.recent.size() > net::kMaxEventsInSnapshot ? im.recent.size() - net::kMaxEventsInSnapshot : 0;
+	for (size_t i = skip; i < im.recent.size(); ++i) {
+		const SimEvent &ev = im.recent[i].second;
+		snap.events.push_back({ev.serial, uint8_t(ev.type), ev.kind, ev.detail, ev.player, ev.subject, ev.position, ev.intensity, ev.value});
+	}
+	return snap;
+}
+
+void MissionSimulation::ApplyMission(const net::MissionState &mission) {
+	Impl &im = *m_impl;
+	const MapId map = MapId(std::min<uint8_t>(mission.map, uint8_t(MapId::Count) - 1));
+	const bool restart = mission.phase == net::kPhaseLobby && im.mission.phase != net::kPhaseLobby;
+	if (restart || map != im.setup.map || mission.seed != im.setup.seed || mission.difficulty != uint8_t(im.setup.difficulty) || mission.custom != im.mission.custom) {
+		MissionSetup setup;
+		setup.map = map;
+		setup.seed = mission.seed;
+		setup.difficulty = Difficulty(std::min<uint8_t>(mission.difficulty, uint8_t(Difficulty::Count) - 1));
+		if (setup.difficulty == Difficulty::Custom)
+			setup.custom = UnpackMode(mission.custom).value_or(CustomMode{});
+		Reset(setup, GameMode::Client);
+	}
+	im.mission = mission;
+}
+
+void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_t localPlayer) {
+	Impl &im = *m_impl;
+	ApplyMission(snapshot.mission);
+	im.localPlayer = localPlayer;
+
+	for (const net::PlayerState &s : snapshot.players) {
+		const bool fresh = !im.players.contains(s.id);
+		if (fresh)
+			im.SpawnPlayer(s.id, s.name);
+		TransformC &t = *im.Of<TransformC>(im.players, s.id);
+		PlayerC &p = *im.Of<PlayerC>(im.players, s.id);
+		physics::Body &body = *im.BodyOf(im.players, s.id);
+		const bool local = s.id == localPlayer;
+		p.name = s.name;
+		p.health = s.health;
+		p.stamina = s.stamina;
+		p.pushing = s.heldItem == kHeldCart;
+		p.mate = (s.heldItem & kHeldMate) != 0 ? uint16_t(s.heldItem & ~kHeldMate) : uint16_t(0);
+		p.seat = s.heldItem > kHeldSeat && s.heldItem < kHeldCart ? uint8_t(s.heldItem - kHeldSeat) : uint8_t(0);
+		p.heldItem = p.pushing || p.seat != 0 || p.mate != 0 ? uint16_t(0) : s.heldItem;
+		p.carriedBy = 0;
+		for (const net::PlayerState &o : snapshot.players)
+			if (o.heldItem == uint16_t(kHeldMate | s.id))
+				p.carriedBy = o.id;
+		body.enabled = p.carriedBy == 0 && p.seat == 0;
+		p.voiceDb = s.voiceDb;
+		p.voice = (s.flags & net::kPlayerSpeaking) != 0;
+		p.tally.collectedValue = s.collectedValue;
+		body.dynamic = local;
+		if (!local || fresh) {
+			p.flags = s.flags;
+			p.crouching = (s.flags & (net::kPlayerCrouching | net::kPlayerDowned)) != 0;
+			p.sprinting = (s.flags & net::kPlayerSprinting) != 0;
+			body.velocity = fresh ? FVector3{} : (s.position - t.position) * 20.f; // 20 instantanés par seconde
+			t.position = s.position;
+			t.yaw = s.yaw;
+			t.pitch = s.pitch;
+			body.half.y = p.crouching ? kCrouchHalfHeight : kPlayerHalfHeight;
+			body.center = s.position + FVector3{0.f, body.half.y + 0.01f, 0.f};
+			if (fresh)
+				t.visual = s.position;
+			continue;
+		}
+		if (s.health <= 0.f || p.seat != 0) { // hors service ou à bord du chariot, il ne prédit rien
+			im.inputTrail.clear();
+			t.position = s.position;
+			body.center = s.position + FVector3{0.f, body.half.y + 0.01f, 0.f};
+			body.velocity = {};
+			continue;
+		}
+		// Robot local : l'écart entre ce que l'hôte a calculé et ce qu'on avait prédit pour la même entrée.
+		while (!im.inputTrail.empty() && im.inputTrail.front().first < s.lastInputSequence)
+			im.inputTrail.pop_front();
+		if (im.inputTrail.empty() || im.inputTrail.front().first != s.lastInputSequence)
+			continue;
+		const FVector3 error = s.position - im.inputTrail.front().second;
+		if (error.Length() < 0.1f)
+			continue; // le décalage normal entre deux envois
+		const FVector3 fix = error.Length() > 1.5f ? error : error * 0.2f;
+		body.center += fix;
+		t.position += fix;
+		for (auto &[sequence, at] : im.inputTrail)
+			at += fix;
+	}
+	for (auto it = im.players.begin(); it != im.players.end();) {
+		const uint16_t id = (it++)->first;
+		if (std::none_of(snapshot.players.begin(), snapshot.players.end(), [&](const net::PlayerState &s) { return s.id == id; }))
+			RemovePlayer(id);
+	}
+
+	for (const net::ItemState &s : snapshot.items) {
+		if (s.id == kCartItem) {
+			im.cart.position = s.position;
+			im.cart.yaw = s.yaw;
+			im.cart.refused = s.state != 0;
+			im.cart.pusher = s.heldBy;
+			im.cart.speed = std::hypot(s.velocity.x, s.velocity.z);
+			physics::Body &body = im.physics.GetBody(im.cart.body);
+			body.center = s.position + FVector3{0.f, body.half.y, 0.f};
+			im.FitCart();
+			body.ignoreUser = s.heldBy != 0 ? kPlayerUser + s.heldBy : physics::kWorld;
+			continue;
+		}
+		ItemC *ic = im.Of<ItemC>(im.items, s.id);
+		if (!ic)
+			continue;
+		im.SetKind(s.id, ItemKind(std::min<uint8_t>(s.kind, uint8_t(ItemKind::Count) - 1))); // l'hôte adapte les objets à l'escouade
+		im.Of<TransformC>(im.items, s.id)->position = s.position;
+		ic->yaw = s.yaw;
+		ic->integrity = float(s.integrity) * 0.1f;
+		ic->state = s.state;
+		ic->heldBy = s.heldBy;
+		physics::Body &body = *im.BodyOf(im.items, s.id);
+		body.center = s.position;
+		body.velocity = {};
+		// Un objet tenu ne gêne pas le robot prédit qui le porte.
+		body.enabled = s.state == net::kItemWorld;
+	}
+
+	im.WeighCart();
+
+	for (const net::EnemyState &s : snapshot.enemies) {
+		const Species species = Species(std::min<uint8_t>(s.kind, uint8_t(Species::Count) - 1));
+		if (!im.monsters.contains(s.id))
+			(void)im.SpawnMonster(species, s.position, s.id);
+		TransformC &t = *im.Of<TransformC>(im.monsters, s.id);
+		MonsterC &m = *im.Of<MonsterC>(im.monsters, s.id);
+		physics::Body &body = *im.BodyOf(im.monsters, s.id);
+		m.speed = FlatDistance(s.position, t.position) * 20.f;
+		t.position = s.position;
+		t.yaw = m.yaw = s.yaw;
+		m.brain.Mirror(AIState(std::min<uint8_t>(s.state, uint8_t(AIState::Count) - 1)), s.targetPlayer, s.alert, s.investigateTarget);
+		body.center = s.position + FVector3{0.f, body.half.y, 0.f};
+	}
+
+	for (const net::ObjectState &o : snapshot.objects) {
+		for (size_t i = 0; i < im.doors.size(); ++i)
+			if (im.level.doors[i].id == o.id) {
+				const float open = float(o.progress) / 255.f;
+				im.doors[i].opening = o.state != 0;
+				if (open != im.doors[i].open) {
+					im.doors[i].open = open;
+					im.PlaceDoor(i);
+				}
+			}
+		for (size_t i = 0; i < im.rubble.size(); ++i)
+			if (im.level.rubble[i].id == o.id) {
+				im.rubble[i].cleared = o.state != 0 ? 1.f : float(o.progress) / 255.f;
+				if (o.state != 0)
+					im.physics.SetMeshEnabled(im.rubble[i].mesh, false);
+			}
+	}
+
+	for (const net::WorldEvent &e : snapshot.events) {
+		if (e.serial <= im.lastSerial)
+			continue;
+		im.lastSerial = e.serial;
+		SimEvent ev;
+		ev.type = SimEvent::Type(std::min<uint8_t>(e.type, uint8_t(SimEvent::Type::MissionEnd)));
+		ev.player = e.player;
+		ev.subject = e.subject;
+		ev.kind = e.kind;
+		ev.detail = e.detail;
+		ev.position = e.position;
+		ev.intensity = e.intensity;
+		ev.value = e.value;
+		ev.serial = e.serial;
+		im.events.push_back(ev);
+		// Rejoué dans le champ acoustique : jauge et indicateur de menace vivent aussi chez le client.
+		using T = SimEvent::Type;
+		const bool creature = ev.type == T::Growl || ev.type == T::Scream || ev.type == T::Alert || ev.type == T::Swing || (ev.type == T::Footstep && ev.player == 0);
+		if (ev.intensity > 30.f)
+			im.MakeNoise(creature ? audio::NoiseSourceKind::Enemy : audio::NoiseSourceKind::Other, ev.position, ev.intensity, 0.4f, 6000.f, creature ? uint16_t(0) : ev.player);
+	}
+}
+
+void MissionSimulation::RememberInput(uint16_t localPlayer, uint32_t sequence) {
+	if (const TransformC *t = m_impl->Of<TransformC>(m_impl->players, localPlayer)) {
+		m_impl->inputTrail.push_back({sequence, t->position});
+		if (m_impl->inputTrail.size() > 120)
+			m_impl->inputTrail.pop_front();
+	}
+}
+
+} // namespace mute

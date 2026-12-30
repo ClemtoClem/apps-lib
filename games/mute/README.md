@@ -1,8 +1,279 @@
-# mute
+# MUTE
 
-Un jeu d'extraction coopératif en multijoueur où vous devez récupérer et transporter des objets fragiles soumis à la physique sans faire de bruit — ni en les cognant, ni en parlant dans votre micro — sous peine d'alerter les créatures qui traquent la moindre onde sonore dans l'obscurité.
+Jeu coopératif d'horreur et d'extraction en C++23, inspiré de *R.E.P.O.* (aucun de ses contenus
+n'est repris). Des robots de récupération descendent d'un camion dans un bâtiment abandonné,
+chargent des objets fragiles et repartent. Il fait noir, et ce qui vit là écoute.
+
+- **Seul, ou de 2 à 8** : héberger, rejoindre, ou serveur dédié. Voix de proximité et radio.
+- **Le bruit compte** : pas, chocs, portes, voix du micro. Un seul modèle acoustique sert aux
+  créatures, à la jauge à l'écran et au mixage.
+- **Huit lieux** sur un à plusieurs étages, reconstruits à partir d'une graine : dépôt, centre
+  commercial, immeuble, bureaux, musée, centrale électrique, centre de recherche, station d'épuration.
+
+## Lancer
 
 ```sh
-cpp-maker run mute        # compiler et exécuter
-cpp-maker build mute      # compiler seulement
+cpp-maker build release mute
+cpp-maker run release mute            # menu principal
 ```
+
+| Cas | Commande |
+|---|---|
+| Mission seul, sans menu | `mute --solo --map museum --difficulty calm` |
+| Héberger et jouer | `mute --host --name Alice` |
+| Rejoindre | `mute --connect 192.168.1.20:48700 --name Bob` |
+| Serveur dédié sans fenêtre | `mute --dedicated --port 48700 --udp-port 48701 --max-players 6 --rotate` |
+| Jouer un mode personnalisé | `mute --solo --difficulty "Mon mode"` |
+| Étalonner la difficulté | `mute --simulate 6 --all-maps --difficulty standard` |
+
+`mute --help` donne toutes les options. Le binaire est `build/host/release/bin/mute`, à lancer depuis
+la racine du dépôt.
+
+**Partie sur un même réseau.** L'hôte choisit *Héberger une partie* ; sa partie apparaît seule dans
+*Rejoindre une partie* chez les autres. Sinon, il donne l'adresse affichée en haut du salon (un bouton
+la copie).
+
+**Partie par Internet.** L'hôte ouvre sur sa box les ports TCP 48700 et UDP 48701 (modifiables dans
+*Réglages > Réseau*). La découverte automatique utilise l'UDP 48710 et reste locale.
+
+**Serveur dédié.** La mission part quand tous les présents sont prêts ; avec `--rotate`, un autre lieu
+est proposé ensuite. Le même serveur se lance depuis le menu *Serveur dédié*.
+
+## Jouer
+
+| Touche | Action |
+|---|---|
+| `ZQSD` / `WASD` / flèches | marcher |
+| `Maj` | courir : entendu de loin |
+| `Ctrl` (maintenu), `C` (bascule) | s'accroupir : presque muet, passe sous les tables |
+| `Espace` | sauter |
+| `E` ou clic gauche | prendre, poser, ouvrir, fermer ; pousser le chariot, y charger, y monter ; maintenir pour dégager des gravats ou redémarrer un équipier |
+| `G` ou clic droit | lancer l'objet porté |
+| `F` | lampe |
+| `V` | parler (inutile en transmission continue) |
+| `R` | radio : toute l'escouade entend, les créatures proches aussi |
+| `F3` | caméra : première personne, de dos, de face |
+| `Échap` | pause ; en ligne, la mission continue |
+
+Une mission : salon, trajet en camion (26 s, l'hôte peut l'écourter), fouille, quota atteint, départ
+quand toute l'escouade debout reste 6 s dans la zone du camion, puis bilan. Un objet cogné perd de la
+valeur, un objet brisé ne vaut rien. Seul, un robot à terre dispose de redémarrages de secours selon la
+difficulté.
+
+### Le camion
+
+Sa zone est sûre : aucune créature n'y entre ni n'y frappe (réglable, *Camion sûr*). Un robot hors service
+qu'on y ramène repart à neuf en 4 s. Un appui bref sur `E` le prend dans les bras ; maintenu 3 s, il redémarre
+sur place, à 40 % de sa santé.
+
+### Le chariot et les charges
+
+- Il attend à côté du camion. Derrière lui, `E` le pousse ; sur le côté, `E` charge l'objet porté, reprend un
+  objet, ou fait monter dedans. Il roule sans bruit : on n'entend que vos pas et les chocs.
+- Son écran affiche la valeur du chargement et son poids. À la limite (150 kg), le poids passe au rouge.
+- Deux robots y tiennent, debout ou hors service, à la place d'une partie des objets. Chacun pèse 40 kg.
+- Ramené dans la zone du camion, il se vide seul, et les robots hors service à bord redémarrent.
+- Un robot soulève 40 kg. Au-delà (le coffre-fort, 70 kg), il faut être plusieurs à prendre l'objet, chacun de
+  son côté. Un objet que l'escouade au complet ne pourrait pas soulever est remplacé par un autre de valeur
+  voisine : seul, vous n'en trouvez donc aucun de trop lourd.
+
+Les deux limites se règlent dans *Modes de difficulté > Paramètres > Charges*.
+
+### Les créatures
+
+| Espèce | Ce qui l'attire | On la reconnaît à | Comment lui échapper |
+|---|---|---|---|
+| **Listener** | le bruit ; elle est aveugle | claquements de langue, pieds nus qui traînent | ne plus bouger |
+| **Moth** | la lumière des lampes | bourdonnement, battements d'ailes | éteindre sa lampe |
+| **Watcher** | la vue, de loin | grondement très grave, pas lourds | se cacher derrière ou sous un meuble |
+| **Crawler** | le bruit ; rapide, frappe puis s'enfuit | sifflement, griffes | s'éloigner sans courir : les portes ne l'arrêtent pas |
+| **Howler** | la vue ; son cri attire les autres | plainte sourde, pas rapides | sortir de sa vue avant le cri |
+| **Shade** | la vue, même dans le noir | murmures, étoffe qui traîne | braquer sa lampe sur elle |
+
+### La difficulté
+
+Chaque mode règle à la fois la vitesse des créatures, leur réactivité, leurs trois sens et le bruit des
+robots :
+
+| | Calme | Normale | Difficile | Cauchemar |
+|---|---|---|---|---|
+| Bruit d'un pas, en marchant | 40 dB | 44 dB | 46 dB | 48 dB |
+| Vitesse des créatures | 80 % | 90 % | 100 % | 110 % |
+| Réactivité | 60 % | 80 % | 100 % | 130 % |
+| Sensibilité au son | 50 % | 75 % | 100 % | 125 % |
+| Sensibilité à la lumière | 60 % | 80 % | 100 % | 120 % |
+| Sensibilité au mouvement | 65 % | 85 % | 100 % | 115 % |
+| Créatures au départ, au plus | 1, 2 | 1, 3 | 2, 5 | 3, 6 |
+| Missions réussies par des robots joueurs, sur 48 | 48 | 48 | 39 | 19 |
+
+Courir ajoute 12 dB à un pas, s'accroupir en retire 14, et le sol compte (+2 dB sur du carrelage, +4 dans
+l'eau, −8 sur de la moquette). À 50 % de sensibilité au son, une créature entend deux fois moins loin.
+
+La dernière ligne vient de `--simulate` : un robot seul, six missions dans chacun des huit lieux. Ces robots
+se cachent et contournent, mais ne s'organisent pas et ne parlent pas. Ils servent à comparer les réglages
+entre eux, pas à prédire vos chances.
+
+Un *directeur* (`core/director.hpp`) règle la peur plutôt que la seule punition : la tension monte,
+culmine, puis les créatures se retirent un moment. Il en envoie une quand tout est silencieux depuis
+trop longtemps, lève un siège devant une cachette, et interdit une apparition à moins de 20 m de chemin
+d'un robot. Les rondes qu'il ordonne passent à distance de l'escouade (9 à 16 m), jamais droit sur elle.
+
+Entre deux alertes, chaque créature fait sa ronde : elle va à la pièce qu'elle a quittée depuis le plus
+longtemps, écoute une à trois secondes, repart, et change d'étage. Si elle rôde près d'un robot qui ne donne plus
+signe de vie (ni bruit, ni mouvement, ni lampe, ni voix), elle se lasse en 8 à 14 s, s'en va loin de lui et garde
+ses distances pendant 40 s.
+
+### Vos propres modes
+
+*Modes de difficulté*, dans le menu principal ou au salon, liste les modes intégrés et les vôtres. Un mode
+intégré ne se modifie pas : copiez-le.
+
+- **Graphiques** : une toile d'araignée pour le robot (vitesse, discrétion, endurance, solidité, force,
+  lampe) et une par créature (vitesse, ouïe, lumière, mouvement, réactivité, force). Tirez un sommet, ou
+  déplacez le curseur de l'axe ; la valeur réelle (m/s, dB, m) s'affiche à côté.
+- **Paramètres** : bruit d'un pas en dB, portée de la voix, et les ratios en pourcentage appliqués à toutes
+  les créatures ; nombre et rythme des arrivées, quota, durée, charges d'un robot et du chariot.
+
+Les deux se multiplient : le tracé ambre d'une créature montre ce que les ratios font de son graphique.
+Les modes sont enregistrés dans `modes.json`, à côté des réglages. En ligne, celui de l'hôte est envoyé aux
+invités, qui n'ont rien à installer.
+
+## Régler le micro
+
+*Réglages > Son et micro* :
+
+1. Choisir le périphérique d'entrée. *Essai du micro* montre le niveau en direct.
+2. Se taire. Monter le **seuil** jusqu'à ce que la barre reste sous le trait ambre, bruit de pièce et
+   clavier compris.
+3. Parler à voix normale. Si la barre ne dépasse pas le trait, monter le **gain**.
+4. Activer *S'entendre*, avec un casque, pour vérifier qu'aucun début de mot n'est coupé.
+
+Sous le seuil, rien n'est transmis et les créatures n'entendent rien. Au-dessus, votre niveau réel
+devient un bruit dans le jeu : chuchoter est utile. Sans micro, tout le reste fonctionne.
+
+Accessibilité : sous-titres des bruits audibles avec leur direction, arcs sonores renforcés, luminosité,
+champ de vision, sensibilité. Interface en français et en anglais (`i18n/*.json`).
+
+## Architecture
+
+```
+foundation   core · math · ecs · dataio · jobs · i18n
+platform     sdl3 (fenêtre, GPU, audio) · net (session, instantanés, voix, réseau local) · remote (JSON)
+engine       physics · audio (acoustique, spatialisation, effets) · generator
+graphics     app · ui · remote_ui
+────────────────────────────────────────────────────────────────────────────
+games/mute   core  ←  net  ←  app
+             core  ←  audio, render  ←  app
+```
+
+`core` ne connaît ni fenêtre, ni son, ni réseau : c'est elle que testent les tests et que joue le
+serveur dédié. `libs/` ne contient rien de propre à MUTE.
+
+| Dossier | Contenu |
+|---|---|
+| [`core`](include/mute/core) | `MissionSimulation` (entités, physique), règles et modes de difficulté, bâtiments, navigation, créatures, directeur, robots joueurs |
+| [`net`](include/mute/net) | `HostRuntime`, `ClientRuntime`, chaîne de la voix |
+| [`audio`](include/mute/audio) | banque de sons synthétisés, moteur sonore, micro, sons du monde |
+| [`render`](include/mute/render) | modèles, textures peintes par calcul, squelettes, vue du monde, cabine du camion |
+| [`app`](include/mute/app) | partie (`Match`), écrans, HUD, application, serveur dédié |
+
+### Contrats
+
+**Simulation** (`core/world.hpp`), autoritaire chez l'hôte, prédictive chez un client :
+
+```cpp
+MissionSimulation sim;
+sim.Reset(setup, GameMode::Host);      // lieu + graine + difficulté : même bâtiment partout
+sim.AddPlayer(id, name);
+sim.BeginTransit();                    // BeginMission() quand le trajet s'achève
+sim.SetPlayerInput(id, input);         // intentions seulement : jamais une position
+sim.SetPlayerVoice(id, db, active);
+sim.Step(kSimDt);                      // 60 Hz
+for (const SimEvent &e : sim.TakeEvents()) …   // sons, sous-titres, messages
+```
+
+**Partie** (`app/match.hpp`) : une seule interface pour solo, hôte et client. L'application n'a pas à
+savoir où tourne la simulation.
+
+```cpp
+auto match = Match::Host(options);     // ou Solo, Connect
+match->Update(nowMs, dt);
+match->SetInput(input);  match->SendVoice(packet);
+match->Sim();                          // lecture seule, pour l'image et le son
+```
+
+**Écrans** (`app/screens.hpp`) : `BuildScreen(shell)` décrit l'état avec le constructeur statique de
+`graphics.ui` ; un clic dépose une `Command`, exécutée entre deux images. Chaque écran se teste donc
+avec un `Shell` rempli à la main.
+
+**Bruit** (`audio::AcousticField`) : une source a une position, un niveau en dB à 1 m et une durée.
+`QueryOcclusion` ajoute distance et murs.
+
+### Réseau
+
+| Canal | Contenu |
+|---|---|
+| TCP | arrivée, liste des joueurs, prêt, mission, trajet, messages, entrées des clients, instantané de réparation, bilan |
+| UDP | instantanés de l'hôte (20 Hz, fragments de 1 100 octets), voix |
+| UDP 48710 | annonces des parties sur le réseau local, une par seconde |
+
+Un client prédit son propre robot et se corrige à chaque instantané. Les données reçues sont toutes
+bornées et validées avant usage. La voix part par trames de 20 ms à 16 kHz, en ADPCM (64 kbit/s) ou
+sans compression (256 kbit/s), avec tampon de gigue et masquage des pertes. L'hôte ne la relaie qu'aux
+joueurs à portée, ou à tous par radio.
+
+### Mixage
+
+`WorldAudio` traduit les évènements de la simulation en sons placés : le niveau en dB donne le volume, resserré
+et plafonné pour le casque. Le champ `PlayOptions::reverb` est le niveau de la queue en proportion du son
+direct (0,25 : 12 dB dessous). Elle dure de 0,6 s dans un placard à 1,4 s dans un hall. Les pas dans l'eau et
+les gouttes ont leur propre atténuation : faits de bruit, ils sonnent plus fort à crête égale.
+
+## Contenus
+
+Tout est produit dans le dépôt, en pilotant ses deux éditeurs par [`pilot`](../../apps/pilot).
+
+| Quoi | Outil | Script | Résultat |
+|---|---|---|---|
+| Structures, mobilier, objets, créatures, camion, chariot | Sandbox | `tools/make_{structures,props,loot,characters,vehicle,cart}.py` | `assets/models` |
+| Ambiances, musiques, jingles | DAW | `tools/make_music.py [nom]` | `assets/music` |
+
+Les projets d'origine sont dans `assets/projects`. Les bruitages (pas, portes, chocs, voix des
+créatures) sont synthétisés au démarrage par `audio/sound_bank.cpp`.
+
+| Musique | Moment | Durée | Tempo |
+|---|---|---|---|
+| `theme` | menu principal | 2 min 13 | 72 |
+| `lobby` | salon, en attendant les joueurs | 2 min 10 | 74 |
+| `transit` | trajet en camion | 2 min | 64 |
+
+Les trois partagent un motif de quatre notes. `sting_join` signale une arrivée au salon et
+`sting_launch` le départ.
+
+## Piloter le jeu
+
+`mute --remote` (ou `pilot launch mute`) accepte des requêtes JSON, utiles pour les captures et les
+vérifications. Les menus se pilotent par `ui.*` ; `game.drive` tient les commandes du robot. En solo,
+`scenario.place`, `scenario.monster`, `scenario.cart` et `scenario.mate` mettent une scène en place. Dans ce mode la souris n'est jamais
+capturée.
+
+## Tests
+
+```sh
+cpp-maker test mute                    # règles, bâtiments, réseau, voix, sons, écrans, traductions
+cpp-maker test platform.net engine.physics engine.audio graphics.ui
+```
+
+`Runtime` et `Match` ouvrent de vraies connexions locales. `Interface` monte chaque écran en deux
+langues et deux tailles et refuse tout texte coupé, hors de l'écran ou non traduit.
+
+## Limites et hypothèses
+
+- Les sons et les musiques ont été contrôlés par la mesure (niveaux, saturation, raccords de boucle),
+  jamais à l'oreille. Le mixage reste à juger en jouant.
+- Les parties réseau ont été essayées sur une seule machine, pas à travers Internet.
+- Pas de manette, et les touches ne se changent pas dans les réglages.
+- La voix n'utilise pas Opus : à qualité égale, elle demande plus de débit.
+- Aucun chiffrement ni compte : n'ouvrez vos ports qu'à des gens que vous connaissez.
+- Le bâtiment se construit pendant un fondu au noir ; sur une machine lente, ce noir dure plus longtemps.
+- Les objets ne basculent pas : la physique garde les corps droits et ne tourne que leur orientation.

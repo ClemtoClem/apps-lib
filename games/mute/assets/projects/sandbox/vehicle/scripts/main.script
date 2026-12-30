@@ -1,0 +1,12 @@
+# Script de la scène « vehicle ».
+
+class Main extends Scene {
+    export let vitesse = 4.0   # marche du joueur, réglable dans l'inspecteur
+
+    fn OnStart() {
+        this.set_player_speed(this.vitesse)
+        this.say("Bienvenue dans vehicle !")
+    }
+
+    fn OnUpdate(dt) {}
+}

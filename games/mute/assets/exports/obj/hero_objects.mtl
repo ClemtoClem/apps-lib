@@ -1,0 +1,56 @@
+newmtl ConcreteFloor
+Kd 0.3294 0.3569 0.3922
+d 1.0000
+
+newmtl LootCeramic
+Kd 0.9137 0.8824 0.8157
+d 1.0000
+
+newmtl LootGold
+Kd 0.8314 0.6549 0.1725
+d 1.0000
+
+newmtl LootBronze
+Kd 0.5608 0.4157 0.2275
+d 1.0000
+
+newmtl LootWood
+Kd 0.4784 0.3098 0.1804
+d 1.0000
+
+newmtl LootElectronics
+Kd 0.1569 0.1961 0.2471
+d 1.0000
+
+newmtl LootCrystal
+Kd 0.4353 0.8627 1.0000
+d 0.6200
+
+newmtl LootCanvas
+Kd 0.6902 0.3647 0.2588
+d 1.0000
+
+newmtl MachineBody
+Kd 0.2118 0.2510 0.2941
+d 1.0000
+
+newmtl SteelShelf
+Kd 0.5529 0.5961 0.6510
+d 1.0000
+
+newmtl TerminalScreen
+Kd 0.2118 0.8392 0.6902
+d 1.0000
+
+newmtl LightRed
+Kd 1.0000 0.2196 0.1569
+d 1.0000
+
+newmtl MarkerGreen
+Kd 0.1608 0.8196 0.4784
+d 1.0000
+
+newmtl defaut
+Kd 0.8000 0.8000 0.8000
+d 1.0000
+

@@ -1,0 +1,477 @@
+// Définitions de mute/app/hud.hpp
+#include "mute/app/hud.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+
+#include <i18n/i18n.hpp>
+#include <ui/icons.hpp>
+
+#include "mute/app/style.hpp"
+
+namespace mute {
+
+namespace {
+
+using MI = ui::icons::MaterialIcons;
+using ui::WidgetBuilder;
+
+constexpr float kCaptionSeconds = 3.2f, kMessageSeconds = 3.5f;
+constexpr float kFaintDb = 27.f; ///< en deçà, un bruit ne mérite pas de sous-titre
+constexpr float kGaugeDb = 90.f; ///< pleine échelle de la jauge de bruit
+
+std::string T(std::string_view key) { return std::string(i18n::Tr(key)); }
+std::string ItemName(ItemKind kind) { return T(ItemDef(kind).nameKey); }
+std::string MonsterKey(std::string_view what, Species species) { return std::string("mute.sub.") + std::string(what) + "." + SpeciesDef(species).id; }
+
+WidgetBuilder Icon(MI icon, float size = 16.f) { return ui::ImageView(ui::icons::Codepoint(icon)).Width(size).Height(size).Shrink(0.f); }
+WidgetBuilder Small(std::string_view key) { return ui::Text(key).Class("dim").FontSize(12.f); }
+WidgetBuilder Pinned(WidgetBuilder w, ui::Anchor anchor) { return std::move(w.Position(ui::Position::Absolute).Anchor(anchor)); }
+
+/// Touche du clavier suivie de son effet.
+WidgetBuilder Hint(std::string_view key, std::function<std::string()> text) {
+	const auto shown = [text] { return !text().empty(); };
+	return ui::Row().Gap(7.f).AlignItems(ui::Align::Center).BindShown(shown).Children({
+		ui::Row().Class("key").Padding(math::Sides{6.f, 1.f, 6.f, 1.f}).Child(ui::Text(key).FontSize(12.f)), ui::Text("").FontSize(13.f).BindText(std::move(text)),
+	});
+}
+
+/// Barre fine de 0 à 1, colorée selon `danger`.
+WidgetBuilder Meter(std::function<float()> value, std::function<sdl3::Color()> color, float width, float height = 5.f) {
+	return ui::Custom([value = std::move(value), color = std::move(color)](sdl3::Canvas &c, const sdl3::FRect &r) {
+		c.FillRect(r, sdl3::WithAlpha(style::kText, 38));
+		c.FillRect({r.x, r.y, r.w * std::clamp(value(), 0.f, 1.f), r.h}, color());
+	}).Width(width).Height(height);
+}
+
+void Arc(sdl3::Canvas &c, float x, float y, float radius, float from, float to, sdl3::Color color, float thickness) {
+	const int n = std::max(3, int(std::abs(to - from) * 10.f));
+	std::vector<float> xy;
+	for (int i = 0; i <= n; ++i) {
+		const float a = from + (to - from) * float(i) / float(n); // 0 : devant, sens horaire
+		xy.push_back(x + std::sin(a) * radius);
+		xy.push_back(y - std::cos(a) * radius);
+	}
+	c.Polyline(xy.data(), xy.size() / 2, color, thickness);
+}
+
+} // namespace
+
+void Hud::Reset() { *this = Hud{}; }
+
+void Hud::Say(std::string text, bool bad) {
+	m_message = std::move(text);
+	m_messageLeft = kMessageSeconds;
+	m_messageBad = bad;
+}
+
+void Hud::Caption(std::string text, const FVector3 &from, float seconds) {
+	const FVector3 to = from - m_ear;
+	Subtitle s;
+	s.here = std::hypot(to.x, to.z) < 1.2f;
+	s.angle = std::atan2(to.Dot(RightXZ(m_yaw)), to.Dot(ForwardXZ(m_yaw)));
+	s.left = seconds;
+	s.text = std::move(text);
+	// Le même bruit répété met à jour sa ligne au lieu d'en ajouter une.
+	for (Subtitle &old : m_subtitles)
+		if (old.text == s.text) {
+			old = s;
+			return;
+		}
+	m_subtitles.push_back(std::move(s));
+	if (m_subtitles.size() > kSubtitles)
+		m_subtitles.pop_front();
+}
+
+void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
+	using Type = SimEvent::Type;
+	const bool mine = e.player != 0 && e.player == self;
+	const auto name = [&] {
+		const auto p = sim.Player(e.player);
+		return p ? p->name : std::string("?");
+	};
+	switch (e.type) {
+	case Type::QuotaReached: Say(T("mute.say.quota")); return;
+	case Type::Downed:
+		if (!mine)
+			Say(i18n::Fmt("mute.say.downed", name()), true);
+		return;
+	case Type::Revived: Say(mine ? T("mute.say.revived.me") : i18n::Fmt("mute.say.revived", name())); return;
+	case Type::CartFull:
+		if (mine)
+			Say(T(e.detail != 0 ? "mute.say.cart.heavy" : "mute.say.cart.room"), true);
+		return;
+	case Type::Extract: Say(i18n::Fmt("mute.say.extract", ItemName(e.Item()), style::Number(uint32_t(e.value)))); return;
+	default: break;
+	}
+	if (!m_captions)
+		return;
+	// Un sous-titre ne dit que ce que l'oreille entendrait : distance et murs l'effacent.
+	const float distance = std::max(1.f, e.position.Distance(m_ear));
+	const float heard = e.intensity - 20.f * std::log10(distance) - 14.f * sim.Field().QueryOcclusion(e.position, m_ear).BlockedFraction();
+	if (heard < kFaintDb)
+		return;
+	const auto say = [&](std::string text) { Caption(std::move(text), e.position, kCaptionSeconds); };
+	switch (e.type) {
+	case Type::Growl: say(T(MonsterKey("growl", e.Monster()))); break;
+	case Type::Alert: say(T(mine ? "mute.sub.alert.me" : "mute.sub.alert")); break;
+	case Type::Scream: say(T("mute.sub.scream")); break;
+	case Type::Footstep:
+		if (e.player == 0)
+			say(T(MonsterKey("pace", e.Monster())));
+		break;
+	case Type::Impact:
+		if (e.intensity >= kAlarmThresholdDb)
+			say(i18n::Fmt("mute.sub.impact", ItemName(e.Item())));
+		break;
+	case Type::Crack: say(i18n::Fmt("mute.sub.crack", ItemName(e.Item()))); break;
+	case Type::Break: say(i18n::Fmt("mute.sub.break", ItemName(e.Item()))); break;
+	case Type::DoorOpen:
+	case Type::DoorClose: say(T("mute.sub.door")); break;
+	case Type::DoorSlam: say(T("mute.sub.slam")); break;
+	case Type::RubbleHit:
+	case Type::RubbleCleared: say(T("mute.sub.rubble")); break;
+	case Type::Arrival: say(T("mute.sub.arrival")); break;
+	default: break;
+	}
+}
+
+void Hud::Update(const MissionSimulation &sim, uint16_t self, const Settings &settings, const MicState &mic, float dt) {
+	m_state = sim.Hud(self);
+	if (m_facing) {
+		m_state.threatAngle = WrapAngle(m_state.threatAngle + kPi);
+		m_state.extractionAngle = WrapAngle(m_state.extractionAngle + kPi);
+	}
+	m_mic = mic;
+	m_time += dt;
+	m_indicators = settings.accessibilityNoise;
+	m_captions = settings.subtitles;
+	const std::vector<PlayerView> players = sim.Players();
+	m_squad.clear();
+	m_mateName.clear();
+	for (const PlayerView &p : players)
+		if (p.id == self) {
+			m_yaw = WrapAngle(p.yaw + (m_facing ? kPi : 0.f));
+			m_ear = p.feet + FVector3{0.f, p.eyeHeight, 0.f};
+		}
+	for (const PlayerView &p : players) {
+		if (p.id == self)
+			continue;
+		m_squad.push_back({p.id, p.name, p.feet.Distance(m_ear - FVector3{0.f, 1.f, 0.f}), p.health, p.downed, p.speaking, p.radio});
+		if (m_state.carriedMate != 0 ? m_state.carriedMate == p.id : m_state.aim.kind == Aim::Kind::Teammate && m_state.aim.id == p.id)
+			m_mateName = p.name;
+	}
+	m_locked = false;
+	if (m_state.aim.kind == Aim::Kind::Door)
+		for (const DoorView &d : sim.Doors())
+			if (d.id == m_state.aim.id)
+				m_locked = d.open > 0.02f && d.open < 0.98f;
+
+	const auto follow = [dt](float &v, float target, float rate) { v += (target - v) * (1.f - std::exp(-rate * dt)); };
+	follow(m_noise, m_state.ownNoiseDb, m_state.ownNoiseDb > m_noise ? 30.f : 6.f);
+	follow(m_ambient, m_state.ambientDb, 5.f);
+	const float threat = m_state.threat ? std::clamp((m_state.threatDb - 24.f) / 36.f, 0.15f, 1.f) : 0.f;
+	follow(m_threat, threat, threat > m_threat ? 12.f : 1.6f);
+	if (m_state.threat)
+		m_threatAngle = m_threat < 0.2f ? m_state.threatAngle : m_threatAngle + WrapAngle(m_state.threatAngle - m_threatAngle) * (1.f - std::exp(-9.f * dt));
+	if (m_state.health < m_lastHealth - 1.f)
+		m_pain = 1.f;
+	m_lastHealth = m_state.health;
+	m_pain = std::max(0.f, m_pain - dt * 0.8f);
+	m_messageLeft = std::max(0.f, m_messageLeft - dt);
+	for (Subtitle &s : m_subtitles)
+		s.left -= dt;
+	std::erase_if(m_subtitles, [](const Subtitle &s) { return s.left <= 0.f; });
+}
+
+// ── Dessins ──────────────────────────────────────────────────────────────────
+
+void Hud::DrawCentre(sdl3::Canvas &c, const sdl3::FRect &r) const {
+	const float x = r.x + r.w * 0.5f, y = r.y + r.h * 0.5f;
+	// Coup reçu, puis santé basse : le rouge vient des bords.
+	const float low = m_state.downed ? 0.f : std::clamp((35.f - m_state.health) / 35.f, 0.f, 1.f) * (0.55f + 0.2f * std::sin(m_time * 4.f));
+	if (const float red = std::max(m_pain, low); red > 0.01f) {
+		const sdl3::Color on = sdl3::WithAlpha(style::kRust, uint8_t(red * 150.f)), off = sdl3::WithAlpha(style::kRust, 0);
+		const float w = r.w * 0.16f, h = r.h * 0.2f;
+		c.FillGradientH({r.x, r.y, w, r.h}, on, off);
+		c.FillGradientH({r.x + r.w - w, r.y, w, r.h}, off, on);
+		c.FillGradientV({r.x, r.y, r.w, h}, on, off);
+		c.FillGradientV({r.x, r.y + r.h - h, r.w, h}, off, on);
+	}
+	if (m_state.downed)
+		return;
+	// Alerte acoustique : un arc du côté d'où vient la créature, d'autant plus large qu'elle est proche.
+	if (m_threat > 0.05f) {
+		const float radius = std::min(r.w, r.h) * 0.3f, half = 0.12f + 0.32f * m_threat;
+		const float strength = m_indicators ? 0.35f + 0.65f * m_threat : 0.3f * m_threat;
+		const sdl3::Color color = sdl3::WithAlpha(style::Gauge(m_threat), uint8_t(strength * 235.f));
+		Arc(c, x, y, radius, m_threatAngle - half, m_threatAngle + half, color, m_indicators ? 5.f : 2.f);
+		if (m_indicators)
+			Arc(c, x, y, radius + 9.f, m_threatAngle - half * 0.55f, m_threatAngle + half * 0.55f, sdl3::WithAlpha(color, uint8_t(strength * 130.f)), 3.f);
+	}
+	if (m_facing)
+		return;
+	// Réticule : un point, un anneau quand la commande ferait quelque chose, un arc pendant l'effort.
+	const bool usable = m_state.aim.kind != Aim::Kind::None && (!Laden() || m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Cart);
+	c.FillCircle(x, y, usable ? 2.5f : 1.6f, sdl3::WithAlpha(style::kText, usable ? 255 : 150));
+	if (usable)
+		Arc(c, x, y, 11.f, 0.f, 2.f * kPi, sdl3::WithAlpha(m_state.aim.kind == Aim::Kind::Teammate ? style::kRust : style::kText, 150), 1.5f);
+	if (m_state.action > 0.f && m_state.action < 1.f)
+		Arc(c, x, y, 17.f, 0.f, 2.f * kPi * m_state.action, style::kAccent, 3.5f);
+}
+
+void Hud::DrawCompass(sdl3::Canvas &c, const sdl3::FRect &r) const {
+	const float x = r.x + r.w * 0.5f, span = 1.35f; // demi-angle affiché (rad)
+	const auto at = [&](float angle) { return x + angle / span * r.w * 0.5f; };
+	const auto fade = [&](float angle) { return uint8_t(220.f * std::clamp((span - std::abs(angle)) * 2.5f, 0.f, 1.f)); };
+	const float line = r.y + r.h - 9.f;
+	c.FillGradientH({r.x, line, r.w * 0.5f, 1.f}, sdl3::WithAlpha(style::kText, 0), sdl3::WithAlpha(style::kText, 110));
+	c.FillGradientH({x, line, r.w * 0.5f, 1.f}, sdl3::WithAlpha(style::kText, 110), sdl3::WithAlpha(style::kText, 0));
+	for (int i = 0; i < 24; ++i) {
+		const float angle = WrapAngle(m_yaw - float(i) * kPi / 12.f);
+		if (std::abs(angle) < span)
+			c.FillRect({at(angle), line - (i % 6 == 0 ? 8.f : 4.f), 1.f, i % 6 == 0 ? 8.f : 4.f}, sdl3::WithAlpha(style::kText, uint8_t(fade(angle) / 2)));
+	}
+	if (m_state.inExtraction)
+		return;
+	// Le camion : un losange sur la réglette, retenu au bord quand il est derrière.
+	const float to = std::clamp(m_state.extractionAngle, -span, span), px = at(to), py = line - 3.f;
+	const bool behind = std::abs(m_state.extractionAngle) > span;
+	const float s = behind ? 4.f : 6.f;
+	const float diamond[] = {px, py - s, px + s, py, px, py + s, px - s, py};
+	c.FillPolygon(diamond, 4, sdl3::WithAlpha(style::kAmber, behind ? 150 : 255));
+}
+
+void Hud::DrawNoise(sdl3::Canvas &c, const sdl3::FRect &r) const {
+	constexpr int kCells = 30;
+	const float w = r.w / float(kCells);
+	for (int i = 0; i < kCells; ++i) {
+		const float db = (float(i) + 0.5f) / float(kCells) * kGaugeDb;
+		const sdl3::Color tone = style::Gauge((db - 38.f) / (kAlarmThresholdDb + 8.f - 38.f));
+		c.FillRect({r.x + float(i) * w, r.y, w - 2.f, r.h}, db <= m_noise ? tone : db <= m_ambient ? sdl3::WithAlpha(style::kDim, 120) : sdl3::WithAlpha(style::kText, 26));
+	}
+	c.FillRect({r.x + r.w * kAlarmThresholdDb / kGaugeDb - 1.f, r.y - 4.f, 2.f, r.h + 8.f}, m_state.noiseWarning ? style::kRust : style::kAmber);
+}
+
+// ── Textes ───────────────────────────────────────────────────────────────────
+
+std::string Hud::AimName() const {
+	switch (m_state.aim.kind) {
+	case Aim::Kind::Item: return i18n::Fmt("mute.hud.item", ItemName(m_state.aimKind), style::Number(m_state.aimValue));
+	case Aim::Kind::Door: return T("mute.hud.door");
+	case Aim::Kind::Rubble: return T("mute.hud.rubble");
+	case Aim::Kind::Teammate: return m_mateName;
+	case Aim::Kind::Cart: return T("mute.hud.cart");
+	case Aim::Kind::None: break;
+	}
+	return {};
+}
+
+std::string Hud::AimHint() const {
+	switch (m_state.aim.kind) {
+	case Aim::Kind::Item: return T("mute.hud.take");
+	case Aim::Kind::Cart: return T(m_state.heldItem != 0 ? "mute.hud.cart.load" : m_state.carriedMate != 0 ? "mute.hud.cart.mate" : m_state.aim.id == kCartHandle ? "mute.hud.cart.push" : "mute.hud.cart.ride");
+	case Aim::Kind::Door: return m_locked ? std::string{} : T(m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
+	case Aim::Kind::Rubble: return T("mute.hud.dig");
+	case Aim::Kind::Teammate: return T("mute.hud.revive");
+	case Aim::Kind::None: break;
+	}
+	return {};
+}
+
+bool Hud::Laden() const noexcept { return m_state.heldItem != 0 || m_state.carriedMate != 0 || m_state.pushing || m_state.riding; }
+
+std::string Hud::CartWeight() const { return i18n::Fmt("mute.hud.cart.weight", int(std::lround(m_state.cart.weight)), int(std::lround(m_state.cart.limit))); }
+
+// ── Mise en page ─────────────────────────────────────────────────────────────
+
+uint64_t Hud::Key() const {
+	ui::Signature k;
+	k.Add(i18n::I18n().Version()).Add(m_state.valid).Add(m_squad.size()).Add(int(m_state.mode));
+	for (const Mate &m : m_squad)
+		k.Add(m.id).Add(m.name);
+	return k.value;
+}
+
+/// Poids du chargement : rouge quand le chariot n'accepte plus rien.
+WidgetBuilder Hud::CartLine(bool detailed) const {
+	const auto seen = [this] { return m_state.pushing || m_state.riding || (m_state.aim.kind == Aim::Kind::Cart && m_state.aim.id == kCartBed); }; // derrière lui, son écran suffit
+	const auto full = [this] { return m_state.cart.full; };
+	return ui::Row().Gap(9.f).AlignItems(ui::Align::Center).BindShown(seen).Children({
+		Meter([this] { return m_state.cart.weight / std::max(1.f, m_state.cart.limit); }, [full] { return full() ? style::kRust : style::kAccent; }, 90.f, 4.f),
+		ui::Text("").FontSize(12.f).BindText([this] { return CartWeight(); }).BindShown([full] { return !full(); }),
+		ui::Text("").Class("rust").FontSize(12.f).BindText([this] { return CartWeight(); }).BindShown(full),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([this] { return i18n::Fmt("mute.hud.cart.items", m_state.cart.count, style::Number(m_state.cart.value)); }).BindShown([this, detailed] { return detailed && m_state.cart.count > 0; }),
+	});
+}
+
+WidgetBuilder Hud::Build() {
+	WidgetBuilder root = ui::Box().PassThrough();
+	if (!m_state.valid)
+		return root;
+	const HudState &h = m_state;
+	const auto mission = [this]() -> const net::MissionState & { return m_state.mission; };
+	const auto up = [this] { return !m_state.downed; };
+	const auto leaving = [this] { return m_state.mission.phase == net::kPhaseExtraction; };
+	const auto whole = [](WidgetBuilder w) { return std::move(w.Position(ui::Position::Absolute).Left(0.f).Top(0.f).Width(ui::Length::Pct(100.f)).Height(ui::Length::Pct(100.f))); };
+
+	root.Child(whole(ui::Custom([this](sdl3::Canvas &c, const sdl3::FRect &r) { DrawCentre(c, r); }).Id("centre")));
+
+	// Quota et temps.
+	root.Child(Pinned(ui::Column().Id("quota").Class("hud").Width(250.f).Padding(12.f).Gap(6.f).Top(18.f).Left(18.f), ui::Anchor::TopLeft).Children({
+		ui::Row().AlignItems(ui::Align::End).Children({Small("mute.hud.quota"), ui::Spacer(), ui::Text("").FontSize(13.f).BindText([mission] { return style::Clock(mission().timeLimitSeconds - mission().elapsedSeconds); })}),
+		ui::Text("").FontSize(19.f).BindText([mission] { return style::Number(mission().collected) + " / " + style::Number(mission().quota); }),
+		Meter([mission] { return mission().quota > 0 ? float(mission().collected) / float(mission().quota) : 0.f; }, [mission] { return mission().collected >= mission().quota ? style::kAccent : style::kAmber; }, 226.f),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([mission] { return i18n::Fmt("mute.hud.tally", mission().extractedItems, mission().brokenItems); }),
+	}));
+
+	// Camion : cap, distance, étage.
+	root.Child(Pinned(ui::Column().Id("compass").Width(380.f).Top(14.f).AlignItems(ui::Align::Center).Gap(2.f), ui::Anchor::Top).Children({
+		ui::Custom([this](sdl3::Canvas &c, const sdl3::FRect &r) { DrawCompass(c, r); }).Width(380.f).Height(24.f),
+		ui::Text("").FontSize(13.f).TextAlign(ui::TextAlign::Center).Width(380.f).BindText([&h] {
+			if (h.inExtraction)
+				return T("mute.hud.truck.here");
+			const std::string far = i18n::Fmt("mute.hud.truck", int(std::lround(h.extractionDistance)));
+			if (h.extractionStoreys == 0)
+				return far;
+			return far + " · " + i18n::Fmt(h.extractionStoreys > 0 ? "mute.hud.down" : "mute.hud.up", std::abs(h.extractionStoreys));
+		}),
+		ui::Column().Class("alarm").Padding(math::Sides{16.f, 7.f, 16.f, 9.f}).Gap(6.f).Margin(math::Sides{0.f, 8.f, 0.f, 0.f}).AlignItems(ui::Align::Center).BindShown(leaving).Children({
+			ui::Text("").FontSize(14.f).BindText([&h] { return T(h.inExtraction ? "mute.hud.leaving.wait" : "mute.hud.leaving"); }),
+			Meter([mission] { return mission().evacuation; }, [] { return style::kText; }, 260.f, 4.f),
+		}),
+	}));
+
+	// Escouade.
+	if (!m_squad.empty()) {
+		WidgetBuilder squad = Pinned(ui::Column().Id("squad").Class("hud").Width(236.f).Padding(10.f).Gap(7.f).Top(18.f).Right(18.f), ui::Anchor::TopRight);
+		for (size_t i = 0; i < m_squad.size(); ++i) {
+			const auto mate = [this, i]() -> const Mate & {
+				static const Mate none;
+				return i < m_squad.size() ? m_squad[i] : none;
+			};
+			squad.Child(ui::Row().Gap(8.f).Height(20.f).AlignItems(ui::Align::Center).Children({
+				Icon(MI::MIC).Class("accent").BindShown([mate] { return mate().speaking && !mate().radio; }), Icon(MI::RADIO).Class("amber").BindShown([mate] { return mate().speaking && mate().radio; }),
+				Icon(MI::HEART_BROKEN).Class("rust").BindShown([mate] { return mate().downed && !mate().speaking; }), Icon(MI::PERSON).Class("dim").BindShown([mate] { return !mate().downed && !mate().speaking; }),
+				ui::Text(m_squad[i].name).FontSize(13.f).Ellipsis().Grow().MinWidth(0.f),
+				ui::Text("").Class("rust").FontSize(12.f).BindText([] { return T("mute.hud.down.short"); }).BindShown([mate] { return mate().downed; }),
+				ui::Text("").Class("dim").FontSize(12.f).BindText([mate] { return std::format("{} m", int(std::lround(mate().distance))); }),
+			}));
+		}
+		root.Child(std::move(squad));
+	}
+
+	// Objet visé, sous le réticule : une plaque, lisible aussi sur un objet éclairé.
+	WidgetBuilder aim = ui::Column().Class("hud").Padding(math::Sides{14.f, 8.f, 14.f, 9.f}).AlignItems(ui::Align::Center).Gap(6.f).Children({
+		ui::Text("").FontSize(15.f).BindText([this] { return AimName(); }),
+		ui::Row().Gap(9.f).AlignItems(ui::Align::Center).BindShown([&h] { return h.aim.kind == Aim::Kind::Item; }).Children({
+			Meter([&h] { return h.aimIntegrity / 100.f; }, [&h] { return style::Gauge(1.f - h.aimIntegrity / 100.f); }, 90.f, 4.f), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(IntegrityLabel(h.aimIntegrity)); }),
+			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{:.3g} kg", double(h.aimKg)); }),
+		}),
+		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.needs", h.aimNeeds); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.aimNeeds > 1; }),
+		CartLine(true),
+		Hint("E", [this] { return AimHint(); }),
+	});
+	root.Child(Pinned(ui::Column().Id("aim").Width(420.f).Top(ui::Length::Pct(58.f)).AlignItems(ui::Align::Center), ui::Anchor::Top)
+				   .BindShown([this] { return !m_state.downed && !Laden() && m_state.aim.kind != Aim::Kind::None; })
+				   .Child(std::move(aim)));
+	root.Child(Pinned(Hint("E", [this] { return Laden() && (m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Cart) ? AimHint() : std::string{}; }).Top(ui::Length::Pct(56.f)), ui::Anchor::Top));
+
+	// Objet porté.
+	root.Child(Pinned(ui::Column().Id("held").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.heldItem != 0; }).Children({
+		ui::Row().AlignItems(ui::Align::End).Children({ui::Text("").FontSize(16.f).BindText([&h] { return ItemName(h.heldKind); }), ui::Spacer(), ui::Text("").FontSize(16.f).BindText([&h] { return style::Number(h.heldValue); })}),
+		ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+			Meter([&h] { return h.heldIntegrity / 100.f; }, [&h] { return style::Gauge(1.f - h.heldIntegrity / 100.f); }, 200.f), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(IntegrityLabel(h.heldIntegrity)); }),
+		}),
+		ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{:.3g} kg", double(h.heldKg)); }),
+			ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt(h.heldHands < h.heldNeeds ? "mute.hud.hands.wait" : "mute.hud.hands", h.heldHands, h.heldNeeds); }).BindShown([&h] { return h.heldNeeds > 1; }),
+		}),
+		ui::Row().Gap(18.f).Children({Hint("E", [&h] { return h.aim.kind == Aim::Kind::Cart ? std::string{} : T(h.heldHands < h.heldNeeds ? "mute.hud.let" : "mute.hud.put"); }), Hint("G", [&h] { return h.heldNeeds > 1 ? std::string{} : T("mute.hud.throw"); })}),
+	}));
+
+	// Chariot en main.
+	root.Child(Pinned(ui::Row().Id("cart").Class("hud").Padding(12.f).Gap(16.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && (m_state.pushing || m_state.riding); }).Children({
+		CartLine(false),
+		Hint("E", [&h] { return T(h.riding ? "mute.hud.cart.leave" : "mute.hud.let"); }),
+	}));
+
+	// Coéquipier transporté.
+	root.Child(Pinned(ui::Column().Id("mate").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.carriedMate != 0; }).Children({
+		ui::Text("").FontSize(16.f).BindText([this] { return i18n::Fmt("mute.hud.mate", m_mateName); }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(h.repair > 0.f ? "mute.hud.repair" : "mute.hud.mate.bring"); }),
+		Meter([&h] { return h.repair; }, [] { return style::kAccent; }, 306.f, 4.f).BindShown([&h] { return h.repair > 0.f; }),
+		Hint("E", [&h] { return h.aim.kind == Aim::Kind::Cart ? std::string{} : T("mute.hud.put"); }),
+	}));
+
+	// Bruit et micro.
+	root.Child(Pinned(ui::Column().Id("noise").Class("hud").Width(290.f).Padding(12.f).Gap(9.f).Bottom(18.f).Left(18.f), ui::Anchor::BottomLeft).Children({
+		ui::Row().AlignItems(ui::Align::Center).Gap(8.f).Children({
+			Small("mute.hud.noise"), ui::Text("").FontSize(12.f).BindText([this] { return m_noise < 1.f ? std::string("–") : std::format("{} dB", int(std::lround(m_noise))); }), ui::Spacer(),
+			ui::Text("").Class("rust").FontSize(12.f).BindText([] { return T("mute.hud.heard"); }).BindShown([&h] { return h.noiseWarning; }),
+		}),
+		ui::Custom([this](sdl3::Canvas &c, const sdl3::FRect &r) { DrawNoise(c, r); }).Height(12.f),
+		ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+			Icon(MI::MIC).Class("accent").BindShown([this] { return m_mic.talking && !m_mic.radio; }), Icon(MI::RADIO).Class("amber").BindShown([this] { return m_mic.talking && m_mic.radio; }),
+			Icon(MI::MIC).Class("dim").BindShown([this] { return m_mic.open && !m_mic.talking; }), Icon(MI::MIC_OFF).Class("dim").BindShown([this] { return !m_mic.open; }),
+			ui::Text("").Class("dim").FontSize(12.f).BindText([this] {
+				if (!m_mic.open)
+					return T("mute.hud.mic.off");
+				return m_mic.talking ? T(m_mic.radio ? "mute.hud.mic.radio" : "mute.hud.mic.live") : T("mute.hud.mic.idle");
+			}),
+			ui::Spacer(), Meter([this] { return m_mic.open ? (m_mic.db + 70.f) / 70.f : 0.f; }, [this] { return m_mic.talking ? style::kAccent : style::kDim; }, 80.f, 4.f),
+		}),
+	}));
+
+	// Machine : santé, énergie, posture.
+	root.Child(Pinned(ui::Column().Id("body").Class("hud").Width(236.f).Padding(12.f).Gap(8.f).Bottom(18.f).Right(18.f), ui::Anchor::BottomRight).Children({
+		ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({Small("mute.hud.health").Width(66.f), Meter([&h] { return h.health / 100.f; }, [&h] { return style::Gauge(1.f - h.health / 100.f); }, 136.f)}),
+		ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({Small("mute.hud.stamina").Width(66.f), Meter([&h] { return h.stamina / 100.f; }, [&h] { return h.stamina < 25.f ? style::kAmber : style::kText; }, 136.f)}),
+		ui::Row().Gap(10.f).Height(18.f).AlignItems(ui::Align::Center).Children({
+			Icon(MI::FLASHLIGHT_ON).Class("amber").BindShown([&h] { return h.lamp; }), Icon(MI::VISIBILITY_OFF).Class("accent").BindShown([&h] { return h.hidden; }),
+			ui::Text("").FontSize(12.f).BindText([&h] { return h.hidden ? T("mute.hud.hidden") : h.crouching ? T("mute.hud.crouched") : std::string{}; }), ui::Spacer(),
+			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return h.mode == GameMode::Solo ? i18n::Fmt("mute.hud.spares", h.spares) : std::string{}; }),
+		}),
+	}));
+
+	// Sous-titres.
+	WidgetBuilder captions = Pinned(ui::Column().Id("captions").Width(460.f).Bottom(136.f).Gap(4.f).AlignItems(ui::Align::Center), ui::Anchor::Bottom);
+	for (size_t i = 0; i < kSubtitles; ++i) {
+		const auto line = [this, i] { return i < m_subtitles.size() ? &m_subtitles[i] : nullptr; };
+		captions.Child(ui::Row().Class("hud").Padding(math::Sides{12.f, 4.f, 12.f, 4.f}).Gap(9.f).AlignItems(ui::Align::Center).BindShown([line] { return line() != nullptr; }).Children({
+			ui::Custom([line](sdl3::Canvas &c, const sdl3::FRect &r) {
+				const Subtitle *s = line();
+				if (!s || s->here)
+					return;
+				const float x = r.x + r.w * 0.5f, y = r.y + r.h * 0.5f, sn = std::sin(s->angle), cs = std::cos(s->angle);
+				const auto px = [&](float a, float b) { return x + a * cs + b * sn; };
+				const auto py = [&](float a, float b) { return y + a * sn - b * cs; };
+				c.FillTriangle(px(0.f, 7.f), py(0.f, 7.f), px(-5.f, -5.f), py(-5.f, -5.f), px(5.f, -5.f), py(5.f, -5.f), style::kAmber);
+			}).Width(16.f).Height(16.f),
+			ui::Text("").FontSize(14.f).BindText([line] { return line() ? line()->text : std::string{}; }),
+		}));
+	}
+	root.Child(std::move(captions));
+
+	// Message bref.
+	root.Child(Pinned(ui::Row().Id("message").Class("hud").Padding(math::Sides{18.f, 8.f, 18.f, 8.f}).Top(ui::Length::Pct(24.f)), ui::Anchor::Top).BindShown([this, up] { return m_messageLeft > 0.f && up(); }).Children({
+		ui::Text("").FontSize(16.f).BindText([this] { return m_message; }),
+	}));
+
+	// Hors service.
+	root.Child(whole(ui::Column().Id("downed").Background({40, 8, 5, 120}).Justify(ui::Justify::Center).AlignItems(ui::Align::Center).Gap(12.f)).BindShown([this] { return m_state.downed; }).Children({
+		ui::Text("mute.hud.offline").FontSize(38.f),
+		ui::Text("").FontSize(15.f).BindText([&h] {
+			if (h.reboot > 0.f)
+				return i18n::Fmt("mute.hud.reboot", int(std::ceil(h.reboot)));
+			if (h.repair > 0.f)
+				return T("mute.hud.repair");
+			return T(h.carried ? "mute.hud.carried" : h.standing > 0 ? "mute.hud.rescue" : "mute.hud.lost");
+		}),
+		Meter([&h] { return h.repair; }, [] { return style::kAccent; }, 260.f, 4.f).BindShown([&h] { return h.repair > 0.f; }),
+	}));
+	return root;
+}
+
+} // namespace mute

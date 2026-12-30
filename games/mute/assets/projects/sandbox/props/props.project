@@ -1,0 +1,18 @@
+{
+  "format": "sandbox.project",
+  "version": 1,
+  "name": "props",
+  "active_scene": "main",
+  "scenes": [
+    "scenes/main.scene"
+  ],
+  "objects": [],
+  "models": [],
+  "scripts": [
+    {
+      "name": "main",
+      "description": "Script de la scène principale",
+      "file": "scripts/main.script"
+    }
+  ]
+}
