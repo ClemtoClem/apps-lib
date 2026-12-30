@@ -1,0 +1,20 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.stereo.balance": "平衡",
+		"plugin.stereo.choice.balance": "平衡",
+		"plugin.stereo.choice.constant_power": "恒定功率",
+		"plugin.stereo.choice.mono": "单声道",
+		"plugin.stereo.choice.stereo_pan": "立体声声像",
+		"plugin.stereo.choice.swapped": "左右互换",
+		"plugin.stereo.description": "带相位相关显示的展宽器与平衡。",
+		"plugin.stereo.name": "立体声",
+		"plugin.stereo.param.decorrelate": "去相关",
+		"plugin.stereo.param.haas": "左右延迟",
+		"plugin.stereo.param.invert_left": "左反相",
+		"plugin.stereo.param.invert_right": "右反相",
+		"plugin.stereo.param.low_mono": "低频单声道",
+		"plugin.stereo.widener": "展宽器"
+	}
+}

@@ -1,0 +1,18 @@
+[plugin]
+name = "rhythm"
+version = "1.0.0"
+language = "c++"
+cxx_standard = "c++23"
+out = "apps/daw/plugins_bin"
+
+[sources]
+dirs = ["src"]
+
+[include]
+private = ["src", "include", "../../include"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.math", "engine.audio"]
+
+[flags]
+cxxflags = ["-O3", "-fno-gnu-unique"]

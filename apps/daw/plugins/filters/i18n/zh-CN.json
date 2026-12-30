@@ -1,0 +1,12 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.filters.bandpass": "带通滤波器",
+		"plugin.filters.description": "每倍频程 6 至 96 dB 的专用滤波器。",
+		"plugin.filters.highpass": "高通滤波器",
+		"plugin.filters.lowpass": "低通滤波器",
+		"plugin.filters.name": "滤波器",
+		"plugin.filters.param.slope": "斜率"
+	}
+}

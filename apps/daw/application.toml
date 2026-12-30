@@ -1,0 +1,23 @@
+[application]
+name = "daw"
+version = "0.1.0"
+description = "Application de création de musique"
+language = "c++"
+
+[dependencies]
+modules = ["foundation.core", "foundation.i18n", "foundation.math", "foundation.jobs", "foundation.dataio", "foundation.sql", "engine.audio", "platform.sdl3", "platform.remote", "graphics.ui", "graphics.app", "graphics.remote_ui"]         # « layer.module », « module » ou « layer.* »
+pkg_config = []
+system = []
+
+[run]
+args = []            # arguments par défaut de « cpp-maker run »
+
+[package]
+# Icône et métadonnées du paquet (deb, snap, flatpak, rpm, appimage).
+# icon = "assets/icon.svg"          # PNG/SVG, relatif à l'application ou au projet
+# summary = ""                      # défaut : description
+# homepage = "https://example.com"
+# license = "MIT"
+# maintainer = "Nom <email>"
+# id = "org.example.app"            # ID Flatpak (défaut : org.<projet>.<Nom>)
+categories = "AudioVideo"

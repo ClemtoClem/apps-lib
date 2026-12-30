@@ -1,0 +1,33 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.rhythm.choice.arcade": "Arcade",
+		"plugin.rhythm.choice.crisp": "Sec",
+		"plugin.rhythm.choice.deep": "Profond",
+		"plugin.rhythm.choice.punchy": "Percutant",
+		"plugin.rhythm.description": "Huit fûts synthétisés ou échantillonnés et un séquenceur de seize pas qui suit le transport.",
+		"plugin.rhythm.drum_machine": "Boîte à rythmes",
+		"plugin.rhythm.group.clap": "Claquement",
+		"plugin.rhythm.group.closed_hat": "Charleston fermé",
+		"plugin.rhythm.group.cowbell": "Cloche",
+		"plugin.rhythm.group.crash": "Cymbale",
+		"plugin.rhythm.group.open_hat": "Charleston ouvert",
+		"plugin.rhythm.group.sequencer": "Séquenceur",
+		"plugin.rhythm.name": "Boîte à rythmes",
+		"plugin.rhythm.output.step": "Pas",
+		"plugin.rhythm.param.accent_level": "Force d’accent",
+		"plugin.rhythm.param.accents": "Accents",
+		"plugin.rhythm.param.run": "En marche",
+		"plugin.rhythm.param.step_count": "Nombre de pas",
+		"plugin.rhythm.param.step_size": "Pas",
+		"plugin.rhythm.slot.drum_machine_1": "Grosse caisse",
+		"plugin.rhythm.slot.drum_machine_2": "Caisse claire",
+		"plugin.rhythm.slot.drum_machine_3": "Claquement",
+		"plugin.rhythm.slot.drum_machine_4": "Charleston fermé",
+		"plugin.rhythm.slot.drum_machine_5": "Charleston ouvert",
+		"plugin.rhythm.slot.drum_machine_6": "Toms",
+		"plugin.rhythm.slot.drum_machine_7": "Cloche",
+		"plugin.rhythm.slot.drum_machine_8": "Cymbale"
+	}
+}

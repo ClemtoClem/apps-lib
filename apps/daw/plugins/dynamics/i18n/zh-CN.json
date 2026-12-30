@@ -1,0 +1,16 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.dynamics.deesser": "齿音消除器",
+		"plugin.dynamics.description": "最大化器、噪声门与齿音消除器。",
+		"plugin.dynamics.gate": "噪声门",
+		"plugin.dynamics.group.detection": "检测",
+		"plugin.dynamics.maximizer": "最大化器",
+		"plugin.dynamics.name": "动态处理",
+		"plugin.dynamics.param.adaptive": "自适应",
+		"plugin.dynamics.param.hold": "保持",
+		"plugin.dynamics.param.hysteresis": "滞后",
+		"plugin.dynamics.param.listen": "监听"
+	}
+}

@@ -1,0 +1,31 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.metering.choice.brown_noise": "Brown noise",
+		"plugin.metering.choice.impulse": "Impulse",
+		"plugin.metering.choice.pink_noise": "Pink noise",
+		"plugin.metering.choice.silence": "Silence",
+		"plugin.metering.choice.white_noise": "White noise",
+		"plugin.metering.description": "Spectrum analyzer, VU meter, phase meter and test-signal generator.",
+		"plugin.metering.generator": "Test generator",
+		"plugin.metering.name": "Metering",
+		"plugin.metering.output.crest": "Crest factor",
+		"plugin.metering.output.figure": "Phase figure",
+		"plugin.metering.output.peak_hz": "Dominant frequency",
+		"plugin.metering.output.peak_left": "Left peak",
+		"plugin.metering.output.peak_right": "Right peak",
+		"plugin.metering.output.spectrum": "Spectrum",
+		"plugin.metering.output.vu_left": "Left VU",
+		"plugin.metering.output.vu_right": "Right VU",
+		"plugin.metering.param.channel": "Channel",
+		"plugin.metering.param.fall": "Fall",
+		"plugin.metering.param.period": "Period",
+		"plugin.metering.param.reference": "Reference",
+		"plugin.metering.param.signal": "Signal",
+		"plugin.metering.param.zoom": "Zoom",
+		"plugin.metering.phase_meter": "Phase meter",
+		"plugin.metering.spectrum": "Spectrum analyzer",
+		"plugin.metering.vu_meter": "VU meter"
+	}
+}

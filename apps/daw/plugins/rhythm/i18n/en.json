@@ -1,0 +1,33 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.rhythm.choice.arcade": "Arcade",
+		"plugin.rhythm.choice.crisp": "Crisp",
+		"plugin.rhythm.choice.deep": "Deep",
+		"plugin.rhythm.choice.punchy": "Punchy",
+		"plugin.rhythm.description": "Eight synthesized or sampled pads and a sixteen-step sequencer that follows the transport.",
+		"plugin.rhythm.drum_machine": "Drum machine",
+		"plugin.rhythm.group.clap": "Clap",
+		"plugin.rhythm.group.closed_hat": "Closed hat",
+		"plugin.rhythm.group.cowbell": "Cowbell",
+		"plugin.rhythm.group.crash": "Crash",
+		"plugin.rhythm.group.open_hat": "Open hat",
+		"plugin.rhythm.group.sequencer": "Sequencer",
+		"plugin.rhythm.name": "Drum machine",
+		"plugin.rhythm.output.step": "Step",
+		"plugin.rhythm.param.accent_level": "Accent amount",
+		"plugin.rhythm.param.accents": "Accents",
+		"plugin.rhythm.param.run": "Running",
+		"plugin.rhythm.param.step_count": "Step count",
+		"plugin.rhythm.param.step_size": "Step",
+		"plugin.rhythm.slot.drum_machine_1": "Kick",
+		"plugin.rhythm.slot.drum_machine_2": "Snare",
+		"plugin.rhythm.slot.drum_machine_3": "Clap",
+		"plugin.rhythm.slot.drum_machine_4": "Closed hat",
+		"plugin.rhythm.slot.drum_machine_5": "Open hat",
+		"plugin.rhythm.slot.drum_machine_6": "Toms",
+		"plugin.rhythm.slot.drum_machine_7": "Cowbell",
+		"plugin.rhythm.slot.drum_machine_8": "Crash"
+	}
+}

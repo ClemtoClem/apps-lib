@@ -1,0 +1,20 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.stereo.balance": "Balance",
+		"plugin.stereo.choice.balance": "Balance",
+		"plugin.stereo.choice.constant_power": "Puissance constante",
+		"plugin.stereo.choice.mono": "Mono",
+		"plugin.stereo.choice.stereo_pan": "Panorama stéréo",
+		"plugin.stereo.choice.swapped": "Côtés échangés",
+		"plugin.stereo.description": "Élargisseur et balance, avec corrélation de phase.",
+		"plugin.stereo.name": "Stéréo",
+		"plugin.stereo.param.decorrelate": "Décorrélation",
+		"plugin.stereo.param.haas": "Décalage G/D",
+		"plugin.stereo.param.invert_left": "Inverser gauche",
+		"plugin.stereo.param.invert_right": "Inverser droite",
+		"plugin.stereo.param.low_mono": "Grave au centre",
+		"plugin.stereo.widener": "Élargisseur"
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.dynamics.deesser": "Dé-esseur",
+		"plugin.dynamics.description": "Maximiseur, porte de bruit et dé-esseur.",
+		"plugin.dynamics.gate": "Porte de bruit",
+		"plugin.dynamics.group.detection": "Détection",
+		"plugin.dynamics.maximizer": "Maximiseur",
+		"plugin.dynamics.name": "Dynamique",
+		"plugin.dynamics.param.adaptive": "Adaptatif",
+		"plugin.dynamics.param.hold": "Tenue",
+		"plugin.dynamics.param.hysteresis": "Hystérésis",
+		"plugin.dynamics.param.listen": "Écouter"
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.saturation.choice.fold": "折叠",
+		"plugin.saturation.choice.fuzz": "法兹",
+		"plugin.saturation.choice.hard": "硬",
+		"plugin.saturation.choice.rectify": "整流",
+		"plugin.saturation.choice.soft": "柔和",
+		"plugin.saturation.description": "磁带、失真与电子管级。",
+		"plugin.saturation.distortion": "失真",
+		"plugin.saturation.name": "饱和",
+		"plugin.saturation.param.bass": "低音",
+		"plugin.saturation.param.bias": "偏置",
+		"plugin.saturation.param.cabinet": "箱体模拟",
+		"plugin.saturation.param.flutter": "抖颤",
+		"plugin.saturation.param.hiss": "磁带嘶声",
+		"plugin.saturation.param.input": "输入",
+		"plugin.saturation.param.mid": "中频",
+		"plugin.saturation.param.treble": "高音",
+		"plugin.saturation.param.wow": "抖晃",
+		"plugin.saturation.tape": "磁带",
+		"plugin.saturation.tube": "电子管"
+	}
+}

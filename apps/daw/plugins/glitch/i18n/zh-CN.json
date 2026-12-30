@@ -1,0 +1,24 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.glitch.bitcrusher": "位压缩器",
+		"plugin.glitch.description": "位压缩、颗粒、卡顿与节奏故障。",
+		"plugin.glitch.glitch": "故障",
+		"plugin.glitch.granulator": "颗粒化器",
+		"plugin.glitch.group.accidents": "故障",
+		"plugin.glitch.name": "故障效果",
+		"plugin.glitch.param.bits": "位深",
+		"plugin.glitch.param.chance": "概率",
+		"plugin.glitch.param.chop": "切碎",
+		"plugin.glitch.param.crush": "压碎",
+		"plugin.glitch.param.dither": "抖动",
+		"plugin.glitch.param.jitter": "抖动量",
+		"plugin.glitch.param.repeat": "重复",
+		"plugin.glitch.param.sample_rate": "采样率",
+		"plugin.glitch.param.seed": "变化",
+		"plugin.glitch.param.step_length": "步长",
+		"plugin.glitch.param.tape_stop": "磁带停止",
+		"plugin.glitch.stutter": "卡顿"
+	}
+}

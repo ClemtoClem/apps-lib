@@ -1,0 +1,24 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.glitch.bitcrusher": "Bitcrusher",
+		"plugin.glitch.description": "Bitcrusher, grains, bégaiement et glitchs rythmiques.",
+		"plugin.glitch.glitch": "Glitch",
+		"plugin.glitch.granulator": "Granulateur",
+		"plugin.glitch.group.accidents": "Glitchs",
+		"plugin.glitch.name": "Création sonore",
+		"plugin.glitch.param.bits": "Résolution (bits)",
+		"plugin.glitch.param.chance": "Probabilité",
+		"plugin.glitch.param.chop": "Hachage",
+		"plugin.glitch.param.crush": "Écrasement",
+		"plugin.glitch.param.dither": "Tramage",
+		"plugin.glitch.param.jitter": "Irrégularité",
+		"plugin.glitch.param.repeat": "Répétition",
+		"plugin.glitch.param.sample_rate": "Fréq. d’échantillonnage",
+		"plugin.glitch.param.seed": "Variante",
+		"plugin.glitch.param.step_length": "Durée du pas",
+		"plugin.glitch.param.tape_stop": "Arrêt de bande",
+		"plugin.glitch.stutter": "Bégaiement"
+	}
+}

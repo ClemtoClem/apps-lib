@@ -1,0 +1,7 @@
+{
+	"id": "acoustic",
+	"name": "plugin.acoustic.name",
+	"description": "plugin.acoustic.description",
+	"author": "daw",
+	"version": "1.0.0"
+}

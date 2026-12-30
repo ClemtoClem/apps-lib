@@ -1,0 +1,25 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.saturation.choice.fold": "Repli",
+		"plugin.saturation.choice.fuzz": "Fuzz",
+		"plugin.saturation.choice.hard": "Dur",
+		"plugin.saturation.choice.rectify": "Redressé",
+		"plugin.saturation.choice.soft": "Doux",
+		"plugin.saturation.description": "Bande magnétique, distorsions et étage à lampe.",
+		"plugin.saturation.distortion": "Distorsion",
+		"plugin.saturation.name": "Saturation",
+		"plugin.saturation.param.bass": "Graves",
+		"plugin.saturation.param.bias": "Polarisation",
+		"plugin.saturation.param.cabinet": "Enceinte",
+		"plugin.saturation.param.flutter": "Pleurage rapide",
+		"plugin.saturation.param.hiss": "Souffle de bande",
+		"plugin.saturation.param.input": "Entrée",
+		"plugin.saturation.param.mid": "Médiums",
+		"plugin.saturation.param.treble": "Aigus",
+		"plugin.saturation.param.wow": "Pleurage lent",
+		"plugin.saturation.tape": "Bande magnétique",
+		"plugin.saturation.tube": "Lampe"
+	}
+}

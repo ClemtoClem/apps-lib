@@ -1,0 +1,15 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.modulation.description": "フランジャー、フェイザー、トレモロ、ビブラート。",
+		"plugin.modulation.flanger": "フランジャー",
+		"plugin.modulation.name": "モジュレーション",
+		"plugin.modulation.param.auto_pan": "オートパン",
+		"plugin.modulation.param.division": "分割",
+		"plugin.modulation.param.stages": "段数",
+		"plugin.modulation.phaser": "フェイザー",
+		"plugin.modulation.tremolo": "トレモロ",
+		"plugin.modulation.vibrato": "ビブラート"
+	}
+}

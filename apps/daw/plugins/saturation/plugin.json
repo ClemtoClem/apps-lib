@@ -1,0 +1,7 @@
+{
+	"id": "saturation",
+	"name": "plugin.saturation.name",
+	"description": "plugin.saturation.description",
+	"author": "daw",
+	"version": "1.0.0"
+}

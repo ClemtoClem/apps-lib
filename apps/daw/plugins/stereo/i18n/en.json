@@ -1,0 +1,20 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.stereo.balance": "Balance",
+		"plugin.stereo.choice.balance": "Balance",
+		"plugin.stereo.choice.constant_power": "Constant power",
+		"plugin.stereo.choice.mono": "Mono",
+		"plugin.stereo.choice.stereo_pan": "Stereo pan",
+		"plugin.stereo.choice.swapped": "Swapped sides",
+		"plugin.stereo.description": "Widener and balance, with phase correlation.",
+		"plugin.stereo.name": "Stereo",
+		"plugin.stereo.param.decorrelate": "Decorrelation",
+		"plugin.stereo.param.haas": "L/R delay",
+		"plugin.stereo.param.invert_left": "Invert left",
+		"plugin.stereo.param.invert_right": "Invert right",
+		"plugin.stereo.param.low_mono": "Mono bass",
+		"plugin.stereo.widener": "Widener"
+	}
+}

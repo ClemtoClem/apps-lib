@@ -1,0 +1,12 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.filters.bandpass": "Band-pass filter",
+		"plugin.filters.description": "Dedicated filters, from 6 to 96 dB per octave.",
+		"plugin.filters.highpass": "High-pass filter",
+		"plugin.filters.lowpass": "Low-pass filter",
+		"plugin.filters.name": "Filters",
+		"plugin.filters.param.slope": "Slope"
+	}
+}

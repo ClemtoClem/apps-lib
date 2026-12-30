@@ -1,0 +1,13 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.convolution.choice.cathedral": "Cathédrale",
+		"plugin.convolution.choice.plate": "Plaque",
+		"plugin.convolution.choice.spring": "Ressort",
+		"plugin.convolution.description": "Réverbération par convolution : lieux synthétisés, ou votre propre réponse impulsionnelle.",
+		"plugin.convolution.name": "Convolution",
+		"plugin.convolution.param.predelay": "Prédélai",
+		"plugin.convolution.reverb": "Réverbération à convolution"
+	}
+}

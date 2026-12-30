@@ -1,0 +1,13 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.convolution.choice.cathedral": "Cathedral",
+		"plugin.convolution.choice.plate": "Plate",
+		"plugin.convolution.choice.spring": "Spring",
+		"plugin.convolution.description": "Convolution reverb: synthesized spaces, or your own impulse response.",
+		"plugin.convolution.name": "Convolution",
+		"plugin.convolution.param.predelay": "Pre-delay",
+		"plugin.convolution.reverb": "Convolution reverb"
+	}
+}

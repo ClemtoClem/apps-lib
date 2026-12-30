@@ -1,0 +1,24 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.glitch.bitcrusher": "ビットクラッシャー",
+		"plugin.glitch.description": "ビットクラッシャー、グレイン、スタッター、リズミカルなグリッチ。",
+		"plugin.glitch.glitch": "グリッチ",
+		"plugin.glitch.granulator": "グラニュレーター",
+		"plugin.glitch.group.accidents": "グリッチ",
+		"plugin.glitch.name": "グリッチ",
+		"plugin.glitch.param.bits": "ビット深度",
+		"plugin.glitch.param.chance": "確率",
+		"plugin.glitch.param.chop": "チョップ",
+		"plugin.glitch.param.crush": "クラッシュ",
+		"plugin.glitch.param.dither": "ディザー",
+		"plugin.glitch.param.jitter": "ジッター",
+		"plugin.glitch.param.repeat": "リピート",
+		"plugin.glitch.param.sample_rate": "サンプルレート",
+		"plugin.glitch.param.seed": "バリエーション",
+		"plugin.glitch.param.step_length": "ステップ長",
+		"plugin.glitch.param.tape_stop": "テープストップ",
+		"plugin.glitch.stutter": "スタッター"
+	}
+}

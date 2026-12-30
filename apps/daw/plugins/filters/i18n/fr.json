@@ -1,0 +1,12 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.filters.bandpass": "Filtre passe-bande",
+		"plugin.filters.description": "Filtres dédiés, de 6 à 96 dB par octave.",
+		"plugin.filters.highpass": "Filtre passe-haut",
+		"plugin.filters.lowpass": "Filtre passe-bas",
+		"plugin.filters.name": "Filtres",
+		"plugin.filters.param.slope": "Pente"
+	}
+}

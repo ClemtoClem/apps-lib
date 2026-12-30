@@ -1,0 +1,20 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.stereo.balance": "バランス",
+		"plugin.stereo.choice.balance": "バランス",
+		"plugin.stereo.choice.constant_power": "等パワー",
+		"plugin.stereo.choice.mono": "モノラル",
+		"plugin.stereo.choice.stereo_pan": "ステレオパン",
+		"plugin.stereo.choice.swapped": "左右入替",
+		"plugin.stereo.description": "位相相関付きのワイドナーとバランス。",
+		"plugin.stereo.name": "ステレオ",
+		"plugin.stereo.param.decorrelate": "非相関化",
+		"plugin.stereo.param.haas": "左右ディレイ",
+		"plugin.stereo.param.invert_left": "左を反転",
+		"plugin.stereo.param.invert_right": "右を反転",
+		"plugin.stereo.param.low_mono": "低域モノ",
+		"plugin.stereo.widener": "ワイドナー"
+	}
+}

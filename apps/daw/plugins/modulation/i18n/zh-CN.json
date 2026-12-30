@@ -1,0 +1,15 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.modulation.description": "镶边、移相、震音与颤音。",
+		"plugin.modulation.flanger": "镶边",
+		"plugin.modulation.name": "调制",
+		"plugin.modulation.param.auto_pan": "自动声像",
+		"plugin.modulation.param.division": "分割",
+		"plugin.modulation.param.stages": "级数",
+		"plugin.modulation.phaser": "移相器",
+		"plugin.modulation.tremolo": "震音",
+		"plugin.modulation.vibrato": "颤音"
+	}
+}

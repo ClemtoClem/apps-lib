@@ -1,0 +1,29 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.equalizers.choice.bell": "ベル",
+		"plugin.equalizers.choice.high_shelf": "ハイシェルフ",
+		"plugin.equalizers.choice.low_shelf": "ローシェルフ",
+		"plugin.equalizers.description": "パラメトリック、グラフィック、ダイナミック、リニアフェーズの各イコライザー。",
+		"plugin.equalizers.dynamic": "ダイナミックEQ",
+		"plugin.equalizers.graphic": "グラフィックEQ",
+		"plugin.equalizers.group.band": "バンド",
+		"plugin.equalizers.group.high": "高域",
+		"plugin.equalizers.group.low": "低域",
+		"plugin.equalizers.linear_phase": "リニアフェーズEQ",
+		"plugin.equalizers.name": "イコライザー",
+		"plugin.equalizers.param.hz_125": "125 Hz",
+		"plugin.equalizers.param.hz_250": "250 Hz",
+		"plugin.equalizers.param.hz_31": "31 Hz",
+		"plugin.equalizers.param.hz_500": "500 Hz",
+		"plugin.equalizers.param.hz_62": "62 Hz",
+		"plugin.equalizers.param.khz_1": "1 kHz",
+		"plugin.equalizers.param.khz_16": "16 kHz",
+		"plugin.equalizers.param.khz_2": "2 kHz",
+		"plugin.equalizers.param.khz_4": "4 kHz",
+		"plugin.equalizers.param.khz_8": "8 kHz",
+		"plugin.equalizers.param.q": "Q",
+		"plugin.equalizers.parametric": "パラメトリックEQ"
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.convolution.choice.cathedral": "大教堂",
+		"plugin.convolution.choice.plate": "板式",
+		"plugin.convolution.choice.spring": "弹簧",
+		"plugin.convolution.description": "卷积混响：合成空间，或使用您自己的脉冲响应。",
+		"plugin.convolution.name": "卷积",
+		"plugin.convolution.param.predelay": "预延迟",
+		"plugin.convolution.reverb": "卷积混响"
+	}
+}

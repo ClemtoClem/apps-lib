@@ -1,0 +1,29 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.equalizers.choice.bell": "Cloche",
+		"plugin.equalizers.choice.high_shelf": "Plateau aigu",
+		"plugin.equalizers.choice.low_shelf": "Plateau grave",
+		"plugin.equalizers.description": "Égaliseurs paramétrique, graphique, dynamique et à phase linéaire.",
+		"plugin.equalizers.dynamic": "Égaliseur dynamique",
+		"plugin.equalizers.graphic": "Égaliseur graphique",
+		"plugin.equalizers.group.band": "Bande",
+		"plugin.equalizers.group.high": "Aigus",
+		"plugin.equalizers.group.low": "Graves",
+		"plugin.equalizers.linear_phase": "Égaliseur à phase linéaire",
+		"plugin.equalizers.name": "Égaliseurs",
+		"plugin.equalizers.param.hz_125": "125 Hz",
+		"plugin.equalizers.param.hz_250": "250 Hz",
+		"plugin.equalizers.param.hz_31": "31 Hz",
+		"plugin.equalizers.param.hz_500": "500 Hz",
+		"plugin.equalizers.param.hz_62": "62 Hz",
+		"plugin.equalizers.param.khz_1": "1 kHz",
+		"plugin.equalizers.param.khz_16": "16 kHz",
+		"plugin.equalizers.param.khz_2": "2 kHz",
+		"plugin.equalizers.param.khz_4": "4 kHz",
+		"plugin.equalizers.param.khz_8": "8 kHz",
+		"plugin.equalizers.param.q": "Finesse",
+		"plugin.equalizers.parametric": "Égaliseur paramétrique"
+	}
+}

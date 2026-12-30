@@ -1,0 +1,24 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.glitch.bitcrusher": "Bitcrusher",
+		"plugin.glitch.description": "Bitcrusher, grains, stutter and rhythmic glitches.",
+		"plugin.glitch.glitch": "Glitch",
+		"plugin.glitch.granulator": "Granulator",
+		"plugin.glitch.group.accidents": "Glitches",
+		"plugin.glitch.name": "Glitch",
+		"plugin.glitch.param.bits": "Bit depth",
+		"plugin.glitch.param.chance": "Chance",
+		"plugin.glitch.param.chop": "Chop",
+		"plugin.glitch.param.crush": "Crush",
+		"plugin.glitch.param.dither": "Dither",
+		"plugin.glitch.param.jitter": "Jitter",
+		"plugin.glitch.param.repeat": "Repeat",
+		"plugin.glitch.param.sample_rate": "Sample rate",
+		"plugin.glitch.param.seed": "Variation",
+		"plugin.glitch.param.step_length": "Step length",
+		"plugin.glitch.param.tape_stop": "Tape stop",
+		"plugin.glitch.stutter": "Stutter"
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"id": "metering",
+	"name": "plugin.metering.name",
+	"description": "plugin.metering.description",
+	"author": "daw",
+	"version": "1.0.0"
+}

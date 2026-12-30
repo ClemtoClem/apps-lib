@@ -1,0 +1,7 @@
+{
+	"id": "convolution",
+	"name": "plugin.convolution.name",
+	"description": "plugin.convolution.description",
+	"author": "daw",
+	"version": "1.0.0"
+}

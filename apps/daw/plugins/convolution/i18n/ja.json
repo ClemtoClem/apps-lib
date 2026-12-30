@@ -1,0 +1,13 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.convolution.choice.cathedral": "大聖堂",
+		"plugin.convolution.choice.plate": "プレート",
+		"plugin.convolution.choice.spring": "スプリング",
+		"plugin.convolution.description": "畳み込みリバーブ。合成した空間、または自分のインパルス応答。",
+		"plugin.convolution.name": "コンボリューション",
+		"plugin.convolution.param.predelay": "プリディレイ",
+		"plugin.convolution.reverb": "コンボリューションリバーブ"
+	}
+}

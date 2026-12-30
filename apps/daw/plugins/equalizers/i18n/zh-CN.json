@@ -1,0 +1,29 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.equalizers.choice.bell": "钟形",
+		"plugin.equalizers.choice.high_shelf": "高架",
+		"plugin.equalizers.choice.low_shelf": "低架",
+		"plugin.equalizers.description": "参数、图示、动态与线性相位均衡器。",
+		"plugin.equalizers.dynamic": "动态均衡器",
+		"plugin.equalizers.graphic": "图示均衡器",
+		"plugin.equalizers.group.band": "频段",
+		"plugin.equalizers.group.high": "高频",
+		"plugin.equalizers.group.low": "低频",
+		"plugin.equalizers.linear_phase": "线性相位均衡器",
+		"plugin.equalizers.name": "均衡器",
+		"plugin.equalizers.param.hz_125": "125 Hz",
+		"plugin.equalizers.param.hz_250": "250 Hz",
+		"plugin.equalizers.param.hz_31": "31 Hz",
+		"plugin.equalizers.param.hz_500": "500 Hz",
+		"plugin.equalizers.param.hz_62": "62 Hz",
+		"plugin.equalizers.param.khz_1": "1 kHz",
+		"plugin.equalizers.param.khz_16": "16 kHz",
+		"plugin.equalizers.param.khz_2": "2 kHz",
+		"plugin.equalizers.param.khz_4": "4 kHz",
+		"plugin.equalizers.param.khz_8": "8 kHz",
+		"plugin.equalizers.param.q": "Q值",
+		"plugin.equalizers.parametric": "参数均衡器"
+	}
+}

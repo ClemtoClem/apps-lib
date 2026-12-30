@@ -1,0 +1,12 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.filters.bandpass": "バンドパスフィルター",
+		"plugin.filters.description": "6～96 dB/oct の専用フィルター。",
+		"plugin.filters.highpass": "ハイパスフィルター",
+		"plugin.filters.lowpass": "ローパスフィルター",
+		"plugin.filters.name": "フィルター",
+		"plugin.filters.param.slope": "スロープ"
+	}
+}

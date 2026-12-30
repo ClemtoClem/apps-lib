@@ -1,0 +1,31 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.metering.choice.brown_noise": "ブラウンノイズ",
+		"plugin.metering.choice.impulse": "インパルス",
+		"plugin.metering.choice.pink_noise": "ピンクノイズ",
+		"plugin.metering.choice.silence": "無音",
+		"plugin.metering.choice.white_noise": "ホワイトノイズ",
+		"plugin.metering.description": "スペクトラムアナライザー、VUメーター、位相計、テスト信号発生器。",
+		"plugin.metering.generator": "テスト信号発生器",
+		"plugin.metering.name": "メーター",
+		"plugin.metering.output.crest": "クレストファクター",
+		"plugin.metering.output.figure": "位相図",
+		"plugin.metering.output.peak_hz": "最大成分",
+		"plugin.metering.output.peak_left": "左ピーク",
+		"plugin.metering.output.peak_right": "右ピーク",
+		"plugin.metering.output.spectrum": "スペクトラム",
+		"plugin.metering.output.vu_left": "左VU",
+		"plugin.metering.output.vu_right": "右VU",
+		"plugin.metering.param.channel": "チャンネル",
+		"plugin.metering.param.fall": "下降速度",
+		"plugin.metering.param.period": "周期",
+		"plugin.metering.param.reference": "基準",
+		"plugin.metering.param.signal": "信号",
+		"plugin.metering.param.zoom": "ズーム",
+		"plugin.metering.phase_meter": "位相メーター",
+		"plugin.metering.spectrum": "スペクトラムアナライザー",
+		"plugin.metering.vu_meter": "VUメーター"
+	}
+}

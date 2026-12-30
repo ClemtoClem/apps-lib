@@ -1,0 +1,29 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.equalizers.choice.bell": "Bell",
+		"plugin.equalizers.choice.high_shelf": "High shelf",
+		"plugin.equalizers.choice.low_shelf": "Low shelf",
+		"plugin.equalizers.description": "Parametric, graphic, dynamic and linear-phase equalizers.",
+		"plugin.equalizers.dynamic": "Dynamic EQ",
+		"plugin.equalizers.graphic": "Graphic EQ",
+		"plugin.equalizers.group.band": "Band",
+		"plugin.equalizers.group.high": "Highs",
+		"plugin.equalizers.group.low": "Lows",
+		"plugin.equalizers.linear_phase": "Linear-phase EQ",
+		"plugin.equalizers.name": "Equalizers",
+		"plugin.equalizers.param.hz_125": "125 Hz",
+		"plugin.equalizers.param.hz_250": "250 Hz",
+		"plugin.equalizers.param.hz_31": "31 Hz",
+		"plugin.equalizers.param.hz_500": "500 Hz",
+		"plugin.equalizers.param.hz_62": "62 Hz",
+		"plugin.equalizers.param.khz_1": "1 kHz",
+		"plugin.equalizers.param.khz_16": "16 kHz",
+		"plugin.equalizers.param.khz_2": "2 kHz",
+		"plugin.equalizers.param.khz_4": "4 kHz",
+		"plugin.equalizers.param.khz_8": "8 kHz",
+		"plugin.equalizers.param.q": "Q",
+		"plugin.equalizers.parametric": "Parametric EQ"
+	}
+}

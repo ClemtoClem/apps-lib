@@ -1,0 +1,16 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.dynamics.deesser": "De-esser",
+		"plugin.dynamics.description": "Maximizer, noise gate and de-esser.",
+		"plugin.dynamics.gate": "Noise gate",
+		"plugin.dynamics.group.detection": "Detection",
+		"plugin.dynamics.maximizer": "Maximizer",
+		"plugin.dynamics.name": "Dynamics",
+		"plugin.dynamics.param.adaptive": "Adaptive",
+		"plugin.dynamics.param.hold": "Hold",
+		"plugin.dynamics.param.hysteresis": "Hysteresis",
+		"plugin.dynamics.param.listen": "Listen"
+	}
+}

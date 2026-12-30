@@ -1,0 +1,16 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.dynamics.deesser": "ディエッサー",
+		"plugin.dynamics.description": "マキシマイザー、ノイズゲート、ディエッサー。",
+		"plugin.dynamics.gate": "ノイズゲート",
+		"plugin.dynamics.group.detection": "検出",
+		"plugin.dynamics.maximizer": "マキシマイザー",
+		"plugin.dynamics.name": "ダイナミクス",
+		"plugin.dynamics.param.adaptive": "アダプティブ",
+		"plugin.dynamics.param.hold": "ホールド",
+		"plugin.dynamics.param.hysteresis": "ヒステリシス",
+		"plugin.dynamics.param.listen": "試聴"
+	}
+}

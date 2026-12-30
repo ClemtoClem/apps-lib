@@ -1,0 +1,25 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.saturation.choice.fold": "フォールド",
+		"plugin.saturation.choice.fuzz": "ファズ",
+		"plugin.saturation.choice.hard": "ハード",
+		"plugin.saturation.choice.rectify": "整流",
+		"plugin.saturation.choice.soft": "ソフト",
+		"plugin.saturation.description": "磁気テープ、ディストーション、真空管段。",
+		"plugin.saturation.distortion": "ディストーション",
+		"plugin.saturation.name": "サチュレーション",
+		"plugin.saturation.param.bass": "低音",
+		"plugin.saturation.param.bias": "バイアス",
+		"plugin.saturation.param.cabinet": "キャビネット",
+		"plugin.saturation.param.flutter": "フラッター",
+		"plugin.saturation.param.hiss": "テープヒス",
+		"plugin.saturation.param.input": "入力",
+		"plugin.saturation.param.mid": "中域",
+		"plugin.saturation.param.treble": "高音",
+		"plugin.saturation.param.wow": "ワウ",
+		"plugin.saturation.tape": "磁気テープ",
+		"plugin.saturation.tube": "真空管"
+	}
+}

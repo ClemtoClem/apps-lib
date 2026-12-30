@@ -1,0 +1,33 @@
+{
+	"locale": "ja",
+	"language": "日本語",
+	"strings": {
+		"plugin.rhythm.choice.arcade": "アーケード",
+		"plugin.rhythm.choice.crisp": "クリスプ",
+		"plugin.rhythm.choice.deep": "ディープ",
+		"plugin.rhythm.choice.punchy": "パンチー",
+		"plugin.rhythm.description": "8つの合成・サンプルパッドと、トランスポートに追従する16ステップシーケンサー。",
+		"plugin.rhythm.drum_machine": "ドラムマシン",
+		"plugin.rhythm.group.clap": "クラップ",
+		"plugin.rhythm.group.closed_hat": "クローズドハット",
+		"plugin.rhythm.group.cowbell": "カウベル",
+		"plugin.rhythm.group.crash": "クラッシュ",
+		"plugin.rhythm.group.open_hat": "オープンハット",
+		"plugin.rhythm.group.sequencer": "シーケンサー",
+		"plugin.rhythm.name": "ドラムマシン",
+		"plugin.rhythm.output.step": "ステップ",
+		"plugin.rhythm.param.accent_level": "アクセント量",
+		"plugin.rhythm.param.accents": "アクセント",
+		"plugin.rhythm.param.run": "動作",
+		"plugin.rhythm.param.step_count": "ステップ数",
+		"plugin.rhythm.param.step_size": "ステップ",
+		"plugin.rhythm.slot.drum_machine_1": "キック",
+		"plugin.rhythm.slot.drum_machine_2": "スネア",
+		"plugin.rhythm.slot.drum_machine_3": "クラップ",
+		"plugin.rhythm.slot.drum_machine_4": "クローズドハット",
+		"plugin.rhythm.slot.drum_machine_5": "オープンハット",
+		"plugin.rhythm.slot.drum_machine_6": "タム",
+		"plugin.rhythm.slot.drum_machine_7": "カウベル",
+		"plugin.rhythm.slot.drum_machine_8": "クラッシュ"
+	}
+}

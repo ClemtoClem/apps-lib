@@ -1,0 +1,15 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.modulation.description": "Flanger, phaser, trémolo et vibrato.",
+		"plugin.modulation.flanger": "Flanger",
+		"plugin.modulation.name": "Modulation",
+		"plugin.modulation.param.auto_pan": "Panorama auto",
+		"plugin.modulation.param.division": "Division",
+		"plugin.modulation.param.stages": "Étages",
+		"plugin.modulation.phaser": "Phaser",
+		"plugin.modulation.tremolo": "Trémolo",
+		"plugin.modulation.vibrato": "Vibrato"
+	}
+}

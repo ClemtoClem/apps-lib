@@ -1,0 +1,1497 @@
+{
+	"format": "daw-preset-bank",
+	"presets": [
+		{
+			"name": "plugin.acoustic.choice.grand",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "grand"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.upright",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "upright"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.felt",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "felt"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.electric",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "electric"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.harpsichord",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "harpsichord"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.honky_tonk",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "honky_tonk"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.electric_grand",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "electric_grand"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.wurlitzer",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "wurlitzer"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.clavinet",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "clavinet"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.clavichord",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "clavichord"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.toy_piano",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "toy_piano"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.prepared",
+			"instrument": "acoustic:piano",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"model": "prepared"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tonewheel",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "tonewheel",
+				"foot_16": 1.0,
+				"foot_quint": 1.0,
+				"foot_8": 1.0,
+				"foot_4": 0.0,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"percussion": 0.5,
+				"rotary": "slow",
+				"vibrato": 0,
+				"click": 0.4,
+				"drive": 0.25
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.transistor",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "transistor",
+				"foot_16": 0.0,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.75,
+				"foot_nazard": 0.0,
+				"foot_2": 0.75,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"vibrato": 18,
+				"click": 0.2
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.principal",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "principal",
+				"foot_16": 0.75,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.875,
+				"foot_nazard": 0.0,
+				"foot_2": 0.75,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.5,
+				"hall": 0.55,
+				"spread": 0.6,
+				"click": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.flutes",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "flutes",
+				"foot_16": 0.5,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.625,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.25,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"hall": 0.45,
+				"click": 0.5
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.reeds",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "reeds",
+				"foot_16": 0.875,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.75,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"hall": 0.5,
+				"spread": 0.5
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.harmonium",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "harmonium",
+				"foot_16": 0.625,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.5,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"hall": 0.15
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.accordion",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "accordion",
+				"foot_16": 0.0,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.0,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"spread": 0.5,
+				"velocity": 0.2
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.bandoneon",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "bandoneon",
+				"foot_16": 0.0,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.75,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"velocity": 0.3,
+				"hall": 0.2
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.theatre",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "theatre",
+				"foot_16": 0.625,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.75,
+				"foot_nazard": 0.0,
+				"foot_2": 0.75,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"vibrato": 32,
+				"hall": 0.4
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.calliope",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"model": "calliope",
+				"foot_16": 0.0,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 0.5,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"vibrato": 10
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.nylon",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "nylon"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.steel",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "steel"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.electric_clean",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "electric_clean"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.electric_lead",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "electric_lead"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.electric_bass",
+			"instrument": "acoustic:guitar",
+			"category": "bass",
+			"key": 40,
+			"params": {
+				"model": "electric_bass"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.jazz_guitar",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "jazz_guitar",
+				"pick": 0.4,
+				"pick_position": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.twelve_string",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "twelve_string"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.resonator",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "resonator"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.pedal_steel",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 55,
+			"params": {
+				"model": "pedal_steel"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.acoustic_bass",
+			"instrument": "acoustic:guitar",
+			"category": "bass",
+			"key": 40,
+			"params": {
+				"model": "acoustic_bass",
+				"pick": 0.3,
+				"pick_position": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.fretless_bass",
+			"instrument": "acoustic:guitar",
+			"category": "bass",
+			"key": 40,
+			"params": {
+				"model": "fretless_bass",
+				"pick": 0.3,
+				"pick_position": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.slap_bass",
+			"instrument": "acoustic:guitar",
+			"category": "bass",
+			"key": 40,
+			"params": {
+				"model": "slap_bass",
+				"pick": 0.9,
+				"pick_position": 0.1
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.harp",
+			"instrument": "acoustic:guitar",
+			"category": "strings",
+			"key": 55,
+			"params": {
+				"model": "harp",
+				"pick": 0.35,
+				"pick_position": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.lute",
+			"instrument": "acoustic:guitar",
+			"category": "strings",
+			"key": 55,
+			"params": {
+				"model": "lute"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.banjo",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 62,
+			"params": {
+				"model": "banjo",
+				"pick": 0.8,
+				"pick_position": 0.08
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.ukulele",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 67,
+			"params": {
+				"model": "ukulele"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.mandolin",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 67,
+			"params": {
+				"model": "mandolin",
+				"pick": 0.8
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.bouzouki",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "bouzouki"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.balalaika",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "balalaika",
+				"tremolo_picking": 0
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.charango",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "charango"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.oud",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 50,
+			"params": {
+				"model": "oud"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.kora",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "kora"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.sitar",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 52,
+			"params": {
+				"model": "sitar",
+				"pick_position": 0.08
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tanpura",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 48,
+			"params": {
+				"model": "tanpura",
+				"pick": 0.3,
+				"pick_position": 0.4,
+				"sustain_time": 2
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.koto",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "koto",
+				"pick": 0.75,
+				"pick_position": 0.12
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.guzheng",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "guzheng"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.pipa",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "pipa"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.shamisen",
+			"instrument": "acoustic:guitar",
+			"category": "world",
+			"key": 62,
+			"params": {
+				"model": "shamisen"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.zither",
+			"instrument": "acoustic:guitar",
+			"category": "strings",
+			"key": 55,
+			"params": {
+				"model": "zither"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.dulcimer",
+			"instrument": "acoustic:guitar",
+			"category": "strings",
+			"key": 55,
+			"params": {
+				"model": "dulcimer"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.cimbalom",
+			"instrument": "acoustic:guitar",
+			"category": "strings",
+			"key": 55,
+			"params": {
+				"model": "cimbalom"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.violins",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 69,
+			"params": {
+				"section": "violins"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.cellos",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 48,
+			"params": {
+				"section": "cellos"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.pizzicato",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"section": "pizzicato"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.trumpets",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "trumpets"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.horns",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "horns"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.flute",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 72,
+			"params": {
+				"section": "flute"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.clarinet",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 60,
+			"params": {
+				"section": "clarinet"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.oboe",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 60,
+			"params": {
+				"section": "oboe"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.choir",
+			"instrument": "acoustic:orchestra",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"section": "choir"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.strings",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"section": "strings"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.solo_violin",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 69,
+			"params": {
+				"section": "solo_violin"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.viola",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"section": "viola"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.solo_cello",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 50,
+			"params": {
+				"section": "solo_cello"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.double_basses",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 41,
+			"params": {
+				"section": "double_basses"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tremolo_strings",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"section": "tremolo_strings"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.spiccato",
+			"instrument": "acoustic:orchestra",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"section": "spiccato"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.solo_trumpet",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "solo_trumpet"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.muted_trumpet",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "muted_trumpet"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.flugelhorn",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "flugelhorn"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.trombones",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 53,
+			"params": {
+				"section": "trombones"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tuba",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 41,
+			"params": {
+				"section": "tuba"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.brass",
+			"instrument": "acoustic:orchestra",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"section": "brass"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.piccolo",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 84,
+			"params": {
+				"section": "piccolo"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.recorder",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 74,
+			"params": {
+				"section": "recorder"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.english_horn",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 60,
+			"params": {
+				"section": "english_horn"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.bassoon",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 50,
+			"params": {
+				"section": "bassoon"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.bass_clarinet",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 50,
+			"params": {
+				"section": "bass_clarinet"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.soprano_sax",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 70,
+			"params": {
+				"section": "soprano_sax"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.alto_sax",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 60,
+			"params": {
+				"section": "alto_sax"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tenor_sax",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 55,
+			"params": {
+				"section": "tenor_sax"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.baritone_sax",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 50,
+			"params": {
+				"section": "baritone_sax"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.harmonica",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 60,
+			"params": {
+				"section": "harmonica"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.pan_flute",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"section": "pan_flute"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.shakuhachi",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"section": "shakuhachi"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.ocarina",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 74,
+			"params": {
+				"section": "ocarina"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.whistle",
+			"instrument": "acoustic:orchestra",
+			"category": "winds",
+			"key": 84,
+			"params": {
+				"section": "whistle"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.bagpipe",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"section": "bagpipe"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.erhu",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 67,
+			"params": {
+				"section": "erhu"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.duduk",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"section": "duduk"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.shehnai",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 69,
+			"params": {
+				"section": "shehnai"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.didgeridoo",
+			"instrument": "acoustic:orchestra",
+			"category": "world",
+			"key": 36,
+			"params": {
+				"section": "didgeridoo"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.ooh_choir",
+			"instrument": "acoustic:orchestra",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"section": "ooh_choir"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.humming_choir",
+			"instrument": "acoustic:orchestra",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"section": "humming_choir"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.boys_choir",
+			"instrument": "acoustic:orchestra",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"section": "boys_choir"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.glockenspiel",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 84,
+			"params": {
+				"model": "glockenspiel",
+				"hardness": 0.7
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.vibraphone",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "vibraphone",
+				"tremolo": 0.45,
+				"hardness": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.marimba",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "marimba",
+				"hardness": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.xylophone",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"model": "xylophone",
+				"hardness": 0.75
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.tubular_bells",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 62,
+			"params": {
+				"model": "tubular_bells",
+				"hall": 0.4,
+				"hardness": 0.6
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.celesta",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"model": "celesta",
+				"hardness": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.music_box",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 79,
+			"params": {
+				"model": "music_box"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.steel_drums",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"model": "steel_drums"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.kalimba",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"model": "kalimba"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.timpani",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 43,
+			"params": {
+				"model": "timpani",
+				"hardness": 0.45,
+				"hall": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.crotales",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 84,
+			"params": {
+				"model": "crotales"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.singing_bowl",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 55,
+			"params": {
+				"model": "singing_bowl",
+				"hall": 0.35,
+				"hardness": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.handbells",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"model": "handbells"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.church_bell",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 48,
+			"params": {
+				"model": "church_bell",
+				"hall": 0.45
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.gamelan",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"model": "gamelan"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.handpan",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "handpan"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.balafon",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 60,
+			"params": {
+				"model": "balafon"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.log_drum",
+			"instrument": "acoustic:mallets",
+			"category": "world",
+			"key": 48,
+			"params": {
+				"model": "log_drum",
+				"hardness": 0.4
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.glass_bells",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "glass_bells"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.temple_blocks",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "temple_blocks"
+			}
+		},
+		{
+			"name": "plugin.acoustic.choice.lithophone",
+			"instrument": "acoustic:mallets",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"model": "lithophone"
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.kit_latin",
+			"instrument": "acoustic:percussion",
+			"category": "drums",
+			"key": 63,
+			"params": {
+				"kit": "latin"
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.kit_african",
+			"instrument": "acoustic:percussion",
+			"category": "drums",
+			"key": 37,
+			"params": {
+				"kit": "african"
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.kit_asian",
+			"instrument": "acoustic:percussion",
+			"category": "drums",
+			"key": 37,
+			"params": {
+				"kit": "asian"
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.kit_orchestral",
+			"instrument": "acoustic:percussion",
+			"category": "drums",
+			"key": 37,
+			"params": {
+				"kit": "orchestral"
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.jazz_organ",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"foot_16": 1.0,
+				"foot_quint": 1.0,
+				"foot_8": 1.0,
+				"foot_4": 0.0,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.0,
+				"model": "tonewheel",
+				"percussion": 0.8,
+				"percussion_harmonic": "third",
+				"rotary": "slow",
+				"click": 0.5,
+				"drive": 0.15
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.rock_organ",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"foot_16": 1.0,
+				"foot_quint": 1.0,
+				"foot_8": 1.0,
+				"foot_4": 0.5,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 0.5,
+				"model": "tonewheel",
+				"rotary": "fast",
+				"click": 0.6,
+				"drive": 0.75
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.gospel_organ",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"foot_16": 1.0,
+				"foot_quint": 1.0,
+				"foot_8": 1.0,
+				"foot_4": 1.0,
+				"foot_nazard": 1.0,
+				"foot_2": 1.0,
+				"foot_tierce": 1.0,
+				"foot_larigot": 1.0,
+				"foot_1": 1.0,
+				"model": "tonewheel",
+				"rotary": "fast",
+				"drive": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.ballad_organ",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"foot_16": 1.0,
+				"foot_quint": 0.0,
+				"foot_8": 0.0,
+				"foot_4": 0.0,
+				"foot_nazard": 0.0,
+				"foot_2": 0.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 0.0,
+				"foot_1": 1.0,
+				"model": "tonewheel",
+				"rotary": "slow",
+				"hall": 0.2
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.full_organ",
+			"instrument": "acoustic:organ",
+			"category": "organ",
+			"key": 60,
+			"params": {
+				"foot_16": 1.0,
+				"foot_quint": 0.0,
+				"foot_8": 1.0,
+				"foot_4": 1.0,
+				"foot_nazard": 0.0,
+				"foot_2": 1.0,
+				"foot_tierce": 0.0,
+				"foot_larigot": 1.0,
+				"foot_1": 1.0,
+				"model": "principal",
+				"hall": 0.7,
+				"spread": 0.8
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.muted_guitar",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 52,
+			"params": {
+				"model": "electric_clean",
+				"palm_mute": 0.8,
+				"pick": 0.8
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.crunch_guitar",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 52,
+			"params": {
+				"model": "electric_lead",
+				"drive": 0.12,
+				"brightness": 0.7
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.metal_guitar",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 40,
+			"params": {
+				"model": "electric_lead",
+				"drive": 1,
+				"palm_mute": 0.35,
+				"pick": 0.9,
+				"body": 0.9
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.tremolo_mandolin",
+			"instrument": "acoustic:guitar",
+			"category": "guitar",
+			"key": 67,
+			"params": {
+				"model": "mandolin",
+				"tremolo_picking": 11,
+				"pick": 0.7
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.picked_bass",
+			"instrument": "acoustic:guitar",
+			"category": "bass",
+			"key": 40,
+			"params": {
+				"model": "electric_bass",
+				"pick": 1,
+				"pick_position": 0.08,
+				"brightness": 0.95,
+				"drive": 0.45
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.jazz_kit",
+			"instrument": "acoustic:drums",
+			"category": "drums",
+			"key": 36,
+			"params": {
+				"kick_tune": 4,
+				"kick_damping": 0.15,
+				"snare_tune": 2,
+				"snare_wires": 0.75,
+				"tom_tune": 3,
+				"tom_damping": 0.1,
+				"cymbal_decay": 1.6,
+				"cymbal_level": 1,
+				"stick": 0.35,
+				"room": 0.35
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.rock_kit",
+			"instrument": "acoustic:drums",
+			"category": "drums",
+			"key": 36,
+			"params": {
+				"kick_tune": -2,
+				"kick_damping": 0.6,
+				"kick_level": 1.25,
+				"snare_tune": -2,
+				"snare_level": 1.2,
+				"snare_wires": 0.7,
+				"tom_tune": -3,
+				"stick": 0.9,
+				"room": 0.25,
+				"room_size": 0.45,
+				"level": 0.7
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.dry_kit",
+			"instrument": "acoustic:drums",
+			"category": "drums",
+			"key": 36,
+			"params": {
+				"kick_damping": 1,
+				"snare_wires": 0.4,
+				"tom_damping": 0.9,
+				"hat_decay": 0.6,
+				"cymbal_decay": 0.6,
+				"room": 0.04
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.brush_kit",
+			"instrument": "acoustic:drums",
+			"category": "drums",
+			"key": 36,
+			"params": {
+				"kick_damping": 0.3,
+				"kick_level": 0.7,
+				"snare_wires": 1,
+				"snare_level": 0.6,
+				"hat_level": 0.5,
+				"cymbal_level": 0.55,
+				"stick": 0,
+				"velocity": 1,
+				"room": 0.3
+			}
+		},
+		{
+			"name": "plugin.acoustic.preset.stadium_kit",
+			"instrument": "acoustic:drums",
+			"category": "drums",
+			"key": 36,
+			"params": {
+				"kick_tune": -3,
+				"kick_level": 1.3,
+				"snare_level": 1.3,
+				"snare_tune": -3,
+				"tom_tune": -4,
+				"tom_damping": 0,
+				"room": 0.22,
+				"room_size": 0.6,
+				"level": 0.6
+			}
+		}
+	]
+}

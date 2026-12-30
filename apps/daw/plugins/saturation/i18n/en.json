@@ -1,0 +1,25 @@
+{
+	"locale": "en",
+	"language": "English",
+	"strings": {
+		"plugin.saturation.choice.fold": "Fold",
+		"plugin.saturation.choice.fuzz": "Fuzz",
+		"plugin.saturation.choice.hard": "Hard",
+		"plugin.saturation.choice.rectify": "Rectified",
+		"plugin.saturation.choice.soft": "Soft",
+		"plugin.saturation.description": "Magnetic tape, distortions and tube stage.",
+		"plugin.saturation.distortion": "Distortion",
+		"plugin.saturation.name": "Saturation",
+		"plugin.saturation.param.bass": "Bass",
+		"plugin.saturation.param.bias": "Bias",
+		"plugin.saturation.param.cabinet": "Cabinet",
+		"plugin.saturation.param.flutter": "Flutter",
+		"plugin.saturation.param.hiss": "Tape hiss",
+		"plugin.saturation.param.input": "Input",
+		"plugin.saturation.param.mid": "Mids",
+		"plugin.saturation.param.treble": "Treble",
+		"plugin.saturation.param.wow": "Wow",
+		"plugin.saturation.tape": "Magnetic tape",
+		"plugin.saturation.tube": "Tube"
+	}
+}

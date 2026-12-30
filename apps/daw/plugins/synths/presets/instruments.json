@@ -1,0 +1,830 @@
+{
+	"format": "daw-preset-bank",
+	"presets": [
+		{
+			"name": "plugin.synths.choice.rain",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "rain"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.thunder",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "thunder"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.wind",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "wind"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.sea",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "sea"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.stream",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "stream"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.birds",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "birds"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.crickets",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "crickets"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.campfire",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "campfire"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.applause",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "applause"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.helicopter",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "helicopter"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.train",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "train"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.heartbeat",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "heartbeat"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.vinyl",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "vinyl"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.telephone",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "telephone"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.siren",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "siren"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.laser",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "laser"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.riser",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "riser"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.impact",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "impact"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.gunshot",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "gunshot"
+			}
+		},
+		{
+			"name": "plugin.synths.choice.ghost",
+			"instrument": "synths:ambience",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scene": "ghost"
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_piano",
+			"instrument": "synths:fm",
+			"category": "keys",
+			"key": 60,
+			"params": {
+				"algorithm": "two_pairs",
+				"ratio_1": 1,
+				"amount_1": 0.9,
+				"decay_1": 3,
+				"ratio_2": 1,
+				"amount_2": 0.38,
+				"decay_2": 2,
+				"ratio_3": 1,
+				"amount_3": 0.55,
+				"decay_3": 1.2,
+				"ratio_4": 14,
+				"amount_4": 0.34,
+				"decay_4": 0.2,
+				"velocity": 0.85,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_bass",
+			"instrument": "synths:fm",
+			"category": "bass",
+			"key": 36,
+			"params": {
+				"algorithm": "stack",
+				"ratio_1": 1,
+				"amount_1": 1,
+				"decay_1": 1.6,
+				"sustain_1": 0.3,
+				"ratio_2": 1,
+				"amount_2": 0.6,
+				"decay_2": 0.35,
+				"ratio_3": 3,
+				"amount_3": 0.35,
+				"decay_3": 0.12,
+				"ratio_4": 1,
+				"amount_4": 0.3,
+				"feedback": 0.35,
+				"release_1": 0.08,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_bell",
+			"instrument": "synths:fm",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"algorithm": "two_pairs",
+				"ratio_1": 1,
+				"amount_1": 0.9,
+				"decay_1": 6,
+				"release_1": 3,
+				"ratio_2": 3.5,
+				"amount_2": 0.55,
+				"decay_2": 5,
+				"release_2": 3,
+				"ratio_3": 1.01,
+				"amount_3": 0.6,
+				"decay_3": 5,
+				"release_3": 3,
+				"ratio_4": 7.07,
+				"amount_4": 0.4,
+				"decay_4": 2.5,
+				"level": 0.85
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_brass",
+			"instrument": "synths:fm",
+			"category": "brass",
+			"key": 60,
+			"params": {
+				"algorithm": "stack",
+				"ratio_1": 1,
+				"amount_1": 0.9,
+				"attack_1": 0.04,
+				"sustain_1": 0.9,
+				"ratio_2": 1,
+				"amount_2": 0.55,
+				"attack_2": 0.08,
+				"decay_2": 0.5,
+				"sustain_2": 0.75,
+				"ratio_3": 1,
+				"amount_3": 0.35,
+				"attack_3": 0.06,
+				"sustain_3": 0.6,
+				"ratio_4": 1,
+				"amount_4": 0.2,
+				"sustain_4": 0.5,
+				"feedback": 0.3,
+				"vibrato": 6,
+				"level": 1.31
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_marimba",
+			"instrument": "synths:fm",
+			"category": "mallets",
+			"key": 60,
+			"params": {
+				"algorithm": "two_pairs",
+				"ratio_1": 1,
+				"amount_1": 1,
+				"decay_1": 0.6,
+				"ratio_2": 4,
+				"amount_2": 0.35,
+				"decay_2": 0.12,
+				"ratio_3": 1,
+				"amount_3": 0.4,
+				"decay_3": 0.4,
+				"ratio_4": 10,
+				"amount_4": 0.35,
+				"decay_4": 0.05,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_flute",
+			"instrument": "synths:fm",
+			"category": "lead",
+			"key": 72,
+			"params": {
+				"algorithm": "pair_and_two",
+				"ratio_1": 1,
+				"amount_1": 0.9,
+				"attack_1": 0.05,
+				"sustain_1": 0.85,
+				"ratio_2": 1,
+				"amount_2": 0.22,
+				"sustain_2": 0.8,
+				"ratio_3": 2,
+				"amount_3": 0.25,
+				"attack_3": 0.08,
+				"sustain_3": 0.6,
+				"ratio_4": 1,
+				"amount_4": 0.2,
+				"vibrato": 14,
+				"level": 1.48
+			}
+		},
+		{
+			"name": "plugin.synths.preset.fm_metal",
+			"instrument": "synths:fm",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"algorithm": "three_to_one",
+				"ratio_1": 1,
+				"amount_1": 1,
+				"decay_1": 3,
+				"ratio_2": 1.41,
+				"amount_2": 0.6,
+				"decay_2": 2,
+				"ratio_3": 2.73,
+				"amount_3": 0.5,
+				"decay_3": 1.4,
+				"ratio_4": 5.19,
+				"amount_4": 0.4,
+				"decay_4": 0.8,
+				"feedback": 0.5,
+				"level": 0.73
+			}
+		},
+		{
+			"name": "plugin.synths.preset.super_saw",
+			"instrument": "synths:wavetable",
+			"category": "lead",
+			"key": 72,
+			"params": {
+				"bank_1": "analog",
+				"position_1": 0.66,
+				"level_1": 0.9,
+				"unison": 7,
+				"detune": 32,
+				"spread": 1,
+				"sub": 0.15,
+				"cutoff": 12000,
+				"attack": 0.005,
+				"sustain": 0.9,
+				"release": 0.25,
+				"lfo_position": 0,
+				"level": 1.46
+			}
+		},
+		{
+			"name": "plugin.synths.preset.sync_lead",
+			"instrument": "synths:wavetable",
+			"category": "lead",
+			"key": 72,
+			"params": {
+				"bank_1": "harmonics",
+				"position_1": 0.45,
+				"mod_position": 0.5,
+				"mod_decay": 0.5,
+				"unison": 2,
+				"detune": 8,
+				"cutoff": 9000,
+				"sustain": 0.85,
+				"vibrato": 12,
+				"lfo_rate": 5.5,
+				"lfo_position": 0,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.growl_bass",
+			"instrument": "synths:wavetable",
+			"category": "bass",
+			"key": 36,
+			"params": {
+				"bank_1": "vowels",
+				"position_1": 0.3,
+				"lfo_rate": 2,
+				"lfo_position": 0.7,
+				"unison": 3,
+				"detune": 10,
+				"sub": 0.6,
+				"cutoff": 2600,
+				"resonance": 1.8,
+				"filter_amount": 0.2,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.deep_bass",
+			"instrument": "synths:wavetable",
+			"category": "bass",
+			"key": 36,
+			"params": {
+				"bank_1": "analog",
+				"position_1": 0.45,
+				"level_1": 0.5,
+				"unison": 1,
+				"sub": 1,
+				"cutoff": 500,
+				"filter_amount": 0.3,
+				"mod_decay": 0.2,
+				"lfo_position": 0,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.pulse_strings",
+			"instrument": "synths:wavetable",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"bank_1": "pulse_width",
+				"position_1": 0.35,
+				"lfo_position": 0.3,
+				"lfo_rate": 0.6,
+				"unison": 5,
+				"detune": 18,
+				"cutoff": 5000,
+				"attack": 0.35,
+				"sustain": 0.9,
+				"release": 0.9,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.vowel_pad",
+			"instrument": "synths:wavetable",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"bank_1": "vowels",
+				"position_1": 0.4,
+				"lfo_position": 0.45,
+				"lfo_rate": 0.12,
+				"unison": 5,
+				"detune": 14,
+				"attack": 0.8,
+				"release": 1.6,
+				"cutoff": 7000,
+				"level": 1.86
+			}
+		},
+		{
+			"name": "plugin.synths.preset.crystal_pad",
+			"instrument": "synths:wavetable",
+			"category": "pad",
+			"key": 72,
+			"params": {
+				"bank_1": "metallic",
+				"position_1": 0.4,
+				"bank_2": "analog",
+				"level_2": 0.4,
+				"position_2": 0,
+				"pitch_2": 12,
+				"attack": 0.5,
+				"release": 2.5,
+				"sustain": 0.8,
+				"lfo_position": 0.2,
+				"lfo_rate": 0.2,
+				"cutoff": 11000,
+				"level": 1.37
+			}
+		},
+		{
+			"name": "plugin.synths.preset.digital_pluck",
+			"instrument": "synths:wavetable",
+			"category": "keys",
+			"key": 67,
+			"params": {
+				"bank_1": "metallic",
+				"position_1": 0.3,
+				"mod_position": 0.4,
+				"mod_decay": 0.25,
+				"decay": 0.45,
+				"sustain": 0,
+				"release": 0.4,
+				"cutoff": 3500,
+				"filter_amount": 0.4,
+				"unison": 2,
+				"detune": 6,
+				"lfo_position": 0,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.grain_cloud",
+			"instrument": "synths:granular",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"density": 45,
+				"grain_size": 0.18,
+				"spray": 0.25,
+				"octaves": 0.35,
+				"pitch_spray": 0.08,
+				"attack": 0.9,
+				"release": 2.5,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.frozen_texture",
+			"instrument": "synths:granular",
+			"category": "effects",
+			"key": 60,
+			"params": {
+				"scan": 0,
+				"density": 60,
+				"grain_size": 0.3,
+				"spray": 0.02,
+				"attack": 1.5,
+				"release": 3,
+				"octaves": 0.15,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.glass_harmonica",
+			"instrument": "synths:additive",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"partials": 6,
+				"tilt": -14,
+				"odd_even": 0.5,
+				"attack": 0.18,
+				"decay": 1,
+				"sustain": 0.9,
+				"release": 0.8,
+				"shimmer": 0.25,
+				"shimmer_rate": 4,
+				"fade_highs": 0,
+				"unfold": 0.1,
+				"level": 0.73
+			}
+		},
+		{
+			"name": "plugin.synths.preset.halo_pad",
+			"instrument": "synths:additive",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"partials": 28,
+				"tilt": -7,
+				"shimmer": 0.85,
+				"shimmer_rate": 0.35,
+				"unfold": 2.5,
+				"attack": 0.8,
+				"sustain": 0.9,
+				"release": 2.5,
+				"fade_highs": 0.02,
+				"spread": 1,
+				"detune": 6,
+				"level": 1.72
+			}
+		},
+		{
+			"name": "plugin.synths.preset.bowed_metal",
+			"instrument": "synths:additive",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"partials": 20,
+				"tilt": -5,
+				"stretch": 0.55,
+				"shimmer": 0.5,
+				"attack": 0.9,
+				"sustain": 0.9,
+				"release": 2,
+				"fade_highs": 0.05,
+				"level": 1.02
+			}
+		},
+		{
+			"name": "plugin.synths.preset.hollow_lead",
+			"instrument": "synths:additive",
+			"category": "lead",
+			"key": 72,
+			"params": {
+				"partials": 15,
+				"tilt": -7,
+				"odd_even": 1,
+				"shimmer": 0.05,
+				"attack": 0.02,
+				"sustain": 0.9,
+				"release": 0.15,
+				"fade_highs": 0,
+				"unfold": 0,
+				"level": 0.63
+			}
+		},
+		{
+			"name": "plugin.synths.preset.stretched_bell",
+			"instrument": "synths:additive",
+			"category": "mallets",
+			"key": 72,
+			"params": {
+				"partials": 14,
+				"tilt": -5,
+				"stretch": 0.8,
+				"shimmer": 0.1,
+				"attack": 0.002,
+				"decay": 4,
+				"sustain": 0,
+				"release": 3,
+				"fade_highs": 0.45,
+				"unfold": 0,
+				"level": 0.71
+			}
+		},
+		{
+			"name": "plugin.synths.preset.vintage_strings",
+			"instrument": "synths:string_machine",
+			"category": "strings",
+			"key": 60,
+			"params": {
+				"foot_8": 0.8,
+				"foot_4": 0.6,
+				"ensemble": 0.9,
+				"level": 1.27
+			}
+		},
+		{
+			"name": "plugin.synths.preset.dark_strings",
+			"instrument": "synths:string_machine",
+			"category": "strings",
+			"key": 48,
+			"params": {
+				"foot_16": 0.7,
+				"foot_8": 0.8,
+				"foot_4": 0.1,
+				"brightness": 0.2,
+				"attack": 0.4,
+				"release": 1.4,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.phased_strings",
+			"instrument": "synths:string_machine",
+			"category": "pad",
+			"key": 60,
+			"params": {
+				"phaser": 0.9,
+				"foot_8": 0.8,
+				"foot_4": 0.7,
+				"speed": 0.8,
+				"attack": 0.3,
+				"release": 1.5,
+				"level": 1.31
+			}
+		},
+		{
+			"name": "plugin.synths.preset.soprano_solo",
+			"instrument": "synths:singer",
+			"category": "vocal",
+			"key": 69,
+			"params": {
+				"voice_range": "soprano",
+				"vowel_start": "vowel_a",
+				"glide": 0.06,
+				"level": 0.66
+			}
+		},
+		{
+			"name": "plugin.synths.preset.tenor_solo",
+			"instrument": "synths:singer",
+			"category": "vocal",
+			"key": 57,
+			"params": {
+				"voice_range": "tenor",
+				"vowel_start": "vowel_o",
+				"vowel_end": "vowel_a",
+				"morph_time": 0.25,
+				"glide": 0.05,
+				"level": 0.61
+			}
+		},
+		{
+			"name": "plugin.synths.preset.bass_solo",
+			"instrument": "synths:singer",
+			"category": "vocal",
+			"key": 45,
+			"params": {
+				"voice_range": "bass_voice",
+				"vowel_start": "vowel_o",
+				"vibrato": 18,
+				"level": 1.68
+			}
+		},
+		{
+			"name": "plugin.synths.preset.yeah_voice",
+			"instrument": "synths:singer",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"voice_range": "alto",
+				"vowel_start": "vowel_i",
+				"vowel_end": "vowel_a",
+				"morph_time": 0.18,
+				"unison": 2,
+				"vibrato": 12,
+				"level": 0.63
+			}
+		},
+		{
+			"name": "plugin.synths.preset.whisper",
+			"instrument": "synths:singer",
+			"category": "vocal",
+			"key": 60,
+			"params": {
+				"voice_range": "alto",
+				"vowel_start": "vowel_u",
+				"vowel_end": "vowel_a",
+				"morph_time": 1.2,
+				"breath": 1,
+				"unison": 3,
+				"detune": 20,
+				"attack": 0.3,
+				"release": 0.7,
+				"level": 0.58
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_lead",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 72,
+			"params": {
+				"wave": "pulse_25",
+				"vibrato": 18,
+				"duty_sweep": 0.2,
+				"duty_rate": 0.5,
+				"level": 0.67
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_bass",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 40,
+			"params": {
+				"wave": "stepped_triangle",
+				"sustain": 1,
+				"decay": 0.3,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_arpeggio",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 60,
+			"params": {
+				"wave": "pulse_12",
+				"arpeggio": "minor",
+				"arpeggio_rate": 30,
+				"sustain": 0.4,
+				"decay": 0.5,
+				"level": 0.99
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_snare",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 72,
+			"params": {
+				"wave": "long_noise",
+				"decay": 0.12,
+				"sustain": 0,
+				"release": 0.05,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_jump",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 72,
+			"params": {
+				"wave": "pulse_50",
+				"sweep": -24,
+				"sweep_time": 0.25,
+				"decay": 0.25,
+				"sustain": 0,
+				"level": 2.0
+			}
+		},
+		{
+			"name": "plugin.synths.preset.chip_coin",
+			"instrument": "synths:chip",
+			"category": "chip",
+			"key": 83,
+			"params": {
+				"wave": "pulse_50",
+				"arpeggio": "fifth",
+				"arpeggio_rate": 12,
+				"decay": 0.5,
+				"sustain": 0,
+				"level": 0.84
+			}
+		}
+	]
+}

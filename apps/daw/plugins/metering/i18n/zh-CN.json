@@ -1,0 +1,31 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.metering.choice.brown_noise": "棕噪声",
+		"plugin.metering.choice.impulse": "脉冲",
+		"plugin.metering.choice.pink_noise": "粉红噪声",
+		"plugin.metering.choice.silence": "静音",
+		"plugin.metering.choice.white_noise": "白噪声",
+		"plugin.metering.description": "频谱分析仪、VU 表、相位表与测试信号发生器。",
+		"plugin.metering.generator": "测试信号发生器",
+		"plugin.metering.name": "测量",
+		"plugin.metering.output.crest": "波峰因数",
+		"plugin.metering.output.figure": "相位图",
+		"plugin.metering.output.peak_hz": "主频率",
+		"plugin.metering.output.peak_left": "左峰值",
+		"plugin.metering.output.peak_right": "右峰值",
+		"plugin.metering.output.spectrum": "频谱",
+		"plugin.metering.output.vu_left": "左VU",
+		"plugin.metering.output.vu_right": "右VU",
+		"plugin.metering.param.channel": "声道",
+		"plugin.metering.param.fall": "回落",
+		"plugin.metering.param.period": "周期",
+		"plugin.metering.param.reference": "参考",
+		"plugin.metering.param.signal": "信号",
+		"plugin.metering.param.zoom": "缩放",
+		"plugin.metering.phase_meter": "相位表",
+		"plugin.metering.spectrum": "频谱分析仪",
+		"plugin.metering.vu_meter": "VU 表"
+	}
+}

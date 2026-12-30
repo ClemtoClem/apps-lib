@@ -1,0 +1,33 @@
+{
+	"locale": "zh-CN",
+	"language": "简体中文",
+	"strings": {
+		"plugin.rhythm.choice.arcade": "街机",
+		"plugin.rhythm.choice.crisp": "清脆",
+		"plugin.rhythm.choice.deep": "深沉",
+		"plugin.rhythm.choice.punchy": "有力",
+		"plugin.rhythm.description": "八个合成或采样鼓垫，以及跟随走带的十六步音序器。",
+		"plugin.rhythm.drum_machine": "鼓机",
+		"plugin.rhythm.group.clap": "拍手",
+		"plugin.rhythm.group.closed_hat": "闭合踩镲",
+		"plugin.rhythm.group.cowbell": "牛铃",
+		"plugin.rhythm.group.crash": "强音镲",
+		"plugin.rhythm.group.open_hat": "开放踩镲",
+		"plugin.rhythm.group.sequencer": "音序器",
+		"plugin.rhythm.name": "鼓机",
+		"plugin.rhythm.output.step": "步",
+		"plugin.rhythm.param.accent_level": "重音强度",
+		"plugin.rhythm.param.accents": "重音",
+		"plugin.rhythm.param.run": "运行",
+		"plugin.rhythm.param.step_count": "步数",
+		"plugin.rhythm.param.step_size": "步长",
+		"plugin.rhythm.slot.drum_machine_1": "底鼓",
+		"plugin.rhythm.slot.drum_machine_2": "军鼓",
+		"plugin.rhythm.slot.drum_machine_3": "拍手",
+		"plugin.rhythm.slot.drum_machine_4": "闭合踩镲",
+		"plugin.rhythm.slot.drum_machine_5": "开放踩镲",
+		"plugin.rhythm.slot.drum_machine_6": "通鼓",
+		"plugin.rhythm.slot.drum_machine_7": "牛铃",
+		"plugin.rhythm.slot.drum_machine_8": "强音镲"
+	}
+}

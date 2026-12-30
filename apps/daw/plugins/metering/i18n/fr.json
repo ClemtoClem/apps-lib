@@ -1,0 +1,31 @@
+{
+	"locale": "fr",
+	"language": "Français",
+	"strings": {
+		"plugin.metering.choice.brown_noise": "Bruit brun",
+		"plugin.metering.choice.impulse": "Impulsion",
+		"plugin.metering.choice.pink_noise": "Bruit rose",
+		"plugin.metering.choice.silence": "Silence",
+		"plugin.metering.choice.white_noise": "Bruit blanc",
+		"plugin.metering.description": "Analyseur de spectre, vumètre, phase et générateur de signaux d’essai.",
+		"plugin.metering.generator": "Générateur de test",
+		"plugin.metering.name": "Mesure",
+		"plugin.metering.output.crest": "Facteur de crête",
+		"plugin.metering.output.figure": "Figure de phase",
+		"plugin.metering.output.peak_hz": "Fréquence dominante",
+		"plugin.metering.output.peak_left": "Crête gauche",
+		"plugin.metering.output.peak_right": "Crête droite",
+		"plugin.metering.output.spectrum": "Spectre",
+		"plugin.metering.output.vu_left": "VU gauche",
+		"plugin.metering.output.vu_right": "VU droite",
+		"plugin.metering.param.channel": "Canal",
+		"plugin.metering.param.fall": "Retombée",
+		"plugin.metering.param.period": "Période",
+		"plugin.metering.param.reference": "Référence",
+		"plugin.metering.param.signal": "Signal",
+		"plugin.metering.param.zoom": "Zoom",
+		"plugin.metering.phase_meter": "Mesure de phase",
+		"plugin.metering.spectrum": "Analyseur de spectre",
+		"plugin.metering.vu_meter": "Vumètre"
+	}
+}
