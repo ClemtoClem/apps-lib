@@ -1,0 +1,10 @@
+{
+  "locale": "en",
+  "language": "English",
+  "strings": {
+    "pilot.usage": "pilot — controls the applications of the repository (daw, sandbox) with JSON requests\n\nUSAGE\n  pilot list                                  open applications, and those that can be launched\n  pilot launch APP [-- options]               launches an application and waits until it is ready\n  pilot describe APP [prefix]                 guide and methods of the application (\"ui.\", \"track.\"…)\n  pilot call APP METHOD [JSON | -]             calls a method; \"-\": parameters on standard input\n  pilot screenshot APP image.png              captures the window\n  pilot quit APP [--discard]                  closes the application; --discard loses the changes\n  pilot mcp                                   MCP server on standard input and output, for an AI\n\nAPP is a name (daw, sandbox) or the pid of an open application.\n\nOPTIONS\n  --timeout=S      longest wait for an answer, in seconds (60)\n  --dir=FOLDER     folder of the sockets\n  -h, --help       this help\n\nExit codes: 0 success, 1 request refused or failed, 2 misuse.\n",
+    "pilot.error": "pilot: {} ({})",
+    "pilot.unknown.option": "pilot: unknown option: {} (see --help)",
+    "pilot.bad.params": "pilot: the parameters are not valid JSON"
+  }
+}

@@ -1,0 +1,16 @@
+[application]
+name = "pilot"
+version = "0.1.0"
+description = "Local service that lets a program or an AI model use the applications of the repository (daw, sandbox, rea): finds or launches them, sends them JSON requests, captures their window; command line and MCP server on standard input/output"
+language = "c++"
+
+[dependencies]
+modules = ["foundation.core", "foundation.dataio", "foundation.i18n", "platform.remote"]
+pkg_config = []
+system = []
+
+[run]
+args = []
+
+[review]
+status = "requested"

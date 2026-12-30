@@ -1,0 +1,10 @@
+{
+  "locale": "fr",
+  "language": "Français",
+  "strings": {
+    "pilot.usage": "pilot — pilote les applications du dépôt (daw, sandbox) par requêtes JSON\n\nUTILISATION\n  pilot list                                  applications ouvertes et lançables\n  pilot launch APP [-- options]               lance une application et attend qu'elle soit prête\n  pilot describe APP [préfixe]                guide et méthodes de l'application (« ui. », « track. »…)\n  pilot call APP MÉTHODE [JSON | -]            appelle une méthode ; « - » : paramètres sur l'entrée standard\n  pilot screenshot APP image.png              capture la fenêtre\n  pilot quit APP [--discard]                  ferme l'application ; --discard perd les modifications\n  pilot mcp                                   serveur MCP sur l'entrée et la sortie standard, pour une IA\n\nAPP est un nom (daw, sandbox) ou le pid d'une application ouverte.\n\nOPTIONS\n  --timeout=S      attente maximale d'une réponse, en secondes (60)\n  --dir=DOSSIER    dossier des sockets\n  -h, --help       cette aide\n\nCodes de sortie : 0 succès, 1 demande refusée ou en échec, 2 mauvais usage.\n",
+    "pilot.error": "pilot : {} ({})",
+    "pilot.unknown.option": "pilot : option inconnue : {} (voir --help)",
+    "pilot.bad.params": "pilot : les paramètres ne sont pas du JSON valide"
+  }
+}
