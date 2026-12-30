@@ -1,11 +1,11 @@
 [application]
 name = "rea"
-version = "0.1.0"
-description = "Rétro-ingénierie de binaires x86-64 : désassemblage, lifting C, chaînes et graphe d'appels (REA)"
+version = "1.0.0"
+description = "Rétro-ingénierie multi-formats : ELF, PE/.NET, Mach-O, WebAssembly, Java/DEX/APK, bytecodes, ROM, archives ; désassemblage, lifting C, YARA, outils externes et API JSON distante (pilot)"
 language = "c++"
 
 [dependencies]
-modules = ["foundation.core", "foundation.i18n", "foundation.rea", "engine.disasm", "platform.sdl3", "graphics.ui", "graphics.app"]
+modules = ["foundation.core", "foundation.i18n", "foundation.dataio", "foundation.rea", "engine.disasm", "platform.sdl3", "platform.remote", "graphics.ui", "graphics.app", "graphics.remote_ui"]
 pkg_config = []
 system = []
 
@@ -14,4 +14,4 @@ args = []
 
 [review]
 status = "approved"
-date = "2026-11-15"
+date = "2026-12-30"
