@@ -47,6 +47,9 @@ struct BuildOptions {
 
 [[nodiscard]] MeshData BuildMesh(const Model &model, const BuildOptions &options = {});
 
+/// Calque affiché (un calque inconnu l'est).
+[[nodiscard]] bool LayerVisible(const Model &model, uint32_t layer);
+
 /// Arêtes à dessiner en contour (ni adoucies, ni sur un calque masqué).
 [[nodiscard]] std::vector<EdgeId> VisibleEdges(const Model &model);
 

@@ -5,7 +5,7 @@ description = "Modeleur et éditeur de scènes 3D à la SketchUp : maillage édi
 language = "c++"
 
 [dependencies]
-modules = ["foundation.core", "foundation.math", "foundation.dataio", "foundation.diagnostics", "foundation.script", "scripting.stdlib", "foundation.jobs", "engine.physics", "engine.audio", "platform.sdl3", "graphics.ui", "graphics.script_ui", "graphics.app"]
+modules = ["foundation.core", "foundation.math", "foundation.dataio", "foundation.diagnostics", "foundation.script", "scripting.stdlib", "foundation.jobs", "engine.physics", "engine.audio", "engine.generator", "engine.pathtrace", "platform.sdl3", "platform.remote", "graphics.ui", "graphics.script_ui", "graphics.app", "graphics.remote_ui"]
 pkg_config = []
 system = []
 

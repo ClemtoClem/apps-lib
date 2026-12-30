@@ -1,5 +1,6 @@
 // Définitions de modeling/io.hpp
 #include <sandbox/modeling/io.hpp>
+#include "sandbox/phrase.hpp"
 #include <sandbox/modeling/operations.hpp>
 
 #include <dataio/documents/gltf.hpp>
@@ -55,11 +56,11 @@ String Str(const NodePtr &n) { return n && n->IsString() ? n->stringValue : Stri
 Result<Loop, String> ReadLoop(const NodePtr &n, size_t vertexCount) {
 	Loop loop;
 	if (!n || !n->IsArray())
-		return Err(String("contour manquant"));
+		return Err(sandbox::Phrase("sandbox.msg.missing.outline"));
 	for (size_t i = 0; i < n->GetSize(); ++i) {
 		const int64_t v = Int(n->At(i));
 		if (v < 0 || size_t(v) >= vertexCount)
-			return Err(String::Format("indice de sommet invalide : {}", static_cast<long long>(v)));
+			return Err(sandbox::Phrase("sandbox.msg.invalid.vertex.index", static_cast<long long>(v)));
 		loop.push_back(VertexId(v));
 	}
 	return Ok(std::move(loop));
@@ -68,13 +69,140 @@ Result<Loop, String> ReadLoop(const NodePtr &n, size_t vertexCount) {
 Option<String> WriteText(const String &path, const String &text) {
 	std::FILE *file = std::fopen(path.CStr(), "w");
 	if (!file)
-		return Some(String::Format("impossible d'écrire {}", path.CStr()));
+		return Some(sandbox::Phrase("sandbox.msg.cannot.write", path.CStr()));
 	const size_t written = std::fwrite(text.CStr(), 1, text.GetSize(), file);
 	const bool ok = std::fclose(file) == 0 && written == text.GetSize();
-	return ok ? Option<String>(NONE) : Some(String::Format("écriture incomplète de {}", path.CStr()));
+	return ok ? Option<String>(NONE) : Some(sandbox::Phrase("sandbox.msg.was.not.fully.written", path.CStr()));
 }
 
 } // namespace
+
+NodePtr MaterialToJson(const Material &m) {
+	const Material reference;
+	NodePtr o = Node::MakeObject();
+	const auto number = [&](const char *key, float value, float usual) {
+		if (value != usual)
+			o->Set(key, Node::MakeFloat(double(value)));
+	};
+	o->Set("name", Node::MakeString(m.name));
+	o->Set("color", Floats({m.color.r, m.color.g, m.color.b, m.color.a}));
+	o->Set("textureScale", Node::MakeFloat(double(m.textureScale)));
+	if (m.kind != reference.kind)
+		o->Set("kind", Node::MakeString(String(MaterialKindName(m.kind))));
+	number("roughness", m.roughness, reference.roughness);
+	number("strength", m.strength, reference.strength);
+	number("metallic", m.metallic, reference.metallic);
+	number("bump", m.bump, reference.bump);
+	if (m.pattern)
+		o->Set("pattern", Node::MakeString(String(generator::PatternName(*m.pattern))));
+	if (m.accent != reference.accent)
+		o->Set("accent", Floats({m.accent.r, m.accent.g, m.accent.b}));
+	if (!m.image.IsEmpty())
+		o->Set("image", Node::MakeString(m.image));
+	return o;
+}
+
+Material MaterialFromJson(const NodePtr &node) {
+	Material m;
+	if (!node || !node->IsObject())
+		return m;
+	const auto number = [&](const char *key, float usual) { return float(Number(node->Get(key), double(usual))); };
+	const auto color = [&](const char *key, Color usual) {
+		const NodePtr c = node->Get(key);
+		if (!c || !c->IsArray() || c->GetSize() < 3)
+			return usual;
+		return Color{float(Number(c->At(0))), float(Number(c->At(1))), float(Number(c->At(2))), float(Number(c->At(3), 1.0))};
+	};
+	m.name = Str(node->Get("name"));
+	m.color = color("color", m.color);
+	m.textureScale = number("textureScale", number("texture_scale", m.textureScale)); // anciens fichiers de modèle
+	m.kind = MaterialKindFromName(std::string_view(Str(node->Get("kind"))));
+	m.roughness = number("roughness", m.roughness);
+	m.strength = number("strength", m.strength);
+	m.metallic = number("metallic", m.metallic);
+	m.bump = number("bump", m.bump);
+	m.pattern = generator::PatternFromName(std::string_view(Str(node->Get("pattern"))));
+	m.accent = color("accent", m.accent);
+	m.image = Str(node->Get("image"));
+	return m;
+}
+
+NodePtr ModifierToJson(const modifiers::Modifier &m) {
+	using namespace modifiers;
+	NodePtr o = Node::MakeObject();
+	o->Set("id", Node::MakeInt(int64_t(m.id)));
+	o->Set("kind", Node::MakeString(String(KindOf(m.data))));
+	if (!m.enabled)
+		o->Set("enabled", Node::MakeBool(false));
+	std::visit(Overloaded{
+				   [&](const Mirror &d) {
+					   o->Set("axis", Node::MakeInt(d.axis));
+					   o->Set("offset", Node::MakeFloat(d.offset));
+					   o->Set("weld", Node::MakeBool(d.weld));
+				   },
+				   [&](const Array &d) {
+					   o->Set("circular", Node::MakeBool(d.circular));
+					   o->Set("count", Node::MakeInt(d.count));
+					   o->Set("weld", Node::MakeBool(d.weld));
+					   if (d.circular) {
+						   o->Set("axis", Node::MakeInt(d.axis));
+						   o->Set("center", Floats({d.center.x, d.center.y, d.center.z}));
+						   o->Set("angle", Node::MakeFloat(d.angle));
+					   } else {
+						   o->Set("relative", Node::MakeBool(d.relative));
+						   o->Set("step", Floats({d.step.x, d.step.y, d.step.z}));
+					   }
+				   },
+				   [&](const Subdivide &d) {
+					   o->Set("levels", Node::MakeInt(d.levels));
+					   o->Set("crease", Node::MakeFloat(d.crease));
+				   },
+				   [&](const Bevel &d) {
+					   o->Set("size", Node::MakeFloat(d.size));
+					   o->Set("round", Node::MakeBool(d.round));
+					   o->Set("segments", Node::MakeInt(d.segments));
+					   o->Set("angle", Node::MakeFloat(d.angle));
+				   },
+			   },
+			   m.data);
+	return o;
+}
+
+void ReadModifier(const NodePtr &node, modifiers::ModifierData &data) {
+	using namespace modifiers;
+	const auto vec = [&](const char *key, const Vec3 &usual) {
+		const NodePtr &a = (*node)[key];
+		return a->IsArray() && a->Size() == 3 ? Vec3{(*a)[0]->AsFloat(), (*a)[1]->AsFloat(), (*a)[2]->AsFloat()} : usual;
+	};
+	std::visit(Overloaded{
+				   [&](Mirror &d) {
+					   d.axis = int(std::clamp<int64_t>((*node)["axis"]->AsInt(d.axis), 0, 2));
+					   d.offset = (*node)["offset"]->AsFloat(d.offset);
+					   d.weld = (*node)["weld"]->AsBool(d.weld);
+				   },
+				   [&](Array &d) {
+					   d.circular = (*node)["circular"]->AsBool(d.circular);
+					   d.count = int(std::clamp<int64_t>((*node)["count"]->AsInt(d.count), 1, 10'000));
+					   d.weld = (*node)["weld"]->AsBool(d.weld);
+					   d.axis = int(std::clamp<int64_t>((*node)["axis"]->AsInt(d.axis), 0, 2));
+					   d.center = vec("center", d.center);
+					   d.angle = (*node)["angle"]->AsFloat(d.angle);
+					   d.relative = (*node)["relative"]->AsBool(d.relative);
+					   d.step = vec("step", d.step);
+				   },
+				   [&](Subdivide &d) {
+					   d.levels = int(std::clamp<int64_t>((*node)["levels"]->AsInt(d.levels), 1, 4));
+					   d.crease = (*node)["crease"]->AsFloat(d.crease);
+				   },
+				   [&](Bevel &d) {
+					   d.size = (*node)["size"]->AsFloat(d.size);
+					   d.round = (*node)["round"]->AsBool(d.round);
+					   d.segments = int(std::clamp<int64_t>((*node)["segments"]->AsInt(d.segments), 1, 32));
+					   d.angle = (*node)["angle"]->AsFloat(d.angle);
+				   },
+			   },
+			   data);
+}
 
 NodePtr ToJson(const Model &source) {
 	Model model = source;
@@ -85,16 +213,7 @@ NodePtr ToJson(const Model &source) {
 
 	NodePtr materials = Node::MakeArray();
 	for (const Material &m : model.Materials()) {
-		NodePtr o = Node::MakeObject();
-		o->Set("name", Node::MakeString(m.name));
-		o->Set("color", Floats({m.color.r, m.color.g, m.color.b, m.color.a}));
-		o->Set("texture_scale", Node::MakeFloat(double(m.textureScale)));
-		if (m.kind != MaterialKind::Plastic)
-			o->Set("kind", Node::MakeString(String(MaterialKindName(m.kind))));
-		o->Set("roughness", Node::MakeFloat(double(m.roughness)));
-		o->Set("strength", Node::MakeFloat(double(m.strength)));
-		o->Set("metallic", Node::MakeFloat(double(m.metallic)));
-		materials->Push(o);
+		materials->Push(MaterialToJson(m));
 	}
 	root->Set("materials", materials);
 
@@ -164,29 +283,17 @@ NodePtr ToJson(const Model &source) {
 
 Result<Model, String> FromJson(const NodePtr &root, const std::vector<Material> *palette) {
 	if (!root || !root->IsObject())
-		return Err(String("modèle : document JSON attendu"));
+		return Err(sandbox::Phrase("sandbox.msg.model.a.json.document.is.expected"));
 	if (const String format = Str(root->Get("format")); format != MODEL_FORMAT && format != "modeling.model")
-		return Err(String::Format("modèle : format « {} » attendu", MODEL_FORMAT));
+		return Err(sandbox::Phrase("sandbox.msg.model.format.expected", MODEL_FORMAT));
 	if (Int(root->Get("version"), 0) > MODEL_VERSION)
-		return Err(String("modèle : version plus récente que ce programme"));
+		return Err(sandbox::Phrase("sandbox.msg.model.version.more.recent.than.this.program"));
 	Model model;
 	if (palette && !root->Get("materials")) // palette commune (document) : écrite une seule fois
 		model.Materials() = *palette;
 	if (NodePtr materials = root->Get("materials"); materials && materials->IsArray())
-		for (size_t i = 0; i < materials->GetSize(); ++i) {
-			const NodePtr m = materials->At(i);
-			const NodePtr c = m ? m->Get("color") : nullptr;
-			Color color;
-			if (c && c->IsArray() && c->GetSize() >= 3)
-				color = {float(Number(c->At(0))), float(Number(c->At(1))), float(Number(c->At(2))),
-						 float(Number(c->At(3), 1.0))};
-			Material mat{Str(m ? m->Get("name") : nullptr), color, float(Number(m ? m->Get("texture_scale") : nullptr, 1.0))};
-			mat.kind = MaterialKindFromName(std::string_view(Str(m ? m->Get("kind") : nullptr)));
-			mat.roughness = float(Number(m ? m->Get("roughness") : nullptr, 0.85));
-			mat.strength = float(Number(m ? m->Get("strength") : nullptr, 4.0));
-			mat.metallic = float(Number(m ? m->Get("metallic") : nullptr, 0.5));
-			model.Materials().push_back(std::move(mat));
-		}
+		for (size_t i = 0; i < materials->GetSize(); ++i)
+			model.Materials().push_back(MaterialFromJson(materials->At(i)));
 	if (NodePtr layers = root->Get("layers"); layers && layers->IsArray())
 		for (size_t i = 0; i < layers->GetSize(); ++i) {
 			const NodePtr l = layers->At(i);
@@ -195,7 +302,7 @@ Result<Model, String> FromJson(const NodePtr &root, const std::vector<Material> 
 		}
 	const NodePtr vertices = root->Get("vertices");
 	if (!vertices || !vertices->IsArray() || vertices->GetSize() % 3 != 0)
-		return Err(String("modèle : tableau de sommets invalide"));
+		return Err(sandbox::Phrase("sandbox.msg.model.invalid.vertex.array"));
 	for (size_t i = 0; i + 2 < vertices->GetSize(); i += 3)
 		model.Vertices().push_back(Vertex{{float(Number(vertices->At(i))), float(Number(vertices->At(i + 1))),
 										   float(Number(vertices->At(i + 2)))},
@@ -206,10 +313,10 @@ Result<Model, String> FromJson(const NodePtr &root, const std::vector<Material> 
 		for (size_t i = 0; i < edges->GetSize(); ++i) {
 			const NodePtr e = edges->At(i);
 			if (!e || !e->IsArray() || e->GetSize() < 2)
-				return Err(String("modèle : arête invalide"));
+				return Err(sandbox::Phrase("sandbox.msg.model.invalid.edge"));
 			const int64_t a = Int(e->At(0)), b = Int(e->At(1));
 			if (a < 0 || b < 0 || size_t(a) >= vertexCount || size_t(b) >= vertexCount)
-				return Err(String("modèle : arête hors des sommets"));
+				return Err(sandbox::Phrase("sandbox.msg.model.edge.outside.the.vertices"));
 			Edge edge;
 			edge.a = VertexId(a);
 			edge.b = VertexId(b);
@@ -228,14 +335,14 @@ Result<Model, String> FromJson(const NodePtr &root, const std::vector<Material> 
 			const NodePtr f = faces->At(i);
 			Result<Loop, String> outer = ReadLoop(f ? f->Get("outer") : nullptr, vertexCount);
 			if (outer.IsError())
-				return Err(String::Format("modèle : face {} : {}", i, outer.Error().CStr()));
+				return Err(sandbox::Phrase("sandbox.msg.model.face", i, outer.Error().CStr()));
 			Face face;
 			face.outer = std::move(outer).Unwrap();
 			if (NodePtr holes = f->Get("holes"); holes && holes->IsArray())
 				for (size_t h = 0; h < holes->GetSize(); ++h) {
 					Result<Loop, String> hole = ReadLoop(holes->At(h), vertexCount);
 					if (hole.IsError())
-						return Err(String::Format("modèle : trou de la face {} : {}", i, hole.Error().CStr()));
+						return Err(sandbox::Phrase("sandbox.msg.model.hole.of.face", i, hole.Error().CStr()));
 					face.holes.push_back(std::move(hole).Unwrap());
 				}
 			const int64_t material = Int(f->Get("material"), -1);
@@ -265,7 +372,7 @@ String Serialize(const Model &model) {
 Result<Model, String> Deserialize(const String &json) {
 	dataio::JsonDocument doc;
 	if (Option<dataio::ParseError> err = doc.DecodeStr(json); err.IsSome())
-		return Err(String::Format("modèle : JSON invalide ({})", err.Value().Format().CStr()));
+		return Err(sandbox::Phrase("sandbox.msg.model.invalid.json", err.Value().Format().CStr()));
 	return FromJson(doc.GetRoot());
 }
 
@@ -274,7 +381,7 @@ Option<String> SaveModel(const String &path, const Model &model) { return WriteT
 Result<Model, String> LoadModel(const String &path) {
 	std::FILE *file = std::fopen(path.CStr(), "rb");
 	if (!file)
-		return Err(String::Format("impossible de lire {}", path.CStr()));
+		return Err(sandbox::Phrase("sandbox.msg.cannot.read", path.CStr()));
 	String text;
 	char buffer[16384];
 	size_t n = 0;
@@ -283,7 +390,7 @@ Result<Model, String> LoadModel(const String &path) {
 	std::fclose(file);
 	Result<Model, String> model = Deserialize(text);
 	if (model.IsError())
-		return Err(String::Format("{} : {}", path.CStr(), model.Error().CStr()));
+		return Err(sandbox::Phrase("sandbox.msg.detail", path.CStr(), model.Error().CStr()));
 	return model;
 }
 
@@ -382,7 +489,11 @@ Result<Model, String> ImportGltf(const String &path, std::vector<Material> &pale
 			materialOf[i] = uint32_t(it - palette.begin());
 		else {
 			materialOf[i] = uint32_t(palette.size());
-			palette.push_back({name, {m.baseColor[0], m.baseColor[1], m.baseColor[2], m.baseColor[3]}, 1.f});
+			Material added{name, {m.baseColor[0], m.baseColor[1], m.baseColor[2], m.baseColor[3]}, 1.f};
+			added.kind = MaterialKind::Pbr;
+			added.metallic = m.metallic;
+			added.roughness = m.roughness;
+			palette.push_back(std::move(added));
 		}
 	}
 	// Triangles du monde, regroupés par matériau.
@@ -453,7 +564,7 @@ Result<Model, String> ImportGltf(const String &path, std::vector<Material> &pale
 			addMesh(int(i), math::FMatrix4::Identity());
 	}
 	if (batches.empty())
-		return Err(failure.IsEmpty() ? String::Format("glTF : aucun triangle dans {}", path) : failure);
+		return Err(failure.IsEmpty() ? sandbox::Phrase("sandbox.msg.gltf.no.triangle.in", path) : failure);
 	Model model;
 	model.Materials() = palette;
 	for (const auto &[material, batch] : batches) {

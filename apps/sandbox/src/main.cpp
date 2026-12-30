@@ -2,6 +2,7 @@
 //
 //   cpp-maker run sandbox [-- FICHIER.sandbox | DOSSIER_DE_PROJET] [--empty] [--tool=r] [--view=top] [--tab=N]
 //                          [--select=NOM] [--open-group=NOM] [--shadows] [--code | --workspace=overlay|script] [--import=F.gltf] [--frames=N --screenshot=F.png]
+//                          [--remote[=DOSSIER]]  accepte les requêtes JSON des programmes de l'utilisateur (voir apps/pilot)
 #include <string>
 
 #include "sandbox/app/sandbox_app.hpp"
@@ -14,6 +15,7 @@ int main(int argc, char **argv) {
 	config.minWidth = 900;
 	config.minHeight = 600;
 	config.customFrame = true;
+	config.ownTitleBar = true; // menus et boutons de fenêtre sur la même ligne
 	config.gpu = true;
 	config.audio = true;				 // sons du mode Jeu
 	config.clock.stepSeconds = 1.0 / 120.0; // pas de simulation du mode Jeu
@@ -47,9 +49,13 @@ int main(int argc, char **argv) {
 			launch.language = value("--lang=");
 		else if (arg == "--shadows")
 			launch.shadows = true;
-		else if (!arg.starts_with("--"))
+		else if (arg == "--remote")
+			launch.remote = true;
+		else if (arg.starts_with("--remote=")) {
+			launch.remote = true;
+			launch.remoteFolder = value("--remote=");
+		} else if (!arg.starts_with("--"))
 			launch.open = arg;
 	}
-	sandbox::RegisterIcons();
 	return sandbox::SandboxApp(std::move(launch)).Run(config);
 }

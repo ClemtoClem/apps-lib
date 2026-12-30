@@ -9,6 +9,7 @@ cpp-maker run sandbox -- modele.sandbox     # ouvrir un document
 cpp-maker run sandbox -- projects/maison    # ouvrir un dossier de projet (sa scene.sandbox)
 cpp-maker run sandbox -- --workspace=overlay # onglet de travail au démarrage (overlay, script)
 cpp-maker run sandbox -- --empty --tool=r --view=top --tab=2 --shadows
+cpp-maker run sandbox -- --remote           # accepte les requêtes JSON (voir « Piloter par requêtes JSON »)
 ```
 
 ## Captures
@@ -25,12 +26,13 @@ cpp-maker run sandbox -- --empty --tool=r --view=top --tab=2 --shadows
 
 | Dossier | Rôle | Dépend de |
 |---|---|---|
-| `modeling/` | Noyau : maillage éditable à faces planes (trous, arêtes adoucies), inférences, outils interactifs en machines à états (Ligne, Rectangle, Cercle, Polygone, Pousser/Tirer, Décalage, Suivez-moi, Déplacer, Rotation, Échelle, Gomme, Peinture, Mètre), primitives, JSON et export OBJ/STL/PLY | `core`, `math`, `dataio` |
+| `modeling/` | Noyau : maillage éditable à faces planes (trous, arêtes adoucies), inférences, outils interactifs en machines à états (Ligne, Rectangle, Cercle, Polygone, Pousser/Tirer, Décalage, Suivez-moi, Déplacer, Rotation, Échelle, Gomme, Peinture, Mètre), primitives, JSON et export OBJ/STL/PLY ; **quantités dimensionnelles** (`units`, expressions à unités, `ParameterTable`), **esquisse 2D contrainte** (solveur Levenberg–Marquardt, degrés de liberté) et **profils fermés** avec trous | `core`, `math`, `dataio` |
 | `document/` | Document : géométrie libre, groupes (repère propre), palette commune, balises, scènes, fichiers `.sandbox`, annulation par instantanés | `modeling` |
-| `editor/` | Éditeur sans fenêtre : contexte (racine ou groupe ouvert), outil, sélections, boîte de mesures, commandes, caméra de navigation | `document`, `sdl3::Camera3D` |
+| `editor/` | Éditeur sans fenêtre : contexte (racine ou groupe ouvert), outil, sélections, boîte de mesures, commandes, caméra de navigation, **contrôleur d'esquisse** (Ligne, Rectangle, Cercle ; accrochage, contraintes automatiques, cotes pilotantes) | `document`, `sdl3::Camera3D` |
+| `render/` | Aperçu des matériaux, scène donnée au GPU, image finale | `sdl3`, `engine.pathtrace` |
 | `app/` | Interface : menus, barre d'outils, vue 3D (cache de maillages par modèle et par matériau), plateau, barre d'état | `graphics.*` |
 
-Le noyau, le document et l'éditeur se testent sans GPU (`tests/`, 88 tests) : la souris y
+Le noyau, le document et l'éditeur se testent sans GPU (`tests/`, plus de 120 tests) : la souris y
 est simulée par des rayons de la caméra de navigation.
 
 ## Accueil, inspecteur, fichiers
@@ -154,7 +156,10 @@ class Lanterne extends i.Interrupteur, Light3D {
 
 ## Interface
 
-- Menus Fichier, Édition, Affichage, Caméra, Dessin, Outils, Jeu, Aide (`ui::Context::MenuBar`).
+- Entièrement décrite avec le factory builder statique de `ui`, traduite (français, anglais).
+- Menus Fichier, Édition, Dessin, Modèle, Outils, Affichage, Jeu, Fenêtre, Réglages, Aide. Chaque action
+  est une commande : même libellé, même raccourci et même état dans les menus, la barre d'outils et la
+  **palette** (Ctrl+Maj+P), qui la retrouve par son nom.
 - Dock à onglets déplaçables à la Godot / Blender (`ui::DockLayout`) : au centre Vue 3D et
   Script, à gauche Structure et Scènes (repliés), à droite Entité, Matériaux, Balises, Jeu ;
   chaque onglet se glisse vers une autre région (bas compris), les séparateurs se tirent.
@@ -185,12 +190,17 @@ class Lanterne extends i.Interrupteur, Light3D {
   automatique, Tab / Maj+Tab par blocs, crochets appariés), exemples insérables, « Vérifier »
   surligne la ligne en erreur.
 - Barre d'outils groupée comme SketchUp ; vues Iso / Dessus / Face / Droite, projection parallèle.
+- Lisibilité : arêtes et axes gardent la même épaisseur à l'écran quelle que soit la distance ; la
+  sélection est tracée d'un trait vif posé sur un liseré, lisible sur un fond clair ou sombre.
 - Vue : faces mates des deux côtés, arêtes sombres, axes rouge / bleu (vertical) / vert pleins
   côté positif et pointillés côté négatif, inférences colorées avec leur étiquette, groupe
   ouvert entouré de pointillés et reste du modèle estompé, ombres et rayons X facultatifs.
 - Barre d'état : outil, consigne, boîte « Mesures ». Pendant un outil, taper une cote puis
-  Entrée la fixe : `2,5`, `120cm`, `45°`, `3;2` (rectangle), `2;` ou `;1,5` (une seule cote
-  du rectangle, l'autre suit la souris).
+  Entrée la fixe : `2,5`, `120cm`, `5 pieds`, `5' 3"`, `0.5rad`, `2 * 50cm`, `45°`, `3;2`
+  (rectangle), `2;` ou `;1,5` (une seule cote du rectangle, l'autre suit la souris). Les
+  unités étendues et les expressions littérales sont converties en mètres ou en degrés pour
+  les outils ; le socle `modeling/units` et `modeling/parametric` fournit les quantités SI,
+  les expressions à contrôle de dimension et les tables de paramètres pilotants.
 - Correction après coup, comme dans SketchUp : juste après un rectangle, un cercle, un
   pousser/tirer, un décalage, un déplacement (y compris d'un groupe), une rotation ou une mise
   à l'échelle, taper une nouvelle cote refait l'opération avec cette valeur (un seul pas
@@ -201,8 +211,100 @@ class Lanterne extends i.Interrupteur, Light3D {
 
 Souris : clic = outil ; double-clic = ouvrir / fermer un groupe ; molette = zoom vers le point
 visé ; molette glissée = orbite, Maj ou clic droit glissé = panoramique.
-Clavier : Espace sélection, L R C P F M Q S E B T, O orbite, H panoramique, 1–6 vues,
-Maj+Z zoom étendu, Ctrl+Z / Y / S / O / N / A / G / D, Suppr, Échap.
+Clavier : Espace sélection, L R C P F M Q S E B T, O orbite, H panoramique, K esquisse,
+1–6 vues, Maj+Z zoom étendu, Ctrl+Z / Y / S / O / N / A / G / D, Suppr, Échap.
+
+## Esquisse 2D contrainte (K)
+
+`K`, le bouton « Esquisse » de la barre d'outils ou Dessin → Esquisse au sol ouvre (ou ferme) une
+esquisse sur le plan du sol. Les raccourcis Ligne (`L`), Rectangle (`R`) et Cercle (`C`) pilotent
+alors les outils d'esquisse :
+
+- clic sur l'origine ou un sommet existant : accrochage ; un point créé sur l'origine est ancré ;
+- Ligne : enchaînement des segments, verrouillage horizontal/vertical près des axes (ou `Maj`
+  pour l'axe dominant), fermeture par clic sur un sommet existant ;
+- Rectangle : `Ctrl` dessine depuis le centre ; Cercle : centre puis point du rayon ;
+- cotes tapées dans la boîte de mesures : `100mm;60mm`, `2 * 60mm`, `;40 mm`, `5 pieds`, rayon
+  seul ; elles créent des paramètres pilotants (`largeur_1`, `hauteur_1`, `longueur_2`,
+  `rayon_3`) et les contraintes automatiques correspondantes ;
+- `Échap` annule le geste en cours, revient à l'outil Sélection puis quitte l'esquisse ;
+  `Ctrl+Z` / `Ctrl+Y` annulent ou rétablissent chaque validation ;
+- `P` (Pousser/Tirer) en mode esquisse extrude le profil fermé sous le curseur (trous compris,
+  contour mis en évidence en jaune ; à défaut le plus grand) : survoler un anneau ou le disque
+  intérieur choisit la face, puis taper la hauteur (`200mm`, `2 * largeur_1`, `5 pieds`…) et
+  Entrée crée un groupe éditable sélectionné ; l'esquisse reste dans le document. Un profil
+  sans région fermée est refusé, `Échap` annule l'extrusion en attente.
+
+L'extrusion crée un **corps paramétrique** (`Body` et `ExtrudeFeature`,
+`modeling/features/timeline.hpp`) dont la profondeur est un paramètre `profondeur_N` de
+l'esquisse. Une expression comme `2 * largeur_1` reste liée aux cotes : modifier la largeur
+(ou la profondeur via `Editor::SetExtrusionDepth`) résout l'esquisse et reconstruit le maillage
+du groupe ; annuler/rétablir couvre l'esquisse et le corps. Le fichier `.scene` (version 2, les
+scènes version 1 restent lisibles) enregistre unités, esquisses, paramètres et features, pas le
+maillage dérivé : il est reconstruit au chargement.
+
+Dans l'onglet Entité d'un groupe extrudé, la section **Timeline** liste les features
+(extrusions avec mode et paramètre `profondeur_N = expression`, révolutions), avec case
+**Active**, boutons **↑ / ↓** pour réordonner, bouton **Effacer** et champ **Profondeur** par
+extrusion. Les boutons « Esquisse d'ajout sur ce corps » et « Esquisse de découpe sur ce corps »
+ouvrent une esquisse sur le dessus du corps : un profil puis `P` et une hauteur y ajoutent
+respectivement un bossage (`Add`) ou une poche (`Cut`). Les features se combinent dans l'ordre
+par union, soustraction ou intersection (`NewBody`, `Add`, `Cut`, `Intersect`) ; le corps garde
+un cache par préfixe et ne réévalue que les features à partir de celle qui a changé (un
+réordonnancement invalide est refusé et annulé).
+
+`J` (ou Dessin → Révolutionner l'esquisse) en mode esquisse crée une **révolution** autour de
+l'axe local `v` du plan (`u = 0`), pilotée par un paramètre `angle_N` (360° par défaut) :
+l'abscisse du profil devient le rayon, l'ordonnée la position sur l'axe ; le profil doit rester
+du côté `u ≥ 0` et ne pas contenir de trou. Un rectangle touchant l'axe donne un cylindre, un
+profil détaché un tore. Le champ **Angle** de la timeline ajuste l'angle de 1 à 360° : en dessous
+de 360°, la portion de révolution est fermée par deux sections planes (demi-cylindre,
+demi-tore…). Limites actuelles : révolutions sans trou et autour du seul axe local `v` ; les
+combinaisons passent par les booléens de maillage existants (pas de B-rep).
+
+## Congés et chanfreins
+
+Sélectionnez des arêtes, ou rien pour toutes les arêtes vives du groupe, puis **Modèle → Congé**
+(Maj+F) ou **Chanfrein** (Maj+C) et tapez la cote. Les arêtes tangentes suivent toutes seules (tour d'un
+cercle). Le solide reste fermé et ses cotes exactes, sur une arête saillante comme rentrante. Sur un corps
+issu d'une esquisse, l'opération devient une étape de la timeline, dont la cote reste modifiable.
+
+Ce qui n'est pas pris en charge est refusé avec un message, jamais dessiné de travers : sommet de plus de
+trois arêtes, coin de congé mêlant arêtes saillantes et rentrantes, onglet entre deux faces
+d'inclinaisons différentes, cote trop grande pour les faces voisines.
+
+## Modificateurs non destructifs
+
+Inspecteur → Modificateurs, ou Modèle → Modificateurs. La géométrie de base ne change pas ; chaque
+modificateur reçoit le résultat du précédent et se règle, se désactive, se réordonne ou se retire.
+
+| Modificateur | Effet |
+|---|---|
+| **Miroir** | reflet sur X, Y ou Z, soudé au plan |
+| **Réseau** | en ligne (pas relatif à la taille ou en mètres) ou en cercle |
+| **Subdivision** | surface de Catmull-Clark, 1 à 4 niveaux, arêtes vives gardées selon leur angle |
+| **Biseau** | congé ou chanfrein de toutes les arêtes vives |
+
+« Appliquer » remplace la base par le résultat. Un modificateur impossible est ignoré et le dit.
+
+Deux limites avec un corps paramétrique : sa copie devient un maillage simple, et une retouche directe de son
+maillage est perdue à la prochaine reconstruction (« Convertir en maillage » l'évite).
+
+## Matériaux et image finale
+
+Un matériau a une couleur, une rugosité, une part de métal, un **motif** (bois, parquet, brique, carrelage,
+pierre, béton, marbre, tissu, herbe, métal brossé…) ou une **image**, et un **relief** simulé. Sa vignette
+montre le résultat ; la bibliothèque en propose de tout faits.
+
+Jeu → Lancer le rendu (F12) calcule une image de la vue 3D, avec deux moteurs :
+
+- **temps réel** : environ une seconde, suréchantillonnée, ombres du soleil, arêtes en option ;
+- **lancer de rayons** ([`engine.pathtrace`](../../libs/engine/pathtrace/README.md)) : lumière indirecte, ombres
+  douces, reflets, profondeur de champ, fond transparent. L'image s'affine à chaque passe et la scène reste
+  modifiable pendant ce temps. Ni réfraction, ni caustiques, ni débruitage.
+
+Les réglages (taille, moteur, échantillons, rebonds) sont enregistrés avec la scène ; l'image s'écrit en
+PNG, JPEG ou WebP.
 
 ## Mode Jeu : la visite
 
@@ -259,6 +361,30 @@ d'un solide laisse une ouverture (l'entrée de la maison d'exemple, fermée par 
   l'écran), Maj = grille (pas réglable).
 - **Audio des scripts** : `audio.play(nom, {volume, loop, pitch, position})`, `audio.pitch(id, v)`,
   `audio.pause(id)`, `audio.resume(id)` — hauteur avec rééchantillonnage, courbe de distance réglable.
+
+## Piloter par requêtes JSON
+
+Avec **Réglages → Pilotage par des programmes** (ou `--remote`), un script ou une IA peut construire une scène,
+la regarder, la jouer et l'enregistrer. [`pilot`](../pilot/README.md) sert d'intermédiaire :
+
+```sh
+pilot launch sandbox
+pilot call sandbox entity.add_shape '{"shape": "box", "size": [4, 2.5, 3], "name": "Cabane"}'
+pilot call sandbox camera.set '{"view": "iso"}'
+pilot screenshot sandbox cabane.png
+```
+
+- `scene.*`, `entity.*`, `face.*`, `material.*`, `script.*`, `environment.set` : la scène
+  (`editor/scene_api.cpp`, testée sans fenêtre). Mètres, degrés, Y vers le haut.
+- `entity.bevel`, `modifier.add`, `modifier.set` : congés, chanfreins et modificateurs ; `render.set` et
+  `render.image` : l'image finale.
+- `document.*`, `project.create`, `camera.*`, `view.*`, `tool.*`, `game.*`, `console.read`, `panels.show`,
+  `ui.*` : l'application (`app/remote.cpp`).
+- `document.save_object` : enregistre un groupe comme objet réutilisable `.object` (géométrie,
+  matériaux, comportement) sans modifier la scène ; refuse l'écrasement sans `overwrite`, puis
+  `entity.import` le réinsère dans une scène ou un autre projet.
+- Les identifiants des groupes sont renumérotés à l'ouverture d'un fichier. Une opération booléenne coupe les
+  faces sans souder leurs bords : `entity.get` indique le nombre d'arêtes ouvertes.
 
 ## Level design et validation
 

@@ -32,10 +32,12 @@
  * Repère : Y vers le haut (comme sdl3) ; unité : le mètre.
  */
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
 #include <core/core.hpp>
+#include <generator/Pattern.hpp>
 #include <math/math.hpp>
 #include <math/polygon.hpp>
 
@@ -67,14 +69,22 @@ enum class MaterialKind : uint8_t { Plastic, Metal, Glass, Emissive, Unlit, Chec
 [[nodiscard]] MaterialKind MaterialKindFromName(std::string_view name) noexcept;
 
 struct Material {
-	String name;
-	Color color;
+	String name{};
+	Color color{};
 	/// Taille (en mètres) d'une répétition de texture pour les UV planaires.
 	float textureScale = 1.f;
 	MaterialKind kind = MaterialKind::Plastic;
 	float roughness = 0.85f; ///< 0 : lisse et brillant, 1 : mat
 	float strength = 4.f;	 ///< émissif : intensité lumineuse
 	float metallic = 0.5f;	 ///< PBR : 0 = diélectrique, 1 = métal
+	/// Motif procédural répété tous les `textureScale` mètres : `color` et `accent` sont ses deux couleurs.
+	std::optional<generator::PatternKind> pattern{};
+	Color accent{0.80f, 0.78f, 0.74f, 1.f};
+	/// Image répétée de même (relative au document), teintée par `color` ; elle passe avant le motif.
+	String image{};
+	float bump = 0.f; ///< relief simulé du motif ou de l'image (mètres)
+
+	[[nodiscard]] bool operator==(const Material &) const = default;
 };
 
 /// Calque (« balise » dans SketchUp récent) : regroupe des faces et arêtes
@@ -119,6 +129,9 @@ struct Face {
 	math::FVector2 uvOffset{0.f, 0.f};
 	math::FVector2 uvScale{1.f, 1.f};
 	float uvRotation = 0.f; ///< radians
+	/// Nom persistant de la face (cf. features/topology.hpp), posé par la timeline d'un corps
+	/// paramétrique et conservé par les booléens ; 0 : face sans nom (géométrie libre).
+	uint64_t tag = 0;
 	bool alive = true;
 };
 
@@ -132,6 +145,7 @@ struct FaceOptions {
 	/// Contour non plan : découpé en triangles plans au lieu d'être refusé
 	/// (openskp `auto_triangulate`).
 	bool autoTriangulate = false;
+	uint64_t tag = 0; ///< nom persistant (Face::tag)
 };
 
 /// Options des courbes : cercle, polygone, arc (cf. openskp `CircleOptions`).
@@ -318,6 +332,10 @@ public:
 	/// arêtes diagonales sur les surfaces planes, réduction du nombre de faces).
 	/// Rend le nombre de faces supprimées.
 	size_t Simplify(float angleTolerance = 1e-3f);
+
+	/// Recoud les arêtes coupées en deux par un sommet inutile (deux arêtes alignées et aucune
+	/// autre au sommet). Rend le nombre de sommets supprimés.
+	size_t HealCollinearVertices();
 
 	/// Cuit l'éclairage dans les faces : `bake = ambiant + intensité · max(0, normale · soleil)`.
 	/// `sunDirection` pointe VERS le soleil (repère du modèle). Le facteur multiplie la couleur

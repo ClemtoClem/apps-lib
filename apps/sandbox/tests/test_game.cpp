@@ -17,6 +17,8 @@
 #include <sandbox/game/sound.hpp>
 #include <sandbox/modeling/operations.hpp>
 
+#include "shown.hpp"
+
 using namespace sandbox;
 using namespace sandbox::game;
 
@@ -81,7 +83,7 @@ TEST(Game, SessionPlayerObjectsAndScripts) {
 	bool ready = false, failed = false;
 	for (const GameMessage &m : s.Messages()) {
 		ready |= m.text == "Lampe prête";
-		failed |= m.error && m.text.find("Cassé") != std::string::npos;
+		failed |= m.error && Shown(m.text).Contains("Cassé");
 	}
 	CHECK(ready);
 	CHECK(failed); // le script en erreur est signalé, la partie continue
@@ -159,7 +161,7 @@ TEST(Game, DestructibleBreaksOnHardImpact) {
 	CHECK_EQ(s.Debris().Alive(), 28u); // débris VFX émis
 	bool said = false;
 	for (const GameMessage &m : s.Messages())
-		said |= m.text.find("s'est brisé") != std::string::npos;
+		said |= Shown(m.text).Contains("s'est brisé");
 	CHECK(said);
 	// Un corps NON destructible, identique, rebondit et reste visible.
 	Document doc2;
@@ -299,7 +301,7 @@ TEST(Game, ScriptsDriveTheOverlay) {
 	Run(b, 1.f / 120.f);
 	REQUIRE(!b.Messages().empty());
 	CHECK(b.Messages().back().error);
-	CHECK(b.Messages().back().text.find("couleur") != std::string::npos);
+	CHECK(Shown(b.Messages().back().text).Contains("couleur"));
 }
 
 TEST(Game, EnvironmentAndSpotLamps) {
@@ -307,7 +309,7 @@ TEST(Game, EnvironmentAndSpotLamps) {
 	CHECK(doc.ToJson().find("\"environment\"") == std::string::npos); // par défaut : non écrit
 	const auto presets = EnvironmentPresets();
 	REQUIRE(presets.size() == 4u);
-	CHECK(presets[2].first == "Nuit");
+	CHECK(Shown(presets[2].first) == "Nuit");
 	doc.Environment() = presets[2].second;
 	doc.Environment().fogDensity = 0.05f;
 	Entity &lamp = doc.AddEntity("Projecteur", BoxModel(0.2f, 0.2f, 0.2f),
@@ -428,8 +430,8 @@ TEST(Game, ScriptClassesBindTheirGroup) {
 	CHECK_NEAR(s.CenterOf(blockId).z - z0, 0.1f, 1e-4f); // move de Behaviour, via la classe parente
 	bool ambiguous = false, orphan = false;
 	for (const GameMessage &m : s.TakeJournal()) {
-		ambiguous |= m.error && m.text.find("plusieurs classes Behaviour") != std::string::npos;
-		orphan |= m.error && m.text.find("instance sans groupe") != std::string::npos;
+		ambiguous |= m.error && Shown(m.text).Contains("plusieurs classes Behaviour");
+		orphan |= m.error && Shown(m.text).Contains("instance sans groupe");
 	}
 	CHECK(ambiguous);
 	CHECK(orphan);
@@ -604,7 +606,7 @@ TEST(Game, ScriptsUseTheSandboxedStandardLibrary) {
 		bool computed = false, refused = false;
 		for (const GameMessage &m : s.TakeJournal()) {
 			computed |= m.script && m.text.ends_with(std::format("somme 10 [{}]", partie)); // compteur persistant
-			refused |= m.error && m.text.find("fs") != std::string::npos;
+			refused |= m.error && Shown(m.text).Contains("fs");
 		}
 		CHECK(computed);
 		CHECK(refused);

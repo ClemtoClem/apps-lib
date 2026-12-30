@@ -1,5 +1,7 @@
 #include "sandbox/document/overlay.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -8,15 +10,16 @@ namespace sandbox {
 
 namespace {
 
-const char *DefaultName(Shape2D shape) {
+/// Nom d'un nouvel élément, dans la langue en cours.
+String NameOf(Shape2D shape) {
 	switch (shape) {
-	case Shape2D::Rect: return "Rectangle";
-	case Shape2D::Circle: return "Cercle";
-	case Shape2D::Line: return "Ligne";
-	case Shape2D::Text: return "Texte";
-	case Shape2D::Image: return "Image";
+	case Shape2D::Rect: return DefaultName("sandbox.rectangle", "Rectangle");
+	case Shape2D::Circle: return DefaultName("sandbox.circle", "Cercle");
+	case Shape2D::Line: return DefaultName("sandbox.line", "Ligne");
+	case Shape2D::Text: return DefaultName("sandbox.text", "Texte");
+	case Shape2D::Image: return DefaultName("sandbox.name.image", "Image");
 	}
-	return "Élément";
+	return DefaultName("sandbox.name.item", "Élément");
 }
 
 int Hex(char c) {
@@ -59,7 +62,7 @@ Item2D &Layer2D::Add(Shape2D shape, const math::FVector2 &position) {
 	++item.id;
 	item.shape = shape;
 	item.position = position;
-	const std::string base = DefaultName(shape);
+	const std::string base(NameOf(shape));
 	item.name = String(base);
 	for (int n = 2; FindByName(item.name); ++n)
 		item.name = String(std::format("{} {}", base, n));
@@ -73,7 +76,7 @@ Item2D &Layer2D::Add(Shape2D shape, const math::FVector2 &position) {
 		item.strokeWidth = 3.f;
 		break;
 	case Shape2D::Text:
-		item.text = "Texte";
+		item.text = DefaultName("sandbox.text", "Texte");
 		item.fill = {1.f, 1.f, 1.f, 1.f};
 		break;
 	case Shape2D::Image:

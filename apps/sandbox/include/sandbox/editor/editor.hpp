@@ -18,6 +18,7 @@
 #include <sdl3/render/scene3d.hpp>
 
 #include "sandbox/document/document.hpp"
+#include "sandbox/editor/sketch_controller.hpp"
 #include "sandbox/modeling/inference.hpp"
 #include "sandbox/modeling/operations.hpp"
 #include "sandbox/modeling/tools.hpp"
@@ -101,6 +102,95 @@ public:
 	/// Rien sous le rayon à la racine (ni groupe, ni face libre) — pour la sélection par cadre.
 	[[nodiscard]] bool EmptyAt(const math::FRay &worldRay) const;
 
+	// ── Mode esquisse 2D ─────────────────────────────────────────────────
+	/// Crée une esquisse persistée dans le document sur `plane` (sol par défaut) et entre en
+	/// mode esquisse (outil Ligne). Un pas d'annulation. Ferme le groupe ouvert et vide la sélection.
+	bool BeginSketch(modeling::sketch::PlaneFrame plane = {}, String name = {});
+	/// Ouvre une esquisse existante du document en mode esquisse.
+	bool OpenSketch(SketchId id);
+	/// Quitte le mode esquisse (la géométrie déjà validée reste dans le document).
+	void EndSketch();
+	[[nodiscard]] bool SketchMode() const noexcept { return m_sketch.IsSome(); }
+	[[nodiscard]] SketchId ActiveSketchId() const noexcept { return m_sketchId; }
+	[[nodiscard]] SketchController *ActiveSketchController() noexcept { return m_sketch ? &*m_sketch : nullptr; }
+	[[nodiscard]] const SketchController *ActiveSketchController() const noexcept { return m_sketch ? &*m_sketch : nullptr; }
+	[[nodiscard]] SketchToolKind ActiveSketchTool() const noexcept { return m_sketchTool; }
+	void SetSketchTool(SketchToolKind kind);
+	/// Modifie une cote pilotante de l'esquisse active (expression avec unités), résout et
+	/// enregistre un pas d'annulation. Faux si la contrainte n'est pas pilotante ou en conflit.
+	bool SetSketchDimension(modeling::sketch::ConstraintId constraint, const String &expression);
+	/// Extrude un profil fermé de l'esquisse active en nouveau groupe éditable (géométrie en
+	/// coordonnées du monde), piloté par une feature `ExtrudeFeature` et un paramètre
+	/// `profondeur_N` (`expression` vide : hauteur canonique en mètres). Sélectionne le groupe,
+	/// quitte le mode esquisse ; un pas d'annulation.
+	[[nodiscard]] Result<EntityId, String> ExtrudeSketchProfile(size_t profileIndex, double height, String name = {},
+																 String expression = {});
+	/// Modifie l'expression de la profondeur de la première extrusion d'un groupe (reconstruction
+	/// du corps, un pas d'annulation ; `merge` fusionne les glissés successifs).
+	bool SetExtrusionDepth(EntityId entity, const String &expression, bool merge = false);
+	/// Modifie la profondeur d'une feature d'extrusion précise de la timeline (reconstruction
+	/// depuis cette feature ; `merge` fusionne les glissés successifs).
+	bool SetFeatureDepth(EntityId entity, modeling::features::FeatureId feature, const String &expression,
+						 bool merge = false);
+	/// Modifie l'angle balayé d'une feature de révolution (`angle_N`, expression en degrés/radians,
+	/// reconstruction depuis cette feature) ; `merge` fusionne les glissés successifs.
+	bool SetFeatureAngle(EntityId entity, modeling::features::FeatureId feature, const String &expression,
+						 bool merge = false);
+	/// Ajoute une feature d'extrusion à un corps existant à partir de l'esquisse active (même
+	/// mécanisme de paramètre `profondeur_N`). `Cut` découpe vers l'intérieur du corps, `Add`
+	/// ajoute de la matière, `Intersect` intersecte. Un pas d'annulation.
+	[[nodiscard]] Result<modeling::features::FeatureId, String> AddExtrudeFeature(
+		EntityId target, size_t profileIndex, double height, String expression = {},
+		modeling::features::FeatureMode mode = modeling::features::FeatureMode::Cut, String name = {});
+	/// Change la valeur pilotante d'une feature quelle qu'elle soit : profondeur, angle, rayon de
+	/// congé ou recul de chanfrein (reconstruction depuis cette feature ; `merge` : glissé).
+	bool SetFeatureValue(EntityId entity, modeling::features::FeatureId feature, const String &expression, bool merge = false);
+	/// Finesse d'une feature arrondie : facettes du quart de tour (congé) ou du tour (révolution).
+	bool SetFeatureSegments(EntityId entity, modeling::features::FeatureId feature, int segments, bool merge = false);
+	/// Congé (`round`) ou chanfrein. Arêtes traitées : la sélection (arêtes, ou contour des faces
+	/// sélectionnées), sinon toutes les arêtes vives du groupe ouvert ou sélectionné. Sur un corps
+	/// paramétrique, une feature `EdgeFeature` pilotée par `rayon_N` / `chanfrein_N` ; sur un
+	/// maillage libre, la géométrie est modifiée. Un pas d'annulation ; rend le nombre d'arêtes.
+	Result<size_t, String> BevelSelection(bool round, const String &size, int segments = 8);
+	/// Le corps paramétrique redevient un maillage libre ; un pas d'annulation.
+	bool ConvertToMesh(EntityId entity);
+
+	// ── Modificateurs non destructifs ────────────────────────────────────
+	/// Ajoute un modificateur (« mirror », « array », « subdivide », « bevel ») en fin de pile ;
+	/// rend son identifiant, 0 si le groupe ou le type est inconnu.
+	modeling::modifiers::ModifierId AddModifier(EntityId entity, std::string_view kind);
+	/// Remplace un modificateur (même identifiant) ; `merge` : glissé d'un champ.
+	bool SetModifier(EntityId entity, const modeling::modifiers::Modifier &modifier, bool merge = false);
+	bool RemoveModifier(EntityId entity, modeling::modifiers::ModifierId modifier);
+	/// Déplace un modificateur dans la pile (−1 : plus tôt, +1 : plus tard).
+	bool MoveModifier(EntityId entity, modeling::modifiers::ModifierId modifier, int direction);
+	/// Fige le résultat de la pile dans la géométrie du groupe.
+	bool ApplyModifiers(EntityId entity);
+
+	/// Active/désactive une feature de la timeline (reconstruction depuis son index).
+	bool SetFeatureSuppressed(EntityId target, modeling::features::FeatureId feature, bool suppressed);
+	/// Retire une feature de la timeline (reconstruction depuis son index) ; un pas d'annulation.
+	bool RemoveFeature(EntityId target, modeling::features::FeatureId feature);
+	/// Ouvre une esquisse sur le dessus d'un corps extrudé, dont l'extrusion `P` créera une
+	/// découpe (`Cut`) dans ce corps. Faux si le groupe n'a pas de corps ou de géométrie.
+	bool BeginCutSketch(EntityId target);
+	/// Même chose pour ajouter de la matière (`Add`, bossage) sur le dessus du corps.
+	bool BeginAddSketch(EntityId target);
+	/// Révolutionne le profil de l'esquisse active autour de l'axe local `v` (u = 0) en nouveau
+	/// groupe éditable (feature `RevolveFeature`), le sélectionne et quitte l'esquisse.
+	[[nodiscard]] Result<EntityId, String> RevolveSketchProfile(
+		size_t profileIndex = 0, int segments = 48,
+		modeling::features::FeatureMode mode = modeling::features::FeatureMode::NewBody, String name = {},
+		String angleExpression = "360°");
+	/// Réordonne une feature dans la timeline (`direction` −1 : plus tôt, +1 : plus tard) et
+	/// reconstruit depuis le plus petit des deux index ; refusé (rollback) si le nouvel ordre
+	/// produit un corps invalide. Un pas d'annulation.
+	bool MoveFeature(EntityId target, modeling::features::FeatureId feature, int direction);
+	/// Outil Pousser/Tirer activé depuis une esquisse : en attente de la hauteur à taper.
+	[[nodiscard]] bool SketchExtrudePending() const noexcept { return m_sketchExtrudePending; }
+	/// Outil affiché par l'interface : outil d'esquisse en mode esquisse, sinon outil de modelage.
+	[[nodiscard]] modeling::ToolKind EffectiveTool() const noexcept;
+
 	// ── Outils ───────────────────────────────────────────────────────────
 	void SetTool(modeling::ToolKind kind);
 	[[nodiscard]] modeling::ToolKind ToolKind() const noexcept { return m_tool->Kind(); }
@@ -145,6 +235,7 @@ public:
 
 	// ── Sélection et commandes ───────────────────────────────────────────
 	[[nodiscard]] modeling::Selection &Selection() noexcept { return m_selection; }
+	[[nodiscard]] const modeling::Selection &Selection() const noexcept { return m_selection; }
 	[[nodiscard]] const std::vector<EntityId> &SelectedEntities() const noexcept { return m_entities; }
 	void SelectEntity(EntityId id, bool add = false);
 	void ClearSelection();
@@ -225,6 +316,8 @@ private:
 	modeling::ToolEvent LocalEvent(const Pointer &p);
 	void Report(const modeling::ToolResult &r, const Document &before);
 	void Commit(const Document &before, String label);
+	/// Pose la pile d'un groupe avec un pas d'annulation.
+	bool SetStack(EntityId entity, modeling::modifiers::Stack stack, String label, bool merge);
 	bool HandleRootClick(const Pointer &p);
 	void SetStatus(String text, bool error = false);
 
@@ -248,6 +341,18 @@ private:
 	/// `merge` est vrai (glissé d'un champ numérique).
 	void Edit(String label, bool merge);
 	void MoveGroups(const math::FVector3 &delta);
+	// Mode esquisse : le contrôleur édite une copie de travail ; chaque validation réussie est
+	// recopiée dans l'entrée du document puis commitée (annulation par instantanés).
+	void LoadSketchFromDocument(bool keepTool);
+	void StoreSketchInDocument();
+	void SyncSketchStatus();
+	Option<SketchController> m_sketch;
+	SketchId m_sketchId = 0;
+	SketchToolKind m_sketchTool = SketchToolKind::Select;
+	bool m_sketchExtrudePending = false;
+	size_t m_sketchExtrudeProfile = 0; ///< profil sous le curseur pendant l'extrusion en attente
+	EntityId m_sketchCutTarget = 0;	   ///< corps ciblé par une esquisse de découpe (0 : nouveau corps)
+	modeling::features::FeatureMode m_sketchFeatureMode = modeling::features::FeatureMode::NewBody;
 };
 
 } // namespace sandbox

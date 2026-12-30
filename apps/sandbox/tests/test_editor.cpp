@@ -12,6 +12,9 @@
 #include <sandbox/editor/editor.hpp>
 #include <sandbox/modeling/io.hpp>
 #include <sandbox/modeling/operations.hpp>
+#include <sandbox/modeling/triangulate.hpp>
+
+#include "shown.hpp"
 
 using namespace sandbox;
 
@@ -45,6 +48,28 @@ void ClickAt(Editor &ed, const math::FVector3 &world, bool shift = false) {
 }
 
 size_t AliveFaces(const modeling::Model &m) { return m.FaceCount(); }
+
+bool MeshClosed(const modeling::Model &m) {
+	if (m.FaceCount() == 0)
+		return false;
+	for (size_t e = 0; e < m.Edges().size(); ++e)
+		if (m.Edges()[e].alive && m.FacesOfEdge(modeling::EdgeId(e)).size() != 2)
+			return false;
+	return true;
+}
+
+double Circle48Area(double radius) { return 0.5 * 48.0 * radius * radius * std::sin(2.0 * 3.14159265358979323846 / 48.0); }
+
+double MeshVolume(const modeling::Model &m) {
+	const modeling::MeshData mesh = modeling::BuildMesh(m);
+	double volume = 0.0;
+	for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+		const modeling::Vec3 &a = mesh.positions[mesh.indices[i]], &b = mesh.positions[mesh.indices[i + 1]],
+							   &c = mesh.positions[mesh.indices[i + 2]];
+		volume += static_cast<double>(a.Dot(b.Cross(c))) / 6.0;
+	}
+	return volume;
+}
 
 } // namespace
 
@@ -161,7 +186,7 @@ TEST(Editor, DrawRectanglePushPullUndoRedo) {
 	REQUIRE_EQ(ed.Doc().Root().FaceCount(), 1u);
 	CHECK(ed.Modified());
 	CHECK(ed.Undos().CanUndo());
-	CHECK(ed.Undos().UndoLabel() == "sandbox.rectangle");
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Rectangle");
 	// Pousser/Tirer de la cote tapée au clavier (boîte de mesures).
 	ed.SetTool(modeling::ToolKind::PUSH_PULL);
 	ClickAt(ed, {1.f, 0.f, 0.5f});
@@ -181,6 +206,629 @@ TEST(Editor, DrawRectanglePushPullUndoRedo) {
 	// Sans outil de dessin, les chiffres ne vont pas dans la boîte de mesures.
 	ed.SetTool(modeling::ToolKind::SELECT);
 	CHECK(!ed.TypeText("3"));
+}
+
+TEST(Editor, MeasureBoxUnderstandsUnitsAndExpressions) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ClickAt(ed, {2.f, 0.f, 1.f});
+	REQUIRE_EQ(ed.Doc().Root().FaceCount(), 1u);
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	ClickAt(ed, {1.f, 0.f, 0.5f});
+	CHECK(ed.TypeText("2 * 50"));
+	CHECK(ed.TypeText(" cm")); // expression littérale : 2 × 50 cm = 1 m
+	ed.SubmitMeasure();
+	CHECK_EQ(ed.Doc().Root().FaceCount(), 6u);
+	const math::FAABB first = ed.Doc().Root().Bounds();
+	CHECK_NEAR(first.max.y - first.min.y, 1.f, 1e-3f);
+	// Correction de la dernière opération avec une unité impériale.
+	CHECK(ed.TypeText("5 pieds"));
+	ed.SubmitMeasure();
+	const math::FAABB corrected = ed.Doc().Root().Bounds();
+	CHECK_NEAR(corrected.max.y - corrected.min.y, 1.524f, 1e-3f);
+	CHECK(ed.Undos().CanUndo());
+}
+
+TEST(Editor, SketchModePersistsUndoesAndReloads) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	ed.Doc().Units().length = modeling::LengthUnit::Centimeter;
+	ed.Doc().Units().decimals = 1;
+	REQUIRE(ed.BeginSketch());
+	CHECK(ed.SketchMode());
+	CHECK_EQ(ed.Doc().Sketches().size(), 1u);
+	const SketchId id = ed.ActiveSketchId();
+	CHECK(ed.ActiveSketchTool() == SketchToolKind::Line);
+	CHECK(ed.EffectiveTool() == modeling::ToolKind::LINE);
+	CHECK(ed.Undos().CanUndo());
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Nouvelle esquisse");
+
+	// Les raccourcis/outils existants basculent les outils d'esquisse tant que le mode est actif.
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	CHECK(ed.ActiveSketchTool() == SketchToolKind::Rectangle);
+	CHECK(ed.EffectiveTool() == modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	CHECK(ed.ActiveSketchController()->InProgress());
+	CHECK(ed.ToolBusy());
+	ed.Hover(At(ed, {0.1f, 0.f, -0.06f})); // plan sol : (x, y) 2D → monde (x, 0, −y)
+	CHECK(ed.TypeText("100mm;60mm"));
+	CHECK(ed.MeasureInput() == "100mm;60mm");
+	ed.SubmitMeasure();
+	CHECK(ed.MeasureInput().IsEmpty());
+	CHECK(!ed.ActiveSketchController()->InProgress());
+	CHECK(!ed.ToolBusy());
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Modifier l'esquisse");
+
+	const SketchEntry *entry = ed.Doc().FindSketch(id);
+	REQUIRE(entry != nullptr);
+	CHECK_EQ(entry->sketch.curves.size(), 4u);
+	CHECK_EQ(entry->sketch.points.size(), 4u);
+	REQUIRE(entry->parameters.Find("largeur_1").IsSome());
+	REQUIRE(entry->parameters.Find("hauteur_1").IsSome());
+	CHECK_NEAR(entry->parameters.Get(entry->parameters.Find("largeur_1").Unwrap())->si, 0.1, 1e-9);
+	CHECK_NEAR(entry->parameters.Get(entry->parameters.Find("hauteur_1").Unwrap())->si, 0.06, 1e-9);
+	const modeling::sketch::ProfileSet profiles = modeling::sketch::FindProfiles(entry->sketch);
+	REQUIRE_EQ(profiles.profiles.size(), 1u);
+	CHECK_NEAR(profiles.profiles[0].area, 0.006, 1e-9);
+	CHECK(ed.Preview().lines.size() >= 4u); // courbes + croix des sommets
+
+	// Annuler/rétablir en mode esquisse : le contrôleur est rechargé depuis le document.
+	REQUIRE(ed.Undo());
+	CHECK(ed.SketchMode());
+	REQUIRE(ed.Doc().FindSketch(id) != nullptr);
+	CHECK(ed.Doc().FindSketch(id)->sketch.curves.empty());
+	CHECK(ed.ActiveSketchController()->ActiveSketch().curves.empty());
+	REQUIRE(ed.Redo());
+	CHECK(ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().FindSketch(id)->sketch.curves.size(), 4u);
+	CHECK_NEAR(modeling::sketch::FindProfiles(ed.ActiveSketchController()->ActiveSketch()).profiles[0].area, 0.006, 1e-9);
+
+	// Échap : outil → Sélection, puis fermeture du mode esquisse.
+	ed.Escape();
+	CHECK(ed.SketchMode());
+	CHECK(ed.ActiveSketchTool() == SketchToolKind::Select);
+	ed.Escape();
+	CHECK(!ed.SketchMode());
+	CHECK_EQ(ed.Doc().Sketches().size(), 1u);
+
+	// Aller-retour JSON : unités, plan, géométrie, contraintes et paramètres.
+	const Result<Document, String> loaded = Document::FromJson(ed.Doc().ToJson());
+	REQUIRE(loaded.IsOk());
+	const Document &copy = loaded.Value();
+	CHECK(copy.Units().length == modeling::LengthUnit::Centimeter);
+	CHECK_EQ(copy.Units().decimals, 1);
+	REQUIRE_EQ(copy.Sketches().size(), 1u);
+	const SketchEntry &saved = copy.Sketches()[0];
+	CHECK_EQ(saved.id, id);
+	CHECK_EQ(saved.sketch.points.size(), 4u);
+	CHECK_EQ(saved.sketch.curves.size(), 4u);
+	CHECK_EQ(saved.sketch.constraints.size(), 6u);
+	CHECK(saved.parameters.Find("largeur_1").IsSome());
+	CHECK_NEAR(saved.parameters.Get(saved.parameters.Find("hauteur_1").Unwrap())->si, 0.06, 1e-9);
+	REQUIRE_EQ(modeling::sketch::FindProfiles(saved.sketch).profiles.size(), 1u);
+	CHECK_NEAR(modeling::sketch::FindProfiles(saved.sketch).profiles[0].area, 0.006, 1e-9);
+
+	// Rouvrir l'esquisse rechargée et modifier sa cote pilotante (un pas d'annulation).
+	Editor reopened;
+	reopened.Reset(copy);
+	REQUIRE(reopened.OpenSketch(id));
+	CHECK(reopened.SketchMode());
+	const SketchEntry *reloaded = reopened.Doc().FindSketch(id);
+	REQUIRE(reloaded != nullptr);
+	REQUIRE(reloaded->parameters.Find("hauteur_1").IsSome());
+	const auto heightParameter = reloaded->parameters.Find("hauteur_1").Unwrap();
+	modeling::sketch::ConstraintId heightConstraint = modeling::sketch::kInvalidId;
+	for (const modeling::sketch::Constraint &constraint : reloaded->sketch.constraints)
+		if (constraint.kind == modeling::sketch::ConstraintKind::Distance && constraint.parameter == heightParameter)
+			heightConstraint = constraint.id;
+	REQUIRE(heightConstraint != modeling::sketch::kInvalidId);
+	REQUIRE(reopened.SetSketchDimension(heightConstraint, "80mm"));
+	REQUIRE(reopened.Doc().FindSketch(id) != nullptr);
+	CHECK_NEAR(modeling::sketch::FindProfiles(reopened.Doc().FindSketch(id)->sketch).profiles[0].area, 0.008, 1e-8);
+	CHECK(Shown(reopened.Undos().UndoLabel()) == "Modifier la cote");
+	REQUIRE(reopened.Undo());
+	CHECK_NEAR(modeling::sketch::FindProfiles(reopened.Doc().FindSketch(id)->sketch).profiles[0].area, 0.006, 1e-8);
+}
+
+TEST(Editor, SketchPushPullExtrudesTypedHeight) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	const SketchId sketchId = ed.ActiveSketchId();
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.1f, 0.f, -0.06f}));
+	REQUIRE(ed.TypeText("100mm;60mm"));
+	ed.SubmitMeasure();
+	REQUIRE_EQ(ed.Doc().FindSketch(sketchId)->sketch.curves.size(), 4u);
+
+	// P en mode esquisse : outil Pousser/Tirer en attente d'une hauteur, sans quitter l'esquisse.
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	CHECK(ed.SketchMode());
+	CHECK(ed.SketchExtrudePending());
+	CHECK(ed.EffectiveTool() == modeling::ToolKind::PUSH_PULL);
+	CHECK(Shown(ed.Status()).Contains("hauteur"));
+
+	// Hauteur nulle : refus, la saisie reste en attente.
+	REQUIRE(ed.TypeText("0mm"));
+	ed.SubmitMeasure();
+	CHECK(ed.SketchMode());
+	CHECK(ed.SketchExtrudePending());
+	CHECK(ed.StatusIsError());
+	CHECK(ed.MeasureInput() == "0mm");
+	for (int i = 0; i < 3; ++i)
+		ed.Backspace();
+	REQUIRE(ed.MeasureInput().IsEmpty());
+
+	// Hauteur valide avec unité : création d'un groupe fermé, sélectionné, mode esquisse fermé.
+	REQUIRE(ed.TypeText("200mm"));
+	ed.SubmitMeasure();
+	CHECK(!ed.SketchMode());
+	CHECK(!ed.SketchExtrudePending());
+	CHECK(ed.MeasureInput().IsEmpty());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+	const Entity &extrusion = ed.Doc().Entities()[0];
+	CHECK(extrusion.name == "Extrusion");
+	CHECK_EQ(extrusion.model.FaceCount(), 6u);
+	CHECK_NEAR(extrusion.model.Bounds().max.y - extrusion.model.Bounds().min.y, 0.2f, 1e-5f);
+	CHECK_NEAR(std::fabs(extrusion.model.Bounds().max.x - extrusion.model.Bounds().min.x), 0.1f, 1e-5f);
+	REQUIRE_EQ(ed.SelectedEntities().size(), 1u);
+	CHECK_EQ(ed.SelectedEntities()[0], extrusion.id);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Extruder l'esquisse");
+	// L'esquisse d'origine reste dans le document.
+	REQUIRE(ed.Doc().FindSketch(sketchId) != nullptr);
+	CHECK_EQ(ed.Doc().FindSketch(sketchId)->sketch.curves.size(), 4u);
+
+	// Annuler retire le groupe ; l'esquisse est toujours là et peut être rouverte.
+	REQUIRE(ed.Undo());
+	CHECK(ed.Doc().Entities().empty());
+	REQUIRE(ed.Doc().FindSketch(sketchId) != nullptr);
+	REQUIRE(ed.Redo());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+
+	// Un groupe déjà extrudé ne bloque pas une nouvelle esquisse : Échap sans hauteur annule.
+	Editor second;
+	second.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(second.BeginSketch());
+	second.SetTool(modeling::ToolKind::CIRCLE);
+	REQUIRE(second.ActiveSketchController() != nullptr);
+	second.ActiveSketchController()->ClickAt({0.0, 0.0});
+	second.ActiveSketchController()->ClickAt({0.05, 0.0});
+	second.SetTool(modeling::ToolKind::PUSH_PULL);
+	CHECK(second.SketchExtrudePending());
+	second.Escape(); // annule l'extrusion en attente
+	CHECK(second.SketchMode());
+	CHECK(!second.SketchExtrudePending());
+	CHECK(second.Doc().Entities().empty());
+	// Relancer P puis valider par le contrôleur/éditeur cette fois avec une expression.
+	second.SetTool(modeling::ToolKind::PUSH_PULL);
+	REQUIRE(second.TypeText("2 * 50mm"));
+	second.SubmitMeasure();
+	CHECK(!second.SketchMode());
+	REQUIRE_EQ(second.Doc().Entities().size(), 1u);
+	CHECK_NEAR(std::fabs(second.Doc().Entities()[0].model.Bounds().max.y - second.Doc().Entities()[0].model.Bounds().min.y),
+			   0.1f, 1e-5f);
+}
+
+TEST(Editor, ExtrusionFeatureRebuildsOnSketchAndDepthChanges) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	const SketchId sketchId = ed.ActiveSketchId();
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.1f, 0.f, -0.06f}));
+	REQUIRE(ed.TypeText("100mm;60mm"));
+	ed.SubmitMeasure();
+
+	// Extrusion dont la profondeur est une expression dépendant de la largeur de l'esquisse.
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	REQUIRE(ed.TypeText("2 * largeur_1"));
+	ed.SubmitMeasure();
+	CHECK(!ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+	const EntityId entityId = ed.Doc().Entities()[0].id;
+	REQUIRE_EQ(ed.Doc().Bodies().size(), 1u);
+	const BodyId bodyId = ed.Doc().Entities()[0].bodyId;
+	REQUIRE(bodyId != 0);
+	const modeling::features::Body *body = ed.Doc().FindBody(bodyId);
+	REQUIRE(body != nullptr);
+	REQUIRE_EQ(body->timeline.size(), 1u);
+	const auto *extrude = std::get_if<modeling::features::ExtrudeFeature>(&body->timeline[0].data);
+	REQUIRE(extrude != nullptr);
+	CHECK_EQ(extrude->sketch, sketchId);
+	CHECK_EQ(extrude->profile, 0u);
+	const modeling::parametric::ParameterId depthId = extrude->depth;
+	const modeling::parametric::ParameterId widthId = ed.Doc().FindSketch(sketchId)->parameters.Find("largeur_1").Unwrap();
+	CHECK(ed.Doc().FindSketch(sketchId)->parameters.All()[depthId].name == "profondeur_1");
+	CHECK(ed.Doc().FindSketch(sketchId)->parameters.All()[depthId].expression == "2 * largeur_1");
+	CHECK_NEAR(ed.Doc().FindSketch(sketchId)->parameters.Get(depthId)->si, 0.2, 1e-9);
+
+	const auto extent = [&](int axis) {
+		const Entity *e = ed.Doc().Find(entityId);
+		const math::FAABB b = e->model.Bounds();
+		return double(b.max[axis] - b.min[axis]);
+	};
+	CHECK_NEAR(extent(0), 0.1, 1e-5); // largeur X
+	CHECK_NEAR(extent(1), 0.2, 1e-5); // hauteur Y = 2 * 100 mm
+	CHECK_NEAR(extent(2), 0.06, 1e-5);
+
+	// Changer la largeur de l'esquisse met à jour le paramètre dépendant ET le corps extrudé.
+	REQUIRE(ed.OpenSketch(sketchId));
+	modeling::sketch::ConstraintId widthConstraint = modeling::sketch::kInvalidId;
+	for (const modeling::sketch::Constraint &constraint : ed.Doc().FindSketch(sketchId)->sketch.constraints)
+		if (constraint.kind == modeling::sketch::ConstraintKind::Distance && constraint.parameter == widthId)
+			widthConstraint = constraint.id;
+	REQUIRE(widthConstraint != modeling::sketch::kInvalidId);
+	REQUIRE(ed.SetSketchDimension(widthConstraint, "200mm"));
+	CHECK_NEAR(ed.Doc().FindSketch(sketchId)->parameters.Get(depthId)->si, 0.4, 1e-9);
+	CHECK_NEAR(extent(0), 0.2, 1e-5);
+	CHECK_NEAR(extent(1), 0.4, 1e-5);
+	CHECK(ed.Doc().FindBody(bodyId)->error.IsEmpty());
+
+	// Modifier la profondeur directement, même esquisse encore ouverte ; annuler/rétablir.
+	REQUIRE(ed.SetExtrusionDepth(entityId, "150mm"));
+	CHECK_NEAR(extent(1), 0.15, 1e-5);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Modifier la profondeur");
+	REQUIRE(ed.Undo());
+	CHECK_NEAR(extent(1), 0.4, 1e-5); // retour à l'expression liée 2 * largeur_1
+	CHECK_NEAR(ed.Doc().FindSketch(sketchId)->parameters.Get(depthId)->si, 0.4, 1e-9);
+	REQUIRE(ed.Redo());
+	CHECK_NEAR(extent(1), 0.15, 1e-5);
+	// Profondeur nulle : refusée, corps inchangé (une profondeur négative reste valide).
+	CHECK(!ed.SetExtrusionDepth(entityId, "0mm"));
+	CHECK(ed.StatusIsError());
+	CHECK_NEAR(extent(1), 0.15, 1e-5);
+
+	// Persistance : la scène ne stocke pas le maillage dérivé mais la feature et ses paramètres ;
+	// le chargement reconstruit le corps.
+	ed.EndSketch();
+	const Result<Document, String> loaded = Document::FromJson(ed.Doc().ToJson());
+	REQUIRE(loaded.IsOk());
+	const Document &copy = loaded.Value();
+	REQUIRE_EQ(copy.Sketches().size(), 1u);
+	REQUIRE_EQ(copy.Bodies().size(), 1u);
+	CHECK(copy.Bodies()[0].error.IsEmpty());
+	REQUIRE_EQ(copy.Bodies()[0].timeline.size(), 1u);
+	REQUIRE_EQ(copy.Entities().size(), 1u);
+	CHECK_EQ(copy.Entities()[0].bodyId, copy.Bodies()[0].id);
+	const math::FAABB savedBox = copy.Entities()[0].model.Bounds();
+	CHECK_NEAR(savedBox.max.x - savedBox.min.x, 0.2f, 1e-5f);
+	CHECK_NEAR(savedBox.max.y - savedBox.min.y, 0.15f, 1e-5f);
+	CHECK(copy.FindSketch(sketchId)->parameters.All()[depthId].expression == "150mm");
+
+	// Le corps rechargé reste piloté : changer la profondeur reconstruit le maillage.
+	Editor reopened;
+	reopened.Reset(copy);
+	const EntityId reloadedEntity = reopened.Doc().Entities()[0].id;
+	REQUIRE(reopened.SetExtrusionDepth(reloadedEntity, "300mm"));
+	const math::FAABB grown = reopened.Doc().Find(reloadedEntity)->model.Bounds();
+	CHECK_NEAR(grown.max.y - grown.min.y, 0.3f, 1e-5f);
+	CHECK_NEAR(grown.max.x - grown.min.x, 0.2f, 1e-5f);
+}
+
+TEST(Editor, SketchExtrudeHoverSelectsProfile) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.2f, 0.f, -0.1f}));
+	REQUIRE(ed.TypeText("200mm;100mm"));
+	ed.SubmitMeasure();
+	// Cercle de rayon 30 mm au centre du rectangle (trou pour l'anneau, disque extrudable seul).
+	ed.SetTool(modeling::ToolKind::CIRCLE);
+	ClickAt(ed, {0.1f, 0.f, -0.05f});
+	ClickAt(ed, {0.13f, 0.f, -0.05f});
+	REQUIRE_EQ(ed.ActiveSketchController()->Profiles().profiles.size(), 2u);
+
+	// P : par défaut profil 0 (anneau) ; survoler le disque intérieur choisit le profil 1.
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	CHECK(ed.SketchExtrudePending());
+	ed.Hover(At(ed, {0.02f, 0.f, -0.02f})); // dans l'anneau
+	CHECK(Shown(ed.Status()).Contains("profil 1"));
+	ed.Hover(At(ed, {0.1f, 0.f, -0.05f})); // dans le cercle
+	CHECK(Shown(ed.Status()).Contains("profil 2"));
+	CHECK(Shown(ed.Status()).Contains("sélectionné"));
+	const modeling::ToolPreview highlight = ed.Preview();
+	CHECK_EQ(highlight.polygon.size(), 48u); // contour du disque mis en évidence
+	CHECK(Shown(highlight.hint).Contains("profil 2"));
+
+	REQUIRE(ed.TypeText("50mm"));
+	ed.SubmitMeasure();
+	CHECK(!ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+	const Entity &boss = ed.Doc().Entities()[0];
+	const math::FAABB box = boss.model.Bounds();
+	// Seul le disque (rayon 30 mm) a été extrudé sur 50 mm.
+	CHECK_NEAR(box.max.x - box.min.x, 0.06f, 1e-5f);
+	CHECK_NEAR(box.max.z - box.min.z, 0.06f, 1e-5f);
+	CHECK_NEAR(box.max.y - box.min.y, 0.05f, 1e-5f);
+	CHECK_EQ(boss.model.FaceCount(), 50u); // 2 bases + 48 flancs
+	const modeling::features::Body *body = ed.Doc().FindBody(boss.bodyId);
+	REQUIRE(body != nullptr);
+	const auto *feature = std::get_if<modeling::features::ExtrudeFeature>(&body->timeline[0].data);
+	REQUIRE(feature != nullptr);
+	CHECK_EQ(feature->profile, 1u);
+
+	// Rouvrir l'esquisse et extruder l'anneau (profil 0) : le trou central reste vide.
+	REQUIRE(ed.OpenSketch(ed.Doc().Sketches()[0].id));
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	ed.Hover(At(ed, {0.02f, 0.f, -0.02f}));
+	CHECK(Shown(ed.Status()).Contains("profil 1"));
+	REQUIRE(ed.TypeText("50mm"));
+	ed.SubmitMeasure();
+	REQUIRE_EQ(ed.Doc().Entities().size(), 2u);
+	// Le groupe anneau ne couvre pas le centre du cercle : sa boîte est celle du rectangle,
+	// mais son volume est celui de l'anneau.
+	const Entity &ring = ed.Doc().Entities()[1];
+	CHECK_NEAR(ring.model.Bounds().max.x - ring.model.Bounds().min.x, 0.2f, 1e-5f);
+	CHECK_NEAR(ring.model.Bounds().max.z - ring.model.Bounds().min.z, 0.1f, 1e-5f);
+	CHECK_EQ(ring.model.FaceCount(), 54u); // 2 bases + 4 flancs + 48 parois du trou
+}
+
+TEST(Editor, MultiFeatureCutTimelineSuppressionAndRemoval) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.2f, 0.f, -0.1f}));
+	REQUIRE(ed.TypeText("200mm;100mm"));
+	ed.SubmitMeasure();
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	REQUIRE(ed.TypeText("100mm"));
+	ed.SubmitMeasure();
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+	const EntityId entityId = ed.Doc().Entities()[0].id;
+	const BodyId bodyId = ed.Doc().Entities()[0].bodyId;
+	REQUIRE(bodyId != 0);
+	const double baseVolume = MeshVolume(ed.Doc().Find(entityId)->model);
+	CHECK_NEAR(baseVolume, 0.2 * 0.1 * 0.1, 1e-4);
+	const modeling::features::FeatureId baseFeature = ed.Doc().FindBody(bodyId)->timeline[0].id;
+
+	// Esquisse de découpe sur le dessus du corps (y = 100 mm) : cercle de rayon 30 mm, profondeur 40 mm.
+	REQUIRE(ed.BeginCutSketch(entityId));
+	CHECK(ed.SketchMode());
+	CHECK_NEAR(ed.ActiveSketchController()->Plane().origin.y, 0.1, 1e-6);
+	ed.SetTool(modeling::ToolKind::CIRCLE);
+	ClickAt(ed, {0.1f, 0.1f, -0.05f});
+	ed.Hover(At(ed, {0.13f, 0.1f, -0.05f}));
+	REQUIRE(ed.TypeText("30mm"));
+	ed.SubmitMeasure();
+	REQUIRE_EQ(ed.ActiveSketchController()->Profiles().profiles.size(), 1u);
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	CHECK(ed.SketchExtrudePending());
+	CHECK(Shown(ed.Status()).Contains("Découpe"));
+	REQUIRE(ed.TypeText("40mm"));
+	ed.SubmitMeasure();
+	CHECK(!ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u); // la découpe s'ajoute au même groupe
+	const modeling::features::Body *body = ed.Doc().FindBody(bodyId);
+	REQUIRE(body != nullptr);
+	CHECK(body->error.IsEmpty());
+	REQUIRE_EQ(body->timeline.size(), 2u);
+	const auto *baseExtrude = std::get_if<modeling::features::ExtrudeFeature>(&body->timeline[0].data);
+	const auto *cutExtrude = std::get_if<modeling::features::ExtrudeFeature>(&body->timeline[1].data);
+	REQUIRE(baseExtrude != nullptr);
+	REQUIRE(cutExtrude != nullptr);
+	CHECK(baseExtrude->mode == modeling::features::FeatureMode::NewBody);
+	CHECK(cutExtrude->mode == modeling::features::FeatureMode::Cut);
+	const modeling::features::FeatureId cutFeature = body->timeline[1].id;
+	CHECK_EQ(body->validPrefix, 2u);
+	CHECK_EQ(body->cache.size(), 2u);
+	const double circle48 = 0.5 * 48.0 * 0.03 * 0.03 * std::sin(2.0 * 3.14159265358979323846 / 48.0);
+	const double cutVolume = circle48 * 0.04;
+	const double expectedWithCut = baseVolume - cutVolume;
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), expectedWithCut, 2e-4);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Découpe extrudée");
+
+	// Désactiver la découpe restaure le corps de base ; la réactiver la réapplique.
+	REQUIRE(ed.SetFeatureSuppressed(entityId, cutFeature, true));
+	CHECK(ed.Doc().FindBody(bodyId)->timeline[1].suppressed);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume, 1e-5);
+	REQUIRE(ed.SetFeatureSuppressed(entityId, cutFeature, false));
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), expectedWithCut, 2e-4);
+	// Désactiver la base sous une découpe active est refusé (la découpe n'a plus de matière).
+	CHECK(!ed.SetFeatureSuppressed(entityId, baseFeature, true));
+	CHECK(ed.StatusIsError());
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), expectedWithCut, 2e-4);
+
+	// Aller-retour JSON avec deux features : modes, cache et maillage reconstruits.
+	const Result<Document, String> loaded = Document::FromJson(ed.Doc().ToJson());
+	REQUIRE(loaded.IsOk());
+	const Document &copy = loaded.Value();
+	REQUIRE_EQ(copy.Bodies().size(), 1u);
+	REQUIRE_EQ(copy.Bodies()[0].timeline.size(), 2u);
+	CHECK(copy.Bodies()[0].error.IsEmpty());
+	CHECK(std::get<modeling::features::ExtrudeFeature>(copy.Bodies()[0].timeline[1].data).mode ==
+		  modeling::features::FeatureMode::Cut);
+	CHECK_NEAR(MeshVolume(copy.Entities()[0].model), expectedWithCut, 2e-4);
+
+	// Modifier la profondeur de la découpe sur le document rechargé (reconstruction depuis l'index 1).
+	Editor reopened;
+	reopened.Reset(copy);
+	const modeling::features::FeatureId reloadedCut = reopened.Doc().Bodies()[0].timeline[1].id;
+	REQUIRE(reopened.SetFeatureDepth(reopened.Doc().Entities()[0].id, reloadedCut, "70mm"));
+	CHECK_NEAR(MeshVolume(reopened.Doc().Entities()[0].model), baseVolume - circle48 * 0.07, 2e-4);
+
+	// Retirer la découpe (annulable) laisse le corps de base ; annuler la restaure.
+	REQUIRE(ed.RemoveFeature(entityId, cutFeature));
+	REQUIRE_EQ(ed.Doc().FindBody(bodyId)->timeline.size(), 1u);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume, 1e-5);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Retirer la feature");
+	REQUIRE(ed.Undo());
+	REQUIRE_EQ(ed.Doc().FindBody(bodyId)->timeline.size(), 2u);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), expectedWithCut, 2e-4);
+	REQUIRE(ed.Redo());
+	REQUIRE_EQ(ed.Doc().FindBody(bodyId)->timeline.size(), 1u);
+}
+
+TEST(Editor, TimelineAddBossAndReorder) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	ClickAt(ed, {0.f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.2f, 0.f, -0.1f}));
+	REQUIRE(ed.TypeText("200mm;100mm"));
+	ed.SubmitMeasure();
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	REQUIRE(ed.TypeText("100mm"));
+	ed.SubmitMeasure();
+	const EntityId entityId = ed.Doc().Entities()[0].id;
+	const BodyId bodyId = ed.Doc().Entities()[0].bodyId;
+	const double baseVolume = 0.2 * 0.1 * 0.1;
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume, 1e-4);
+
+	// Ajout d'un bossage cylindrique sur le dessus (y = 100 mm), rayon 20 mm, hauteur 30 mm.
+	REQUIRE(ed.BeginAddSketch(entityId));
+	CHECK(ed.SketchMode());
+	CHECK_NEAR(ed.ActiveSketchController()->Plane().origin.y, 0.1, 1e-6);
+	ed.SetTool(modeling::ToolKind::CIRCLE);
+	ClickAt(ed, {0.05f, 0.1f, -0.05f});
+	ed.Hover(At(ed, {0.07f, 0.1f, -0.05f}));
+	REQUIRE(ed.TypeText("20mm"));
+	ed.SubmitMeasure();
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	CHECK(Shown(ed.Status()).Contains("Ajout"));
+	REQUIRE(ed.TypeText("30mm"));
+	ed.SubmitMeasure();
+	CHECK(!ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u); // bossage ajouté au même corps
+	const modeling::features::Body *body = ed.Doc().FindBody(bodyId);
+	REQUIRE(body != nullptr);
+	REQUIRE_EQ(body->timeline.size(), 2u);
+	CHECK(std::get<modeling::features::ExtrudeFeature>(body->timeline[1].data).mode ==
+		  modeling::features::FeatureMode::Add);
+	const double boss1 = Circle48Area(0.02) * 0.03;
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume + boss1, 2e-4);
+	CHECK_NEAR(ed.Doc().Find(entityId)->model.Bounds().max.y, 0.13f, 1e-5f);
+
+	// Deuxième bossage sur le dessus du corps (y = 130 mm), décalé pour rester distinct.
+	REQUIRE(ed.BeginAddSketch(entityId));
+	ed.SetTool(modeling::ToolKind::CIRCLE);
+	ClickAt(ed, {0.15f, 0.13f, -0.05f});
+	ed.Hover(At(ed, {0.17f, 0.13f, -0.05f}));
+	REQUIRE(ed.TypeText("20mm"));
+	ed.SubmitMeasure();
+	ed.SetTool(modeling::ToolKind::PUSH_PULL);
+	REQUIRE(ed.TypeText("20mm"));
+	ed.SubmitMeasure();
+	body = ed.Doc().FindBody(bodyId);
+	REQUIRE_EQ(body->timeline.size(), 3u);
+	const modeling::features::FeatureId secondBoss = body->timeline[2].id;
+	const double boss2 = Circle48Area(0.02) * 0.02;
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume + boss1 + boss2, 2e-4);
+
+	// Réordonner les deux ajouts (même si le second a été dessiné à une autre altitude) : le
+	// volume total est conservé, l'ordre de la timeline change, et l'opération est annulable.
+	REQUIRE(ed.MoveFeature(entityId, secondBoss, -1));
+	body = ed.Doc().FindBody(bodyId);
+	CHECK(body->error.IsEmpty());
+	CHECK_EQ(body->timeline[1].id, secondBoss);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume + boss1 + boss2, 2e-4);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Réordonner la timeline");
+	REQUIRE(ed.Undo());
+	CHECK_EQ(ed.Doc().FindBody(bodyId)->timeline[2].id, secondBoss);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(entityId)->model), baseVolume + boss1 + boss2, 2e-4);
+	// Impossible de déplacer la première feature vers le haut.
+	CHECK(!ed.MoveFeature(entityId, ed.Doc().FindBody(bodyId)->timeline[0].id, -1));
+	CHECK(ed.StatusIsError());
+
+	// Perspectives : un bossage « Add » a bien sa profondeur pilotante et reste sérialisable.
+	const Result<Document, String> loaded = Document::FromJson(ed.Doc().ToJson());
+	REQUIRE(loaded.IsOk());
+	REQUIRE_EQ(loaded.Value().Bodies().size(), 1u);
+	REQUIRE_EQ(loaded.Value().Bodies()[0].timeline.size(), 3u);
+	CHECK(loaded.Value().Bodies()[0].error.IsEmpty());
+	CHECK(std::get<modeling::features::ExtrudeFeature>(loaded.Value().Bodies()[0].timeline[1].data).mode ==
+		  modeling::features::FeatureMode::Add);
+	CHECK_NEAR(MeshVolume(loaded.Value().Entities()[0].model), baseVolume + boss1 + boss2, 2e-4);
+}
+
+TEST(Editor, RevolveSketchProfileCreatesRevolveFeature) {
+	Editor ed;
+	ed.camera.Restore({"", {6.f, 7.f, 9.f}, {1.f, 0.f, 1.f}, 35.f, false, 10.f});
+	REQUIRE(ed.BeginSketch());
+	const SketchId sketchId = ed.ActiveSketchId();
+	ed.SetTool(modeling::ToolKind::RECTANGLE);
+	// Section détachée de l'axe (u = 0) : rectangle x ∈ [100, 200] mm, y ∈ [0, 50] mm.
+	ClickAt(ed, {0.1f, 0.f, 0.f});
+	ed.Hover(At(ed, {0.2f, 0.f, -0.05f}));
+	REQUIRE(ed.TypeText("100mm;50mm"));
+	ed.SubmitMeasure();
+	const Result<EntityId, String> revolved = ed.RevolveSketchProfile(0, 64);
+	REQUIRE(revolved.IsOk());
+	CHECK(!ed.SketchMode());
+	REQUIRE_EQ(ed.Doc().Entities().size(), 1u);
+	const Entity &ring = ed.Doc().Entities()[0];
+	CHECK(ring.bodyId != 0);
+	CHECK(ring.name.Contains("Révolution"));
+	CHECK(MeshClosed(ring.model));
+	const modeling::features::Body *body = ed.Doc().FindBody(ring.bodyId);
+	REQUIRE(body != nullptr);
+	CHECK(body->error.IsEmpty());
+	REQUIRE_EQ(body->timeline.size(), 1u);
+	const auto *feature = std::get_if<modeling::features::RevolveFeature>(&body->timeline[0].data);
+	REQUIRE(feature != nullptr);
+	CHECK_EQ(feature->sketch, sketchId);
+	CHECK_EQ(feature->profile, 0u);
+	CHECK_EQ(feature->segments, 64);
+	CHECK(feature->mode == modeling::features::FeatureMode::NewBody);
+	CHECK(feature->angle != modeling::parametric::kNoParameter);
+	const modeling::features::FeatureId revolveFeature = body->timeline[0].id;
+	const EntityId ringId = ring.id;
+	const SketchEntry *revolveSketch = ed.Doc().FindSketch(sketchId);
+	REQUIRE(revolveSketch != nullptr);
+	REQUIRE(feature->angle < revolveSketch->parameters.All().size());
+	CHECK(revolveSketch->parameters.All()[feature->angle].name == "angle_1");
+	CHECK(revolveSketch->parameters.All()[feature->angle].expression == "360°");
+	CHECK_NEAR(revolveSketch->parameters.Get(feature->angle)->si, 6.28318530717958647692, 1e-9);
+
+	// Section rectangulaire de 100 × 50 mm centrée à R = 150 mm : 2π R × aire.
+	const double expectedVolume = 2.0 * 3.14159265358979323846 * 0.15 * (0.1 * 0.05);
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(ringId)->model), expectedVolume, 2e-4);
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Révolutionner l'esquisse");
+
+	// Angle piloté : 180° donne une demi-révolution fermée par deux sections planes.
+	REQUIRE(ed.SetFeatureAngle(ringId, revolveFeature, "180°"));
+	const auto halfExtent = [&](int axis) {
+		const math::FAABB b = ed.Doc().Find(ringId)->model.Bounds();
+		return double(b.max[axis] - b.min[axis]);
+	};
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(ringId)->model), expectedVolume * 0.5, 2e-4);
+	CHECK(MeshClosed(ed.Doc().Find(ringId)->model));
+	CHECK(halfExtent(0) > 0.39); // demi-tore : l'étendue radiale reste 2R dans le plan perpendiculaire à l'axe
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Modifier l'angle");
+	REQUIRE(ed.Undo());
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(ringId)->model), expectedVolume, 2e-4);
+	REQUIRE(ed.Redo());
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(ringId)->model), expectedVolume * 0.5, 2e-4);
+	// Angle invalide : refusé, géométrie inchangée.
+	CHECK(!ed.SetFeatureAngle(ringId, revolveFeature, "0°"));
+	CHECK(!ed.SetFeatureAngle(ringId, revolveFeature, "400°"));
+	CHECK(ed.StatusIsError());
+	CHECK_NEAR(MeshVolume(ed.Doc().Find(ringId)->model), expectedVolume * 0.5, 2e-4);
+
+	// Aller-retour JSON : la feature de révolution, son segment et son angle sont relus.
+	const Result<Document, String> loaded = Document::FromJson(ed.Doc().ToJson());
+	REQUIRE(loaded.IsOk());
+	REQUIRE_EQ(loaded.Value().Bodies().size(), 1u);
+	REQUIRE_EQ(loaded.Value().Bodies()[0].timeline.size(), 1u);
+	const auto *reloaded = std::get_if<modeling::features::RevolveFeature>(&loaded.Value().Bodies()[0].timeline[0].data);
+	REQUIRE(reloaded != nullptr);
+	CHECK_EQ(reloaded->segments, 64);
+	CHECK(reloaded->mode == modeling::features::FeatureMode::NewBody);
+	CHECK(reloaded->angle != modeling::parametric::kNoParameter);
+	const SketchEntry *reloadedSketch = loaded.Value().FindSketch(sketchId);
+	REQUIRE(reloadedSketch != nullptr);
+	REQUIRE(reloaded->angle < reloadedSketch->parameters.All().size());
+	CHECK(reloadedSketch->parameters.All()[reloaded->angle].expression == "180°");
+	CHECK(loaded.Value().Bodies()[0].error.IsEmpty());
+	CHECK_NEAR(MeshVolume(loaded.Value().Entities()[0].model), expectedVolume * 0.5, 2e-4);
 }
 
 TEST(Editor, GroupSelectMoveAndOpen) {
@@ -209,7 +857,7 @@ TEST(Editor, GroupSelectMoveAndOpen) {
 	CHECK(ed.TypeText("2"));
 	ed.SubmitMeasure();
 	CHECK_NEAR(ed.Doc().Find(id)->transform.m[3][0], 2.f, 1e-3f);
-	CHECK(ed.Undos().UndoLabel() == "Déplacer le groupe");
+	CHECK(Shown(ed.Undos().UndoLabel()) == "Déplacer le groupe");
 	// Ouvrir le groupe : les outils travaillent dans son repère.
 	CHECK(ed.OpenGroup(id));
 	CHECK_EQ(ed.Context(), id);
@@ -327,7 +975,7 @@ TEST(Editor, AmendLastOperationWithTypedValue) {
 	ClickAt(ed, {2.f, 0.f, 1.f});
 	REQUIRE_EQ(ed.Doc().Root().FaceCount(), 1u);
 	CHECK(ed.CanAmend());
-	CHECK(ed.Preview().measure.Contains("sandbox.rectangle")); // message de l'opération posée
+	CHECK(Shown(ed.Preview().measure).Contains("Rectangle")); // message de l'opération posée
 	// Rectangle posé : la cote retapée le refait à 4 × 2,5, en un seul pas d'annulation.
 	CHECK(ed.TypeText("4;2,5"));
 	ed.SubmitMeasure();
@@ -335,7 +983,7 @@ TEST(Editor, AmendLastOperationWithTypedValue) {
 	math::FAABB box = ed.Doc().Root().Bounds();
 	CHECK_NEAR(box.max.x - box.min.x, 4.f, 1e-4f);
 	CHECK_NEAR(box.max.z - box.min.z, 2.5f, 1e-4f);
-	CHECK(ed.Status().Contains("corrigé"));
+	CHECK(Shown(ed.Status()).Contains("corrigé"));
 	CHECK(ed.Undo());
 	CHECK_EQ(ed.Doc().Root().FaceCount(), 0u); // un seul pas : avant le rectangle
 	CHECK(ed.Redo());

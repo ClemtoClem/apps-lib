@@ -18,12 +18,22 @@
 #include <dataio/node.hpp>
 
 #include "model.hpp"
+#include "modifiers.hpp"
 #include "triangulate.hpp"
 
 namespace modeling {
 
 inline constexpr const char *MODEL_FORMAT = "sandbox.model"; ///< fichiers `.model` (« modeling.model » encore lu)
 inline constexpr int MODEL_VERSION = 1;
+
+/// Matériau complet (couleur, rendu, motif, image, relief) ; seuls les réglages modifiés sont écrits.
+[[nodiscard]] dataio::NodePtr MaterialToJson(const Material &material);
+[[nodiscard]] Material MaterialFromJson(const dataio::NodePtr &node);
+
+/// Modificateur : identifiant, type, état et réglages.
+[[nodiscard]] dataio::NodePtr ModifierToJson(const modifiers::Modifier &modifier);
+/// Lit les réglages présents dans `node` ; les autres sont conservés, tous ramenés dans leurs bornes.
+void ReadModifier(const dataio::NodePtr &node, modifiers::ModifierData &data);
 
 [[nodiscard]] dataio::NodePtr ToJson(const Model &model);
 /// `palette` : palette commune (document) quand le nœud n'a pas la sienne — les matériaux des

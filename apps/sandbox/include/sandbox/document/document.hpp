@@ -14,6 +14,7 @@
  * Aucune dépendance au GPU ni à l'interface : le document se teste et s'enregistre seul
  * (JSON lisible, `.sandbox`). L'annulation garde des instantanés (`History`).
  */
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
@@ -29,14 +30,32 @@
 #include <math/math.hpp>
 
 #include "sandbox/document/overlay.hpp"
+#include "sandbox/modeling/features/timeline.hpp"
 #include "sandbox/modeling/model.hpp"
+#include "sandbox/modeling/modifiers.hpp"
+#include "sandbox/modeling/sketch/plane.hpp"
+#include "sandbox/modeling/sketch/sketch.hpp"
 #include "sandbox/modeling/tools.hpp"
+#include "sandbox/modeling/units.hpp"
 
 namespace sandbox {
 
 using EntityId = uint64_t;
+using SketchId = uint64_t;
+using BodyId = uint64_t; ///< corps paramétrique (0 : aucun, maillage libre)
 using ComponentId = uint32_t; ///< définition de composant (0 : groupe unique)
 inline constexpr EntityId kRootId = 0; ///< contexte d'édition : la géométrie libre
+
+/// Esquisse 2D persistée dans le document : plan de travail (repère du monde), géométrie
+/// contrainte et table de paramètres pilotants. L'édition interactive vit dans
+/// `SketchController` (editor) ; le document ne dépend que de `modeling`.
+struct SketchEntry {
+	SketchId id = 0;
+	String name;
+	modeling::sketch::PlaneFrame plane;
+	modeling::sketch::Sketch sketch;
+	modeling::parametric::ParameterTable parameters;
+};
 
 /// Rôle physique d'un groupe dans le mode Jeu.
 enum class BodyKind : uint8_t {
@@ -121,6 +140,40 @@ struct EnvironmentSettings {
 /// Ambiances prêtes à l'emploi (Jour, Couchant, Nuit, Brume).
 [[nodiscard]] std::span<const std::pair<std::string_view, EnvironmentSettings>> EnvironmentPresets();
 
+/// Moteur d'une image finale : temps réel (GPU, une seconde) ou lancer de rayons (CPU, progressif,
+/// lumière indirecte et ombres douces).
+enum class RenderEngine : uint8_t { Raster, PathTrace };
+[[nodiscard]] constexpr std::string_view RenderEngineName(RenderEngine e) noexcept { return e == RenderEngine::PathTrace ? "pathtrace" : "raster"; }
+
+/// Réglages de la commande « Rendu image ».
+struct RenderSettings {
+	int width = 1920, height = 1080;
+	RenderEngine engine = RenderEngine::Raster;
+	int supersampling = 2;	  ///< temps réel : sous-pixels par côté (1 à 4)
+	int samples = 64;		  ///< lancer de rayons : échantillons par pixel
+	int bounces = 6;		  ///< lancer de rayons : rebonds de lumière
+	bool shadows = true;	  ///< temps réel : ombres du soleil
+	bool edges = false;		  ///< temps réel : arêtes du dessin
+	bool transparent = false; ///< lancer de rayons : fond transparent à la place du ciel
+	float aperture = 0.f;	  ///< lancer de rayons : rayon de l'objectif (m), 0 : tout est net
+
+	/// Valeurs ramenées dans leurs bornes.
+	[[nodiscard]] RenderSettings Clamped() const noexcept {
+		RenderSettings r = *this;
+		r.width = std::clamp(width, 16, 8192);
+		r.height = std::clamp(height, 16, 8192);
+		r.supersampling = std::clamp(supersampling, 1, 4);
+		r.samples = std::clamp(samples, 1, 65536);
+		r.bounces = std::clamp(bounces, 0, 32);
+		r.aperture = std::clamp(aperture, 0.f, 10.f);
+		return r;
+	}
+	[[nodiscard]] bool operator==(const RenderSettings &) const = default;
+};
+
+/// Matériaux prêts à l'emploi (bois, brique, verre, métaux…) : clé i18n de leur nom et réglages.
+[[nodiscard]] std::span<const std::pair<std::string_view, modeling::Material>> MaterialPresets();
+
 /// Réglages du mode Jeu (visite à la première personne).
 struct GameSettings {
 	float gravity = 9.81f;
@@ -138,7 +191,7 @@ struct Entity {
 	EntityId id = 0;
 	String name;
 	math::FMatrix4 transform = math::FMatrix4::Identity();
-	modeling::Model model; ///< géométrie dans le repère du groupe
+	modeling::Model model; ///< géométrie affichée, dans le repère du groupe (résultat des modificateurs)
 	uint32_t tag = 0;	   ///< balise (0 : « Sans balise »)
 	bool visible = true;
 	bool locked = false;
@@ -146,12 +199,27 @@ struct Entity {
 	/// Composant (comme dans SketchUp) : les groupes d'un même composant sont des instances qui
 	/// partagent leur géométrie ; chacune garde sa transformation, son nom et son comportement.
 	ComponentId component = 0;
+	/// Corps paramétrique : si non nul, `model` est le cache d'affichage du corps (reconstruit
+	/// par `Document::RebuildBody`) et non la source de vérité.
+	BodyId bodyId = 0;
 	/// Hiérarchie (comme l'arbre de scène de Godot) : groupe parent (0 : racine). `transform`
 	/// reste celle du monde ; déplacer un parent (`SetTransform`) emporte ses descendants.
 	EntityId parent = 0;
 	String type = "Node3D"; ///< type de nœud (Node3D, MeshInstance, Light, Camera, SpawnPoint…)
 	/// LOD : au-delà de cette distance à la caméra (mètres), le maillage est simplifié ; 0 : désactivé.
 	float lodDistance = 0.f;
+	/// Modificateurs non destructifs, évalués dans l'ordre. Tant que la pile n'est pas vide, `base`
+	/// est la géométrie éditée et `model` son résultat : affichage, picking, export et jeu
+	/// n'utilisent que `model`, sans connaître les modificateurs.
+	modeling::modifiers::Stack modifiers;
+	modeling::Model base;
+	uint64_t evaluatedRevision = 0; ///< révision de `base` lors de la dernière évaluation
+	/// Modificateurs ignorés à la dernière évaluation (identifiant, raison).
+	std::vector<std::pair<modeling::modifiers::ModifierId, String>> modifierErrors;
+
+	/// Géométrie que l'on édite et que l'on enregistre.
+	[[nodiscard]] modeling::Model &Source() noexcept { return modifiers.empty() ? model : base; }
+	[[nodiscard]] const modeling::Model &Source() const noexcept { return modifiers.empty() ? model : base; }
 };
 
 /// Définition de composant : la géométrie vit dans ses instances (identiques), enregistrée une fois.
@@ -185,10 +253,61 @@ public:
 	[[nodiscard]] const std::vector<Entity> &Entities() const noexcept { return m_entities; }
 	[[nodiscard]] Entity *Find(EntityId id) noexcept;
 	[[nodiscard]] const Entity *Find(EntityId id) const noexcept;
-	/// Modèle d'un contexte d'édition (racine ou groupe) ; nullptr si le groupe n'existe pas.
+	/// Modèle ÉDITABLE d'un contexte (racine ou groupe : sa base s'il a des modificateurs) ;
+	/// nullptr si le groupe n'existe pas. Après une modification, `RefreshModifiers`.
 	[[nodiscard]] modeling::Model *ModelOf(EntityId id) noexcept;
 	/// Transformation d'un contexte (identité pour la racine).
 	[[nodiscard]] math::FMatrix4 TransformOf(EntityId id) const noexcept;
+
+	// ── Unités et esquisses ──────────────────────────────────────────────
+	/// Unités d'affichage du document (les valeurs internes restent en mètres/radians).
+	[[nodiscard]] modeling::UnitSettings &Units() noexcept { return m_units; }
+	[[nodiscard]] const modeling::UnitSettings &Units() const noexcept { return m_units; }
+	[[nodiscard]] std::vector<SketchEntry> &Sketches() noexcept { return m_sketches; }
+	[[nodiscard]] const std::vector<SketchEntry> &Sketches() const noexcept { return m_sketches; }
+	[[nodiscard]] SketchEntry *FindSketch(SketchId id) noexcept;
+	[[nodiscard]] const SketchEntry *FindSketch(SketchId id) const noexcept;
+	/// Nouvelle esquisse vide sur `plane`, paramètres initialisés avec les unités du document.
+	SketchEntry &AddSketch(String name, modeling::sketch::PlaneFrame plane = {});
+	bool RemoveSketch(SketchId id);
+	[[nodiscard]] SketchId NextSketchId() const noexcept { return m_nextSketchId; }
+	void ReserveSketchIds(SketchId next) noexcept {
+		if (next > m_nextSketchId)
+			m_nextSketchId = next;
+	}
+
+	// ── Corps paramétriques (timeline de features) ──────────────────────
+	[[nodiscard]] std::vector<modeling::features::Body> &Bodies() noexcept { return m_bodies; }
+	[[nodiscard]] const std::vector<modeling::features::Body> &Bodies() const noexcept { return m_bodies; }
+	[[nodiscard]] modeling::features::Body *FindBody(BodyId id) noexcept;
+	[[nodiscard]] const modeling::features::Body *FindBody(BodyId id) const noexcept;
+	modeling::features::Body &AddBody(String name = {});
+	bool RemoveBody(BodyId id);
+	[[nodiscard]] BodyId NextBodyId() const noexcept { return m_nextBodyId; }
+	void ReserveBodyIds(BodyId next) noexcept {
+		if (next > m_nextBodyId)
+			m_nextBodyId = next;
+	}
+	/// Synchronise les cotes de l'esquisse depuis ses paramètres et la résout. NONE = succès.
+	[[nodiscard]] Option<String> SolveSketch(SketchId id);
+	/// Reconstruit le corps à partir de la feature `fromFeature` (cache des features précédentes
+	/// conservé) et recopie son modèle dans les entités liées. En cas d'échec, le dernier modèle
+	/// valide reste affiché, l'erreur est dans `body.error` et `validPrefix` s'arrête avant elle.
+	[[nodiscard]] Option<String> RebuildBody(BodyId id, size_t fromFeature = 0);
+	/// Reconstruit tous les corps qui référencent l'esquisse (après changement d'une cote).
+	[[nodiscard]] Option<String> RebuildBodiesUsingSketch(SketchId sketch);
+
+	/// Le corps redevient un maillage libre (sa timeline est abandonnée). Faux sans corps.
+	bool DetachBody(EntityId id);
+
+	// ── Modificateurs non destructifs ────────────────────────────────────
+	/// Remplace la pile d'un groupe et réévalue son modèle. Faux si le groupe n'existe pas.
+	bool SetModifiers(EntityId id, modeling::modifiers::Stack stack);
+	/// Fige le résultat : il devient la géométrie du groupe (qui n'est plus paramétrique) et la
+	/// pile est vidée. Faux sans modificateur.
+	bool ApplyModifiers(EntityId id);
+	/// Réévalue les groupes dont la base a changé depuis la dernière évaluation. Vrai s'il y en a.
+	bool RefreshModifiers();
 
 	/// Nouveau groupe (le modèle reçoit la palette du document).
 	Entity &AddEntity(String name, modeling::Model model, const math::FMatrix4 &transform = math::FMatrix4::Identity());
@@ -254,6 +373,9 @@ public:
 	[[nodiscard]] const Layer2D &Overlay() const noexcept { return m_overlay; }
 	[[nodiscard]] EnvironmentSettings &Environment() noexcept { return m_environment; }
 	[[nodiscard]] const EnvironmentSettings &Environment() const noexcept { return m_environment; }
+	/// Image finale (« Rendu image »).
+	[[nodiscard]] RenderSettings &Render() noexcept { return m_render; }
+	[[nodiscard]] const RenderSettings &Render() const noexcept { return m_render; }
 	[[nodiscard]] GameSettings &Game() noexcept { return m_game; }
 	[[nodiscard]] const GameSettings &Game() const noexcept { return m_game; }
 
@@ -282,7 +404,13 @@ public:
 	void Touch() noexcept;
 
 private:
+	void Evaluate(Entity &e);
 	modeling::Model m_root;
+	modeling::UnitSettings m_units;
+	std::vector<SketchEntry> m_sketches;
+	SketchId m_nextSketchId = 1;
+	std::vector<modeling::features::Body> m_bodies;
+	BodyId m_nextBodyId = 1;
 	std::vector<Entity> m_entities;
 	/// Cache id → rang dans `m_entities` (Find en O(1)) : revalidé à chaque lecture (le vecteur
 	/// est modifiable de l'extérieur), reconstruit quand il est périmé.
@@ -293,6 +421,7 @@ private:
 	std::vector<SceneView> m_views;
 	GameSettings m_game;
 	EnvironmentSettings m_environment;
+	RenderSettings m_render;
 	Layer2D m_overlay;
 	std::vector<String> m_loadWarnings;
 	EntityId m_nextId = 1;

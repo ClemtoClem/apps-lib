@@ -7,7 +7,7 @@
 
 #include <sdl3/render/image.hpp>
 
-#include "sandbox/app/sandbox_app.hpp"
+#include "ui_kit.hpp"
 
 namespace sandbox {
 
@@ -212,6 +212,8 @@ void SandboxApp::DrawOverlayEditor(const sdl3::FRect &area) {
 		c.FillRect({h.x - 5.f, h.y - 5.f, 10.f, 10.f}, sdl3::Rgba(255, 210, 80));
 	}
 	c.PopClip();
+	if (Covered())
+		return; // un dialogue est devant : la scène ne bouge pas
 	// Souris : appui = sélection (poignée : redimensionner), glissé = déplacer, au pixel près
 	// (Maj : pas de 10). Un seul pas d'annulation par glissé, créé au premier mouvement.
 	const math::FVector2 mouse = v.ToReference({u.MouseX(), u.MouseY()});
@@ -227,7 +229,7 @@ void SandboxApp::DrawOverlayEditor(const sdl3::FRect &area) {
 		const int cy = int(std::floor(rel.y / tm.tileSize));
 		const int8_t target = u.MouseDown(sdl3::MouseButton::Right) ? int8_t(0) : m_paintTerrain;
 		if (cx >= 0 && cy >= 0 && cx < tm.width && cy < tm.height && tm.At(cx, cy) != target) {
-			ed.Change("Peindre une tuile", true);
+			ed.Change("sandbox.paint.tile", true);
 			layer.tilemap.Set(cx, cy, target);
 		}
 		return;
@@ -287,7 +289,7 @@ void SandboxApp::DrawOverlayEditor(const sdl3::FRect &area) {
 			next.size = {std::max(4.f, m_dragStart.size.x + d.x), std::max(4.f, m_dragStart.size.y + d.y)};
 		if (Item2D *i = layer.Find(m_item2D); i && !(next == *i)) {
 			if (!m_dragDirty) {
-				ed.Checkpoint(m_drag2D == Drag2D::Move ? "Déplacer (2D)" : "Redimensionner (2D)");
+				ed.Checkpoint(m_drag2D == Drag2D::Move ? "sandbox.undo.move" : "sandbox.undo.resize");
 				m_dragDirty = true;
 			}
 			*ed.Doc().Overlay().Find(m_item2D) = next;
@@ -314,84 +316,36 @@ void SandboxApp::DrawOverlayEditor(const sdl3::FRect &area) {
 
 void SandboxApp::HandleOverlayKeys() {
 	ui::Context &u = Ui();
-	if (u.WantsKeyboard() || u.MenuOpen() || (m_ui && m_ui->HasKeyboardFocus()) || !m_item2D)
+	if (u.WantsKeyboard() || u.MenuOpen() || m_ui->HasKeyboardFocus() || m_ui->PopupOpen() || !m_item2D)
 		return;
 	const sdl3::EventsManager &ev = Events();
-	Layer2D &layer = m_editor.Doc().Overlay();
-	if (ev.KeycodePressed(SDLK_DELETE) || ev.KeycodePressed(SDLK_BACKSPACE)) {
-		m_editor.Checkpoint("Effacer (2D)");
-		(void)m_editor.Doc().Overlay().Remove(m_item2D);
-		m_items2D.erase(m_item2D);
-		m_item2D = 0;
-		return;
-	}
+	if (ev.KeycodePressed(SDLK_DELETE) || ev.KeycodePressed(SDLK_BACKSPACE))
+		return DeleteItem2D();
 	const float step = u.Shift() ? std::max(1.f, m_overlaySnap) : 1.f;
-	math::FVector2 d{};
-	if (ev.KeycodePressed(SDLK_LEFT))
-		d.x -= step;
-	if (ev.KeycodePressed(SDLK_RIGHT))
-		d.x += step;
-	if (ev.KeycodePressed(SDLK_UP))
-		d.y -= step;
-	if (ev.KeycodePressed(SDLK_DOWN))
-		d.y += step;
-	if ((d.x != 0.f || d.y != 0.f) && layer.Find(m_item2D)) {
-		m_editor.Change("Déplacer (2D)", true);
-		m_editor.Doc().Overlay().Find(m_item2D)->position += d;
-	}
+	const auto pressed = [&](SDL_Keycode key) { return ev.KeycodePressed(key) ? step : 0.f; };
+	const math::FVector2 d{pressed(SDLK_RIGHT) - pressed(SDLK_LEFT), pressed(SDLK_DOWN) - pressed(SDLK_UP)};
+	if (d.x != 0.f || d.y != 0.f)
+		EditItem2D(m_item2D, "sandbox.undo.move", true, [d](Item2D &i) { i.position += d; });
 }
 
-ui::WidgetBuilder SandboxApp::BuildOverlayToolsRow() {
-	using MI = ui::icons::MaterialIcons;
-	ui::WidgetBuilder row = ui::Row().Id("tb.overlay.center").AlignItems(ui::Align::Center).Gap(2.f).BindVisible(m_overlayToolsVisible);
-	static constexpr std::array<std::tuple<std::string_view, std::string_view, MI, Shape2D>, 5> kShapes = {{
-		{"rectangle", "Rectangle", MI::CROP_SQUARE, Shape2D::Rect},
-		{"circle", "Cercle", MI::RADIO_BUTTON_UNCHECKED, Shape2D::Circle},
-		{"line", "Ligne", MI::HORIZONTAL_RULE, Shape2D::Line},
-		{"text", "Texte", MI::TEXT_FIELDS, Shape2D::Text},
-		{"image", "Image (fichier : onglet Entité ou Ressources)", MI::IMAGE, Shape2D::Image},
-	}};
-	for (const auto &[id, tip, glyph, shape] : kShapes) {
-		row.Child(ui::ToolButton(ui::icons::Codepoint(glyph)).Id("tb.overlay.add." + std::string(id)).Width(34.f).Height(34.f)
-					  .Tooltip(std::format("{} : {}", ui::Tr("sandbox.add"), ui::Tr(tip)))
-					  .OnClick([this, shape] {
-						  Layer2D &layer = m_editor.Doc().Overlay();
-						  m_editor.Checkpoint("Ajouter (2D)");
-						  const math::FVector2 at = layer.reference * 0.5f - math::FVector2{100.f, 30.f};
-						  m_item2D = m_editor.Doc().Overlay().Add(shape, at).id;
-						  m_items2D.clear();
-						  m_items2D.insert(m_item2D);
-						  m_editor.Doc().Touch();
-					  }));
-	}
-	row.Child(ui::Separator().Vertical().Width(6.f).Height(28.f));
-	row.Child(ui::ToolButton(ui::icons::Codepoint(MI::FLIP_TO_FRONT)).Id("tb.overlay.front").Width(34.f).Height(34.f).Tooltip(ui::Tr("sandbox.bring.front"))
-				  .OnClick([this] {
-					  if (Item2D *it = m_editor.Doc().Overlay().Find(m_item2D)) {
-						  m_editor.Checkpoint("Ordre (2D)");
-						  ++it->z;
-						  m_editor.Doc().Touch();
-					  }
-				  }));
-	row.Child(ui::ToolButton(ui::icons::Codepoint(MI::FLIP_TO_BACK)).Id("tb.overlay.back").Width(34.f).Height(34.f).Tooltip(ui::Tr("sandbox.send.back"))
-				  .OnClick([this] {
-					  if (Item2D *it = m_editor.Doc().Overlay().Find(m_item2D)) {
-						  m_editor.Checkpoint("Ordre (2D)");
-						  --it->z;
-						  m_editor.Doc().Touch();
-					  }
-				  }));
-	row.Child(ui::ToolButton(ui::icons::Codepoint(MI::DELETE)).Id("tb.overlay.delete").Width(34.f).Height(34.f).Tooltip(ui::Tr("sandbox.delete.element"))
-				  .OnClick([this] {
-					  if (m_item2D) {
-						  m_editor.Checkpoint("Effacer (2D)");
-						  (void)m_editor.Doc().Overlay().Remove(m_item2D);
-						  m_items2D.erase(m_item2D);
-						  m_item2D = 0;
-						  m_editor.Doc().Touch();
-					  }
-				  }));
-	return row;
+void SandboxApp::EditItem2D(uint32_t id, std::string_view undo, bool merge, const std::function<void(Item2D &)> &edit) {
+	if (!m_editor.Doc().Overlay().Find(id))
+		return;
+	m_editor.Change(String(undo), merge);
+	edit(*m_editor.Doc().Overlay().Find(id)); // relu : le pas d'annulation a pu déplacer le document
+	m_editor.Doc().Touch();
+}
+
+void SandboxApp::DeleteItem2D() {
+	if (!m_editor.Doc().Overlay().Find(m_item2D))
+		return;
+	m_editor.Checkpoint("sandbox.delete.element");
+	for (const uint32_t id : m_items2D)
+		(void)m_editor.Doc().Overlay().Remove(id);
+	(void)m_editor.Doc().Overlay().Remove(m_item2D);
+	m_items2D.clear();
+	m_item2D = 0;
+	m_editor.Doc().Touch();
 }
 
 // ── Alignement (sélection multiple) ──────────────────────────────────────────
@@ -419,7 +373,7 @@ void SandboxApp::AlignItems2D(int axis, int mode) {
 		hi = std::max(hi, axis == 0 ? b.max.x : b.max.y);
 	}
 	const float target = mode == 0 ? lo : (mode == 2 ? hi : (lo + hi) * 0.5f);
-	m_editor.Checkpoint("Aligner (2D)");
+	m_editor.Checkpoint("sandbox.align");
 	for (uint32_t id : ids) {
 		Item2D *it = layer.Find(id);
 		const float delta = target - coord(*it, mode);
@@ -428,179 +382,223 @@ void SandboxApp::AlignItems2D(int axis, int mode) {
 		else
 			it->position.y += delta;
 	}
+	m_editor.Doc().Touch();
 }
 
-// ── Propriétés ───────────────────────────────────────────────────────────────
+// ── Onglet Vue 2D ───────────────────────────────────────────────────────────
 
 ui::WidgetBuilder SandboxApp::BuildOverlayPanel() {
-	Editor &ed = m_editor;
-	Layer2D &layer = ed.Doc().Overlay();
-	const ui::Theme &th = Theme();
-	ui::WidgetBuilder col = ui::Column().Gap(5);
-	col.Child(ui::Section(ui::Tr("sandbox.2d.layer"), ui::icons::Codepoint(ui::icons::MaterialIcons::DASHBOARD)));
-	col.Child(ui::Label(ui::Tr("sandbox.2d.layer.help")).WordWrap().Color(th.textDim).FontSize(11.f));
-	if (m_items2D.size() >= 2) {
-		col.Child(ui::Section(ui::TrF("sandbox.align.items", m_items2D.size()), ui::icons::Codepoint(ui::icons::MaterialIcons::ALIGN_HORIZONTAL_LEFT)));
-		col.Child(ui::Row().Gap(4).Children({
-			ui::Button(ui::Tr("sandbox.align.left")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(0, 0); }),
-			ui::Button(ui::Tr("sandbox.center.x")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(0, 1); }),
-			ui::Button(ui::Tr("sandbox.align.right")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(0, 2); }),
-		}));
-		col.Child(ui::Row().Gap(4).Children({
-			ui::Button(ui::Tr("sandbox.align.top")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(1, 0); }),
-			ui::Button(ui::Tr("sandbox.center.y")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(1, 1); }),
-			ui::Button(ui::Tr("sandbox.align.bottom")).Grow().FontSize(11.f).OnClick([this] { AlignItems2D(1, 2); }),
-		}));
-	}
-	static constexpr std::array<std::string_view, 5> kShapeNames = {"rectangle", "cercle", "ligne", "texte", "image"};
-	for (const Item2D *i : layer.DrawOrder()) {
-		const uint32_t id = i->id;
-		const std::string label = std::format("{} · {} · z {}", i->name.c_str(), kShapeNames[size_t(i->shape)], i->z);
-		col.Child(ui::Selectable(label).Selected(id == m_item2D).FontSize(12.5f).Color(i->visible ? th.text : th.textDim)
-					  .Tooltip(i->name.c_str()).OnClick([this, id] {
-						  if (Ui().Ctrl()) {
-							  if (!m_items2D.erase(id))
-								  m_items2D.insert(id);
-						  } else {
-							  m_items2D.clear();
-							  m_items2D.insert(id);
-						  }
-						  m_item2D = id;
-					  }));
-	}
-	if (layer.items.empty())
-		col.Child(ui::Label(ui::Tr("sandbox.no.2d.item")).WordWrap().Color(th.textDim).FontSize(12.f));
-	Item2D *sel = layer.Find(m_item2D);
-	if (!sel) {
-		// ── Tuiles : décor en damier sous les éléments ──
-		TilemapLayer &tm = layer.tilemap;
-		col.Child(ui::Section(ui::Tr("sandbox.tiles"), ui::icons::Codepoint(ui::icons::MaterialIcons::GRID_ON)));
-		if (tm.Empty()) {
-			col.Child(ui::Label(ui::Tr("sandbox.tiles.help")).WordWrap().Color(th.textDim).FontSize(11.f));
-			static int gridW = 16, gridH = 16;
-			static float gridSize = 32.f;
-			col.Child(ui::PropertyRow(ui::Tr("sandbox.tiles.width"), ui::SpinBox(2.f, 256.f, 1.f).Value(float(gridW)).ShowValue(0).Width(150.f)
-											 .OnChange([](float v) { gridW = std::clamp(int(std::lround(v)), 2, 256); })));
-			col.Child(ui::PropertyRow(ui::Tr("sandbox.tiles.height"), ui::SpinBox(2.f, 256.f, 1.f).Value(float(gridH)).ShowValue(0).Width(150.f)
-											 .OnChange([](float v) { gridH = std::clamp(int(std::lround(v)), 2, 256); })));
-			col.Child(ui::PropertyRow(ui::Tr("sandbox.tile.size"), ui::Slider(4.f, 256.f).Bind(gridSize).ShowValue(0, " px").Width(160.f)));
-			col.Child(ui::Button(ui::Tr("sandbox.create.tile.grid")).OnClick([this] {
-				TilemapLayer &t = m_editor.Doc().Overlay().tilemap;
-				m_editor.Checkpoint("Créer une grille de tuiles");
-				t.width = gridW;
-				t.height = gridH;
-				t.tileSize = gridSize;
-				t.origin = m_editor.Doc().Overlay().reference * 0.5f - math::FVector2{float(gridW) * gridSize * 0.5f, float(gridH) * gridSize * 0.5f};
-				t.terrain.assign(size_t(gridW) * size_t(gridH), int8_t(0));
-				t.palette = {{0.f, 0.f, 0.f, 0.f}, {0.36f, 0.72f, 0.32f, 1.f}, {0.62f, 0.45f, 0.28f, 1.f}, {0.55f, 0.55f, 0.58f, 1.f}, {0.25f, 0.45f, 0.75f, 1.f}};
-				m_editor.Doc().Touch();
-			}));
-		} else {
-			col.Child(ui::Label(ui::TrF("sandbox.tile.grid.info", tm.width, tm.height, tm.tileSize)).WordWrap().Color(th.textDim).FontSize(11.f));
-			ui::WidgetBuilder flow = ui::Flow().Gap(5.f);
-			const int count = int(tm.palette.size()) - 1;
-			for (int k = 1; k <= count; ++k)
-				flow.Child(ui::ToolButton(ui::icons::Codepoint(ui::icons::MaterialIcons::CIRCLE)).Width(36.f).Height(36.f)
-							   .Swatch(Ink(tm.palette[size_t(k)])).Selected(m_paintTerrain == int8_t(k))
-							   .OnClick([this, k] { m_paintTerrain = m_paintTerrain == int8_t(k) ? int8_t(0) : int8_t(k); }));
-			col.Child(std::move(flow));
-			col.Child(ui::Row().Gap(6).Children({
-				ui::Button(ui::Tr("sandbox.erase.tiles")).Grow().FontSize(11.f).OnClick([this] {
-					m_editor.Checkpoint("Effacer les tuiles");
-					std::fill(m_editor.Doc().Overlay().tilemap.terrain.begin(), m_editor.Doc().Overlay().tilemap.terrain.end(), int8_t(0));
-					m_editor.Doc().Touch();
-				}),
-				ui::DangerButton(ui::Tr("sandbox.delete.grid")).Grow().FontSize(11.f).OnClick([this] {
-					m_editor.Checkpoint("Supprimer la grille de tuiles");
-					m_editor.Doc().Overlay().tilemap = TilemapLayer{};
-					m_paintTerrain = int8_t(0);
-					m_editor.Doc().Touch();
-				}),
-			}));
-		}
-		col.Child(ui::Section(ui::Tr("sandbox.reference.screen"), ui::icons::Codepoint(ui::icons::MaterialIcons::TUNE)));
-		float ref[2] = {layer.reference.x, layer.reference.y};
-		col.Child(ui::VectorField(ui::Tr("sandbox.resolution"), std::span<const float>(ref, 2), 1.f, 0, [this](int axis, float v) {
-										 m_editor.Change("Écran de référence", true);
-										 (&m_editor.Doc().Overlay().reference.x)[axis] = std::max(64.f, v);
-										 m_editor.Doc().Touch();
-									 }));
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.snap.step.shift"), ui::Slider(1.f, 100.f).Bind(m_overlaySnap).ShowValue(0, " px").Width(160.f)));
-		return col;
-	}
-	Item2D &it = *sel;
-	const uint32_t id = it.id;
-	if (m_itemEditFor != id) {
-		m_itemEditFor = id;
-		m_itemNameEdit = it.name.c_str();
-		m_itemTextEdit = it.text.c_str();
-		m_itemImageEdit = it.image.c_str();
-		m_itemFillEdit = Ink(it.fill);
-		m_itemStrokeEdit = Ink(it.stroke);
-	}
-	const auto apply = [this, id](std::function<void(Item2D &)> edit) {
-		Item2D *cur = m_editor.Doc().Overlay().Find(id);
-		if (!cur)
-			return;
-		m_editor.Change("Élément 2D", true);
-		cur = m_editor.Doc().Overlay().Find(id);
-		edit(*cur);
-		m_editor.Doc().Touch();
+	static constexpr std::array<std::tuple<std::string_view, std::string_view, MI, Shape2D>, 5> kShapes = {{
+		{"rectangle", "sandbox.rectangle", MI::CROP_SQUARE, Shape2D::Rect},
+		{"circle", "sandbox.circle", MI::RADIO_BUTTON_UNCHECKED, Shape2D::Circle},
+		{"line", "sandbox.line", MI::HORIZONTAL_RULE, Shape2D::Line},
+		{"text", "sandbox.text", MI::TEXT_FIELDS, Shape2D::Text},
+		{"image", "sandbox.image", MI::IMAGE, Shape2D::Image},
+	}};
+	const auto button = [](std::string id, MI icon, std::string tip, std::function<void()> run) {
+		return ui::ToolButton(Ico(icon)).Id("overlay." + std::move(id)).Width(30.f).Height(30.f).Shrink(0.f).Tooltip(tip).OnClick(std::move(run));
 	};
-	col.Child(ui::Section(ui::TrF("sandbox.2d.item", it.name.c_str()), ui::icons::Codepoint(ui::icons::MaterialIcons::TUNE)));
-	col.Child(ui::LineEdit().Id("item2d.name").Bind(m_itemNameEdit).Placeholder(ui::Tr("sandbox.name.for.hud")));
-	float pos[2] = {it.position.x, it.position.y};
-	col.Child(ui::VectorField(ui::Tr("sandbox.position"), std::span<const float>(pos, 2), 1.f, 0, [apply](int axis, float v) {
-									 apply([axis, v](Item2D &i) { (&i.position.x)[axis] = v; });
-								 }));
-	if (it.shape == Shape2D::Text) {
-		col.Child(ui::LineEdit().Id("item2d.text").Bind(m_itemTextEdit).Placeholder(ui::Tr("sandbox.text")));
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.size"), ui::Slider(6.f, 160.f).Value(it.fontSize).ShowValue(0).Width(160.f).OnChange([apply](float v) {
-										 apply([v](Item2D &i) { i.fontSize = v; });
-									 })));
-	} else {
-		float size[2] = {it.size.x, it.size.y};
-		const bool circle = it.shape == Shape2D::Circle;
-		col.Child(ui::VectorField(ui::Tr(it.shape == Shape2D::Line ? "sandbox.vector" : circle ? "sandbox.diameter" : "sandbox.size"), std::span<const float>(size, 2), 1.f, 0,
-								  [apply, circle](int axis, float v) {
-									  apply([axis, v, circle](Item2D &i) {
-										  if (circle)
-											  i.size = {v, v};
-										  else
-											  (&i.size.x)[axis] = v;
-									  });
-								  }));
+	const auto chosen = [this] { return m_item2D != 0; };
+	const auto several = [this] { return m_items2D.size() >= 2; };
+	ui::WidgetBuilder bar = PanelBar().Children({CommandButton("edit.undo"), CommandButton("edit.redo"), BarLine()});
+	for (const auto &[id, title, icon, shape] : kShapes)
+		bar.Child(button("add." + std::string(id), icon, std::format("{} : {}", ui::Tr("sandbox.add"), ui::Tr(title)), [this, s = shape] {
+			m_editor.Checkpoint("sandbox.add.element");
+			Layer2D &layer = m_editor.Doc().Overlay();
+			m_item2D = layer.Add(s, layer.reference * 0.5f - math::FVector2{100.f, 30.f}).id;
+			m_items2D = {m_item2D};
+			m_editor.Doc().Touch();
+		}));
+	bar.Child(BarLine());
+	bar.Child(button("front", MI::FLIP_TO_FRONT, std::string(ui::Tr("sandbox.bring.front")), [this] { EditItem2D(m_item2D, "sandbox.order.z", false, [](Item2D &i) { ++i.z; }); }).BindActive(chosen));
+	bar.Child(button("back", MI::FLIP_TO_BACK, std::string(ui::Tr("sandbox.send.back")), [this] { EditItem2D(m_item2D, "sandbox.order.z", false, [](Item2D &i) { --i.z; }); }).BindActive(chosen));
+	bar.Child(button("delete", MI::DELETE, std::string(ui::Tr("sandbox.delete.element")), [this] { DeleteItem2D(); }).BindActive(chosen));
+	bar.Child(BarLine());
+	static constexpr std::array<std::tuple<std::string_view, MI, int, int>, 6> kAligns = {{
+		{"sandbox.align.left", MI::ALIGN_HORIZONTAL_LEFT, 0, 0}, {"sandbox.center.x", MI::ALIGN_HORIZONTAL_CENTER, 0, 1}, {"sandbox.align.right", MI::ALIGN_HORIZONTAL_RIGHT, 0, 2},
+		{"sandbox.align.top", MI::ALIGN_VERTICAL_TOP, 1, 0}, {"sandbox.center.y", MI::ALIGN_VERTICAL_CENTER, 1, 1}, {"sandbox.align.bottom", MI::ALIGN_VERTICAL_BOTTOM, 1, 2},
+	}};
+	for (const auto &[title, icon, axis, mode] : kAligns)
+		bar.Child(button(std::format("align.{}.{}", axis, mode), icon, std::string(ui::Tr(title)), [this, a = axis, m = mode] { AlignItems2D(a, m); }).BindActive(several));
+	return ui::Column().Grow().MinHeight(0.f).Children({
+		std::move(bar),
+		ui::Custom([this](ui::Context &u) { DrawOverlayEditor(u.Remaining()); }).Id("overlay.canvas").Grow(),
+	});
+}
+
+// ── Inspecteur de la Vue 2D ─────────────────────────────────────────────────
+
+ui::WidgetBuilder SandboxApp::OverlayPage() {
+	const Layer2D &layer = m_editor.Doc().Overlay();
+	static constexpr std::array<std::pair<std::string_view, MI>, 5> kShapes = {{{"sandbox.rectangle", MI::CROP_SQUARE}, {"sandbox.circle", MI::RADIO_BUTTON_UNCHECKED}, {"sandbox.line", MI::HORIZONTAL_RULE}, {"sandbox.text", MI::TEXT_FIELDS}, {"sandbox.image", MI::IMAGE}}};
+	ui::WidgetBuilder page = ui::Column().Gap(8.f);
+	page.Child(Card("card.items2d", "sandbox.2d.layer", MI::LAYERS, [&] {
+		ui::WidgetBuilder col = ui::Column().Gap(1.f);
+		for (const Item2D *i : layer.DrawOrder()) {
+			const uint32_t id = i->id;
+			const auto &[title, icon] = kShapes[std::min(size_t(i->shape), kShapes.size() - 1)];
+			ui::WidgetBuilder row = ListRow(Ico(icon), i->name);
+			if (id == m_item2D)
+				row.Class("selected");
+			else if (m_items2D.contains(id))
+				row.Class("active");
+			row.Id(std::format("item2d.{}", id)).Tooltip(ui::Tr(title)).Opacity(i->visible ? 1.f : 0.6f).OnMouseEvent([this, id](const ui::PointerEvent &e) {
+				if (e.kind != ui::PointerEvent::Kind::Click || e.button != sdl3::MouseButton::Left)
+					return;
+				if (!e.Ctrl())
+					m_items2D = {id};
+				else if (!m_items2D.erase(id))
+					m_items2D.insert(id);
+				m_item2D = id;
+			});
+			row.Child(ui::Text(std::format("z {}", i->z)).Class("muted").FontSize(11.f).Shrink(0.f).PassThrough());
+			row.Child(MiniButton(i->visible ? MI::VISIBILITY : MI::VISIBILITY_OFF, ui::Tr("sandbox.visible.at.start"), [this, id] { EditItem2D(id, "sandbox.visible", false, [](Item2D &t) { t.visible = !t.visible; }); }));
+			col.Child(std::move(row));
+		}
+		if (layer.items.empty())
+			col.Child(Hint(ui::Tr("sandbox.no.2d.item")));
+		return col;
+	}, std::to_string(layer.items.size())));
+
+	const Item2D *selected = layer.Find(m_item2D);
+	if (!selected) {
+		page.Child(TilesCard());
+		page.Child(Card("card.screen2d", "sandbox.reference.screen", MI::ASPECT_RATIO, [&] {
+			const auto field = [&](std::string_view label, int axis) {
+				return AxisField(ui::Tr(label), kAxisInk[axis], 1.f, 0, " px", 64.f, 16384.f, [this, axis] { return m_editor.Doc().Overlay().reference[axis]; }, [this, axis](float v) {
+					m_editor.Change("sandbox.reference.screen", true);
+					m_editor.Doc().Overlay().reference[axis] = std::max(64.f, v);
+					m_editor.Doc().Touch();
+				});
+			};
+			return ui::Column().Gap(8.f).Children({
+				ui::Row().Gap(6.f).Children({field("sandbox.width", 0), field("sandbox.height", 1)}),
+				SliderOf(ui::Tr("sandbox.snap.step.shift"), {}, [this] { return &m_overlaySnap; }, 1.f, 100.f, 0, " px"),
+				Hint(ui::Tr("sandbox.2d.layer.help")),
+			});
+		}));
+		return page;
 	}
-	if (it.shape == Shape2D::Image)
-		col.Child(ui::LineEdit().Id("item2d.image").Bind(m_itemImageEdit).Placeholder(ui::Tr("sandbox.image.file.relative")));
-	if (it.shape == Shape2D::Rect)
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.corner.radius"), ui::Slider(0.f, 60.f).Value(it.cornerRadius).ShowValue(0).Width(160.f).OnChange([apply](float v) {
-										 apply([v](Item2D &i) { i.cornerRadius = v; });
-									 })));
-	if (it.shape != Shape2D::Line) {
-		col.Child(ui::Label(ui::Tr(it.shape == Shape2D::Image ? "sandbox.tint" : "sandbox.fill")).Color(th.textDim).FontSize(12.f));
-		col.Child(ui::ColorPicker("item2d.fill", m_itemFillEdit, 110.f));
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.opacity"), ui::Slider(0.f, 1.f).Value(it.fill.a).ShowValue(2).Width(160.f).OnChange([apply](float v) {
-										 apply([v](Item2D &i) { i.fill.a = v; });
-									 })));
-	}
-	if (it.shape != Shape2D::Text && it.shape != Shape2D::Image) {
-		col.Child(ui::Label(ui::Tr("sandbox.outline")).Color(th.textDim).FontSize(12.f));
-		col.Child(ui::ColorPicker("item2d.stroke", m_itemStrokeEdit, 90.f));
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.outline.opacity"), ui::Slider(0.f, 1.f).Value(it.stroke.a).ShowValue(2).Width(160.f).OnChange([apply](float v) {
-										 apply([v](Item2D &i) { i.stroke.a = v; });
-									 })));
-		col.Child(ui::PropertyRow(ui::Tr("sandbox.thickness"), ui::Slider(0.f, 20.f).Value(it.strokeWidth).ShowValue(1).Width(160.f).OnChange([apply](float v) {
-										 apply([v](Item2D &i) { i.strokeWidth = v; });
-									 })));
-	}
-	col.Child(ui::PropertyRow(ui::Tr("sandbox.order.z"), ui::SpinBox(-20.f, 20.f, 1.f).Value(float(it.z)).ShowValue(0).Width(140.f).OnChange([apply](float v) {
-									 apply([v](Item2D &i) { i.z = int(std::lround(v)); });
-								 })));
-	col.Child(ui::Checkbox(ui::Tr("sandbox.visible.at.start")).Selected(it.visible).OnClick([apply] {
-		apply([](Item2D &i) { i.visible = !i.visible; });
+
+	const uint32_t id = selected->id;
+	const Shape2D shape = selected->shape;
+	constexpr std::string_view kUndo = "sandbox.edit.element";
+	const auto value = [&](std::string_view label, float Item2D::*field, float lo, float hi, int decimals, std::string_view suffix = {}) {
+		return SliderOf(ui::Tr(label), std::string(kUndo), [this, id, field]() -> float * {
+			Item2D *i = m_editor.Doc().Overlay().Find(id);
+			return i ? &(i->*field) : nullptr;
+		}, lo, hi, decimals, suffix);
+	};
+	const auto text = [&](std::string name, String Item2D::*field, bool live = true) {
+		return TextField("item2d." + std::move(name), id, [this, id, field] {
+			const Item2D *i = m_editor.Doc().Overlay().Find(id);
+			return i ? std::string(i->*field) : std::string();
+		}, [this, id, field](const std::string &v) { EditItem2D(id, "sandbox.edit.element", true, [&](Item2D &i) { i.*field = String(v); }); }, live);
+	};
+	const auto axes = [&](std::string_view label, int axis, math::FVector2 Item2D::*field, float lo, bool square = false) {
+		return AxisField(ui::Tr(label), kAxisInk[axis], 1.f, 0, " px", lo, 1e5f, [this, id, field, axis] {
+			const Item2D *i = m_editor.Doc().Overlay().Find(id);
+			return i ? (i->*field)[axis] : 0.f;
+		}, [this, id, field, axis, square](float v) {
+			EditItem2D(id, "sandbox.edit.element", true, [&](Item2D &i) {
+				(i.*field)[axis] = v;
+				if (square)
+					(i.*field)[1 - axis] = v;
+			});
+		});
+	};
+	const auto color = [&](std::string name, std::string_view label, modeling::Color Item2D::*field) {
+		return ui::Column().Gap(6.f).Children({
+			ColorField("item2d." + std::move(name), ui::Tr(label), id, [this, id, field] {
+				const Item2D *i = m_editor.Doc().Overlay().Find(id);
+				return i ? i->*field : modeling::Color{};
+			}, [this, id, field](modeling::Color c) { EditItem2D(id, "sandbox.edit.element", true, [&](Item2D &i) { i.*field = {c.r, c.g, c.b, (i.*field).a}; }); }),
+			SliderOf(ui::Tr("sandbox.opacity"), std::string(kUndo), [this, id, field]() -> float * {
+				Item2D *i = m_editor.Doc().Overlay().Find(id);
+				return i ? &(i->*field).a : nullptr;
+			}, 0.f, 1.f, 2),
+		});
+	};
+	page.Child(Card("card.item2d", kShapes[std::min(size_t(shape), kShapes.size() - 1)].first, kShapes[std::min(size_t(shape), kShapes.size() - 1)].second, [&] {
+		ui::WidgetBuilder col = ui::Column().Gap(7.f);
+		col.Child(text("name", &Item2D::name).Placeholder(ui::Tr("sandbox.name.for.hud")));
+		if (shape == Shape2D::Text)
+			col.Child(text("text", &Item2D::text).Placeholder(ui::Tr("sandbox.text")));
+		if (shape == Shape2D::Image)
+			col.Child(text("image", &Item2D::image, false).Placeholder(ui::Tr("sandbox.image.file.relative")));
+		col.Child(ui::Row().Gap(6.f).Children({axes("sandbox.x", 0, &Item2D::position, -1e5f), axes("sandbox.y", 1, &Item2D::position, -1e5f)}));
+		if (shape == Shape2D::Text)
+			col.Child(value("sandbox.size", &Item2D::fontSize, 6.f, 160.f, 0, " px"));
+		else if (shape == Shape2D::Circle)
+			col.Child(axes("sandbox.diameter", 0, &Item2D::size, 1.f, true));
+		else
+			col.Child(ui::Row().Gap(6.f).Children({axes("sandbox.width", 0, &Item2D::size, shape == Shape2D::Line ? -1e5f : 1.f), axes("sandbox.height", 1, &Item2D::size, shape == Shape2D::Line ? -1e5f : 1.f)}));
+		if (shape == Shape2D::Rect)
+			col.Child(value("sandbox.corner.radius", &Item2D::cornerRadius, 0.f, 60.f, 0, " px"));
+		return col;
 	}));
-	return col;
+	page.Child(Card("card.style2d", "sandbox.appearance", MI::PALETTE, [&] {
+		ui::WidgetBuilder col = ui::Column().Gap(7.f);
+		if (shape != Shape2D::Line)
+			col.Child(color("fill", shape == Shape2D::Image ? "sandbox.tint" : "sandbox.fill", &Item2D::fill));
+		if (shape != Shape2D::Text && shape != Shape2D::Image) {
+			col.Child(color("stroke", "sandbox.outline", &Item2D::stroke));
+			col.Child(value("sandbox.thickness", &Item2D::strokeWidth, 0.f, 20.f, 1, " px"));
+		}
+		return col.Child(ui::PropertyRow(ui::Tr("sandbox.order.z"), ui::SpinBox(-100.f, 100.f, 1.f).ShowValue(0).Width(kControlWidth).Height(26.f).BindValue([this, id] {
+			const Item2D *i = m_editor.Doc().Overlay().Find(id);
+			return i ? float(i->z) : 0.f;
+		}, [this, id](float v) { EditItem2D(id, "sandbox.order.z", true, [v](Item2D &i) { i.z = int(std::lround(v)); }); })));
+	}));
+	return page;
+}
+
+/// Tuiles : décor en damier sous les éléments.
+ui::WidgetBuilder SandboxApp::TilesCard() {
+	const TilemapLayer &tiles = m_editor.Doc().Overlay().tilemap;
+	return Card("card.tiles", "sandbox.tiles", MI::GRID_ON, [&] {
+		ui::WidgetBuilder col = ui::Column().Gap(7.f);
+		if (tiles.Empty()) {
+			const auto count = [this](std::string_view label, int TileGrid::*field) {
+				return ui::PropertyRow(ui::Tr(label), ui::SpinBox(2.f, 256.f, 1.f).ShowValue(0).Width(kControlWidth).Height(26.f).BindValue([this, field] { return float(m_newTiles.*field); }, [this, field](float v) { m_newTiles.*field = std::clamp(int(std::lround(v)), 2, 256); }));
+			};
+			return col.Children({
+				Hint(ui::Tr("sandbox.tiles.help")),
+				count("sandbox.tiles.width", &TileGrid::columns),
+				count("sandbox.tiles.height", &TileGrid::rows),
+				SliderOf(ui::Tr("sandbox.tile.size"), {}, [this] { return &m_newTiles.size; }, 4.f, 256.f, 0, " px"),
+				ui::Button(ui::Tr("sandbox.create.tile.grid")).Id("tiles.create").Icon(Ico(MI::ADD)).Class("small").Class("primary").OnClick([this] {
+					m_editor.Checkpoint("sandbox.create.tile.grid");
+					Layer2D &layer = m_editor.Doc().Overlay();
+					TilemapLayer &t = layer.tilemap;
+					t.width = m_newTiles.columns;
+					t.height = m_newTiles.rows;
+					t.tileSize = m_newTiles.size;
+					t.origin = layer.reference * 0.5f - math::FVector2{float(t.width), float(t.height)} * (t.tileSize * 0.5f);
+					t.terrain.assign(size_t(t.width) * size_t(t.height), int8_t(0));
+					t.palette = {{0.f, 0.f, 0.f, 0.f}, {0.36f, 0.72f, 0.32f, 1.f}, {0.62f, 0.45f, 0.28f, 1.f}, {0.55f, 0.55f, 0.58f, 1.f}, {0.25f, 0.45f, 0.75f, 1.f}};
+					m_editor.Doc().Touch();
+				}),
+			});
+		}
+		col.Child(Hint(ui::TrF("sandbox.tile.grid.info", tiles.width, tiles.height, tiles.tileSize)));
+		ui::WidgetBuilder flow = ui::Flow().Gap(5.f);
+		for (size_t k = 1; k < tiles.palette.size(); ++k)
+			flow.Child(ui::ToolButton(Ico(MI::CIRCLE)).Id(std::format("tiles.{}", k)).Width(34.f).Height(34.f).Swatch(Ink(tiles.palette[k])).Selected(m_paintTerrain == int8_t(k)).OnClick([this, k] { m_paintTerrain = m_paintTerrain == int8_t(k) ? int8_t(0) : int8_t(k); }));
+		return col.Child(std::move(flow)).Child(ui::Row().Gap(6.f).Children({
+			SmallButton(ui::Tr("sandbox.erase.tiles"), [this] {
+				m_editor.Checkpoint("sandbox.erase.tiles");
+				std::ranges::fill(m_editor.Doc().Overlay().tilemap.terrain, int8_t(0));
+				m_editor.Doc().Touch();
+			}).Grow(),
+			SmallButton(ui::Tr("sandbox.delete.grid"), [this] {
+				m_editor.Checkpoint("sandbox.delete.grid");
+				m_editor.Doc().Overlay().tilemap = TilemapLayer{};
+				m_paintTerrain = 0;
+				m_editor.Doc().Touch();
+			}).Class("danger").Grow(),
+		}));
+	});
 }
 
 } // namespace sandbox

@@ -1,10 +1,14 @@
 // Définitions de modeling/tools.hpp
 #include <sandbox/modeling/operations.hpp>
+#include "sandbox/phrase.hpp"
+#include <sandbox/modeling/parametric/parameter.hpp>
 #include <sandbox/modeling/tools.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <numbers>
+#include <string_view>
 
 namespace modeling {
 
@@ -57,9 +61,12 @@ Option<ToolKind> ToolFromShortcut(char key) noexcept {
 	return NONE;
 }
 
-std::vector<float> ParseMeasurement(const String &text) {
+namespace {
+
+/// Ancien découpage (espaces et « x » comme séparateurs, suffixe unique m/cm/mm/°), conservé en
+/// repli pour les saisies historiques que le parseur d'expressions refuses (« 3 x 2 », « 3 2 »).
+std::vector<float> ParseMeasurementLegacy(const String &text) {
 	std::vector<float> values;
-	// Champs séparés par « ; » : un champ vide laisse sa cote libre (NaN).
 	const std::vector<String> fields = text.Split(';');
 	if (fields.size() > 1) {
 		for (const String &field : fields) {
@@ -67,7 +74,7 @@ std::vector<float> ParseMeasurement(const String &text) {
 				values.push_back(std::nanf(""));
 				continue;
 			}
-			const std::vector<float> part = ParseMeasurement(field);
+			const std::vector<float> part = ParseMeasurementLegacy(field);
 			if (part.empty())
 				return {};
 			values.insert(values.end(), part.begin(), part.end());
@@ -113,6 +120,47 @@ std::vector<float> ParseMeasurement(const String &text) {
 	if (!flush())
 		return {};
 	return values;
+}
+
+} // namespace
+
+std::vector<float> ParseMeasurement(const String &text) {
+	// Nouveau parseur : unités étendues (pieds/pouces, rad…), opérateurs et parenthèses. Les
+	// outils historiques attendent les longueurs en mètres et les angles en degrés : on convertit
+	// ici, aux frontières de l'API `Tool::Type`.
+	std::vector<float> values;
+	const std::vector<String> fields = text.Split(';');
+	bool allBlank = true;
+	bool ok = true;
+	for (const String &field : fields) {
+		const String trimmed = field.Trim();
+		if (trimmed.IsEmpty()) {
+			values.push_back(std::nanf(""));
+			continue;
+		}
+		allBlank = false;
+		const Result<Quantity, String> quantity = parametric::EvaluateLiteralExpression(std::string_view(trimmed));
+		if (quantity.IsError()) {
+			ok = false;
+			break;
+		}
+		double value = 0.0;
+		switch (quantity.Value().kind) {
+		case MeasureKind::Scalar:
+		case MeasureKind::Length: value = quantity.Value().si; break;
+		case MeasureKind::Angle: value = quantity.Value().si * 180.0 / std::numbers::pi; break;
+		case MeasureKind::Area:
+		case MeasureKind::Volume: ok = false; break;
+		}
+		if (!ok || !std::isfinite(value)) {
+			ok = false;
+			break;
+		}
+		values.push_back(static_cast<float>(value));
+	}
+	if (ok && !allBlank)
+		return values;
+	return ParseMeasurementLegacy(text);
 }
 
 String FormatLength(float meters) {
@@ -164,7 +212,7 @@ ToolResult Tool::Type(ToolContext &, const std::vector<float> &) { return {}; }
 
 ToolResult Tool::Amend(ToolContext &ctx, const std::vector<float> &values) {
 	if (!m_amend)
-		return ToolResult{false, Some(String("Aucune opération à corriger")), String()};
+		return ToolResult{false, Some(sandbox::Phrase("sandbox.msg.nothing.to.correct")), String()};
 	const auto amend = m_amend; // l'opération refaite pose sa propre correction
 	return amend(ctx, values);
 }
@@ -278,11 +326,11 @@ public:
 			ctx.selection.Clear();
 		if (e.at.edge != INVALID_ID && (e.at.kind == InferenceKind::ON_EDGE || e.at.kind == InferenceKind::MIDPOINT)) {
 			ctx.selection.ToggleEdge(e.at.edge);
-			return Done(String("Arête sélectionnée"), false);
+			return Done(sandbox::Phrase("sandbox.msg.edge.selected"), false);
 		}
 		if (e.at.face != INVALID_ID) {
 			ctx.selection.ToggleFace(e.at.face);
-			return Done(String::Format("{} face(s) sélectionnée(s)", ctx.selection.faces.size()), false);
+			return Done(sandbox::Phrase("sandbox.msg.face.s.selected", ctx.selection.faces.size()), false);
 		}
 		return Done(String(), false);
 	}
@@ -312,10 +360,10 @@ public:
 	ToolResult Click(ToolContext &ctx, const ToolEvent &e) override { return Place(ctx, e.at); }
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (m_ids.empty() || values.empty() || values[0] <= 0.f)
-			return Failed(String("Ligne : orientez la ligne puis tapez sa longueur"));
+			return Failed(sandbox::Phrase("sandbox.msg.line.aim.the.line.then.type.its.length"));
 		const Vec3 dir = m_cursor - m_chain.back();
 		if (dir.LengthSq() < EPS)
-			return Failed(String("Ligne : orientez d'abord la ligne avec la souris"));
+			return Failed(sandbox::Phrase("sandbox.msg.line.aim.the.line.with.the.mouse.first"));
 		Inference at;
 		at.kind = InferenceKind::GROUND;
 		at.point = m_chain.back() + dir.Normalized() * values[0];
@@ -329,7 +377,7 @@ public:
 		}
 		p.lines.push_back({m_chain.back(), m_cursor});
 		p.hint = String("sandbox.click.the.next.point.esc.finish");
-		p.measure = String("Longueur ") + FormatLength(m_cursor.Distance(m_chain.back()));
+		p.measure = sandbox::Phrase("sandbox.msg.length", FormatLength(m_cursor.Distance(m_chain.back())));
 		return p;
 	}
 	Option<Vec3> Anchor() const override {
@@ -350,15 +398,15 @@ private:
 		if (v == prev)
 			return Done(String(), false);
 		(void)m.AddEdge(prev, v);
-		String message = String("Arête tracée");
+		String message = sandbox::Phrase("sandbox.msg.edge.drawn");
 		// Une ligne entre deux points du contour d'une face la coupe en deux.
 		if (Option<FaceId> split = m.SplitFace(prev, v); split.IsSome())
-			message = String("Face coupée en deux");
+			message = sandbox::Phrase("sandbox.msg.face.split.in.two");
 		if (v == m_ids.front() && m_ids.size() >= 3) {
 			// Boucle refermée : une face, si les points sont coplanaires.
 			if (Option<FaceId> f = m.AddFaceFromVertices(m_ids, {}, FaceOptions{ctx.material}); f.IsSome()) {
-				message = m.Imprint(f.Unwrap()).IsSome() ? String("Face créée (empreinte sur la face)")
-														 : String("Face créée");
+				message = m.Imprint(f.Unwrap()).IsSome() ? sandbox::Phrase("sandbox.msg.face.created.imprinted.on.the.face")
+														 : sandbox::Phrase("sandbox.msg.face.created");
 			}
 			Reset();
 			return Done(message);
@@ -400,7 +448,7 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (!m_started || values.empty())
-			return Failed(String("Tracez d'abord la forme, puis tapez ses dimensions"));
+			return Failed(sandbox::Phrase("sandbox.msg.draw.the.shape.first.then.type.its.dimensions"));
 		if (Kind() == ToolKind::RECTANGLE) {
 			// « largeur;hauteur » ; une cote absente ou vide (« 2; », « ;1,5 », « 2 ») suit la souris.
 			const Vec3 d = m_cursor - m_origin;
@@ -409,11 +457,11 @@ public:
 			const float w = !std::isnan(values[0]) ? std::fabs(values[0]) : std::fabs(du);
 			const float h = values.size() > 1 && !std::isnan(values[1]) ? std::fabs(values[1]) : std::fabs(dv);
 			if (w < EPS || h < EPS)
-				return Failed(String("Rectangle : orientez-le à la souris ou tapez « largeur;hauteur »"));
+				return Failed(sandbox::Phrase("sandbox.msg.rectangle.aim.it.with.the.mouse.or.type.width"));
 			m_cursor = m_origin + m_u * (w * su) + m_v * (h * sv);
 		} else {
 			if (std::isnan(values[0]) || std::fabs(values[0]) < EPS)
-				return Failed(String::Format("{} : tapez le rayon", Name()));
+				return Failed(sandbox::Phrase("sandbox.msg.type.the.radius", Name()));
 			Vec3 d = m_cursor - m_origin;
 			if (d.LengthSq() < EPS)
 				d = m_u;
@@ -431,11 +479,11 @@ public:
 		p.lines = LoopLines(pts);
 		if (Kind() == ToolKind::RECTANGLE) {
 			const Vec3 d = m_cursor - m_origin;
-			p.measure = String("Dimensions ") + FormatLength(std::fabs(d.Dot(m_u))) + String(" × ") +
-						FormatLength(std::fabs(d.Dot(m_v)));
+			p.measure = sandbox::Phrase("sandbox.msg.dimensions", FormatLength(std::fabs(d.Dot(m_u))) + String(" × ") +
+						FormatLength(std::fabs(d.Dot(m_v))));
 			p.hint = String("sandbox.click.the.opposite.corner.or.type.width.height");
 		} else {
-			p.measure = String("Rayon ") + FormatLength(m_cursor.Distance(m_origin));
+			p.measure = sandbox::Phrase("sandbox.msg.radius.2", FormatLength(m_cursor.Distance(m_origin)));
 			p.guides.push_back({m_origin, m_cursor});
 			p.hint = String("sandbox.click.to.set.the.radius.or.type.it");
 		}
@@ -487,9 +535,9 @@ private:
 			face = m.AddFace(pts, {}, FaceOptions{ctx.material});
 		}
 		if (face.IsNone())
-			return Failed(String::Format("{} : forme trop petite", Name()));
+			return Failed(sandbox::Phrase("sandbox.msg.the.shape.is.too.small", Name()));
 		const bool imprinted = m.Imprint(face.Unwrap()).IsSome();
-		return Done(String::Format("{} créé{}", Name(), imprinted ? " (empreinte sur la face)" : ""));
+		return Done(imprinted ? sandbox::Phrase("sandbox.msg.created.imprinted.on.the.face", Name()) : sandbox::Phrase("sandbox.msg.created.2", Name()));
 	}
 
 	bool m_started = false;
@@ -519,7 +567,7 @@ public:
 	ToolResult Click(ToolContext &ctx, const ToolEvent &e) override {
 		if (!IsActive()) {
 			if (e.at.face == INVALID_ID || !ctx.model.IsAlive(e.at.face))
-				return Failed(String("Pousser/Tirer : cliquez une face"));
+				return Failed(sandbox::Phrase("sandbox.msg.push.pull.click.a.face"));
 			m_face = e.at.face;
 			m_start = e.at.point;
 			m_normal = ctx.model.Faces()[m_face].normal;
@@ -531,11 +579,11 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (values.empty())
-			return Failed(String("Pousser/Tirer : tapez une distance"));
+			return Failed(sandbox::Phrase("sandbox.msg.push.pull.type.a.distance"));
 		if (!IsActive()) {
 			// Comme SketchUp : la distance tapée s'applique à la face survolée.
 			if (m_hover == INVALID_ID || !ctx.model.IsAlive(m_hover))
-				return Failed(String("Pousser/Tirer : survolez ou cliquez une face"));
+				return Failed(sandbox::Phrase("sandbox.msg.push.pull.hover.or.click.a.face"));
 			m_face = m_hover;
 			return Commit(ctx, values[0]);
 		}
@@ -561,7 +609,7 @@ public:
 		const auto loop = LoopLines(top);
 		p.lines.insert(p.lines.end(), loop.begin(), loop.end());
 		p.polygon = top;
-		p.measure = String("Distance ") + FormatLength(m_distance);
+		p.measure = sandbox::Phrase("sandbox.msg.distance", FormatLength(m_distance));
 		p.hint = String("sandbox.click.to.set.the.distance.ctrl.keep.the.start.face");
 		return p;
 	}
@@ -583,7 +631,7 @@ private:
 		if (r.IsError())
 			return Failed(r.Error());
 		ctx.selection.Prune(ctx.model);
-		return Done(String("Pousser/Tirer de ") + FormatLength(distance));
+		return Done(sandbox::Phrase("sandbox.msg.push.pull.by", FormatLength(distance)));
 	}
 
 	FaceId m_face = INVALID_ID, m_hover = INVALID_ID;
@@ -624,7 +672,7 @@ public:
 	ToolResult Click(ToolContext &ctx, const ToolEvent &e) override {
 		if (!IsActive()) {
 			if (e.at.face == INVALID_ID || !ctx.model.IsAlive(e.at.face))
-				return Failed(String("Décalage : cliquez une face"));
+				return Failed(sandbox::Phrase("sandbox.msg.offset.click.a.face"));
 			m_face = e.at.face;
 			const PlaneInfo plane = ctx.model.FacePlane(m_face);
 			std::vector<math::FVector2> poly;
@@ -638,10 +686,10 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (values.empty())
-			return Failed(String("Décalage : tapez une distance"));
+			return Failed(sandbox::Phrase("sandbox.msg.offset.type.a.distance"));
 		if (!IsActive()) {
 			if (m_hover == INVALID_ID || !ctx.model.IsAlive(m_hover))
-				return Failed(String("Décalage : survolez ou cliquez une face"));
+				return Failed(sandbox::Phrase("sandbox.msg.offset.hover.or.click.a.face"));
 			m_face = m_hover;
 			return Commit(ctx, values[0]);
 		}
@@ -659,7 +707,7 @@ public:
 		}
 		if (auto outline = OffsetOutline(ctx.model, m_face, m_distance); outline.IsOk())
 			p.lines = LoopLines(outline.Value());
-		p.measure = String("Décalage ") + FormatLength(m_distance);
+		p.measure = sandbox::Phrase("sandbox.msg.offset", FormatLength(m_distance));
 		p.hint = String("sandbox.click.to.set.the.offset.inwards.or.outwards");
 		return p;
 	}
@@ -675,7 +723,7 @@ private:
 			m_face = face;
 			return Commit(c, sign * std::fabs(values[0]));
 		};
-		return Done(String("Décalage de ") + FormatLength(distance));
+		return Done(sandbox::Phrase("sandbox.msg.offset.by", FormatLength(distance)));
 	}
 
 	FaceId m_face = INVALID_ID, m_hover = INVALID_ID;
@@ -692,9 +740,9 @@ public:
 	void Hover(ToolContext &, const ToolEvent &e) override { m_hover = e.at.face; }
 	ToolResult Click(ToolContext &ctx, const ToolEvent &e) override {
 		if (ctx.selection.edges.empty())
-			return Failed(String("Suivez-moi : sélectionnez d'abord le chemin (arêtes), puis cliquez le profil"));
+			return Failed(sandbox::Phrase("sandbox.msg.follow.me.select.the.path.first.edges.then"));
 		if (e.at.face == INVALID_ID || !ctx.model.IsAlive(e.at.face))
-			return Failed(String("Suivez-moi : cliquez la face du profil"));
+			return Failed(sandbox::Phrase("sandbox.msg.follow.me.click.the.face.of.the.profile"));
 		auto path = ChainEdges(ctx.model, ctx.selection.edges, ctx.model.FaceCentroid(e.at.face));
 		if (path.IsError())
 			return Failed(path.Error());
@@ -702,12 +750,12 @@ public:
 		if (r.IsError())
 			return Failed(r.Error());
 		ctx.selection.Clear();
-		return Done(String("Profil balayé le long du chemin"));
+		return Done(sandbox::Phrase("sandbox.msg.profile.swept.along.the.path"));
 	}
 	ToolPreview Preview(const ToolContext &ctx) const override {
 		ToolPreview p;
-		p.hint = ctx.selection.edges.empty() ? String("Sélectionnez le chemin (outil Sélection), puis revenez ici")
-											 : String("Cliquez la face du profil à balayer");
+		p.hint = ctx.selection.edges.empty() ? sandbox::Phrase("sandbox.msg.select.the.path.select.tool.then.come.back.here")
+											 : sandbox::Phrase("sandbox.msg.click.the.face.of.the.profile.to.sweep");
 		if (m_hover != INVALID_ID && ctx.model.IsAlive(m_hover))
 			p.polygon = ctx.model.OuterPoints(m_hover);
 		for (EdgeId e : ctx.selection.edges)
@@ -736,7 +784,7 @@ public:
 		if (!m_active) {
 			m_targets = TargetVertices(ctx, e.at, &m_faces);
 			if (m_targets.empty())
-				return Failed(String("Déplacer : sélectionnez ou survolez ce qui doit bouger"));
+				return Failed(sandbox::Phrase("sandbox.msg.move.select.or.hover.what.should.move"));
 			m_active = true;
 			m_base = e.at.point;
 			m_cursor = m_base;
@@ -747,10 +795,10 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (!m_active || values.empty())
-			return Failed(String("Déplacer : orientez le déplacement puis tapez la distance"));
+			return Failed(sandbox::Phrase("sandbox.msg.move.aim.the.move.then.type.the.distance"));
 		Vec3 d = m_cursor - m_base;
 		if (d.LengthSq() < EPS)
-			return Failed(String("Déplacer : orientez d'abord le déplacement"));
+			return Failed(sandbox::Phrase("sandbox.msg.move.aim.the.move.first"));
 		return Commit(ctx, d.Normalized() * values[0]);
 	}
 	ToolPreview Preview(const ToolContext &ctx) const override {
@@ -761,7 +809,7 @@ public:
 		}
 		p.lines = MovedEdges(ctx.model, m_targets, math::FMatrix4::Translation(m_cursor - m_base));
 		p.guides.push_back({m_base, m_cursor});
-		p.measure = String("Distance ") + FormatLength(m_cursor.Distance(m_base));
+		p.measure = sandbox::Phrase("sandbox.msg.distance", FormatLength(m_cursor.Distance(m_base)));
 		p.hint = String("sandbox.click.the.end.point.ctrl.copy");
 		return p;
 	}
@@ -783,16 +831,16 @@ private:
 			};
 		if (copy) {
 			if (faces.empty())
-				return Failed(String("Copier : sélectionnez des faces"));
+				return Failed(sandbox::Phrase("sandbox.msg.copy.select.faces"));
 			const Model part = ExtractFaces(ctx.model, faces);
 			const std::vector<FaceId> added = ctx.model.Append(part, math::FMatrix4::Translation(delta));
 			ctx.selection.Clear();
 			ctx.selection.faces = added;
-			return Done(String("Copie déplacée de ") + FormatLength(delta.Length()));
+			return Done(sandbox::Phrase("sandbox.msg.copy.moved.by", FormatLength(delta.Length())));
 		}
 		Move(ctx.model, targets, delta);
 		ctx.selection.Prune(ctx.model);
-		return Done(String("Déplacement de ") + FormatLength(delta.Length()));
+		return Done(sandbox::Phrase("sandbox.msg.moved.by", FormatLength(delta.Length())));
 	}
 
 	bool m_active = false, m_copy = false;
@@ -822,7 +870,7 @@ public:
 		if (m_step == 0) {
 			m_targets = TargetVertices(ctx, e.at);
 			if (m_targets.empty())
-				return Failed(String("Rotation : sélectionnez ou survolez ce qui doit tourner"));
+				return Failed(sandbox::Phrase("sandbox.msg.rotate.select.or.hover.what.should.turn"));
 			m_center = e.at.point;
 			m_axis = e.at.face != INVALID_ID ? e.at.planeNormal : Vec3{0.f, 1.f, 0.f};
 			m_step = 1;
@@ -832,7 +880,7 @@ public:
 		if (m_step == 1) {
 			const Vec3 d = p - m_center;
 			if (d.LengthSq() < EPS)
-				return Failed(String("Rotation : cliquez une direction de référence"));
+				return Failed(sandbox::Phrase("sandbox.msg.rotate.click.a.reference.direction"));
 			m_reference = d.Normalized();
 			m_step = 2;
 			m_angle = 0.f;
@@ -842,7 +890,7 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (m_step != 2 || values.empty())
-			return Failed(String("Rotation : placez le centre et la référence, puis tapez l'angle (°)"));
+			return Failed(sandbox::Phrase("sandbox.msg.rotate.set.the.centre.and.the.reference.then"));
 		return Commit(ctx, values[0] * math::PI / 180.f);
 	}
 	ToolPreview Preview(const ToolContext &ctx) const override {
@@ -858,7 +906,7 @@ public:
 		}
 		p.guides.push_back({m_center, m_cursor});
 		p.lines = MovedEdges(ctx.model, m_targets, Matrix(m_angle));
-		p.measure = String("Angle ") + FormatAngle(m_angle);
+		p.measure = sandbox::Phrase("sandbox.msg.angle", FormatAngle(m_angle));
 		p.hint = String("sandbox.click.to.set.the.angle.or.type.it.in.degrees");
 		return p;
 	}
@@ -895,7 +943,7 @@ private:
 		};
 		Rotate(ctx.model, targets, center, axis, angle);
 		ctx.selection.Prune(ctx.model);
-		return Done(String("Rotation de ") + FormatAngle(angle));
+		return Done(sandbox::Phrase("sandbox.msg.rotated.by", FormatAngle(angle)));
 	}
 
 	int m_step = 0;
@@ -922,7 +970,7 @@ public:
 		if (!m_active) {
 			m_targets = TargetVertices(ctx, e.at);
 			if (m_targets.empty())
-				return Failed(String("Échelle : sélectionnez ou survolez ce qui doit changer de taille"));
+				return Failed(sandbox::Phrase("sandbox.msg.scale.select.or.hover.what.should.change.size"));
 			math::FAABB box{{1e30f, 1e30f, 1e30f}, {-1e30f, -1e30f, -1e30f}};
 			for (VertexId v : m_targets) {
 				box.min = math::Min(box.min, ctx.model.Position(v));
@@ -940,7 +988,7 @@ public:
 	}
 	ToolResult Type(ToolContext &ctx, const std::vector<float> &values) override {
 		if (!m_active || values.empty() || std::fabs(values[0]) < EPS)
-			return Failed(String("Échelle : tapez un facteur non nul"));
+			return Failed(sandbox::Phrase("sandbox.msg.scale.type.a.non.zero.factor"));
 		return Commit(ctx, values[0]);
 	}
 	ToolPreview Preview(const ToolContext &ctx) const override {
@@ -953,7 +1001,7 @@ public:
 								 math::FMatrix4::Translation(m_center * -1.f);
 		p.lines = MovedEdges(ctx.model, m_targets, m);
 		p.guides.push_back({m_center, m_start});
-		p.measure = String::Format("Facteur {:.2f}", double(m_factor)).Replace('.', ',');
+		p.measure = sandbox::Phrase("sandbox.msg.factor", String::Format("{:.2f}", double(m_factor)).Replace('.', ','));
 		p.hint = String("sandbox.click.to.set.the.factor.or.type.it");
 		return p;
 	}
@@ -969,17 +1017,17 @@ private:
 		const Vec3 center = m_center;
 		Reset();
 		if (std::fabs(factor) < EPS)
-			return Failed(String("Échelle : facteur nul"));
+			return Failed(sandbox::Phrase("sandbox.msg.scale.zero.factor"));
 		m_amend = [this, targets, center](ToolContext &c, const std::vector<float> &values) {
 			if (std::fabs(values[0]) < EPS)
-				return Failed(String("Échelle : facteur nul"));
+				return Failed(sandbox::Phrase("sandbox.msg.scale.zero.factor"));
 			m_targets = targets;
 			m_center = center;
 			return Commit(c, values[0]);
 		};
 		Scale(ctx.model, targets, center, {factor, factor, factor});
 		ctx.selection.Prune(ctx.model);
-		return Done(String::Format("Échelle × {:.2f}", double(factor)).Replace('.', ','));
+		return Done(sandbox::Phrase("sandbox.msg.scale", String::Format("{:.2f}", double(factor)).Replace('.', ',')));
 	}
 
 	bool m_active = false;
@@ -1000,12 +1048,12 @@ public:
 		if (e.at.edge != INVALID_ID && (e.at.kind == InferenceKind::ON_EDGE || e.at.kind == InferenceKind::MIDPOINT)) {
 			Erase(ctx.model, {e.at.edge});
 			ctx.selection.Prune(ctx.model);
-			return Done(String("Arête effacée"));
+			return Done(sandbox::Phrase("sandbox.msg.edge.deleted"));
 		}
 		if (e.at.face != INVALID_ID && ctx.model.IsAlive(e.at.face)) {
 			Erase(ctx.model, {}, {e.at.face});
 			ctx.selection.Prune(ctx.model);
-			return Done(String("Face effacée"));
+			return Done(sandbox::Phrase("sandbox.msg.face.deleted"));
 		}
 		return Done(String(), false);
 	}
@@ -1033,15 +1081,15 @@ public:
 	void Hover(ToolContext &, const ToolEvent &e) override { m_hover = e.at.face; }
 	ToolResult Click(ToolContext &ctx, const ToolEvent &e) override {
 		if (e.at.face == INVALID_ID || !ctx.model.IsAlive(e.at.face))
-			return Failed(String("Peinture : cliquez une face"));
+			return Failed(sandbox::Phrase("sandbox.msg.paint.click.a.face"));
 		// Ctrl : toutes les faces sélectionnées.
 		if (e.ctrl && !ctx.selection.faces.empty()) {
 			for (FaceId f : ctx.selection.faces)
 				Paint(ctx.model, f, ctx.material);
-			return Done(String::Format("{} face(s) peinte(s)", ctx.selection.faces.size()));
+			return Done(sandbox::Phrase("sandbox.msg.face.s.painted", ctx.selection.faces.size()));
 		}
 		Paint(ctx.model, e.at.face, ctx.material);
-		return Done(String("Face peinte"));
+		return Done(sandbox::Phrase("sandbox.msg.face.painted"));
 	}
 	ToolPreview Preview(const ToolContext &ctx) const override {
 		ToolPreview p;
@@ -1070,18 +1118,18 @@ public:
 		}
 		m_active = false;
 		m_last = e.at.point.Distance(m_start);
-		return Done(String("Distance mesurée : ") + FormatLength(m_last), false);
+		return Done(sandbox::Phrase("sandbox.msg.measured.distance", FormatLength(m_last)), false);
 	}
 	ToolPreview Preview(const ToolContext &) const override {
 		ToolPreview p;
 		if (!m_active) {
 			p.hint = String("sandbox.click.the.first.point.to.measure");
 			if (m_last > 0.f)
-				p.measure = String("Dernière mesure ") + FormatLength(m_last);
+				p.measure = sandbox::Phrase("sandbox.msg.last.measure", FormatLength(m_last));
 			return p;
 		}
 		p.guides.push_back({m_start, m_cursor});
-		p.measure = String("Distance ") + FormatLength(m_cursor.Distance(m_start));
+		p.measure = sandbox::Phrase("sandbox.msg.distance", FormatLength(m_cursor.Distance(m_start)));
 		p.hint = String("sandbox.click.the.second.point");
 		return p;
 	}

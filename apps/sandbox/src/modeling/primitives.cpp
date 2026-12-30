@@ -1,5 +1,6 @@
 // Définitions de modeling/primitives.hpp
 #include <sandbox/modeling/operations.hpp>
+#include "sandbox/phrase.hpp"
 #include <sandbox/modeling/primitives.hpp>
 
 namespace modeling {
@@ -41,7 +42,7 @@ Result<std::vector<FaceId>, String> AddPyramid(Model &model, float baseSize, flo
 											   const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (baseSize <= 0.f || height <= 0.f)
-			return Some(String("Pyramide : dimensions positives attendues"));
+			return Some(sandbox::Phrase("sandbox.msg.pyramid.positive.dimensions.expected"));
 		const float h = baseSize * 0.5f;
 		const Vec3 apex{0.f, height, 0.f};
 		const Vec3 base[4] = {{-h, 0, -h}, {h, 0, -h}, {h, 0, h}, {-h, 0, h}};
@@ -61,7 +62,7 @@ Result<std::vector<FaceId>, String> AddHalfSphere(Model &model, float radius, in
 												  const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (radius <= 0.f)
-			return Some(String("Demi-sphère : rayon positif attendu"));
+			return Some(sandbox::Phrase("sandbox.msg.half.sphere.positive.radius.expected"));
 		std::vector<math::FVector2> profile;
 		stacks = math::Max(stacks, 2);
 		for (int i = 0; i <= stacks; ++i) {
@@ -86,7 +87,7 @@ Result<std::vector<FaceId>, String> AddCapsule(Model &model, float radius, float
 											   const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (radius <= 0.f || height < 0.f)
-			return Some(String("Capsule : rayon positif et hauteur ≥ 0 attendus"));
+			return Some(sandbox::Phrase("sandbox.msg.capsule.positive.radius.and.height.0.expected"));
 		stacks = math::Max(stacks, 2);
 		std::vector<math::FVector2> profile;
 		for (int i = stacks; i >= 0; --i) { // hémisphère bas : du pôle à l'équateur
@@ -110,7 +111,7 @@ Result<std::vector<FaceId>, String> AddCapsule(Model &model, float radius, float
 Result<std::vector<FaceId>, String> AddStairs(Model &model, const Vec3 &size, int steps, const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (Option<String> e = Check(size.x > 0.f && size.y > 0.f && size.z > 0.f && steps >= 1,
-									 "Escalier : dimensions positives et au moins une marche attendues");
+									 "sandbox.msg.stairs.positive.dimensions.and.at.least.one");
 			e.IsSome())
 			return e;
 		// Profil en dents de scie dans le plan x = -largeur/2, extrudé vers +x.
@@ -123,7 +124,7 @@ Result<std::vector<FaceId>, String> AddStairs(Model &model, const Vec3 &size, in
 		}
 		Option<FaceId> f = m.AddFace(profile);
 		if (f.IsNone())
-			return Some(String("Escalier : profil dégénéré"));
+			return Some(sandbox::Phrase("sandbox.msg.stairs.degenerate.profile"));
 		const float dir = m.Faces()[f.Unwrap()].normal.x > 0.f ? 1.f : -1.f;
 		auto top = PushPull(m, f.Unwrap(), size.x * dir);
 		return top.IsError() ? Some(top.Error()) : Option<String>(NONE);
@@ -134,7 +135,7 @@ Result<std::vector<FaceId>, String> AddSpiralStairs(Model &model, float innerRad
 													int steps, float totalAngle, const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (innerRadius < 0.f || outerRadius <= innerRadius || height <= 0.f || steps < 1)
-			return Some(String("Escalier hélicoïdal : rayons croissants, hauteur positive et marches attendus"));
+			return Some(sandbox::Phrase("sandbox.msg.spiral.stairs.increasing.radii.a.positive"));
 		const float rise = height / float(steps), sweep = totalAngle / float(steps);
 		for (int i = 0; i < steps; ++i) {
 			// Secteur d'anneau au niveau de la marche, tiré de la hauteur d'une marche.
@@ -154,7 +155,7 @@ Result<std::vector<FaceId>, String> AddSpiralStairs(Model &model, float innerRad
 				sector.push_back({0.f, y, 0.f});
 			Option<FaceId> f = m.AddFace(sector);
 			if (f.IsNone())
-				return Some(String("Escalier hélicoïdal : marche dégénérée"));
+				return Some(sandbox::Phrase("sandbox.msg.spiral.stairs.degenerate.step"));
 			if (m.Faces()[f.Unwrap()].normal.y < 0.f)
 				m.FlipFace(f.Unwrap());
 			if (auto top = PushPull(m, f.Unwrap(), rise); top.IsError())
@@ -169,7 +170,7 @@ Result<std::vector<FaceId>, String> AddArch(Model &model, float width, float thi
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		const float outer = width * 0.5f, inner = outer - thickness;
 		if (width <= 0.f || thickness <= 0.f || inner <= 0.f || depth <= 0.f)
-			return Some(String("Arche : largeur, épaisseur (< largeur/2) et profondeur positives attendues"));
+			return Some(sandbox::Phrase("sandbox.msg.arch.positive.width.thickness.width.2.and.depth"));
 		segments = math::Max(segments, 2);
 		const float start = 0.5f * (math::PI - angle);
 		std::vector<Vec3> outline;
@@ -183,7 +184,7 @@ Result<std::vector<FaceId>, String> AddArch(Model &model, float width, float thi
 		}
 		Option<FaceId> f = m.AddFace(outline);
 		if (f.IsNone())
-			return Some(String("Arche : profil dégénéré"));
+			return Some(sandbox::Phrase("sandbox.msg.arch.degenerate.profile"));
 		if (m.Faces()[f.Unwrap()].normal.z > 0.f)
 			m.FlipFace(f.Unwrap());
 		if (auto top = PushPull(m, f.Unwrap(), -depth); top.IsError())
@@ -197,11 +198,11 @@ Result<std::vector<FaceId>, String> AddArch(Model &model, float width, float thi
 Result<std::vector<FaceId>, String> AddRamp(Model &model, const Vec3 &size, const PrimitiveOptions &options) {
 	return Place(model, options, [&](Model &m) -> Option<String> {
 		if (size.x <= 0.f || size.y <= 0.f || size.z <= 0.f)
-			return Some(String("Rampe : dimensions positives attendues"));
+			return Some(sandbox::Phrase("sandbox.msg.ramp.positive.dimensions.expected"));
 		const float x = -size.x * 0.5f;
 		Option<FaceId> f = m.AddFace({{x, 0, 0}, {x, 0, size.z}, {x, size.y, size.z}});
 		if (f.IsNone())
-			return Some(String("Rampe : profil dégénéré"));
+			return Some(sandbox::Phrase("sandbox.msg.ramp.degenerate.profile"));
 		const float dir = m.Faces()[f.Unwrap()].normal.x > 0.f ? 1.f : -1.f;
 		auto top = PushPull(m, f.Unwrap(), size.x * dir);
 		return top.IsError() ? Some(top.Error()) : Option<String>(NONE);

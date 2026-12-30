@@ -1,5 +1,7 @@
 #include "sandbox/game/session.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -63,7 +65,7 @@ void RegisterEngineClasses(script::Interpreter &interp, GameSession *game = null
 	using R = Result<Value, std::string>;
 	// Instance créée par un script (`Porte()`) : pas de groupe derrière.
 	const auto ready = [](const auto &h) -> bool { return h.game != nullptr; };
-	const auto orphan = [] { return R(Err(std::string("instance sans groupe (créée par le script)"))); };
+	const auto orphan = [] { return R(Err(std::string(i18n::Msg("sandbox.msg.instance.without.a.group.created.by.the.script")))); };
 	const auto behaviour = script::ClassBinder<GroupHandle>(interp, "Behaviour")
 		.Method("name", [=](GroupHandle &g) -> R { return ready(g) ? R(Ok(Value(g.game->NameOf(g.id)))) : orphan(); })
 		.Method("position", [=](GroupHandle &g) -> R { return ready(g) ? R(Ok(ListOf(g.game->CenterOf(g.id)))) : orphan(); })
@@ -131,7 +133,7 @@ void RegisterEngineClasses(script::Interpreter &interp, GameSession *game = null
 			return Ok(Value());
 		const EntityId id = game->FindByName(args[0].AsString());
 		if (!id)
-			return Err(std::format("groupe « {} » introuvable", args[0].AsString()));
+			return Err(i18n::Msg("sandbox.msg.group.not.found.2", args[0].AsString()));
 		for (auto &[native, state] : inst.states) // toutes les bases du groupe visent ce nœud
 			if (native->name != "Scene" && native->name != "Widget")
 				state = std::make_shared<GroupHandle>(GroupHandle{game, id});
@@ -177,7 +179,7 @@ void RegisterEngineClasses(script::Interpreter &interp, GameSession *game = null
 				return orphan();
 			const auto c = ParseColor(color);
 			if (!c)
-				return Err(std::format("couleur « {} » invalide (#rrggbb attendu)", color));
+				return Err(i18n::Msg("sandbox.msg.invalid.colour.rrggbb.expected", color));
 			g.game->SetLightColor(g.id, *c);
 			return Ok(Value());
 		});
@@ -499,7 +501,7 @@ public:
 				[this](std::string_view item, std::string_view color) -> Result<Value, std::string> {
 					const auto c = ParseColor(color);
 					if (!c)
-						return Err(std::format("couleur « {} » invalide (#rrggbb attendu)", color));
+						return Err(i18n::Msg("sandbox.msg.invalid.colour.rrggbb.expected", color));
 					if (Item2D *i = m_game.HudItem(item))
 						(i->shape == Shape2D::Line ? i->stroke : i->fill) = *c;
 					return Ok(Value());
@@ -514,7 +516,7 @@ public:
 				return Ok(fallback);
 			if (const auto c = ParseColor(*text))
 				return Ok(*c);
-			return Err(std::format("couleur « {} » invalide (#rrggbb attendu)", *text));
+			return Err(i18n::Msg("sandbox.msg.invalid.colour.rrggbb.expected", *text));
 		};
 		const auto draw = [this, colorOr](Shape2D shape, math::FVector2 at, math::FVector2 size, const std::optional<std::string> &color,
 										  modeling::Color fallback) -> Result<Item2D, std::string> {
@@ -600,7 +602,7 @@ public:
 			std::string names;
 			for (const script::Value &c : candidates)
 				names += (names.empty() ? "" : ", ") + c.AsClass()->name;
-			Fail(script::ScriptError{std::format("plusieurs classes {} possibles : {}", root, names), m_name, 0, 0});
+			Fail(script::ScriptError{i18n::Msg("sandbox.msg.several.classes.are.possible", root, names), m_name, 0, 0});
 			return false;
 		}
 		const auto hook = [&](std::string_view name) { return m_self.IsNil() ? m_interp.GetGlobal(name) : m_interp.Method(m_self, name); };
@@ -747,7 +749,7 @@ GameSession::GameSession(const Document &doc, const math::FVector3 &eye, const m
 	// Scripts (après la création de tous les groupes : game.position(nom) les trouve tous) ;
 	// celui de la scène d'abord.
 	if (!m_settings.script.IsEmpty())
-		if (auto s = std::make_unique<EntityScript>(*this, 0, "scène"); s->Load(m_settings.script, m_settings.params))
+		if (auto s = std::make_unique<EntityScript>(*this, 0, i18n::Msg("sandbox.msg.scene")); s->Load(m_settings.script, m_settings.params))
 			m_scripts.push_back(std::move(s));
 	for (const Entity &e : doc.Entities())
 		if (doc.IsVisible(e) && !e.behavior.script.IsEmpty()) {
@@ -1015,7 +1017,7 @@ std::unordered_map<std::string, std::string> ExportComments(std::string_view sou
 
 Result<std::string, std::string> GameSession::LoadModule(std::string_view name) const {
 	if (!m_modules)
-		return Err(std::string("aucun projet : pas de modules de script"));
+		return Err(std::string(i18n::Msg("sandbox.msg.no.project.no.script.module")));
 	return m_modules(name);
 }
 
@@ -1099,7 +1101,7 @@ math::FVector3 GameSession::RotationOf(EntityId id) const {
 
 std::string GameSession::NameOf(EntityId id) const {
 	const Actor *a = Find(id);
-	return a ? a->name : std::string("décor");
+	return a ? a->name : std::string(i18n::Msg("sandbox.msg.scenery"));
 }
 
 math::FVector3 GameSession::CenterOf(EntityId id) const {
@@ -1222,7 +1224,7 @@ void GameSession::Destroy(Actor &a) {
 	a.visible = false;
 	if (!a.behavior.sound.IsEmpty())
 		TriggerSound(a, SoundTrigger::Script); // son de rupture
-	Say(std::format("« {} » s'est brisé", a.name));
+	Say(i18n::Msg("sandbox.msg.broke", a.name));
 }
 
 void GameSession::Triggered(Actor &zone, UserId other) {
@@ -1390,7 +1392,7 @@ void GameSession::Update(float dt, const GameInput &input) {
 		physics::Body &p = m_physics.GetBody(m_player);
 		p.center = m_spawn;
 		p.velocity = {};
-		Say("Retour au point de départ");
+		Say(i18n::Msg("sandbox.msg.back.to.the.starting.point"));
 	}
 	// Visée et action (E).
 	const sdl3::Camera3D cam = Camera();

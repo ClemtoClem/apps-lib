@@ -1,6 +1,8 @@
 // Définitions de modeling/operations.hpp
 #include <sandbox/modeling/operations.hpp>
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -76,7 +78,7 @@ bool NeighboursPerpendicular(const Model &model, FaceId face) {
 
 Result<FaceId, String> PushPull(Model &model, FaceId face, float distance, const PushPullOptions &options) {
 	if (!model.IsAlive(face))
-		return Err(String("Pousser/Tirer : face inexistante"));
+		return Err(sandbox::Phrase("sandbox.msg.push.pull.missing.face"));
 	if (std::fabs(distance) < 1e-6f)
 		return Ok(face);
 	const Face source = model.Faces()[face];
@@ -93,7 +95,7 @@ Result<FaceId, String> PushPull(Model &model, FaceId face, float distance, const
 		const math::FAABB box = model.Bounds();
 		const float extent = (box.max - box.min).Length();
 		if (distance < 0.f && -distance >= extent)
-			return Err(String("Pousser/Tirer : la distance traverse tout le solide"));
+			return Err(sandbox::Phrase("sandbox.msg.push.pull.the.distance.goes.through.the.whole"));
 		model.TransformVertices(verts, math::FMatrix4::Translation(offset));
 		model.WeldVertices();
 		return Ok(face);
@@ -137,7 +139,7 @@ Result<FaceId, String> PushPull(Model &model, FaceId face, float distance, const
 
 	Option<FaceId> top = model.AddFaceFromVertices(topOuter, topHoles, FaceOptions{source.material, source.layer});
 	if (top.IsNone())
-		return Err(String("Pousser/Tirer : face d'arrivée dégénérée"));
+		return Err(sandbox::Phrase("sandbox.msg.push.pull.degenerate.end.face"));
 	const float topSign = carve ? 1.f : sign;
 	if (model.Faces()[top.Unwrap()].normal.Dot(n) * topSign < 0.f)
 		model.FlipFace(top.Unwrap());
@@ -171,7 +173,7 @@ Result<FaceId, String> PushPull(Model &model, FaceId face, float distance, const
 
 Result<std::vector<Vec3>, String> OffsetOutline(const Model &model, FaceId face, float distance) {
 	if (!model.IsAlive(face))
-		return Err(String("Décalage : face inexistante"));
+		return Err(sandbox::Phrase("sandbox.msg.offset.missing.face"));
 	if (std::fabs(distance) < 1e-6f)
 		return Ok(model.OuterPoints(face));
 	const Face source = model.Faces()[face];
@@ -189,7 +191,7 @@ Result<std::vector<Vec3>, String> OffsetOutline(const Model &model, FaceId face,
 		const math::FVector2 prev = poly[(i + n - 1) % n], cur = poly[i], next = poly[(i + 1) % n];
 		math::FVector2 d0 = cur - prev, d1 = next - cur;
 		if (d0.LengthSq() < 1e-12f || d1.LengthSq() < 1e-12f)
-			return Err(String("Décalage : contour dégénéré"));
+			return Err(sandbox::Phrase("sandbox.msg.offset.degenerate.outline"));
 		d0 = d0.Normalized();
 		d1 = d1.Normalized();
 		const math::FVector2 n0{-d0.y, d0.x}, n1{-d1.y, d1.x};
@@ -205,13 +207,13 @@ Result<std::vector<Vec3>, String> OffsetOutline(const Model &model, FaceId face,
 	}
 	const float before = SignedArea(poly), after = SignedArea(shifted);
 	if (after <= 0.f || (distance > 0.f && after >= before) || (distance < 0.f && after <= before))
-		return Err(String("Décalage : distance trop grande pour ce contour"));
+		return Err(sandbox::Phrase("sandbox.msg.offset.the.distance.is.too.large.for.this"));
 	// Les côtés décalés ne doivent pas s'être retournés.
 	for (size_t i = 0; i < n; ++i) {
 		const math::FVector2 a = poly[(i + 1) % n] - poly[i];
 		const math::FVector2 b = shifted[(i + 1) % n] - shifted[i];
 		if (a.Dot(b) <= 0.f)
-			return Err(String("Décalage : distance trop grande pour ce contour"));
+			return Err(sandbox::Phrase("sandbox.msg.offset.the.distance.is.too.large.for.this"));
 	}
 
 	std::vector<Vec3> out;
@@ -222,7 +224,7 @@ Result<std::vector<Vec3>, String> OffsetOutline(const Model &model, FaceId face,
 
 Result<FaceId, String> Offset(Model &model, FaceId face, float distance) {
 	if (!model.IsAlive(face))
-		return Err(String("Décalage : face inexistante"));
+		return Err(sandbox::Phrase("sandbox.msg.offset.missing.face"));
 	if (std::fabs(distance) < 1e-6f)
 		return Ok(face);
 	Result<std::vector<Vec3>, String> outline = OffsetOutline(model, face, distance);
@@ -237,7 +239,7 @@ Result<FaceId, String> Offset(Model &model, FaceId face, float distance) {
 		Option<FaceId> inner =
 			model.AddFaceFromVertices(loop, source.holes, FaceOptions{source.material, source.layer});
 		if (inner.IsNone())
-			return Err(String("Décalage : face intérieure dégénérée"));
+			return Err(sandbox::Phrase("sandbox.msg.offset.degenerate.inner.face"));
 		Loop hole = loop;
 		std::reverse(hole.begin(), hole.end());
 		model.Faces()[face].holes = {hole};
@@ -247,7 +249,7 @@ Result<FaceId, String> Offset(Model &model, FaceId face, float distance) {
 	Option<FaceId> ring =
 		model.AddFaceFromVertices(loop, {source.outer}, FaceOptions{source.material, source.layer});
 	if (ring.IsNone())
-		return Err(String("Décalage : anneau dégénéré"));
+		return Err(sandbox::Phrase("sandbox.msg.offset.degenerate.ring"));
 	if (model.Faces()[ring.Unwrap()].normal.Dot(source.normal) < 0.f)
 		model.FlipFace(ring.Unwrap());
 	return Ok(ring.Unwrap());
@@ -255,20 +257,20 @@ Result<FaceId, String> Offset(Model &model, FaceId face, float distance) {
 
 Result<FaceId, String> FollowMe(Model &model, FaceId profile, const std::vector<Vec3> &pathIn) {
 	if (!model.IsAlive(profile))
-		return Err(String("Suivez-moi : profil inexistant"));
+		return Err(sandbox::Phrase("sandbox.msg.follow.me.missing.profile"));
 	std::vector<Vec3> path;
 	for (const Vec3 &p : pathIn)
 		if (path.empty() || path.back().DistanceSq(p) > 1e-10f)
 			path.push_back(p);
 	if (path.size() < 2)
-		return Err(String("Suivez-moi : le chemin doit avoir au moins deux points"));
+		return Err(sandbox::Phrase("sandbox.msg.follow.me.the.path.needs.at.least.two.points"));
 	const bool closed = path.size() > 3 && path.front().DistanceSq(path.back()) < 1e-8f;
 	if (closed)
 		path.pop_back();
 	const size_t count = path.size();
 	const Face source = model.Faces()[profile];
 	if (!source.holes.empty())
-		return Err(String("Suivez-moi : profil avec trous non pris en charge"));
+		return Err(sandbox::Phrase("sandbox.msg.follow.me.profiles.with.holes.are.not.supported"));
 
 	auto direction = [&](size_t i) { // segment i → i+1
 		return (path[(i + 1) % count] - path[i % count]).Normalized();
@@ -348,7 +350,7 @@ Result<FaceId, String> FollowMe(Model &model, FaceId profile, const std::vector<
 	Loop endLoop = ids.back();
 	Option<FaceId> end = model.AddFaceFromVertices(endLoop, {}, FaceOptions{source.material, source.layer});
 	if (end.IsNone())
-		return Err(String("Suivez-moi : extrémité dégénérée"));
+		return Err(sandbox::Phrase("sandbox.msg.follow.me.degenerate.end"));
 	if (model.Faces()[end.Unwrap()].normal.Dot(direction(count - 2)) < 0.f)
 		model.FlipFace(end.Unwrap());
 	return Ok(end.Unwrap());
@@ -357,11 +359,11 @@ Result<FaceId, String> FollowMe(Model &model, FaceId profile, const std::vector<
 Result<FaceId, String> Extrude(Model &model, const std::vector<Vec3> &outline, const Vec3 &vector, uint32_t material) {
 	Option<FaceId> base = model.AddFace(outline, {}, FaceOptions{material});
 	if (base.IsNone())
-		return Err(String("Extrusion : contour dégénéré ou non plan"));
+		return Err(sandbox::Phrase("sandbox.msg.extrusion.degenerate.or.non.planar.outline"));
 	const Vec3 n = model.Faces()[base.Unwrap()].normal;
 	const float along = vector.Dot(n);
 	if (std::fabs(along) < 1e-6f)
-		return Err(String("Extrusion : direction parallèle au contour"));
+		return Err(sandbox::Phrase("sandbox.msg.extrusion.direction.parallel.to.the.outline"));
 	// Direction quelconque : suivez-moi sur un chemin d'un segment.
 	if ((vector - n * along).LengthSq() > 1e-10f) {
 		const Vec3 c = model.FaceCentroid(base.Unwrap());
@@ -373,7 +375,7 @@ Result<FaceId, String> Extrude(Model &model, const std::vector<Vec3> &outline, c
 Result<std::vector<FaceId>, String> Revolve(Model &model, const Vec3 &origin, const Vec3 &axisIn,
 											const std::vector<math::FVector2> &profile, const RevolveOptions &options) {
 	if (profile.size() < 2)
-		return Err(String("Révolution : le profil doit avoir au moins deux points"));
+		return Err(sandbox::Phrase("sandbox.msg.revolve.the.profile.needs.at.least.two.points"));
 	const PlaneInfo frame = PlaneInfo::Make(origin, axisIn);
 	const Vec3 axis = frame.normal;
 	const int segments = math::Max(options.segments, 3);
@@ -452,7 +454,7 @@ Result<std::vector<Vec3>, String> ChainEdges(const Model &model, const std::vect
 		if (model.IsEdgeAlive(e) && std::find(alive.begin(), alive.end(), e) == alive.end())
 			alive.push_back(e);
 	if (alive.empty())
-		return Err(String("Chemin : aucune arête sélectionnée"));
+		return Err(sandbox::Phrase("sandbox.msg.path.no.edge.selected"));
 	auto degree = [&](VertexId v) {
 		int d = 0;
 		for (EdgeId e : alive)
@@ -468,7 +470,7 @@ Result<std::vector<Vec3>, String> ChainEdges(const Model &model, const std::vect
 		for (VertexId v : {model.Edges()[e].a, model.Edges()[e].b}) {
 			const int d = degree(v);
 			if (d > 2)
-				return Err(String("Chemin : les arêtes se ramifient"));
+				return Err(sandbox::Phrase("sandbox.msg.path.the.edges.branch"));
 			if (d == 1) {
 				open = true;
 				const float dist = model.Position(v).DistanceSq(near);
@@ -491,7 +493,7 @@ Result<std::vector<Vec3>, String> ChainEdges(const Model &model, const std::vect
 				break;
 			}
 		if (next == SIZE_MAX)
-			return Err(String("Chemin : les arêtes ne forment pas une chaîne continue"));
+			return Err(sandbox::Phrase("sandbox.msg.path.the.edges.do.not.form.a.continuous.chain"));
 		used[next] = true;
 		cur = model.Edges()[alive[next]].Other(cur);
 		path.push_back(model.Position(cur));
@@ -633,6 +635,7 @@ struct CsgPolygon {
 	std::vector<Vec3> vertices;
 	CsgPlane plane;
 	uint32_t material = INVALID_ID;
+	uint64_t tag = 0; ///< nom persistant de la face d'origine
 	void Flip() {
 		std::reverse(vertices.begin(), vertices.end());
 		plane.normal = plane.normal * -1.f;
@@ -693,6 +696,7 @@ void SplitPolygon(const CsgPlane &plane, const CsgPolygon &poly, std::vector<Csg
 			p.vertices = std::move(f);
 			if (CsgPlaneOf(p.vertices, p.plane)) {
 				p.material = poly.material;
+				p.tag = poly.tag;
 				front.push_back(std::move(p));
 			}
 		}
@@ -701,6 +705,7 @@ void SplitPolygon(const CsgPlane &plane, const CsgPolygon &poly, std::vector<Csg
 			p.vertices = std::move(b);
 			if (CsgPlaneOf(p.vertices, p.plane)) {
 				p.material = poly.material;
+				p.tag = poly.tag;
 				back.push_back(std::move(p));
 			}
 		}
@@ -809,24 +814,76 @@ std::vector<CsgPolygon> ModelPolygons(const Model &model, const math::FMatrix4 &
 		if (!CsgPlaneOf(p.vertices, p.plane))
 			continue;
 		const size_t tri = t / 3;
-		p.material = tri < mesh.triangleFace.size() && mesh.triangleFace[tri] < model.Faces().size() ? model.Faces()[mesh.triangleFace[tri]].material : INVALID_ID;
+		if (tri < mesh.triangleFace.size() && mesh.triangleFace[tri] < model.Faces().size()) {
+			p.material = model.Faces()[mesh.triangleFace[tri]].material;
+			p.tag = model.Faces()[mesh.triangleFace[tri]].tag;
+		}
 		out.push_back(std::move(p));
 	}
 	return out;
 }
 
-Model ModelFromPolygons(const std::vector<CsgPolygon> &polygons, const std::vector<Material> &materials) {
+/// Le BSP coupe chaque polygone sans prévenir ses voisins : un sommet se retrouve au milieu de
+/// l'arête d'en face (jonction en T) et le solide paraît ouvert. Les sommets sont d'abord soudés,
+/// puis insérés dans toutes les arêtes qui passent par eux.
+void StitchPolygons(std::vector<CsgPolygon> &polygons) {
+	constexpr float kTolerance = 2e-5f;
+	Model weld; // sert de grille de soudure
+	for (CsgPolygon &p : polygons) {
+		for (Vec3 &v : p.vertices)
+			v = weld.Position(weld.AddVertex(v));
+		p.vertices.erase(std::unique(p.vertices.begin(), p.vertices.end()), p.vertices.end());
+		while (p.vertices.size() > 1 && p.vertices.front() == p.vertices.back())
+			p.vertices.pop_back();
+	}
+	std::vector<Vec3> points;
+	points.reserve(weld.Vertices().size());
+	for (const Vertex &v : weld.Vertices())
+		points.push_back(v.position);
+	std::sort(points.begin(), points.end(), [](const Vec3 &a, const Vec3 &b) { return a.x < b.x; });
+	std::vector<std::pair<float, Vec3>> onEdge;
+	for (CsgPolygon &p : polygons) {
+		std::vector<Vec3> stitched;
+		for (size_t i = 0; i < p.vertices.size(); ++i) {
+			const Vec3 a = p.vertices[i], b = p.vertices[(i + 1) % p.vertices.size()];
+			stitched.push_back(a);
+			const Vec3 ab = b - a;
+			const float lengthSq = ab.LengthSq();
+			if (lengthSq < 1e-12f)
+				continue;
+			onEdge.clear();
+			const float low = std::min(a.x, b.x) - kTolerance, high = std::max(a.x, b.x) + kTolerance;
+			for (auto it = std::lower_bound(points.begin(), points.end(), low, [](const Vec3 &q, float x) { return q.x < x; });
+				 it != points.end() && it->x <= high; ++it) {
+				if (*it == a || *it == b)
+					continue;
+				const float t = (*it - a).Dot(ab) / lengthSq;
+				if (t > 0.f && t < 1.f && (*it - (a + ab * t)).LengthSq() <= kTolerance * kTolerance)
+					onEdge.emplace_back(t, *it);
+			}
+			std::sort(onEdge.begin(), onEdge.end(), [](const auto &l, const auto &r) { return l.first < r.first; });
+			for (const auto &[t, q] : onEdge)
+				stitched.push_back(q);
+		}
+		p.vertices = std::move(stitched);
+	}
+}
+
+Model ModelFromPolygons(std::vector<CsgPolygon> polygons, const std::vector<Material> &materials) {
+	StitchPolygons(polygons);
 	Model out;
 	out.Materials() = materials;
 	for (const CsgPolygon &p : polygons) {
 		if (p.vertices.size() < 3)
 			continue;
-		Option<FaceId> f = out.AddFace(p.vertices, {}, FaceOptions{p.material});
+		Option<FaceId> f = out.AddFace(p.vertices, {}, FaceOptions{.material = p.material, .tag = p.tag});
 		if (f.IsNone()) // repli : triangulation si le polygone est légèrement non plan
 			for (size_t i = 1; i + 1 < p.vertices.size(); ++i)
-				(void)out.AddFace({p.vertices[0], p.vertices[i], p.vertices[i + 1]}, {}, FaceOptions{p.material});
+				(void)out.AddFace({p.vertices[0], p.vertices[i], p.vertices[i + 1]}, {}, FaceOptions{.material = p.material, .tag = p.tag});
 	}
 	out.Simplify();
+	(void)out.HealCollinearVertices();
+	out.RemoveOrphanVertices();
 	return out;
 }
 
@@ -895,7 +952,7 @@ Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, cons
 	std::vector<CsgPolygon> pa = ModelPolygons(a, math::FMatrix4::Identity());
 	std::vector<CsgPolygon> pb = ModelPolygons(b, bTransform);
 	if (pa.empty() || pb.empty())
-		return Err(String("booléen : un des solides est vide"));
+		return Err(sandbox::Phrase("sandbox.msg.boolean.one.of.the.solids.is.empty"));
 	CsgNode na, nb;
 	na.Add(pa);
 	nb.Add(pb);
@@ -933,22 +990,22 @@ Result<Model, String> Boolean(const Model &a, const Model &b, BooleanOp op, cons
 		break;
 	}
 	if (result.empty())
-		return Err(String("booléen : résultat vide"));
-	return Ok(ModelFromPolygons(result, a.Materials()));
+		return Err(sandbox::Phrase("sandbox.msg.boolean.empty.result"));
+	return Ok(ModelFromPolygons(std::move(result), a.Materials()));
 }
 
 Result<std::vector<FaceId>, String> Loft(Model &model, FaceId a, FaceId b) {
 	if (!model.IsAlive(a) || !model.IsAlive(b))
-		return Err(String("loft : face manquante"));
+		return Err(sandbox::Phrase("sandbox.msg.loft.missing.face"));
 	if (a == b)
-		return Err(String("loft : choisissez deux faces distinctes"));
+		return Err(sandbox::Phrase("sandbox.msg.loft.choose.two.different.faces"));
 	const Face &fa = model.Faces()[a];
 	const auto &fb = model.Faces()[b];
 	if (fa.outer.size() != fb.outer.size())
-		return Err(String("loft : les deux faces doivent avoir le même nombre de sommets"));
+		return Err(sandbox::Phrase("sandbox.msg.loft.both.faces.need.the.same.number.of"));
 	const size_t n = fa.outer.size();
 	if (n < 3)
-		return Err(String("loft : faces dégénérées"));
+		return Err(sandbox::Phrase("sandbox.msg.loft.degenerate.faces"));
 	std::vector<Vec3> pa, pb;
 	pa.reserve(n);
 	pb.reserve(n);
@@ -990,7 +1047,7 @@ Result<std::vector<FaceId>, String> Loft(Model &model, FaceId a, FaceId b) {
 		model.FlipFace(b);
 	model.Touch();
 	if (made.empty())
-		return Err(String("loft : aucune face créée"));
+		return Err(sandbox::Phrase("sandbox.msg.loft.no.face.created"));
 	return Ok(made);
 }
 

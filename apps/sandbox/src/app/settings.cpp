@@ -21,7 +21,6 @@ namespace fs = std::filesystem;
 fs::path SettingsFile() { return fs::path(sdl3::filesystem::AppConfigFile("sandbox", "settings.ini").c_str()); }
 fs::path LegacySettingsFile() { return fs::path(sdl3::filesystem::AppDataDir("sandbox").c_str()) / "settings.toml"; }
 
-
 } // namespace
 
 void SandboxApp::LoadSettings() {
@@ -47,7 +46,7 @@ void SandboxApp::LoadSettings() {
 			// INI auto-typé : une touche seule (« 1 ») est relue comme un entier.
 			const std::string text = chord->IsString() ? std::string(chord->AsString()) : chord->IsInt() ? std::to_string(chord->AsInt()) : std::string();
 			if (const auto parsed = ui::KeyChord::FromString(text))
-				(void)m_keys.Set(action.c_str(), *parsed);
+				(void)m_keys.Set(CurrentActionId(action.c_str()), *parsed); // identifiants français des versions précédentes
 		}
 }
 

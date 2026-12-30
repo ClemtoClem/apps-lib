@@ -358,6 +358,7 @@ Option<FaceId> Model::AddFaceFromVertices(const Loop &outerIn, const std::vector
 
 	face.material = options.material;
 	face.layer = options.layer;
+	face.tag = options.tag;
 	auto addLoopEdges = [&](const Loop &loop, bool outer) {
 		for (size_t i = 0; i < loop.size(); ++i) {
 			const EdgeId e = AddEdge(loop[i], loop[(i + 1) % loop.size()]);
@@ -781,17 +782,19 @@ void Model::WeldVertices(float tolerance) {
 			e.alive = false;
 	}
 	// Doublons d'arêtes : on garde la première, en cumulant les drapeaux.
+	std::unordered_map<uint64_t, size_t> firstOf;
+	firstOf.reserve(m_edges.size());
 	for (size_t i = 0; i < m_edges.size(); ++i) {
-		if (!m_edges[i].alive)
+		Edge &e = m_edges[i];
+		if (!e.alive)
 			continue;
-		for (size_t j = i + 1; j < m_edges.size(); ++j) {
-			Edge &o = m_edges[j];
-			if (o.alive && ((o.a == m_edges[i].a && o.b == m_edges[i].b) || (o.a == m_edges[i].b && o.b == m_edges[i].a))) {
-				m_edges[i].soft = m_edges[i].soft && o.soft;
-				m_edges[i].smooth = m_edges[i].smooth && o.smooth;
-				o.alive = false;
-			}
-		}
+		const auto [it, added] = firstOf.try_emplace(EdgeKey(e.a, e.b), i);
+		if (added)
+			continue;
+		Edge &kept = m_edges[it->second];
+		kept.soft = kept.soft && e.soft;
+		kept.smooth = kept.smooth && e.smooth;
+		e.alive = false;
 	}
 	for (Face &f : m_faces) {
 		if (!f.alive)
@@ -920,6 +923,10 @@ FaceId Model::MergeCoplanar(FaceId f, float angleTolerance) {
 		}
 	}
 	Face merged = m_faces[f];
+	// Nom de la face fusionnée : le plus petit du groupe (indépendant de l'ordre des fusions).
+	for (FaceId g : group)
+		if (m_faces[g].tag != 0 && (merged.tag == 0 || m_faces[g].tag < merged.tag))
+			merged.tag = m_faces[g].tag;
 	merged.outer = loops[outerIndex];
 	merged.holes.clear();
 	for (size_t i = 0; i < loops.size(); ++i)
@@ -989,6 +996,50 @@ size_t Model::Simplify(float angleTolerance) {
 		}
 	}
 	return before - FaceCount();
+}
+
+size_t Model::HealCollinearVertices() {
+	size_t healed = 0;
+	std::vector<std::vector<EdgeId>> around(m_vertices.size());
+	for (size_t e = 0; e < m_edges.size(); ++e)
+		if (m_edges[e].alive) {
+			around[m_edges[e].a].push_back(EdgeId(e));
+			around[m_edges[e].b].push_back(EdgeId(e));
+		}
+	std::vector<bool> dropped(m_vertices.size(), false);
+	for (size_t v = 0; v < m_vertices.size(); ++v) {
+		if (!m_vertices[v].alive || around[v].size() != 2)
+			continue;
+		const EdgeId first = around[v][0], second = around[v][1];
+		const VertexId p = m_edges[first].Other(VertexId(v)), n = m_edges[second].Other(VertexId(v));
+		if (p == n || FindEdge(p, n) != INVALID_ID)
+			continue;
+		const Vec3 d1 = (m_vertices[v].position - m_vertices[p].position).Normalized();
+		const Vec3 d2 = (m_vertices[n].position - m_vertices[v].position).Normalized();
+		if (d1.Dot(d2) < 1.f - 1e-6f)
+			continue;
+		// La première arête est prolongée jusqu'à `n`, la seconde disparaît.
+		Edge &kept = m_edges[first];
+		(kept.a == VertexId(v) ? kept.a : kept.b) = n;
+		m_edges[second].alive = false;
+		std::replace(around[n].begin(), around[n].end(), second, first);
+		m_edgeIndexDirty = true;
+		m_vertices[v].alive = false;
+		dropped[v] = true;
+		++healed;
+	}
+	if (healed == 0)
+		return 0;
+	const auto useless = [&](VertexId v) { return dropped[v]; };
+	for (Face &f : m_faces) {
+		if (!f.alive)
+			continue;
+		std::erase_if(f.outer, useless);
+		for (Loop &h : f.holes)
+			std::erase_if(h, useless);
+	}
+	InvalidateIndices();
+	return healed;
 }
 
 size_t Model::BakeLighting(const Vec3 &sunDirection, float intensity, float ambient) {
@@ -1337,10 +1388,7 @@ std::vector<FaceId> Model::Append(const Model &other, const math::FMatrix4 &tran
 	std::vector<uint32_t> materials, layers;
 	for (const Material &m : other.m_materials) {
 		materials.push_back(AddMaterial(m.name, m.color, m.textureScale));
-		Material &added = m_materials[materials.back()]; // rendu copié avec la couleur
-		added.kind = m.kind;
-		added.roughness = m.roughness;
-		added.strength = m.strength;
+		m_materials[materials.back()] = m; // rendu, motif et image copiés avec la couleur
 	}
 	for (const Layer &l : other.m_layers)
 		layers.push_back(AddLayer(l.name, l.visible));

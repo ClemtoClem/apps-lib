@@ -1,5 +1,6 @@
 // Définitions de modeling/inference.hpp
 #include <sandbox/modeling/inference.hpp>
+#include "sandbox/phrase.hpp"
 #include <sandbox/modeling/triangulate.hpp>
 
 #include <cmath>
@@ -9,16 +10,16 @@ namespace modeling {
 const char *InferenceLabel(InferenceKind kind) noexcept {
 	switch (kind) {
 	case InferenceKind::GROUND: return "Sol";
-	case InferenceKind::ON_FACE: return "Sur la face";
-	case InferenceKind::ON_EDGE: return "Sur l'arête";
-	case InferenceKind::MIDPOINT: return "Milieu";
-	case InferenceKind::ENDPOINT: return "Extrémité";
-	case InferenceKind::ORIGIN: return "Origine";
-	case InferenceKind::ON_AXIS_X: return "Sur l'axe rouge";
-	case InferenceKind::ON_AXIS_Y: return "Sur l'axe bleu"; // vertical, comme dans SketchUp
-	case InferenceKind::ON_AXIS_Z: return "Sur l'axe vert";
-	case InferenceKind::LOCKED_AXIS: return "Axe verrouillé";
-	case InferenceKind::ON_PLANE: return "Sur le plan d'esquisse";
+	case InferenceKind::ON_FACE: return "sandbox.msg.on.face";
+	case InferenceKind::ON_EDGE: return "sandbox.msg.on.edge";
+	case InferenceKind::MIDPOINT: return "sandbox.msg.midpoint";
+	case InferenceKind::ENDPOINT: return "sandbox.msg.endpoint";
+	case InferenceKind::ORIGIN: return "sandbox.origin";
+	case InferenceKind::ON_AXIS_X: return "sandbox.msg.on.the.red.axis";
+	case InferenceKind::ON_AXIS_Y: return "sandbox.msg.on.the.blue.axis"; // vertical, comme dans SketchUp
+	case InferenceKind::ON_AXIS_Z: return "sandbox.msg.on.the.green.axis";
+	case InferenceKind::LOCKED_AXIS: return "sandbox.msg.locked.axis";
+	case InferenceKind::ON_PLANE: return "sandbox.msg.on.the.sketch.plane";
 	case InferenceKind::NONE: break;
 	}
 	return "";

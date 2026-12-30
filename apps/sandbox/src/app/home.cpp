@@ -1,4 +1,4 @@
-// Écran d'accueil du sandbox (comme l'ancienne version) : rouvrir un projet récent, ouvrir un
+// Écran d'accueil : rouvrir un projet récent, ouvrir un
 // exemple ou un projet existant, ou en créer un ; l'éditeur s'affiche ensuite.
 #include <algorithm>
 #include <filesystem>
@@ -8,7 +8,7 @@
 #include <sdl3/io/dialog.hpp>
 #include <sdl3/io/filesystem.hpp>
 
-#include "sandbox/app/sandbox_app.hpp"
+#include "ui_kit.hpp"
 
 namespace sandbox {
 
@@ -47,7 +47,12 @@ void SandboxApp::AddRecent(const std::string &path) {
 	m_recent.insert(m_recent.begin(), full);
 	if (m_recent.size() > kMaxRecent)
 		m_recent.resize(kMaxRecent);
+	SaveRecent();
+}
+
+void SandboxApp::SaveRecent() const {
 	const fs::path file = RecentFile();
+	std::error_code ec;
 	fs::create_directories(file.parent_path(), ec);
 	std::ofstream out(file, std::ios::trunc);
 	for (const std::string &r : m_recent)
@@ -68,65 +73,76 @@ void SandboxApp::CreateProject(const std::string &folder, const std::string &nam
 }
 
 ui::WidgetBuilder SandboxApp::BuildHomePanel() {
-	namespace fs = std::filesystem;
-	using MI = ui::icons::MaterialIcons;
-	const ui::Theme &th = Theme();
-	ui::WidgetBuilder page = ui::Column().Gap(14.f).MaxWidth(1040.f).Grow().AlignSelf(ui::Align::Center);
-	ui::WidgetBuilder title = ui::Row().Gap(12.f).AlignItems(ui::Align::Center).Children({
-		ui::ImageView(ui::icons::Codepoint(MI::VIEW_IN_AR)).Width(42.f).Height(42.f).Color(th.accent),
-		ui::Column().Gap(1.f).Grow().Children({
-			ui::Label("Sandbox").FontSize(24.f).Bold(),
-			ui::Label(ui::Tr("sandbox.modeler.and.game.editor.open.a.project.to.start")).Color(th.textDim).FontSize(13.f).Ellipsis(),
-		}),
-	});
-	page.Child(std::move(title));
-	ui::WidgetBuilder left = ui::Column().Gap(5.f).Grow();
-	left.Child(ui::Section(ui::Tr("sandbox.recent.projects"), ui::icons::Codepoint(MI::HISTORY)));
+	const ui::Theme &th = m_ui->GetTheme();
+	// Une ligne à deux étages : nom, chemin.
+	const auto entry = [&](MI icon, const std::string &path, std::string id) {
+		ui::WidgetBuilder row = ui::Row().Id(std::move(id)).Class("list-row").Height(48.f).Shrink(0.f).Gap(12.f).Padding(math::Sides{12.f, 0.f, 8.f, 0.f}).AlignItems(ui::Align::Center).Cursor(sdl3::SystemCursor::POINTER).Tooltip(path).OnClick([this, path] { Load(path); });
+		return row.Children({
+			ui::ImageView(Ico(icon)).Width(22.f).Height(22.f).Shrink(0.f).Color(th.accent).PassThrough(),
+			ui::Column().Grow().MinWidth(0.f).Gap(2.f).PassThrough().Children({
+				ui::Text(DisplayName(path)).FontSize(13.5f).Bold().Ellipsis().PassThrough(),
+				ui::Text(path).Class("muted").FontSize(11.5f).Ellipsis().PassThrough(),
+			}),
+		});
+	};
+	ui::WidgetBuilder recent = ui::Column().Gap(2.f);
+	for (size_t i = 0; i < m_recent.size(); ++i)
+		recent.Child(entry(fs::path(m_recent[i]).extension() == ".project" ? MI::FOLDER : MI::DASHBOARD, m_recent[i], std::format("home.recent.{}", i)).Child(MiniButton(MI::CLOSE, ui::Tr("sandbox.forget"), [this, path = m_recent[i]] {
+			m_later.push_back([this, path] {
+				std::erase(m_recent, path);
+				SaveRecent();
+			});
+		})));
 	if (m_recent.empty())
-		left.Child(ui::Label(ui::Tr("sandbox.no.recent.project")).Color(th.textDim).FontSize(12.f));
-	for (const std::string &path : m_recent) {
-		const fs::path p(path);
-		const MI icon = p.extension() == ".project" ? MI::FOLDER : MI::DASHBOARD;
-		left.Child(ui::MenuButton(DisplayName(p), path, ui::icons::Codepoint(icon)).Height(46.f).OnClick([this, path] { Load(path); }));
-	}
-	left.Child(ui::Section(ui::Tr("sandbox.examples"), ui::icons::Codepoint(MI::SCHOOL)));
+		recent.Child(ui::Box().Padding(12.f).Child(Hint(ui::Tr("sandbox.no.recent.project"))));
+	std::vector<std::string> samples;
 	std::error_code ec;
 	for (const auto &dir : fs::directory_iterator(sdl3::filesystem::LocateResource("apps/sandbox/projects"), ec))
 		if (dir.is_directory(ec))
 			for (const auto &f : fs::directory_iterator(dir.path(), ec))
-				if (f.path().extension() == ".project") {
-					const std::string path = f.path().string();
-					left.Child(ui::MenuButton(DisplayName(f.path()), path, ui::icons::Codepoint(MI::SCHOOL)).Height(46.f)
-								   .OnClick([this, path] { Load(path); }));
-				}
-	ui::WidgetBuilder right = ui::Column().Gap(5.f).Width(350.f);
-	right.Child(ui::Section(ui::Tr("sandbox.open.2"), ui::icons::Codepoint(MI::FOLDER_OPEN)));
-	right.Child(ui::PrimaryButton(ui::Tr("sandbox.open.a.project")).Height(34.f).OnClick([this] { OpenDocument(); }));
-	right.Child(ui::Button(ui::Tr("sandbox.empty.scene.no.project")).Height(30.f).OnClick([this] { NewDocument(); }));
-	right.Child(ui::Section(ui::Tr("sandbox.help"), ui::icons::Codepoint(MI::HELP_OUTLINE)));
-	right.Child(ui::Button(ui::Tr("sandbox.tools.and.features.catalogue")).Height(30.f).OnClick([this] { m_showCatalog = true; }));
-	right.Child(ui::Button(ui::Tr("sandbox.keyboard.shortcuts")).Height(30.f).OnClick([this] { m_showShortcuts = true; }));
-	right.Child(ui::Section(ui::Tr("sandbox.new.project"), ui::icons::Codepoint(MI::CREATE_NEW_FOLDER)));
-	right.Child(ui::Label(ui::Tr("sandbox.name")).Color(th.textDim).FontSize(12.f));
-	right.Child(ui::LineEdit().Id("home-name").Bind(m_newName).Placeholder(ui::Tr("sandbox.project.name")).Height(30.f));
-	right.Child(ui::Label(ui::Tr("sandbox.folder")).Color(th.textDim).FontSize(12.f));
-	right.Child(ui::Row().Gap(6.f).AlignItems(ui::Align::Center).Children({
-		ui::LineEdit().Id("home-folder").Bind(m_newFolder).Placeholder(ui::Tr("sandbox.parent.folder")).Grow().Height(30.f),
-		ui::Button(ui::Tr("sandbox.browse")).Height(30.f).OnClick([this] {
-			sdl3::dialog::ShowOpenFolder(
-				[this](const sdl3::DialogResult &r, int) {
-					if (r.Ok()) {
-						std::lock_guard lock(m_dialogMutex);
-						m_dialogResult = {3, std::string(r.First())};
-					}
-				},
-				Window(), String(m_newFolder));
+				if (f.path().extension() == ".project")
+					samples.push_back(f.path().string());
+	std::ranges::sort(samples);
+	ui::WidgetBuilder examples = ui::Column().Gap(2.f);
+	for (size_t i = 0; i < samples.size(); ++i)
+		examples.Child(entry(MI::SCHOOL, samples[i], std::format("home.example.{}", i)));
+
+	const auto card = [&](std::string_view title, MI icon, ui::WidgetBuilder body) { return ui::Card({.id = {}, .title = std::string(ui::Tr(title)), .icon = Ico(icon), .iconColor = th.accent}, std::move(body)); };
+	const auto action = [](std::string id, std::string_view title, MI icon, std::function<void()> run) { return ui::Button(ui::Tr(title)).Id(std::move(id)).Icon(Ico(icon)).Height(32.f).OnClick(std::move(run)); };
+	const auto caption = [](std::string_view key) { return ui::Text(ui::Tr(key)).Class("muted").FontSize(12.f); };
+	const auto create = [this] { CreateProject(m_newFolder, m_newName); };
+	ui::WidgetBuilder right = ui::Column().Gap(12.f).Width(350.f).Shrink(0.f).Children({
+		card("sandbox.start", MI::BOLT, ui::Column().Gap(7.f).Children({
+			action("home.open", "sandbox.open.a.project", MI::FOLDER_OPEN, [this] { OpenDocument(); }).Class("primary"),
+			action("home.empty", "sandbox.empty.scene.no.project", MI::NOTE_ADD, [this] { m_later.push_back([this] { NewDocument(); }); }),
+			action("home.catalog", "sandbox.tools.and.features.catalogue", MI::HELP_OUTLINE, [this] { m_showCatalog = true; }),
+			action("home.shortcuts", "sandbox.keyboard.shortcuts", MI::KEYBOARD, [this] { m_showShortcuts = true; }),
+		})),
+		card("sandbox.new.project", MI::CREATE_NEW_FOLDER, ui::Column().Gap(6.f).Children({
+			caption("sandbox.name"),
+			ui::LineEdit().Id("home.name").Bind(m_newName).Placeholder(ui::Tr("sandbox.project.name")).Height(30.f).OnSubmit(create),
+			caption("sandbox.folder"),
+			ui::Row().Gap(6.f).AlignItems(ui::Align::Center).Children({
+				ui::LineEdit().Id("home.folder").Bind(m_newFolder).Placeholder(ui::Tr("sandbox.parent.folder")).Grow().MinWidth(0.f).Height(30.f),
+				ui::ToolButton(Ico(MI::FOLDER_OPEN)).Width(30.f).Height(30.f).Shrink(0.f).Tooltip(ui::Tr("sandbox.browse")).OnClick([this] { sdl3::dialog::ShowOpenFolder(Answer(3), Window(), String(m_newFolder)); }),
+			}),
+			ui::Label("").BindText([this] { return ui::TrF("sandbox.will.create.project.scenes.main.scene.and.scripts", m_newFolder, m_newName, m_newName); }).Class("muted").WordWrap().FontSize(11.5f),
+			action("home.create", "sandbox.create.project", MI::ADD, create).Class("primary"),
+		})),
+	});
+	return Scrolling("home").Child(ui::Row().Justify(ui::Justify::Center).Child(ui::Column().Gap(18.f).Padding(28.f).Width(1080.f).MinWidth(0.f).Children({
+		ui::Row().Gap(14.f).AlignItems(ui::Align::Center).Children({
+			ui::ImageView(Ico(MI::VIEW_IN_AR)).Width(44.f).Height(44.f).Shrink(0.f).Color(th.accent),
+			ui::Column().Gap(3.f).Grow().MinWidth(0.f).Children({
+				ui::Text("Sandbox").FontSize(25.f).Bold(),
+				ui::Text(ui::Tr("sandbox.modeler.and.game.editor.open.a.project.to.start")).Class("muted").FontSize(13.f).Ellipsis(),
+			}),
 		}),
-	}));
-	right.Child(ui::Label("").Bind(m_homeInfo).WordWrap().Color(th.textDim).FontSize(11.f));
-	right.Child(ui::PrimaryButton(ui::Tr("sandbox.create.project")).Height(34.f).OnClick([this] { CreateProject(m_newFolder, m_newName); }));
-	page.Child(ui::Row().Gap(20.f).AlignItems(ui::Align::Start).Children({std::move(left), std::move(right)}));
-	return page;
+		ui::Row().Gap(16.f).AlignItems(ui::Align::Start).Children({
+			ui::Column().Gap(12.f).Grow().MinWidth(0.f).Children({card("sandbox.recent.projects", MI::HISTORY, std::move(recent)), card("sandbox.examples", MI::SCHOOL, std::move(examples))}),
+			std::move(right),
+		}),
+	})));
 }
 
 } // namespace sandbox

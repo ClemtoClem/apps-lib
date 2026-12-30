@@ -1,5 +1,7 @@
 #include "sandbox/document/scene_tree.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <cmath>
 #include <format>
 #include <fstream>
@@ -157,7 +159,7 @@ struct Importer {
 	/// Matériau de la palette pour une couleur (et un rendu métallique) : rapproché par nom.
 	uint32_t MaterialFor(const modeling::Color &c, bool metal) {
 		const auto byte = [](float v) { return int(std::lround(std::clamp(v, 0.f, 1.f) * 255.f)); };
-		const String name = String(std::format("{}#{:02x}{:02x}{:02x}", metal ? "métal " : "", byte(c.r), byte(c.g), byte(c.b)));
+		const String name = String(std::format("{}#{:02x}{:02x}{:02x}", metal ? DefaultName("sandbox.name.metal", "métal ") : "", byte(c.r), byte(c.g), byte(c.b)));
 		const auto &mats = doc.Materials();
 		if (const auto it = std::ranges::find(mats, name, &modeling::Material::name); it != mats.end())
 			return uint32_t(it - mats.begin());
@@ -186,7 +188,7 @@ struct Importer {
 					(void)placed.Append(model.Value());
 					return placed;
 				}
-			doc.LoadWarnings().push_back(String::Format("modèle « {} » introuvable", source.string()));
+			doc.LoadWarnings().push_back(Phrase("sandbox.msg.model.not.found", source.string()));
 			return {};
 		}
 		Mesh mesh;
@@ -212,7 +214,7 @@ struct Importer {
 	/// Un nœud et sa descendance ; `world` : transformation du monde de son parent.
 	bool Node(const dataio::NodePtr &n, EntityId parent, const math::FMatrix4 &parentWorld, int depth) {
 		if (depth > kMaxDepth) {
-			error = String("arbre trop profond (objets imbriqués en boucle ?)");
+			error = Phrase("sandbox.msg.the.tree.is.too.deep.objects.nested.in.a.loop");
 			return false;
 		}
 		const math::FMatrix4 world = parentWorld * LocalTransform((*n)["transform"]);
@@ -274,14 +276,14 @@ struct Importer {
 			spawned = true;
 			const math::FVector3 at = world.TransformPoint({0.f, 0.f, 0.f});
 			const math::FVector3 forward = world.TransformDirection({0.f, 0.f, 1.f});
-			doc.Views().insert(doc.Views().begin(), {"Départ", at + math::FVector3{0.f, 1.7f, 0.f}, at + math::FVector3{forward.x, 1.6f, forward.z}, 60.f, false, 10.f});
+			doc.Views().insert(doc.Views().begin(), {DefaultName("sandbox.name.start", "Départ"), at + math::FVector3{0.f, 1.7f, 0.f}, at + math::FVector3{forward.x, 1.6f, forward.z}, 60.f, false, 10.f});
 		}
 		if (!object.empty()) { // instance d'objet : son arbre sous ce nœud
 			if (const auto json = ReadJson(project / "objects" / (object + ".object"))) {
 				if (!Node((*(*(*json))["tree"])["root"], id, world, depth + 1))
 					return false;
 			} else {
-				doc.LoadWarnings().push_back(String::Format("objet « {} » introuvable (objects/{}.object)", object, object));
+				doc.LoadWarnings().push_back(Phrase("sandbox.msg.object.not.found.objects.object", object, object));
 			}
 		}
 		for (const dataio::NodePtr &child : (*n)["children"]->AsArray())
@@ -301,7 +303,7 @@ Result<Document, String> ImportSceneTree(const dataio::NodePtr &j, const fs::pat
 	const fs::path project = sceneDir.filename() == "scenes" || sceneDir.filename() == "objects" ? sceneDir.parent_path() : sceneDir;
 	Importer im{doc, project, sceneDir, {}, false};
 	if (!im.Node((*(*j)["tree"])["root"], 0, math::FMatrix4::Identity(), 0))
-		return Err(String("scène (arbre de nœuds) : " + im.error));
+		return Err(Phrase("sandbox.msg.scene.node.tree", im.error));
 	// Réglages de la scène.
 	if (const std::string_view gameplay = (*j)["gameplay_script_file"]->AsString(); !gameplay.empty())
 		doc.Game().scriptFile = String(gameplay);
@@ -321,13 +323,13 @@ Result<Document, String> ImportSceneTree(const dataio::NodePtr &j, const fs::pat
 		// Vue d'ouverture : depuis la caméra d'édition, vers le centre de la scène.
 		const math::FAABB box = doc.Bounds();
 		const math::FVector3 target = box.min.x <= box.max.x ? box.Center() : edit + math::FVector3{0.f, -1.f, 1.f};
-		doc.Views().insert(doc.Views().begin(), {"Édition", edit, target, 45.f, false, 10.f});
+		doc.Views().insert(doc.Views().begin(), {DefaultName("sandbox.name.editing", "Édition"), edit, target, 45.f, false, 10.f});
 		if (!im.spawned) {
 			const math::FVector3 play = Vec((*cam)["play_position"], {0.f, 1.7f, 0.f});
 			// Ancien moteur : lacet nul = vers +Z (le nôtre regarde vers −Z).
 			math::FVector3 look = math::DirectionFromYawPitch((*cam)["play_yaw"]->AsFloat(), (*cam)["play_pitch"]->AsFloat());
 			look.z = -look.z;
-			doc.Views().push_back({"Départ", play, play + look * 5.f, 60.f, false, 10.f});
+			doc.Views().push_back({DefaultName("sandbox.name.start", "Départ"), play, play + look * 5.f, 60.f, false, 10.f});
 		}
 	}
 	doc.SyncMaterials();

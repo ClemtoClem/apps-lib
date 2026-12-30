@@ -1,8 +1,4 @@
-#include "sandbox/app/sandbox_app.hpp"
-
 #include <algorithm>
-#include <chrono>
-#include <thread>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -10,6 +6,7 @@
 #include <format>
 #include <iterator>
 #include <fstream>
+#include <thread>
 
 #include <sdl3/io/dialog.hpp>
 #include <sdl3/io/filesystem.hpp>
@@ -18,6 +15,8 @@
 #include <math/rect.hpp>
 
 #include "sandbox/modeling/io.hpp"
+#include "sandbox/render/scene_view.hpp"
+#include "ui_kit.hpp"
 
 namespace sandbox {
 
@@ -42,49 +41,19 @@ sdl3::Color GizmoColor(int axis, bool hovered) {
 
 } // namespace
 
-void RegisterIcons() {
-	sdl3::Canvas::RegisterIcons({icon::Select, icon::Rectangle, icon::Circle, icon::Polygon, icon::PushPull, icon::FollowMe, icon::Offset, icon::Scale,
-								icon::Orbit, icon::Pan, icon::Extents, icon::Group, icon::Explode, icon::NewFile, icon::XRay, icon::Axes, icon::Edges,
-								icon::Scenes, icon::Tag, icon::Outline, icon::Entity, icon::Materials, icon::Play,
-								ui::icons::Codepoint(ui::icons::MaterialIcons::STOP), ui::icons::Codepoint(ui::icons::MaterialIcons::PLAY_ARROW),
-								// Onglets du dock et outils de l'onglet Script.
-								ui::icons::Codepoint(ui::icons::MaterialIcons::VIEW_IN_AR), ui::icons::Codepoint(ui::icons::MaterialIcons::CODE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::CHECK_CIRCLE), ui::icons::Codepoint(ui::icons::MaterialIcons::COMMENT),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::FORMAT_INDENT_DECREASE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::FORMAT_INDENT_INCREASE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::SELECT_ALL), ui::icons::Codepoint(ui::icons::MaterialIcons::TEXT_DECREASE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::TEXT_INCREASE),
-								// Vue 2D : formes, ordre, effacement.
-								ui::icons::Codepoint(ui::icons::MaterialIcons::DASHBOARD), ui::icons::Codepoint(ui::icons::MaterialIcons::CROP_SQUARE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::PANORAMA_FISH_EYE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::HORIZONTAL_RULE), ui::icons::Codepoint(ui::icons::MaterialIcons::TEXT_FIELDS),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::IMAGE), ui::icons::Codepoint(ui::icons::MaterialIcons::FLIP_TO_FRONT),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::FLIP_TO_BACK), ui::icons::Codepoint(ui::icons::MaterialIcons::DELETE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::FOLDER), ui::icons::Codepoint(ui::icons::MaterialIcons::TUNE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::TERMINAL), ui::icons::Codepoint(ui::icons::MaterialIcons::CHEVRON_RIGHT),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::EXPAND_MORE), ui::icons::Codepoint(ui::icons::MaterialIcons::CATEGORY),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::DESCRIPTION), ui::icons::Codepoint(ui::icons::MaterialIcons::FOLDER_OPEN),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::HISTORY), ui::icons::Codepoint(ui::icons::MaterialIcons::SCHOOL),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::CREATE_NEW_FOLDER),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::HELP_OUTLINE),
-								ui::icons::Codepoint(ui::icons::MaterialIcons::ALIGN_HORIZONTAL_LEFT)});
-}
-
 // ── Cycle de vie ─────────────────────────────────────────────────────────────
 
 bool SandboxApp::OnInit() {
 	if (!Gpu() || !m_viewport.Init(*Gpu()))
 		return false;
-	// Interface retenue : l'arbre de widgets est construit une fois depuis la
-	// fabrique `ui::WidgetBuilder`, puis affiché chaque image par `Present`.
 	m_ui = std::make_unique<ui::Ui>(Canvas(), Events());
-	m_ui->SetImmediateContext(&Ui()); // les panneaux restent en mode immédiat (`ui::Custom`)
-	m_ui->SetTheme(Theme());
-	if (auto sheet = ui::StyleSheet::Load(sdl3::filesystem::LocateResource("assets/ui.css").string()); sheet.IsOk())
-		m_ui->Sheet(std::move(sheet.Value()));
-	RegisterShortcuts(); // actions et défauts, avant de charger les réglages persistés
-	PopulateCatalog(); // catalogue des outils et fonctionnalités (Aide → Catalogue)
-	LoadSettings(); // réglages persistés (fractionnement, raccourcis…) avant de construire les menus
+	m_ui->SetImmediateContext(&Ui()); // la vue 3D et la Vue 2D sont dessinées en mode immédiat (`ui::Custom`)
+	ui::ApplyToolStyle(*m_ui);
+	Ui().Style() = m_ui->GetTheme(); // notifications et bulles : même style
+	SetNotificationOffset(46.f); // sous la barre de titre, qui porte les boutons de la fenêtre
+	LoadWorkspaces(); // avant les commandes, qui en nomment une par espace
+	AddCommands();	  // commandes et raccourcis par défaut, avant les réglages persistés
+	LoadSettings();
 	// Langue : découverte automatique de apps/sandbox/i18n (ou lang), réglage enregistré ou système.
 	i18n::SetupOptions setup;
 	setup.appName = "sandbox";
@@ -93,9 +62,11 @@ bool SandboxApp::OnInit() {
 	setup.preferred = ui::SystemLanguages();
 	setup.language = !m_launch.language.empty() ? std::string(m_launch.language) : m_language;
 	(void)i18n::Setup(setup);
-	BuildInterface();
-	static constexpr std::array<std::string_view, 7> kTabs = {"entity", "outliner", "materials", "tags", "scenes", "entity", "assets"};
-	ShowPanel(kTabs[size_t(std::clamp(m_launch.tab, 0, int(kTabs.size()) - 1))]);
+	PopulateCatalog(); // catalogue des outils et fonctionnalités (Aide → Catalogue)
+	SetupRemote();	   // avant l'interface, qui montre son état
+	static constexpr std::array<std::string_view, 7> kTabs = {"", "outliner", "materials", "tags", "scenes", "entity", "assets"};
+	if (const std::string_view tab = kTabs[size_t(std::clamp(m_launch.tab, 0, int(kTabs.size()) - 1))]; !tab.empty())
+		ShowPanel(tab);
 	m_display.shadows = m_launch.shadows;
 	LoadRecent();
 	if (!m_launch.open.empty()) {
@@ -109,17 +80,18 @@ bool SandboxApp::OnInit() {
 	UpdateTitle();
 	if (!m_launch.workspace.empty())
 		ShowPanel(m_launch.workspace);
+	if (m_launch.remote)
+		SetRemote(true);
 	return true;
 }
 
 void SandboxApp::ApplyLanguage(std::string_view code) {
-	if (!i18n::LoadLanguage(code, i18n::LanguageDirectory(), "fr")) {
-		Ui().Notify(ui::TrArg("sandbox.language.unavailable", code), Theme().warning);
-		return;
-	}
+	if (!i18n::LoadLanguage(code, i18n::LanguageDirectory(), "fr"))
+		return Say(ui::TrArg("sandbox.language.unavailable", code), Tone::Warning);
 	m_language = std::string(code);
 	SaveSettings();
-	BuildInterface(); // menus, onglets : textes reconstruits dans la nouvelle langue
+	PopulateCatalog(); // l'interface, elle, suit `I18n().Version()`
+	m_titleShown.clear();
 }
 
 void SandboxApp::OnUpdate(double) {
@@ -128,13 +100,30 @@ void SandboxApp::OnUpdate(double) {
 		ApplyLanguage(std::exchange(m_pendingLanguage, std::string()));
 	PollDialogs();
 	PollLoad(); // résultat d'une ouverture / création en arrière-plan
-	if (m_showShortcuts) { // modal « Raccourcis clavier » : capture, éditeur gelé
-		HandleShortcutCapture();
+	if (m_remoteQuit > 0 && --m_remoteQuit == 0)
+		return Leave();
+	UpdateTitle();
+	// Fichier déposé sur la fenêtre : document ouvert, modèle inséré, le reste attribué.
+	if (!m_game && !m_loading)
+		for (const std::string &file : Events().DroppedFiles()) {
+			const std::string ext = Lower(std::filesystem::path(file).extension().string());
+			if (ext == ".project" || ext == ".scene" || ext == ".sandbox" || std::filesystem::is_directory(file))
+				OpenPath(file);
+			else if (!m_home && (ext == ".object" || ext == ".model" || ext == ".gltf" || ext == ".glb"))
+				InsertFile(file);
+			else if (!m_home)
+				AssignFile(file);
+		}
+	if (m_showShortcuts && !m_shortcutCapture.empty())
+		return HandleShortcutCapture();
+	if (Covered()) { // un dialogue est devant : l'éditeur est gelé
+		if (Ui().KeycodePressed(SDLK_ESCAPE) && !m_entry.open && !m_palette.IsOpen()) { // ceux-ci s'en chargent
+			m_showShortcuts = m_showCatalog = false;
+			m_unsaved = nullptr;
+		}
 		return;
 	}
-	if (m_showCatalog)
-		return; // catalogue : éditeur gelé (la recherche est gérée par le champ du modal)
-	if (m_home)
+	if (m_home && !m_game)
 		return; // accueil : ni raccourcis d'édition ni vue 3D
 	if (m_game) {
 		for (game::GameMessage &m : m_game->TakeJournal())
@@ -160,34 +149,40 @@ void SandboxApp::OnUpdate(double) {
 				if (m_game)
 					m_game->SetState(std::move(state));
 			} else {
-				Ui().Notify(ui::TrF("sandbox.scene.not.found", name), Theme().danger, 5.f);
+				Say(ui::TrF("sandbox.scene.not.found", name), Tone::Danger, 5.f);
 			}
 		}
 		return;
 	}
 	HandleKeyboard();
-	// Fichier déposé sur la fenêtre : ouvert.
-	for (const std::string &file : Events().DroppedFiles())
-		if (file.ends_with(".project") || file.ends_with(".scene") || file.ends_with(".sandbox"))
-			Load(file);
-	UpdateTitle();
 }
 
 void SandboxApp::OnOffscreen() {
+	if (!m_game && !m_home) {
+		m_editor.Doc().RefreshModifiers(); // résultat des modificateurs dont la base ou les réglages ont changé
+		m_viewport.SetMaterialFolder(MaterialFolder(m_path));
+		RenderRaster();
+		for (const String &w : m_viewport.TakeWarnings()) {
+			game::GameMessage m;
+			m.text = std::string(w);
+			m.error = true;
+			Log(std::move(m));
+		}
+	}
 	if (m_view.w < 8.f || (!m_viewShown && !m_game))
 		return; // vue masquée par un autre onglet : rien à rendre
 	const float scale = Canvas().Scale();
-	m_viewport.Render(m_editor, Renderer(), int(m_view.w * scale), int(m_view.h * scale), m_display, m_game.get());
+	m_viewport.Render(m_editor, Renderer(), int(m_view.w * scale), int(m_view.h * scale), m_display, m_game.get(), scale);
 }
 
 bool SandboxApp::OnCloseRequested() {
-	if (m_editor.Modified())
-		Ui().Notify(std::string(ui::Tr("sandbox.unsaved.changes.close.again.to.quit.without.saving")), Theme().warning, 4.f);
-	const bool second = !m_editor.Modified();
-	if (second)
-		SaveSettings(); // persiste la disposition (ratios, régions) avant de quitter
-	m_editor.MarkSaved(); // un second clic ferme
-	return second;
+	if (m_leaving || !Unsaved()) {
+		SaveSettings(); // disposition comprise
+		return true;
+	}
+	StopGame();
+	AskUnsaved([this] { Leave(); });
+	return false;
 }
 
 void SandboxApp::UpdateTitle() {
@@ -196,84 +191,12 @@ void SandboxApp::UpdateTitle() {
 	std::string name = m_path.empty() ? std::string(ui::Tr("sandbox.untitled")) : scene;
 	if (m_project)
 		name = scene == std::string_view(m_project->name) || m_path.empty() ? std::string(m_project->name) : std::format("{} · {}", m_project->name.c_str(), scene);
+	m_docTitle = name;
 	const std::string title = std::format("Sandbox — {}{}", name, m_editor.Modified() ? " *" : "");
 	if (title != m_titleShown) {
 		m_titleShown = title;
 		SetTitle(title);
 	}
-}
-
-void SandboxApp::OnRender(const sdl3::FRect &area, double) {
-	m_viewShown = false; // la vue 3D n'est rendue que si son onglet est affiché
-	// Espace de travail demandé par la barre de l'en-tête (hors du rendu de l'arbre).
-	if (m_pendingWorkspace)
-		SwitchWorkspace(*std::exchange(m_pendingWorkspace, std::nullopt));
-	// Onglet de travail (vue 3D, calque 2D, script) : celui de la région centrale s'il y est
-	// actif, sinon le premier actif ailleurs (les onglets se déplacent) ; il pilote la barre d'outils.
-	if (!m_game && !m_home) {
-		const auto isWork = [](std::string_view id) { return id == "viewport" || id == "overlay" || id == "script"; };
-		std::string_view work = m_dock.Active(ui::DockLayout::Side::Center);
-		for (const auto side : {ui::DockLayout::Side::Left, ui::DockLayout::Side::Right, ui::DockLayout::Side::Bottom})
-			if (!isWork(work) && m_dock.Visible(side) && isWork(m_dock.Active(side)))
-				work = m_dock.Active(side);
-		if (isWork(work))
-			m_workspace = std::string(work);
-	}
-	m_homeVisible = m_home;
-	if (m_home)
-		m_homeInfo = ui::TrF("sandbox.will.create.project.scenes.main.scene.and.scripts", m_newName, m_newFolder, m_newName);
-	// Présence des modales / du chargement : l'arbre racine est reconstruit uniquement à ce moment.
-	const bool loadingNow = m_loading.load();
-	const std::string modalSig = std::string(m_showShortcuts ? "s" : "") + (m_showCatalog ? "c" : "") + (loadingNow ? "l" : "");
-	if (modalSig != m_modalKeyData) {
-		m_modalKeyData = modalSig;
-		BuildInterface();
-	}
-	if (m_dockDirty) {
-		m_dockDirty = false;
-		if (m_ui->Find("dock"))
-			(void)m_ui->Patch("dock", MakeDock());
-	}
-	// Accueil : contenu reconstruit quand les projets récents changent.
-	std::string homeSig;
-	if (m_home) {
-		homeSig = std::to_string(m_recent.size());
-		for (const std::string &r : m_recent)
-			homeSig += "|" + r;
-	}
-	if (m_home && homeSig != m_homeKeyData) {
-		m_homeKeyData = homeSig;
-		(void)m_ui->Patch("homeBody", ui::Scroll().Id("homeBody").Grow().BindVisible(m_homeVisible).Padding(12.f).Child(BuildHomePanel()));
-	}
-	// Modales : mise à jour ciblée quand leur contenu change (filtre, sélection, capture…).
-	if (m_showCatalog) {
-		const size_t hash = std::hash<std::string>{}(m_catalogFilter) ^ (size_t(m_catalogSelected) * size_t(1099511628211ull));
-		if (hash != m_catalogPatchKey) {
-			m_catalogPatchKey = hash;
-			(void)m_ui->Patch("modal.catalog", BuildCatalogModal());
-		}
-	} else {
-		m_catalogPatchKey = size_t(-1);
-	}
-	if (m_showShortcuts) {
-		const size_t hash = std::hash<std::string>{}(m_shortcutFilter) ^ std::hash<std::string>{}(m_shortcutCapture) ^ 0x9e3779b9ull;
-		if (hash != m_shortcutPatchKey) {
-			m_shortcutPatchKey = hash;
-			(void)m_ui->Patch("modal.shortcuts", BuildShortcutsModal());
-		}
-	} else {
-		m_shortcutPatchKey = size_t(-1);
-	}
-	SyncBehaviorEdits();
-	UpdatePanels();
-	SyncVisibility();
-	SyncToolbar();
-	UpdateStatusText();
-	SyncMenuChecks();
-	m_viewportSheet = m_ui->Find("panel.viewport");
-	UpdateToolCursor(); // curseur (crayon/flèche) posé avant le rendu de l'interface
-	m_ui->Present(FrameSeconds(), area);
-	SyncScriptText(); // éditions du CodeEditor / champs de script repoussées vers le document
 }
 
 // ── Icônes SVG des outils (SketchUp) et curseur ──────────────────────────────
@@ -290,10 +213,9 @@ void SandboxApp::UpdateToolCursor() {
 		return;
 	// Vue 3D active, en édition, sans outil de navigation : crayon pour les outils,
 	// flèche pour la sélection ; sinon le curseur système de l'interface.
-	// Le dock entier est une feuille : le curseur d'outil ne vaut qu'au-dessus de la vue 3D.
 	const bool overView = m_viewShown && m_view.Contains(Ui().MouseX(), Ui().MouseY());
-	const bool viewport = overView && !m_game && !m_home && !m_showShortcuts && !m_showCatalog;
-	if (viewport && m_navTool == Nav::None && m_editor.ToolKind() != ToolKind::SELECT) {
+	const bool viewport = overView && !m_game && !m_home && !Covered();
+	if (viewport && m_navTool == Nav::None && m_editor.EffectiveTool() != ToolKind::SELECT) {
 		m_viewportSheet->cursorImage = m_cursorPencil;
 		m_viewportSheet->cursorHotX = 7;
 		m_viewportSheet->cursorHotY = 17;
@@ -329,7 +251,7 @@ Pointer SandboxApp::MakePointer(const sdl3::FRect &view) const {
 void SandboxApp::HandleViewport(const sdl3::FRect &view) {
 	ui::Context &u = Ui();
 	const float mx = u.MouseX(), my = u.MouseY();
-	const bool menuOpen = u.MenuOpen() || (m_ui->Find("menu") && m_ui->Find("menu")->openMenu >= 0);
+	const bool menuOpen = u.MenuOpen() || m_ui->PopupOpen();
 	const bool over = u.MouseOver(view) && !menuOpen;
 	const bool middle = u.MouseDown(sdl3::MouseButton::Middle), right = u.MouseDown(sdl3::MouseButton::Right), left = u.MouseDown();
 	UpdateGizmo(); // centre et longueur du gizmo de déplacement
@@ -443,11 +365,11 @@ void SandboxApp::HandleViewport(const sdl3::FRect &view) {
 				const modeling::ToolKind kind = m_editor.ToolKind();
 				if (kind == modeling::ToolKind::MOVE) {
 					m_gizmoGrab = modeling::ClosestPointOnLine(m_gizmoCenter, kGizmoAxes[axis].dir, pointer.ray);
-					m_editor.Checkpoint("Déplacer le groupe");
+					m_editor.Checkpoint("sandbox.undo.move");
 				} else if (kind == modeling::ToolKind::ROTATE) {
 					if (const auto hit = modeling::IntersectPlane(pointer.ray, m_gizmoCenter, kGizmoAxes[axis].dir))
 						m_gizmoGrabDir = (*hit - m_gizmoCenter).Normalized();
-					m_editor.Checkpoint("Pivoter le groupe");
+					m_editor.Checkpoint("sandbox.undo.rotate");
 				} else if (kind == modeling::ToolKind::SCALE) {
 					if (axis == 3) {
 						if (const auto px = Project(m_gizmoCenter, view)) {
@@ -458,7 +380,7 @@ void SandboxApp::HandleViewport(const sdl3::FRect &view) {
 						const math::FVector3 p = modeling::ClosestPointOnLine(m_gizmoCenter, kGizmoAxes[axis].dir, pointer.ray);
 						m_gizmoGrabDist = std::max(1e-3f, (p - m_gizmoCenter).Dot(kGizmoAxes[axis].dir));
 					}
-					m_editor.Checkpoint("Mettre à l'échelle le groupe");
+					m_editor.Checkpoint("sandbox.undo.resize");
 				}
 				return;
 			}
@@ -467,7 +389,7 @@ void SandboxApp::HandleViewport(const sdl3::FRect &view) {
 		const bool doubleClick = now - m_lastClick < 0.35 && std::abs(mx - m_clickX) + std::abs(my - m_clickY) < 6.f;
 		m_lastClick = doubleClick ? -1.0 : now;
 		m_clickX = mx, m_clickY = my;
-		if (doubleClick && m_editor.ToolKind() == ToolKind::SELECT && !m_editor.ToolBusy()) {
+		if (doubleClick && !m_editor.SketchMode() && m_editor.ToolKind() == ToolKind::SELECT && !m_editor.ToolBusy()) {
 			// Double-clic : ouvre le groupe visé, ou sort du groupe ouvert si l'on vise dehors.
 			if (const EntityId id = m_editor.PickEntity(pointer.ray))
 				(void)m_editor.OpenGroup(id);
@@ -475,8 +397,9 @@ void SandboxApp::HandleViewport(const sdl3::FRect &view) {
 				m_editor.CloseGroup();
 			return;
 		}
-		// Sélection par cadre : outil Sélection sur du vide (à la racine).
-		if (m_editor.ToolKind() == ToolKind::SELECT && !m_editor.ToolBusy() && m_editor.EmptyAt(pointer.ray)) {
+		// Sélection par cadre : outil Sélection sur du vide (à la racine), hors esquisse.
+		if (!m_editor.SketchMode() && m_editor.ToolKind() == ToolKind::SELECT && !m_editor.ToolBusy() &&
+			m_editor.EmptyAt(pointer.ray)) {
 			m_marquee = true;
 			m_marqueeStart = m_marqueeCurrent = {mx, my};
 			return;
@@ -709,14 +632,14 @@ void SandboxApp::DrawViewportOverlay(const sdl3::FRect &view) {
 	c.PushClip(view);
 	// Inférence sous le curseur : pastille colorée et étiquette (« Extrémité », « Sur l'axe rouge »…).
 	const modeling::Inference &at = m_editor.Hovered();
-	const bool drawing = m_editor.ToolKind() != ToolKind::SELECT && m_navTool == Nav::None;
-	if (drawing && at.IsValid() && at.kind != modeling::InferenceKind::GROUND && Ui().MouseOver(view)) {
+	const bool drawing = m_editor.EffectiveTool() != ToolKind::SELECT && m_navTool == Nav::None;
+	if (!m_editor.SketchMode() && drawing && at.IsValid() && at.kind != modeling::InferenceKind::GROUND && Ui().MouseOver(view)) {
 		if (const auto px = Project(m_editor.ActiveTransform().TransformPoint(at.point), view)) {
 			const modeling::Color col = modeling::InferenceColor(at.kind);
 			const sdl3::Color color = sdl3::Rgba(uint8_t(col.r * 255.f), uint8_t(col.g * 255.f), uint8_t(col.b * 255.f));
 			c.FillCircle(px->x, px->y, 6.f, sdl3::Rgba(255, 255, 255, 230));
 			c.FillCircle(px->x, px->y, 4.5f, color);
-			const std::string_view label = modeling::InferenceLabel(at.kind);
+			const std::string label = Shown(modeling::InferenceLabel(at.kind));
 			const float w = c.MeasureText(label, 12.f) + 14.f;
 			const sdl3::FRect tag{Ui().MouseX() + 16.f, Ui().MouseY() + 18.f, w, 20.f};
 			c.FillRoundRect(tag, 4.f, sdl3::Rgba(255, 255, 238, 240));
@@ -724,20 +647,29 @@ void SandboxApp::DrawViewportOverlay(const sdl3::FRect &view) {
 			c.Text(tag.x + 7.f, tag.y + 3.f, label, sdl3::Rgba(30, 30, 30), 12.f);
 		}
 	}
+	// Inférence d'esquisse (origine, extrémité, horizontal/vertical) près du curseur.
+	if (m_editor.SketchMode() && m_navTool == Nav::None && Ui().MouseOver(view)) {
+		if (const SketchController *sketch = m_editor.ActiveSketchController()) {
+			const SketchPreview preview = sketch->Preview();
+			if (!preview.inference.IsEmpty()) {
+				const std::string inference = Shown(preview.inference);
+				const float w = c.MeasureText(inference, 12.f) + 14.f;
+				const sdl3::FRect tag{Ui().MouseX() + 16.f, Ui().MouseY() + 18.f, w, 20.f};
+				c.FillRoundRect(tag, 4.f, sdl3::Rgba(232, 244, 255, 242));
+				c.StrokeRoundRect(tag, 4.f, sdl3::Rgba(60, 110, 180));
+				c.Text(tag.x + 7.f, tag.y + 3.f, inference, sdl3::Rgba(20, 40, 70), 12.f);
+			}
+		}
+	}
 	// Contexte : groupe ouvert.
 	if (m_editor.Context() != kRootId)
 		if (const Entity *e = m_editor.Doc().Find(m_editor.Context())) {
-			const std::string text = std::format("Édition du groupe « {} »", e->name.c_str());
+			const std::string text = ui::TrF("sandbox.editing.group", e->name.c_str());
 			const float w = c.MeasureText(text, 13.f) + 24.f;
 			const sdl3::FRect pill{view.x + (view.w - w) * 0.5f, view.y + 10.f, w, 26.f};
 			c.FillRoundRect(pill, 13.f, sdl3::Rgba(30, 34, 44, 210));
 			c.Text(pill.x + 12.f, pill.y + 5.f, text, sdl3::Rgba(240, 242, 248), 13.f);
 		}
-	// Statistiques discrètes.
-	const sdl3::RenderStats &s = m_viewport.Stats();
-	const std::string stats = std::format("{} faces · {} groupes · {} triangles · {:.0f} i/s", m_editor.Doc().Root().FaceCount(), m_editor.Doc().Entities().size(),
-										  s.triangles, Fps());
-	c.Text(view.x + 10.f, view.Bottom() - 20.f, stats, sdl3::Rgba(70, 74, 84, 200), 11.f);
 	// Sélection par cadre.
 	if (m_marquee) {
 		const math::FRect box = math::FRect::FromPoints(m_marqueeStart.x, m_marqueeStart.y, m_marqueeCurrent.x, m_marqueeCurrent.y);
@@ -820,6 +752,7 @@ void SandboxApp::SetView(StandardView v) { m_editor.camera.SetView(v, m_editor.D
 
 void SandboxApp::NewDocument() {
 	m_home = false;
+	StopRender();
 	m_editor.Reset(Document{});
 	m_path.clear();
 	m_project.reset();
@@ -855,7 +788,7 @@ LoadOutcome SandboxApp::ResolveAndLoad(const std::string &request) {
 		}
 		const auto scene = project.Value().ActiveScene();
 		if (!scene) {
-			out.error = "Le projet n'a aucune scène";
+			out.error = "sandbox.project.without.scene";
 			return out;
 		}
 		out.project = std::move(project.Value());
@@ -885,7 +818,7 @@ LoadOutcome SandboxApp::CreateProjectOutcome(const std::string &folder, const st
 	namespace fs = std::filesystem;
 	LoadOutcome out;
 	if (name.empty() || name.find_first_of("/\\:") != std::string::npos) {
-		out.error = "Nom de projet invalide";
+		out.error = "sandbox.invalid.project.name";
 		return out;
 	}
 	const fs::path root = fs::path(folder) / name;
@@ -942,6 +875,7 @@ void SandboxApp::OnShutdown() {
 	// détruirait le mutex sous elle (std::system_error à la sortie).
 	while (m_loading.load())
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	m_service.reset(); // coupe les clients, abandonne les requêtes en cours
 	std::lock_guard lock(m_loadMutex);
 	m_loadResult.reset();
 }
@@ -949,7 +883,7 @@ void SandboxApp::OnShutdown() {
 bool SandboxApp::LoadScene(const std::string &path) {
 	LoadOutcome outcome = ResolveAndLoad(path);
 	if (!outcome.error.empty()) {
-		Ui().Notify(outcome.error, Theme().danger, 5.f);
+		Say(outcome.error, Tone::Danger, 5.f);
 		return false;
 	}
 	ApplyOutcome(std::move(outcome));
@@ -957,6 +891,9 @@ bool SandboxApp::LoadScene(const std::string &path) {
 }
 
 void SandboxApp::ApplyOutcome(LoadOutcome &&outcome) {
+	StopRender();
+	m_item2D = 0;
+	m_items2D.clear();
 	m_editor.Reset(std::move(outcome.doc));
 	m_path = outcome.path;
 	m_project = std::move(outcome.project);
@@ -970,14 +907,14 @@ void SandboxApp::ApplyOutcome(LoadOutcome &&outcome) {
 	if (std::vector<String> &warnings = m_editor.Doc().LoadWarnings(); !warnings.empty()) { // console + notification
 		for (const String &w : warnings) {
 			game::GameMessage m;
-			m.text = std::format("Chargement : {}", w.c_str());
+			m.text = ui::TrF("sandbox.loading.warning", w.c_str());
 			m.error = true;
 			Log(std::move(m));
 		}
-		Ui().Notify(std::format("{} avertissement(s) au chargement (voir la console)", warnings.size()), Theme().warning, 5.f);
+		Say(ui::TrF("sandbox.loading.warnings", warnings.size()), Tone::Warning, 5.f);
 		warnings.clear();
 	}
-	Ui().Notify("Ouvert : " + std::filesystem::path(outcome.path).filename().string(), Theme().success);
+	Say(ui::TrF("sandbox.opened", std::filesystem::path(outcome.path).filename().string()), Tone::Success);
 	if (m_launchPending) {
 		m_launchPending = false;
 		ApplyLaunchOptions();
@@ -1004,7 +941,7 @@ void SandboxApp::ApplyLaunchOptions() {
 	if (!m_launch.import.empty()) {
 		const math::FVector3 t = m_editor.camera.Target();
 		if (auto r = m_editor.ImportModel(String(m_launch.import), {t.x, 0.f, t.z}); r.IsError())
-			Ui().Notify(std::string(r.Error()), Theme().danger, 5.f);
+			Say(r.Error(), Tone::Danger, 5.f);
 	}
 	if (m_launch.play)
 		StartGame();
@@ -1018,20 +955,13 @@ void SandboxApp::PollLoad() {
 	}
 	if (!result)
 		return;
+	++m_loadCount;
+	m_loadError = result->error;
 	if (!result->error.empty()) {
-		Ui().Notify(result->error, Theme().danger, 5.f);
+		Say(result->error, Tone::Danger, 5.f);
 		return;
 	}
 	ApplyOutcome(std::move(*result));
-}
-
-ui::WidgetBuilder SandboxApp::BuildLoadingOverlay() {
-	ui::WidgetBuilder modal = ui::Modal().Id("modal.loading").Title("").CloseButton(false).Width(300.f).Height(110.f);
-	modal.Child(ui::Row().Gap(14.f).AlignItems(ui::Align::Center).Grow().Children({
-		ui::Spinner().Width(40.f).Height(40.f),
-		ui::Label(m_loadingLabel).Grow().WordWrap().FontSize(14.f),
-	}));
-	return modal;
 }
 
 game::GameSession::ModuleLoader SandboxApp::ModuleLoader() const {
@@ -1048,7 +978,7 @@ game::GameSession::ModuleLoader SandboxApp::ModuleLoader() const {
 			return Err(ui::TrF("sandbox.module.not.found.in.project", name));
 		std::ifstream in(*file, std::ios::binary);
 		if (!in)
-			return Err(std::format("impossible de lire {}", file->string()));
+			return Err(ui::TrF("sandbox.cannot.read", file->string()));
 		return Ok(std::string(std::istreambuf_iterator<char>(in), {}));
 	};
 }
@@ -1071,52 +1001,70 @@ std::filesystem::path SandboxApp::ScriptStorageDir() const {
 	return target;
 }
 
+sdl3::dialog::Callback SandboxApp::Answer(int kind) {
+	return [this, kind](const sdl3::DialogResult &r, int) { // possiblement sur un autre fil
+		std::lock_guard lock(m_dialogMutex);
+		if (r.Ok())
+			m_dialogResult = {kind, std::string(r.First())};
+		else if (kind == 1)
+			m_dialogResult = {kind, std::string()}; // annulé : ce qui attendait l'enregistrement aussi
+	};
+}
+
 void SandboxApp::OpenDocument() {
-	sdl3::dialog::ShowOpenFile(
-		[this](const sdl3::DialogResult &r, int) {
-			if (r.Ok()) {
-				std::lock_guard lock(m_dialogMutex);
-				m_dialogResult = {0, std::string(r.First())};
-			}
-		},
-		Window(), {{"Projets et scènes", "project;scene;sandbox"}, {"Tous les fichiers", "*"}}, sdl3::filesystem::LocateResource("apps/sandbox/projects").string());
+	sdl3::dialog::ShowOpenFile(Answer(0), Window(), {{String(ui::Tr("sandbox.projects.and.scenes")), "project;scene;sandbox"}, {String(ui::Tr("sandbox.all.files")), "*"}}, String(sdl3::filesystem::LocateResource("apps/sandbox/projects").string()));
+}
+
+void SandboxApp::OpenPath(const std::string &path) {
+	AskUnsaved([this, path] { Load(path); });
+}
+
+Option<String> SandboxApp::WriteDocument() {
+	if (auto error = m_editor.Doc().Save(String(m_path), SplitOptions()))
+		return error;
+	if (m_project) { // scène recensée par l'index du projet
+		const size_t before = m_project->scenes.size();
+		sandbox::Project::AddUnique(m_project->scenes, m_project->Relative(m_path));
+		if (m_project->scenes.size() != before)
+			(void)m_project->Save();
+	}
+	m_editor.MarkSaved();
+	Say(ui::TrF("sandbox.saved", std::filesystem::path(m_path).filename().string()), Tone::Success);
+	return NONE;
+}
+
+Option<String> SandboxApp::ExportTo(const std::string &path) {
+	Document &doc = m_editor.Doc();
+	doc.RefreshModifiers();
+	doc.SyncMaterials();
+	if (Lower(std::filesystem::path(path).extension().string()) == ".gltf") {
+		if (auto error = ExportGltf(doc, path, MaterialFolder(m_path)))
+			return error;
+	} else { // géométrie libre et groupes visibles réunis dans un seul modèle triangulé
+		modeling::Model all = doc.Root();
+		for (const Entity &e : doc.Entities())
+			if (doc.IsVisible(e))
+				(void)all.Append(e.model, e.transform);
+		if (auto error = modeling::ExportModel(String(path), all))
+			return error;
+	}
+	Say(ui::TrF("sandbox.exported", std::filesystem::path(path).filename().string()), Tone::Success);
+	return NONE;
 }
 
 void SandboxApp::SaveDocument(bool saveAs) {
 	if (!saveAs && !m_path.empty()) {
-		if (auto error = m_editor.Doc().Save(String(m_path), SplitOptions()))
-			Ui().Notify(std::string(*error), Theme().danger, 5.f);
-		else {
-			if (m_project) { // scène recensée par l'index du projet
-				const size_t before = m_project->scenes.size();
-				sandbox::Project::AddUnique(m_project->scenes, m_project->Relative(m_path));
-				if (m_project->scenes.size() != before)
-					(void)m_project->Save();
-			}
-			m_editor.MarkSaved();
-			Ui().Notify(ui::TrF("sandbox.saved", std::filesystem::path(m_path).filename().string()), Theme().success);
-		}
+		if (auto error = WriteDocument())
+			Say(*error, Tone::Danger, 5.f);
 		return;
 	}
-	sdl3::dialog::ShowSaveFile(
-		[this](const sdl3::DialogResult &r, int) {
-			if (r.Ok()) {
-				std::lock_guard lock(m_dialogMutex);
-				m_dialogResult = {1, std::string(r.First())};
-			}
-		},
-		Window(), {{"Documents sandbox", "sandbox"}}, std::string(sdl3::filesystem::AppDataDir("sandbox").c_str()) + "modele.sandbox");
+	const std::string name = m_path.empty() ? std::string(sdl3::filesystem::AppDataDir("sandbox").c_str()) + "scene.scene" : m_path;
+	sdl3::dialog::ShowSaveFile(Answer(1), Window(), {{String(ui::Tr("sandbox.assets.scenes")), "scene;sandbox"}}, String(name));
 }
 
-void SandboxApp::ExportObj() {
-	sdl3::dialog::ShowSaveFile(
-		[this](const sdl3::DialogResult &r, int) {
-			if (r.Ok()) {
-				std::lock_guard lock(m_dialogMutex);
-				m_dialogResult = {2, std::string(r.First())};
-			}
-		},
-		Window(), {{"Wavefront OBJ", "obj"}, {"STL", "stl"}, {"PLY", "ply"}}, std::string(sdl3::filesystem::AppDataDir("sandbox").c_str()) + "modele.obj");
+void SandboxApp::ExportModelDialog() {
+	const std::filesystem::path name = m_path.empty() ? std::filesystem::path("model") : std::filesystem::path(m_path).stem();
+	sdl3::dialog::ShowSaveFile(Answer(2), Window(), {{"glTF 2.0", "gltf"}, {"Wavefront OBJ", "obj"}, {"STL", "stl"}, {"PLY", "ply"}}, String((std::filesystem::path(sdl3::filesystem::AppDataDir("sandbox").c_str()) / name).string() + ".gltf"));
 }
 
 void SandboxApp::PollDialogs() {
@@ -1128,27 +1076,41 @@ void SandboxApp::PollDialogs() {
 	if (!result)
 		return;
 	auto &[kind, path] = *result;
-	if (kind == 0) {
-		Load(path);
-	} else if (kind == 1) {
+	const auto then = kind == 1 ? std::exchange(m_afterSave, nullptr) : std::function<void()>{};
+	switch (kind) {
+	case 0: OpenPath(path); break;
+	case 1: {
+		if (path.empty())
+			break;
 		if (!path.ends_with(".scene") && !path.ends_with(".sandbox"))
 			path += ".scene";
-		m_path = path;
-		SaveDocument(false);
-	} else if (kind == 3) { // dossier d'un nouveau projet (accueil)
-		m_newFolder = path;
-	} else {
-		// Export : géométrie libre et groupes visibles réunis dans un seul modèle triangulé.
-		Document &doc = m_editor.Doc();
-		doc.SyncMaterials();
-		modeling::Model all = doc.Root();
-		for (const Entity &e : doc.Entities())
-			if (doc.IsVisible(e))
-				(void)all.Append(e.model, e.transform);
-		if (auto error = modeling::ExportModel(String(path), all))
-			Ui().Notify(std::string(*error), Theme().danger, 5.f);
+		const std::string previous = std::exchange(m_path, path);
+		if (const auto error = WriteDocument()) {
+			m_path = previous;
+			Say(*error, Tone::Danger, 5.f);
+		} else if (then) {
+			then();
+		}
+		break;
+	}
+	case 3: m_newFolder = path; break; // dossier d'un nouveau projet (accueil)
+	case 4:
+		if (std::filesystem::path(path).extension().empty())
+			path += ".png";
+		if (const auto error = SavePicture(m_picture, path))
+			Say(*error, Tone::Danger, 5.f);
 		else
-			Ui().Notify(ui::TrF("sandbox.exported", std::filesystem::path(path).filename().string()), Theme().success);
+			Say(ui::TrF("sandbox.saved", std::filesystem::path(path).filename().string()), Tone::Success);
+		break;
+	case 5: {
+		std::error_code ec;
+		const std::filesystem::path near = m_path.empty() ? std::filesystem::path() : std::filesystem::relative(path, std::filesystem::path(m_path).parent_path(), ec);
+		EditMaterial("sandbox.image", false, [&](modeling::Material &m) { m.image = String(near.empty() ? path : near.generic_string()); });
+		break;
+	}
+	default:
+		if (const auto error = ExportTo(path))
+			Say(*error, Tone::Danger, 5.f);
 	}
 }
 

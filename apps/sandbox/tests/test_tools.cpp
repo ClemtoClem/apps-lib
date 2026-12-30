@@ -5,6 +5,8 @@
 
 #include <cmath>
 
+#include "shown.hpp"
+
 using namespace modeling;
 
 namespace {
@@ -107,7 +109,7 @@ TEST(Modeling, Inference_SnapsLikeSketchUp) {
 	const Inference axis = infer({5.5f, 0, -1.f}, Some(Vec3{3.5f, 0, -1.f}));
 	CHECK(axis.kind == InferenceKind::ON_AXIS_X);
 	CHECK_NEAR(axis.point.z, -1.f, 1e-3f);
-	CHECK(String(InferenceLabel(axis.kind)) == "Sur l'axe rouge");
+	CHECK(Shown(InferenceLabel(axis.kind)) == "Sur l'axe rouge");
 }
 
 TEST(Modeling, Tools_RectangleThenPushPullMakesABox) {
@@ -116,7 +118,7 @@ TEST(Modeling, Tools_RectangleThenPushPullMakesABox) {
 	CHECK(!u.Click({0, 0, 0}).changed);
 	CHECK(u.tool->IsActive());
 	u.Hover({2, 0, 1});
-	CHECK(u.tool->Preview(u.Ctx()).measure.Contains("2,000 m × 1,000 m"));
+	CHECK(Shown(u.tool->Preview(u.Ctx()).measure).Contains("2,000 m × 1,000 m"));
 	REQUIRE(u.Click({2, 0, 1}).changed);
 	CHECK_EQ(u.model.FaceCount(), 1u);
 	CHECK_NEAR(u.model.FaceArea(0), 2.f, 1e-3f);
@@ -136,7 +138,7 @@ TEST(Modeling, Tools_RectangleDrawnOnAFaceIsImprintedThenPushedIn) {
 	(void)u.Click({0.5f, 1, 0.5f}); // sur le dessus de la boîte
 	const ToolResult r = u.Click({1.5f, 1, 1.5f});
 	REQUIRE(r.changed);
-	CHECK(r.message.Contains("empreinte"));
+	CHECK(Shown(r.message).Contains("empreinte"));
 	u.Use(ToolKind::PUSH_PULL);
 	(void)u.Click({1.f, 1, 1.f});
 	REQUIRE(u.Type("-0,5").changed); // creuser
@@ -153,12 +155,12 @@ TEST(Modeling, Tools_LineClosesALoopIntoAFaceAndAcceptsTypedLengths) {
 	(void)u.Click({2, 0, 2});
 	(void)u.Click({0, 0, 2});
 	const ToolResult r = u.Click({0, 0, 0}); // retour au départ
-	CHECK(r.message.Contains("Face créée"));
+	CHECK(Shown(r.message).Contains("Face créée"));
 	CHECK_EQ(u.model.FaceCount(), 1u);
 	CHECK(!u.tool->IsActive());
 	// Une ligne tracée d'un bord à l'autre coupe la face.
 	(void)u.Click({1, 0, 0});
-	CHECK(u.Click({1, 0, 2}).message.Contains("coupée"));
+	CHECK(Shown(u.Click({1, 0, 2}).message).Contains("coupée"));
 	CHECK_EQ(u.model.FaceCount(), 2u);
 }
 
@@ -204,7 +206,7 @@ TEST(Modeling, Tools_MoveWithCtrlCopies) {
 	(void)u.Click({0, 0, 0});
 	u.Hover({4, 0, 0});
 	const ToolResult r = u.Click({3, 0, 0}, true);
-	CHECK(r.message.Contains("Copie"));
+	CHECK(Shown(r.message).Contains("Copie"));
 	CHECK_EQ(u.model.FaceCount(), 2u);
 }
 
@@ -227,7 +229,7 @@ TEST(Modeling, Tools_FollowMeEraserPaintTape) {
 
 	u.Use(ToolKind::TAPE);
 	(void)u.Click({0, 0, -1.5f}); // zone dégagée : pas d'accroche parasite
-	CHECK(u.Click({3, 0, -1.5f}).message.Contains("3,000 m"));
+	CHECK(Shown(u.Click({3, 0, -1.5f}).message).Contains("3,000 m"));
 
 	u.Use(ToolKind::ERASER);
 	const size_t faces = u.model.FaceCount();
@@ -245,6 +247,25 @@ TEST(Modeling, Tools_ShortcutsAndMeasurementParsing) {
 	CHECK_NEAR(two[1], 3.f, 1e-6f);
 	CHECK(ParseMeasurement(String("45°")) == std::vector<float>{45.f});
 	CHECK(ParseMeasurement(String("abc")).empty());
+	// Unités étendues et expressions (sans casser les séparateurs historiques « espace »/« x »).
+	const std::vector<float> feet = ParseMeasurement(String("5 pieds"));
+	REQUIRE_EQ(feet.size(), 1u);
+	CHECK_NEAR(feet[0], 1.524f, 1e-5f);
+	const std::vector<float> imperial = ParseMeasurement(String("5' 3\""));
+	REQUIRE_EQ(imperial.size(), 1u);
+	CHECK_NEAR(imperial[0], 1.6002f, 1e-5f);
+	const std::vector<float> expression = ParseMeasurement(String("2 * 50cm"));
+	REQUIRE_EQ(expression.size(), 1u);
+	CHECK_NEAR(expression[0], 1.f, 1e-5f);
+	const std::vector<float> radians = ParseMeasurement(String("0.5rad"));
+	REQUIRE_EQ(radians.size(), 1u);
+	CHECK_NEAR(radians[0], 28.64789f, 1e-3f);
+	const std::vector<float> mixed = ParseMeasurement(String("100mm;2 pieds"));
+	REQUIRE_EQ(mixed.size(), 2u);
+	CHECK_NEAR(mixed[0], 0.1f, 1e-5f);
+	CHECK_NEAR(mixed[1], 0.6096f, 1e-5f);
+	CHECK(ParseMeasurement(String("3 x 2")).size() == 2u); // repli historique
+	CHECK(ParseMeasurement(String("2 m * 3 m")).empty());   // une surface n'est pas une cote d'outil
 	CHECK(FormatLength(1.25f) == "1,250 m");
 	CHECK(FormatBytes(1023) == "1023 o");
 	CHECK(FormatBytes(1024) == "1,0 Ko");

@@ -1,5 +1,7 @@
 #include "sandbox/document/project.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -15,15 +17,15 @@ constexpr std::string_view kProjectFormat = "sandbox.project";
 Result<Project, String> Project::Load(const std::filesystem::path &path) {
 	std::ifstream in(path, std::ios::binary);
 	if (!in)
-		return Err(String::Format("impossible de lire {}", path.string()));
+		return Err(Phrase("sandbox.msg.cannot.read", path.string()));
 	std::stringstream text;
 	text << in.rdbuf();
 	auto parsed = dataio::ParseJson(text.str());
 	if (!parsed)
-		return Err(String("projet : JSON invalide (" + parsed.Error().Format() + ")"));
+		return Err(Phrase("sandbox.msg.project.invalid.json", parsed.Error().Format()));
 	const dataio::NodePtr &j = parsed.Value();
 	if ((*j)["format"]->AsString() != kProjectFormat)
-		return Err(String::Format("projet : format « {} » attendu", kProjectFormat));
+		return Err(Phrase("sandbox.msg.project.format.expected", kProjectFormat));
 	Project p;
 	p.m_file = path;
 	p.name = String((*j)["name"]->AsString());
@@ -78,10 +80,10 @@ Option<String> Project::Save() const {
 	std::filesystem::create_directories(Folder(), ec);
 	std::ofstream out(m_file, std::ios::binary);
 	if (!out)
-		return Some(String::Format("impossible d'écrire {}", m_file.string()));
+		return Some(Phrase("sandbox.msg.cannot.write", m_file.string()));
 	const std::string text = dataio::WriteJson(j, 2);
 	out.write(text.data(), std::streamsize(text.size()));
-	return out ? Option<String>(NONE) : Some(String::Format("écriture incomplète de {}", m_file.string()));
+	return out ? Option<String>(NONE) : Some(Phrase("sandbox.msg.was.not.fully.written", m_file.string()));
 }
 
 String Project::Relative(const std::filesystem::path &file) const {

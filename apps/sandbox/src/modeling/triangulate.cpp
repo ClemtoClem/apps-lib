@@ -13,13 +13,9 @@ using V2 = math::FVector2;
 
 } // namespace
 
-namespace {
-
 bool LayerVisible(const Model &model, uint32_t layer) {
 	return layer >= model.Layers().size() || model.Layers()[layer].visible;
 }
-
-} // namespace
 
 std::vector<EdgeId> VisibleEdges(const Model &model) {
 	std::vector<EdgeId> out;

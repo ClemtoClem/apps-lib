@@ -1,5 +1,7 @@
 #include "sandbox/app/viewport.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -13,38 +15,58 @@ namespace {
 
 constexpr float kAxisLength = 1000.f;
 
-/// Couleur linéaire d'une couleur de matériau (composantes d'écran 0..1).
-sdl3::LinearColor Linear(const modeling::Color &c) {
-	return sdl3::Srgb(uint8_t(std::clamp(c.r, 0.f, 1.f) * 255.f), uint8_t(std::clamp(c.g, 0.f, 1.f) * 255.f), uint8_t(std::clamp(c.b, 0.f, 1.f) * 255.f));
-}
-
 uint64_t Mix(uint64_t h, uint64_t v) { return (h ^ v) * 0x100000001b3ull; }
 
 } // namespace
 
 bool Viewport::Init(sdl3::GpuDevice &device) {
-	m_r3d = sdl3::Renderer3D::Create(device, 2048);
+	m_r3d = sdl3::Renderer3D::Create(device, 4096);
 	return m_r3d != nullptr;
 }
 
-sdl3::Material Viewport::MaterialFor(const Document &doc, uint32_t index, float opacity) const {
-	const modeling::Material fallback{String(), {0.93f, 0.92f, 0.88f, 1.f}};
-	const modeling::Material &src = index < doc.Materials().size() ? doc.Materials()[index] : fallback;
-	const modeling::Color c = src.color;
-	sdl3::Material m;
-	switch (src.kind) {
-	case modeling::MaterialKind::Metal: m = sdl3::Material::Metal(Linear(c), src.roughness); break;
-	case modeling::MaterialKind::Glass: m = sdl3::Material::Glass(Linear(c), c.a < 1.f ? c.a : 0.35f); break;
-	case modeling::MaterialKind::Emissive: m = sdl3::Material::Emissive(Linear(c), src.strength); break;
-	case modeling::MaterialKind::Unlit: m = sdl3::Material::Unlit(Linear(c)); break;
-	case modeling::MaterialKind::Plastic: m = sdl3::Material::Plastic(Linear(c), src.roughness); break;
-	case modeling::MaterialKind::Checker: m = sdl3::Material::Unlit({1.f, 1.f, 1.f}); break; // damier porté par les couleurs de sommet
-	case modeling::MaterialKind::Pbr: m = sdl3::Material::Pbr(Linear(c), src.metallic, src.roughness); break;
+void Viewport::SetMaterialFolder(std::filesystem::path folder) {
+	if (folder == m_materialFolder)
+		return;
+	m_materialFolder = std::move(folder);
+	for (TextureSlot &t : m_textures)
+		if (t.built && !t.built->image.IsEmpty())
+			t.built.reset(); // chemins relatifs : à relire
+}
+
+void Viewport::SyncTextures(const Document &doc) {
+	const std::vector<modeling::Material> &palette = doc.Materials();
+	for (size_t i = palette.size(); i < m_textures.size(); ++i)
+		m_r3d->ReleaseTexture(m_textures[i].id);
+	m_textures.resize(palette.size());
+	for (size_t i = 0; i < palette.size(); ++i) {
+		TextureSlot &slot = m_textures[i];
+		const modeling::Material &m = palette[i];
+		if (slot.built && *slot.built == m)
+			continue;
+		// Une image ne dépend que de son fichier et de la présence d'un relief ; un motif, de ses couleurs.
+		const bool same = slot.built && slot.built->image == m.image && PatternOf(*slot.built) == PatternOf(m) && slot.built->kind == m.kind &&
+						  (slot.built->bump != 0.f) == (m.bump != 0.f) && (!m.image.IsEmpty() || (slot.built->color == m.color && slot.built->accent == m.accent));
+		slot.built = m;
+		if (same)
+			continue;
+		const MaterialImage image = BuildMaterialImage(m, m_materialFolder);
+		if (!image.error.IsEmpty())
+			m_warnings.push_back(image.error);
+		if (image.Empty()) {
+			m_r3d->ReleaseTexture(slot.id);
+			slot.id = 0;
+		} else if (slot.id == 0 || !m_r3d->ReplaceTexture(slot.id, image.rgba, image.width, image.height, true)) {
+			slot.id = m_r3d->CreateTexture(image.rgba, image.width, image.height, true);
+		}
 	}
-	m.doubleSided = true; // faces visibles des deux côtés, comme dans SketchUp
-	m.opacity = std::min(opacity, src.kind == modeling::MaterialKind::Glass ? m.opacity : c.a);
-	if (m.opacity < 1.f)
-		m.castShadow = false;
+}
+
+sdl3::Material Viewport::MaterialFor(const Document &doc, uint32_t index, float opacity) const {
+	static const modeling::Material kFallback{String(), {0.93f, 0.92f, 0.88f, 1.f}};
+	const bool known = index < doc.Materials().size();
+	sdl3::Material m = SurfaceFor(known ? doc.Materials()[index] : kFallback, opacity);
+	if (known && index < m_textures.size())
+		m.texture = m_textures[index].id;
 	return m;
 }
 
@@ -79,31 +101,110 @@ void Viewport::Sync(const modeling::Model &model, Cache &cache) {
 	for (size_t i = used; i < cache.parts.size(); ++i)
 		m_r3d->Release(cache.parts[i].mesh);
 	cache.parts.resize(used);
+	SyncEdges(model, cache);
+}
+
+void Viewport::SyncEdges(const modeling::Model &model, Cache &cache) {
+	cache.revision = model.Revision();
 	cache.edges.clear();
 	for (modeling::EdgeId e : modeling::VisibleEdges(model)) {
 		const modeling::Edge &edge = model.Edges()[e];
 		cache.edges.push_back({e, {model.Position(edge.a), model.Position(edge.b)}});
 	}
+	cache.contours.clear();
+	std::map<std::pair<modeling::VertexId, modeling::VertexId>, size_t> soft; // arête adoucie → rang + 1 de son contour
+	for (const modeling::Edge &edge : model.Edges())
+		if (edge.alive && edge.soft && modeling::LayerVisible(model, edge.layer))
+			soft.emplace(std::minmax(edge.a, edge.b), 0);
+	if (soft.empty())
+		return;
+	const auto visit = [&](const modeling::Loop &loop, const modeling::Vec3 &normal) {
+		for (size_t i = 0; i < loop.size(); ++i) {
+			const modeling::VertexId a = loop[i], b = loop[(i + 1) % loop.size()];
+			const auto it = soft.find(std::minmax(a, b));
+			if (it == soft.end())
+				continue;
+			if (it->second == 0) {
+				cache.contours.push_back({model.Position(a), model.Position(b), normal, normal * -1.f}); // bord : toujours visible
+				it->second = cache.contours.size();
+			} else
+				cache.contours[it->second - 1].right = normal;
+		}
+	};
+	for (const modeling::Face &face : model.Faces()) {
+		if (!face.alive)
+			continue;
+		visit(face.outer, face.normal);
+		for (const modeling::Loop &hole : face.holes)
+			visit(hole, face.normal);
+	}
+}
+
+std::vector<Viewport::Segment> Viewport::Outline(const Cache &cache, const math::FMatrix4 &transform) const {
+	std::vector<Segment> out;
+	if (cache.contours.empty())
+		return out;
+	const math::FMatrix4 local = transform.Inverse();
+	const math::FVector3 eye = local.TransformPoint(m_camera.position), back = local.TransformDirection(m_camera.position - m_camera.target);
+	for (const Cache::Contour &c : cache.contours) {
+		const math::FVector3 view = m_camera.orthographic ? back : eye - c.a;
+		if ((c.left.Dot(view) > 0.f) == (c.right.Dot(view) > 0.f))
+			continue;
+		// Avancé vers l'œil (même place à l'écran), sinon la surface en cache la moitié intérieure.
+		const auto forward = [&](const math::FVector3 &p) { return p + (m_camera.orthographic ? back * (0.006f * m_camera.orthoHeight / std::max(back.Length(), 1e-6f)) : (eye - p) * 0.006f); };
+		out.emplace_back(forward(c.a), forward(c.b));
+	}
+	return out;
+}
+
+void Viewport::DrawFaces(const Document &doc, const modeling::Model &model, Cache &cache, const math::FMatrix4 &transform, float opacity) {
+	Sync(model, cache);
+	for (const Part &p : cache.parts)
+		if (p.mesh)
+			m_r3d->Draw(p.mesh, transform, MaterialFor(doc, p.material, opacity));
+}
+
+sdl3::LineStyle Viewport::Stroke(uint8_t r, uint8_t g, uint8_t b, uint8_t a, float width) const { return {.r = r, .g = g, .b = b, .a = a, .width = width * m_lineScale}; }
+
+void Viewport::Highlight(std::span<const Segment> segments, const math::FMatrix4 &transform) {
+	// Liseré clair sous un trait bleu : lisible sur toutes les couleurs. Ce qui est caché reste deviné.
+	const auto draw = [&](sdl3::LineStyle style, bool onTop) {
+		style.onTop = onTop;
+		for (const auto &[a, b] : segments)
+			m_r3d->Line(transform.TransformPoint(a), transform.TransformPoint(b), style);
+	};
+	draw(Stroke(0, 100, 255, 70, 1.5f), true);
+	draw(Stroke(255, 255, 255, 255, 6.f), false);
+	draw(Stroke(0, 90, 255, 255, 3.2f), false);
+}
+
+void Viewport::DrawEdges(const Cache &cache, const math::FMatrix4 &transform, uint8_t alpha, const modeling::Selection *selection) {
+	for (const auto &[id, seg] : cache.edges) {
+		if (alpha > 0 && !(selection && selection->HasEdge(id)))
+			m_r3d->Line(transform.TransformPoint(seg.first), transform.TransformPoint(seg.second), Stroke(12, 13, 17, alpha, 2.2f));
+	}
+	if (alpha > 0)
+		for (const auto &[a, b] : Outline(cache, transform))
+			m_r3d->Line(transform.TransformPoint(a), transform.TransformPoint(b), Stroke(12, 13, 17, alpha, 2.2f));
 }
 
 void Viewport::DrawModel(const Editor &editor, const modeling::Model &model, Cache &cache, const math::FMatrix4 &transform, bool active, float opacity,
 						 const DisplayOptions &options) {
-	Sync(model, cache);
-	const Document &doc = editor.Doc();
-	for (const Part &p : cache.parts)
-		if (p.mesh)
-			m_r3d->Draw(p.mesh, transform, MaterialFor(doc, p.material, opacity));
-	if (!options.edges && !active)
+	DrawFaces(editor.Doc(), model, cache, transform, opacity);
+	const uint8_t alpha = !options.edges ? 0 : opacity < 1.f ? 90 : 255;
+	if (const Entity *open = active ? editor.Doc().Find(editor.Context()) : nullptr; open && !open->modifiers.empty()) {
+		const modeling::Model &edited = open->base;
+		// Groupe à modificateurs : le résultat est affiché, mais c'est la base que l'on édite. Ses
+		// arêtes ressortent par-dessus ; celles du résultat sont estompées.
+		DrawEdges(cache, transform, uint8_t(alpha / 4), nullptr);
+		Cache &base = m_baseCache[editor.Context()];
+		if (base.revision != edited.Revision())
+			SyncEdges(edited, base);
+		DrawEdges(base, transform, 255, &editor.Selection());
 		return;
-	const modeling::Selection &sel = const_cast<Editor &>(editor).Selection();
-	const uint8_t alpha = opacity < 1.f ? 70 : 235;
-	for (const auto &[id, seg] : cache.edges) {
-		const math::FVector3 a = transform.TransformPoint(seg.first), b = transform.TransformPoint(seg.second);
-		if (active && sel.HasEdge(id))
-			m_r3d->Line(a, b, 40, 110, 255);
-		else if (options.edges)
-			m_r3d->Line(a, b, 24, 26, 30, alpha);
 	}
+	if (alpha > 0)
+		DrawEdges(cache, transform, alpha, active ? &editor.Selection() : nullptr);
 }
 
 void Viewport::DrawSelection(Editor &editor) {
@@ -128,17 +229,32 @@ void Viewport::DrawSelection(Editor &editor) {
 			if (m_selectionMesh == 0 || !m_r3d->Replace(m_selectionMesh, data))
 				m_selectionMesh = m_r3d->Upload(data);
 		}
-		sdl3::Material veil = sdl3::Material::Unlit(sdl3::Srgb(60, 120, 255));
-		veil.opacity = 0.35f;
+		sdl3::Material veil = sdl3::Material::Unlit(sdl3::Srgb(30, 110, 255));
+		veil.opacity = 0.55f;
 		veil.doubleSided = true;
 		m_r3d->Draw(m_selectionMesh, transform, veil);
+		std::vector<Segment> border;
+		std::map<modeling::EdgeId, int> uses;
+		for (const modeling::FaceId f : sel.faces)
+			for (const modeling::EdgeId e : model.EdgesOfFace(f))
+				++uses[e];
+		for (const auto &[e, count] : uses)
+			if (const modeling::Edge &edge = model.Edges()[e]; count == 1 || !edge.soft) // facettes d'une même surface courbe : sans quadrillage
+				border.emplace_back(model.Position(edge.a), model.Position(edge.b));
+		Highlight(border, transform);
 	}
-	// Groupes sélectionnés : boîte englobante bleue (déplacée avec l'aperçu de l'outil).
+	// Groupes sélectionnés : leurs arêtes, et la boîte englobante (déplacées avec l'aperçu de l'outil).
 	const Option<math::FVector3> offset = editor.EntityMoveOffset();
 	for (EntityId id : editor.SelectedEntities())
 		if (const Entity *e = editor.Doc().Find(id)) {
 			const math::FMatrix4 m = offset ? math::FMatrix4::Translation(*offset) * e->transform : e->transform;
-			m_r3d->WireBox(e->model.Bounds(), m, 40, 110, 255);
+			if (const auto cache = m_cache.find(id); cache != m_cache.end()) {
+				std::vector<Segment> edges = Outline(cache->second, m);
+				for (const auto &[edge, segment] : cache->second.edges)
+					edges.push_back(segment);
+				Highlight(edges, m);
+			}
+			m_r3d->WireBox(e->model.Bounds(), m, Stroke(0, 90, 255, 230, 1.6f));
 		}
 	// Groupe ouvert : boîte en pointillés.
 	if (editor.Context() != kRootId)
@@ -149,7 +265,7 @@ void Viewport::DrawSelection(Editor &editor) {
 				c[i] = e->transform.TransformPoint({i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z});
 			static constexpr int edges[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 			for (const auto &ed : edges)
-				m_r3d->DashedLine(c[ed[0]], c[ed[1]], 0.08f, 0.06f, 90, 90, 100);
+				m_r3d->DashedLine(c[ed[0]], c[ed[1]], 0.08f, 0.06f, Stroke(70, 72, 84, 255, 1.6f));
 		}
 }
 
@@ -166,8 +282,8 @@ void Viewport::DrawGrid(const Editor &editor) {
 	for (int i = -half; i <= half; ++i) {
 		const float x = float(cx + i) * step, z = float(cz + i) * step;
 		const bool majorX = (cx + i) % 5 == 0, majorZ = (cz + i) % 5 == 0;
-		m_r3d->Line({x, y, z0}, {x, y, z1}, majorX ? 86 : 70, majorX ? 90 : 74, majorX ? 98 : 82);
-		m_r3d->Line({x0, y, z}, {x1, y, z}, majorZ ? 86 : 70, majorZ ? 90 : 74, majorZ ? 98 : 82);
+		m_r3d->Line({x, y, z0}, {x, y, z1}, Stroke(60, 64, 74, majorX ? 170 : 85, 1.f));
+		m_r3d->Line({x0, y, z}, {x1, y, z}, Stroke(60, 64, 74, majorZ ? 170 : 85, 1.f));
 	}
 }
 
@@ -175,10 +291,11 @@ void Viewport::DrawAxes() {
 	static constexpr struct {
 		math::FVector3 dir;
 		uint8_t r, g, b;
-	} kAxes[] = {{{1.f, 0.f, 0.f}, 220, 50, 50}, {{0.f, 1.f, 0.f}, 50, 90, 230}, {{0.f, 0.f, 1.f}, 40, 170, 60}};
+	} kAxes[] = {{{1.f, 0.f, 0.f}, 235, 35, 35}, {{0.f, 1.f, 0.f}, 30, 85, 255}, {{0.f, 0.f, 1.f}, 0, 160, 50}};
 	for (const auto &a : kAxes) {
-		m_r3d->Line({}, a.dir * kAxisLength, a.r, a.g, a.b);
-		m_r3d->DashedLine({}, a.dir * -kAxisLength, 0.25f, 0.2f, a.r, a.g, a.b, 200);
+		m_r3d->Line({}, a.dir * kAxisLength, Stroke(255, 255, 255, 150, 4.6f)); // liseré : lisible sur un sol de même teinte
+		m_r3d->Line({}, a.dir * kAxisLength, Stroke(a.r, a.g, a.b, 255, 2.6f));
+		m_r3d->DashedLine({}, a.dir * -kAxisLength, 0.25f, 0.2f, Stroke(a.r, a.g, a.b, 255, 1.8f));
 	}
 }
 
@@ -186,27 +303,27 @@ void Viewport::DrawPreview(const Editor &editor) {
 	const modeling::ToolPreview p = editor.Preview();
 	const math::FMatrix4 t = editor.ActiveTransform();
 	for (const auto &[a, b] : p.lines)
-		m_r3d->Line(t.TransformPoint(a), t.TransformPoint(b), 20, 20, 24);
+		m_r3d->Line(t.TransformPoint(a), t.TransformPoint(b), Stroke(10, 10, 14, 255, 2.4f));
 	for (const auto &[a, b] : p.guides)
-		m_r3d->DashedLine(t.TransformPoint(a), t.TransformPoint(b), 0.06f, 0.05f, 30, 30, 36);
-	for (size_t i = 0; i < p.polygon.size(); ++i) // contour survolé ou visé
-		m_r3d->Line(t.TransformPoint(p.polygon[i]), t.TransformPoint(p.polygon[(i + 1) % p.polygon.size()]), 255, 200, 40);
+		m_r3d->DashedLine(t.TransformPoint(a), t.TransformPoint(b), 0.06f, 0.05f, Stroke(20, 20, 26, 255, 1.6f));
+	for (const sdl3::LineStyle &style : {Stroke(20, 20, 26, 200, 5.f), Stroke(255, 190, 0, 255, 2.8f)}) // contour survolé ou visé
+		for (size_t i = 0; i < p.polygon.size(); ++i)
+			m_r3d->Line(t.TransformPoint(p.polygon[i]), t.TransformPoint(p.polygon[(i + 1) % p.polygon.size()]), style);
 	// Inférence d'axe : trait coloré depuis le point d'ancrage.
 	const modeling::Inference &at = editor.Hovered();
 	if (at.IsAxis() && !p.lines.empty()) {
 		const modeling::Color c = modeling::InferenceColor(at.kind);
-		m_r3d->Line(t.TransformPoint(p.lines.back().first), t.TransformPoint(at.point), uint8_t(c.r * 255.f), uint8_t(c.g * 255.f), uint8_t(c.b * 255.f));
+		m_r3d->Line(t.TransformPoint(p.lines.back().first), t.TransformPoint(at.point), Stroke(uint8_t(c.r * 255.f), uint8_t(c.g * 255.f), uint8_t(c.b * 255.f), 255, 3.2f));
 	}
 }
 
-void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int height, const DisplayOptions &options, const game::GameSession *game) {
-	if (!m_r3d || !m_target.Resize(*m_r3d, &view2d, width, height))
-		return;
-	Document &doc = editor.Doc();
+void Viewport::Refresh(const Document &doc) {
 	if (doc.Revision() != m_docRevision) { // annulation, chargement, palette : tout est recalculé
 		m_docRevision = doc.Revision();
 		for (auto &[id, cache] : m_cache)
 			cache.revision = ~uint64_t(0);
+		m_baseCache.clear();
+		SyncTextures(doc);
 	}
 	// Groupes disparus : maillages libérés.
 	for (auto it = m_cache.begin(); it != m_cache.end();) {
@@ -226,6 +343,14 @@ void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int hei
 		} else
 			++it;
 	}
+}
+
+void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int height, const DisplayOptions &options, const game::GameSession *game, float scale) {
+	if (!m_r3d || !m_target.Resize(*m_r3d, &view2d, width, height))
+		return;
+	m_lineScale = std::max(scale, 0.5f);
+	Document &doc = editor.Doc();
+	Refresh(doc);
 	// LOD : au-delà de `lodDistance`, le maillage du groupe est remplacé par une version
 	// décimée (agrégation de sommets) mise en cache.
 	const math::FVector3 eye = game ? game->Camera().position : editor.camera.Camera().position;
@@ -246,6 +371,12 @@ void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int hei
 		}
 		return &lod.model;
 	};
+	m_camera = game ? game->Camera() : editor.camera.Camera();
+	if (!game) { // sous les arêtes du modèle
+		DrawGrid(editor);
+		if (options.axes)
+			DrawAxes();
+	}
 	if (game) { // partie : état de la session, ni sélection ni aides
 		DisplayOptions play = options;
 		play.xray = false;
@@ -272,52 +403,68 @@ void Viewport::Render(Editor &editor, sdl3::Renderer &view2d, int width, int hei
 		DrawModel(editor, *lodModel, lodModel == &e.model ? m_cache[e.id] : m_lodCache[e.id], m, active, inGroup && !inside ? faded : base, options);
 	}
 	if (!game) {
-		DrawGrid(editor);
 		DrawSelection(editor);
-		if (options.axes)
-			DrawAxes();
 		DrawPreview(editor);
+		// En dernier : le contour de la face survolée ne cache pas ses arêtes sélectionnées.
+		std::vector<Segment> edges;
+		const modeling::Model &model = editor.ActiveModel();
+		for (const modeling::EdgeId e : editor.Selection().edges)
+			edges.emplace_back(model.Position(model.Edges()[e].a), model.Position(model.Edges()[e].b));
+		Highlight(edges, editor.ActiveTransform());
 	}
 
-	// Environnement du document (ciel, soleil, brouillard, exposition).
-	const EnvironmentSettings &e = doc.Environment();
-	sdl3::Lighting lighting;
-	const float hour = (e.sunHour - 12.f) / 12.f * math::PI; // 6 h → est, 18 h → ouest
-	lighting.sun.direction = math::FVector3{-std::sin(hour), -0.9f + 0.35f * std::abs(std::sin(hour)), -0.45f};
-	lighting.sun.intensity = e.sunIntensity;
-	lighting.sun.color = Linear(e.sunColor);
+	// Environnement du document (ciel, soleil, brouillard, exposition) ; lampes de l'aperçu en édition.
+	sdl3::Lighting lighting = LightingFor(doc, !game && options.lamps);
 	lighting.sun.castShadow = options.shadows;
-	const math::FAABB box = doc.Bounds();
-	if (box.min.x <= box.max.x) {
-		lighting.sun.shadowCenter = box.Center();
-		lighting.sun.shadowExtent = std::clamp(box.Extent().Length() * 1.2f, 4.f, 120.f);
-	}
-	sdl3::Environment &env = lighting.environment;
-	env.zenith = Linear(e.zenith);
-	env.horizon = Linear(e.horizon);
-	env.ground = Linear(e.ground);
-	env.intensity = e.ambient;
-	env.drawSky = options.sky;
-	env.showSun = false;
-	env.background = Linear(e.horizon);
-	env.fogColor = Linear(e.fog);
-	env.fogDensity = e.fogDensity;
-	lighting.exposure = e.exposure;
+	lighting.environment.drawSky = options.sky;
 	lighting.post = PostFor(options.quality); // bloom, rayons, saturation, vignettage selon la qualité
-	sdl3::Camera3D camera = editor.camera.Camera();
 	if (game) {
-		camera = game->Camera();
 		game->Lights(lighting); // lampes allumées (8 ponctuelles et 4 spots au plus sont rendus)
 		lighting.environment.drawSky = true;
-		env.showSun = true;
-	} else if (options.lamps) { // aperçu des lampes en édition, comme dans Godot
-		for (const Entity &ent : doc.Entities())
-			if (ent.behavior.light && doc.IsVisible(ent))
-				game::AddLamp(ent.behavior, ent.transform, doc.WorldBounds(ent).Center(), lighting);
+		lighting.environment.showSun = true;
 	}
 	auto buffer = m_r3d->Device().AcquireCommandBuffer();
-	m_r3d->Render(buffer, m_target, camera, lighting);
+	m_r3d->Render(buffer, m_target, m_camera, lighting);
 	(void)buffer.Submit();
+}
+
+Result<Picture, String> Viewport::RenderImage(const Document &doc, const sdl3::Camera3D &camera, const RenderSettings &requested) {
+	if (!m_r3d)
+		return Err(String("sandbox.msg.3d.rendering.unavailable"));
+	const RenderSettings settings = requested.Clamped();
+	Refresh(doc);
+	m_r3d->Clear();
+	// Au-delà de 16 384 pixels par côté, aucun GPU courant n'accepte la cible.
+	int factor = settings.supersampling;
+	while (factor > 1 && std::max(settings.width, settings.height) * factor > 16384)
+		--factor;
+	sdl3::RenderTarget3D target;
+	if (!target.Resize(*m_r3d, nullptr, settings.width * factor, settings.height * factor))
+		return Err(Phrase("sandbox.msg.the.graphics.card.refused.a.image", settings.width * factor, settings.height * factor));
+	m_camera = camera;
+	m_lineScale = float(factor); // l'image est réduite d'autant ensuite
+	const auto draw = [&](const modeling::Model &model, Cache &cache, const math::FMatrix4 &transform) {
+		DrawFaces(doc, model, cache, transform, 1.f);
+		if (settings.edges)
+			DrawEdges(cache, transform, 255, nullptr);
+	};
+	draw(doc.Root(), m_cache[kRootId], math::FMatrix4::Identity());
+	for (const Entity &e : doc.Entities())
+		if (doc.IsVisible(e))
+			draw(e.model, m_cache[e.id], e.transform);
+	sdl3::Lighting lighting = LightingFor(doc, true);
+	lighting.sun.castShadow = settings.shadows;
+	lighting.post = PostFor(RenderQuality::High);
+	lighting.post.fxaa = factor < 2;
+	lighting.post.vignette = 0.f; // une image finale garde ses coins
+	auto buffer = m_r3d->Device().AcquireCommandBuffer();
+	m_r3d->Render(buffer, target, camera, lighting);
+	if (!buffer.Submit())
+		return Err(Phrase("sandbox.msg.the.graphics.card.refused.the.render"));
+	Picture picture{settings.width * factor, settings.height * factor, target.ReadPixels(m_r3d->Device())};
+	if (picture.Empty())
+		return Err(Phrase("sandbox.msg.the.image.could.not.be.read.back"));
+	return Ok(Downsample(picture, factor));
 }
 
 } // namespace sandbox

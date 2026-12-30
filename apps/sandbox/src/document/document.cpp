@@ -1,8 +1,11 @@
 #include "sandbox/document/document.hpp"
 
+#include "sandbox/phrase.hpp"
+
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -11,8 +14,12 @@
 #include <dataio/documents/json.hpp>
 
 #include "sandbox/document/scene_tree.hpp"
+#include "sandbox/modeling/bevel.hpp"
 #include "sandbox/modeling/io.hpp"
 #include "sandbox/modeling/operations.hpp"
+#include "sandbox/modeling/sketch/extrude.hpp"
+#include "sandbox/modeling/sketch/profile.hpp"
+#include "sandbox/modeling/sketch/revolve.hpp"
 
 namespace sandbox {
 
@@ -26,7 +33,7 @@ uint64_t NextRevision() {
 }
 
 constexpr std::string_view kFormat = "sandbox.scene"; ///< fichiers `.scene` (« sandbox.document » encore lu)
-constexpr int kVersion = 1;
+constexpr int kVersion = 2; ///< v2 : unités d'affichage et esquisses paramétriques (v1 encore lue)
 
 dataio::NodePtr Vec3Json(const math::FVector3 &v) {
 	dataio::NodePtr a = dataio::Node::MakeArray();
@@ -235,19 +242,19 @@ void Grow(math::FAABB &box, const math::FVector3 &p) {
 } // namespace
 
 Document::Document() : m_revision(NextRevision()) {
-	m_tags.push_back({"Sans balise", true});
+	m_tags.push_back({DefaultName("sandbox.name.untagged", "Sans balise"), true});
 	// Palette de départ : couleurs franches et matières courantes.
 	static constexpr struct {
-		const char *name;
+		const char *key, *name; ///< clé du nom, et nom sans traductions chargées
 		modeling::Color color;
 	} kPalette[] = {
-		{"Blanc cassé", {0.93f, 0.92f, 0.88f, 1.f}}, {"Brique", {0.66f, 0.30f, 0.22f, 1.f}},	{"Bois clair", {0.78f, 0.62f, 0.42f, 1.f}},
-		{"Ardoise", {0.30f, 0.33f, 0.38f, 1.f}},	 {"Béton", {0.62f, 0.62f, 0.60f, 1.f}},		{"Herbe", {0.36f, 0.56f, 0.28f, 1.f}},
-		{"Eau", {0.25f, 0.52f, 0.78f, 1.f}},		 {"Verre", {0.70f, 0.86f, 0.95f, 0.45f}},	{"Cuivre", {0.78f, 0.47f, 0.30f, 1.f}},
-		{"Jaune", {0.95f, 0.80f, 0.25f, 1.f}},		 {"Rouge", {0.85f, 0.22f, 0.22f, 1.f}},		{"Bleu", {0.22f, 0.42f, 0.85f, 1.f}},
+		{"sandbox.name.off.white", "Blanc cassé", {0.93f, 0.92f, 0.88f, 1.f}}, {"sandbox.name.brick", "Brique", {0.66f, 0.30f, 0.22f, 1.f}},	{"sandbox.name.light.wood", "Bois clair", {0.78f, 0.62f, 0.42f, 1.f}},
+		{"sandbox.name.slate", "Ardoise", {0.30f, 0.33f, 0.38f, 1.f}},	 {"sandbox.name.concrete", "Béton", {0.62f, 0.62f, 0.60f, 1.f}},		{"sandbox.name.grass", "Herbe", {0.36f, 0.56f, 0.28f, 1.f}},
+		{"sandbox.name.water", "Eau", {0.25f, 0.52f, 0.78f, 1.f}},		 {"sandbox.name.glass", "Verre", {0.70f, 0.86f, 0.95f, 0.45f}},	{"sandbox.name.copper", "Cuivre", {0.78f, 0.47f, 0.30f, 1.f}},
+		{"sandbox.name.yellow", "Jaune", {0.95f, 0.80f, 0.25f, 1.f}},		 {"sandbox.name.red", "Rouge", {0.85f, 0.22f, 0.22f, 1.f}},		{"sandbox.name.blue", "Bleu", {0.22f, 0.42f, 0.85f, 1.f}},
 	};
 	for (const auto &p : kPalette)
-		m_materials.push_back({p.name, p.color, 1.f});
+		m_materials.push_back({DefaultName(p.key, p.name), p.color, 1.f});
 	SyncMaterials();
 }
 
@@ -276,7 +283,7 @@ modeling::Model *Document::ModelOf(EntityId id) noexcept {
 	if (id == kRootId)
 		return &m_root;
 	Entity *e = Find(id);
-	return e ? &e->model : nullptr;
+	return e ? &e->Source() : nullptr;
 }
 
 math::FMatrix4 Document::TransformOf(EntityId id) const noexcept {
@@ -287,7 +294,7 @@ math::FMatrix4 Document::TransformOf(EntityId id) const noexcept {
 Entity &Document::AddEntity(String name, modeling::Model model, const math::FMatrix4 &transform) {
 	Entity e;
 	e.id = m_nextId++;
-	e.name = name.IsEmpty() ? UniqueName("Groupe") : std::move(name);
+	e.name = name.IsEmpty() ? UniqueName(DefaultName("sandbox.group.2", "Groupe")) : std::move(name);
 	e.model = std::move(model);
 	e.model.Materials() = m_materials;
 	e.transform = transform;
@@ -301,7 +308,14 @@ bool Document::RemoveEntity(EntityId id) {
 		return false;
 	std::vector<EntityId> gone = Descendants(id); // le groupe part avec ses descendants
 	gone.push_back(id);
+	std::vector<BodyId> bodyCandidates;
+	for (const EntityId goneId : gone)
+		if (const Entity *e = Find(goneId); e && e->bodyId != 0)
+			bodyCandidates.push_back(e->bodyId);
 	std::erase_if(m_entities, [&](const Entity &e) { return std::ranges::find(gone, e.id) != gone.end(); });
+	for (const BodyId bodyId : bodyCandidates)
+		if (std::ranges::none_of(m_entities, [&](const Entity &e) { return e.bodyId == bodyId; }))
+			(void)RemoveBody(bodyId);
 	Touch();
 	return true;
 }
@@ -384,7 +398,7 @@ EntityId Document::GroupEntities(std::span<const EntityId> ids, String name) {
 			parent = 0;
 	const math::FVector3 origin = box.min.x <= box.max.x ? math::FVector3{(box.min.x + box.max.x) * 0.5f, box.min.y, (box.min.z + box.max.z) * 0.5f}
 														 : math::FVector3{};
-	Entity &group = AddEntity(name.IsEmpty() ? UniqueName("Groupe") : std::move(name), modeling::Model{}, math::FMatrix4::Translation(origin));
+	Entity &group = AddEntity(name.IsEmpty() ? UniqueName(DefaultName("sandbox.group.2", "Groupe")) : std::move(name), modeling::Model{}, math::FMatrix4::Translation(origin));
 	group.parent = parent;
 	const EntityId gid = group.id;
 	for (const EntityId id : members)
@@ -437,12 +451,14 @@ bool Document::Explode(EntityId id) {
 	// les enfants passent au parent.
 	const EntityId parent = e->parent;
 	if (Entity *p = Find(parent))
-		(void)p->model.Append(e->model, p->transform.Inverse() * e->transform);
+		(void)p->Source().Append(e->model, p->transform.Inverse() * e->transform);
 	else
 		(void)m_root.Append(e->model, e->transform);
 	for (const EntityId child : Children(id))
 		Find(child)->parent = parent;
-	return RemoveEntity(id);
+	const bool removed = RemoveEntity(id);
+	(void)RefreshModifiers();
+	return removed;
 }
 
 EntityId Document::Duplicate(EntityId id, const math::FVector3 &offset) {
@@ -458,6 +474,10 @@ EntityId Document::Duplicate(EntityId id, const math::FVector3 &offset) {
 	added.parent = copy.parent;
 	added.type = copy.type;
 	added.lodDistance = copy.lodDistance;
+	added.modifiers = std::move(copy.modifiers);
+	added.base = std::move(copy.base);
+	added.evaluatedRevision = copy.evaluatedRevision;
+	added.modifierErrors = std::move(copy.modifierErrors);
 	const EntityId newId = added.id;
 	for (const EntityId child : children) // sous-arbre copié, mêmes noms
 		if (const EntityId c = Duplicate(child, offset)) {
@@ -510,7 +530,9 @@ bool Document::SyncInstances(EntityId source) {
 	bool changed = false;
 	for (Entity &e : m_entities)
 		if (e.component == src->component && e.id != source) {
-			e.model = src->model;
+			e.Source() = src->Source();
+			if (!e.modifiers.empty())
+				Evaluate(e);
 			changed = true;
 		}
 	if (changed)
@@ -580,8 +602,75 @@ void Document::SetMaterialColor(uint32_t index, modeling::Color color) {
 
 void Document::SyncMaterials() {
 	m_root.Materials() = m_materials;
-	for (Entity &e : m_entities)
+	for (Entity &e : m_entities) {
 		e.model.Materials() = m_materials;
+		if (!e.modifiers.empty())
+			e.base.Materials() = m_materials;
+	}
+}
+
+void Document::Evaluate(Entity &e) {
+	modeling::modifiers::Evaluation result = modeling::modifiers::Evaluate(e.base, e.modifiers);
+	e.model = std::move(result.model);
+	e.model.Materials() = m_materials;
+	e.modifierErrors = std::move(result.errors);
+	e.evaluatedRevision = e.base.Revision();
+}
+
+bool Document::SetModifiers(EntityId id, modeling::modifiers::Stack stack) {
+	Entity *e = Find(id);
+	if (!e)
+		return false;
+	if (e->modifiers.empty())
+		e->base = e->model;
+	e->modifiers = std::move(stack);
+	if (e->modifiers.empty()) { // pile vidée : la géométrie de base réapparaît, intacte
+		e->model = std::move(e->base);
+		e->base = {};
+		e->modifierErrors.clear();
+	} else {
+		Evaluate(*e);
+	}
+	Touch();
+	return true;
+}
+
+bool Document::ApplyModifiers(EntityId id) {
+	Entity *e = Find(id);
+	if (!e || e->modifiers.empty())
+		return false;
+	(void)DetachBody(id);
+	e->modifiers.clear();
+	e->modifierErrors.clear();
+	e->base = {};
+	Touch();
+	return true;
+}
+
+bool Document::RefreshModifiers() {
+	bool changed = false;
+	for (Entity &e : m_entities)
+		if (!e.modifiers.empty() && e.base.Revision() != e.evaluatedRevision) {
+			Evaluate(e);
+			changed = true;
+		}
+	if (changed)
+		Touch();
+	return changed;
+}
+
+bool Document::DetachBody(EntityId id) {
+	Entity *e = Find(id);
+	if (!e || e->bodyId == 0)
+		return false;
+	const BodyId body = e->bodyId;
+	e->bodyId = 0;
+	for (modeling::Face &f : e->Source().Faces())
+		f.tag = 0; // géométrie libre : les noms de la timeline n'ont plus de sens
+	if (std::ranges::none_of(m_entities, [&](const Entity &o) { return o.bodyId == body; }))
+		(void)RemoveBody(body);
+	Touch();
+	return true;
 }
 
 bool Document::IsVisible(const Entity &e) const noexcept {
@@ -592,31 +681,654 @@ bool Document::IsVisible(const Entity &e) const noexcept {
 	return true;
 }
 
+SketchEntry *Document::FindSketch(SketchId id) noexcept {
+	for (SketchEntry &entry : m_sketches)
+		if (entry.id == id)
+			return &entry;
+	return nullptr;
+}
+
+const SketchEntry *Document::FindSketch(SketchId id) const noexcept {
+	for (const SketchEntry &entry : m_sketches)
+		if (entry.id == id)
+			return &entry;
+	return nullptr;
+}
+
+SketchEntry &Document::AddSketch(String name, modeling::sketch::PlaneFrame plane) {
+	if (name.IsEmpty())
+		name = DefaultName("sandbox.name.sketch", "Esquisse {}", m_sketches.size() + 1);
+	SketchEntry entry;
+	entry.id = m_nextSketchId++;
+	entry.name = std::move(name);
+	entry.plane = plane;
+	entry.parameters = modeling::parametric::ParameterTable(m_units);
+	m_sketches.push_back(std::move(entry));
+	Touch();
+	return m_sketches.back();
+}
+
+bool Document::RemoveSketch(SketchId id) {
+	const auto it = std::ranges::find(m_sketches, id, &SketchEntry::id);
+	if (it == m_sketches.end())
+		return false;
+	m_sketches.erase(it);
+	Touch();
+	return true;
+}
+
+modeling::features::Body *Document::FindBody(BodyId id) noexcept {
+	for (modeling::features::Body &body : m_bodies)
+		if (body.id == id)
+			return &body;
+	return nullptr;
+}
+
+const modeling::features::Body *Document::FindBody(BodyId id) const noexcept {
+	for (const modeling::features::Body &body : m_bodies)
+		if (body.id == id)
+			return &body;
+	return nullptr;
+}
+
+modeling::features::Body &Document::AddBody(String name) {
+	if (name.IsEmpty())
+		name = DefaultName("sandbox.name.body", "Corps {}", m_bodies.size() + 1);
+	modeling::features::Body body;
+	body.id = m_nextBodyId++;
+	body.name = std::move(name);
+	m_bodies.push_back(std::move(body));
+	Touch();
+	return m_bodies.back();
+}
+
+bool Document::RemoveBody(BodyId id) {
+	const auto it = std::ranges::find(m_bodies, id, &modeling::features::Body::id);
+	if (it == m_bodies.end())
+		return false;
+	for (Entity &entity : m_entities)
+		if (entity.bodyId == id)
+			entity.bodyId = 0;
+	m_bodies.erase(it);
+	Touch();
+	return true;
+}
+
+namespace {
+
+/// Matériaux des faces nommées de `model`, triés par nom, ajoutés à `paint` (les faces absentes du
+/// modèle, feature désactivée par exemple, gardent leur couleur).
+void CapturePaint(const modeling::Model &model, std::vector<std::pair<uint64_t, uint32_t>> &paint) {
+	std::vector<std::pair<uint64_t, uint32_t>> seen;
+	for (const modeling::Face &f : model.Faces())
+		if (f.alive && f.tag != 0)
+			seen.emplace_back(f.tag, f.material);
+	std::ranges::sort(seen);
+	std::erase_if(paint, [&](const auto &p) {
+		const auto it = std::ranges::lower_bound(seen, p.first, {}, &std::pair<uint64_t, uint32_t>::first);
+		return it != seen.end() && it->first == p.first;
+	});
+	for (const auto &p : seen)
+		if (p.second != modeling::INVALID_ID && (paint.empty() || paint.back().first != p.first))
+			paint.push_back(p);
+	std::ranges::sort(paint);
+}
+
+} // namespace
+
+Option<String> Document::SolveSketch(SketchId id) {
+	SketchEntry *entry = FindSketch(id);
+	if (!entry)
+		return Some(Phrase("sandbox.msg.sketch.not.found", id));
+	if (Option<String> error = modeling::sketch::SyncDrivingValues(entry->sketch, entry->parameters))
+		return error;
+	const modeling::sketch::SketchSolver solver;
+	const modeling::sketch::SolveReport report = solver.Solve(entry->sketch);
+	if (!report.ok)
+		return Some(report.message.IsEmpty() ? Phrase("sandbox.msg.incompatible.constraints") : report.message);
+	return NONE;
+}
+
+Option<String> Document::RebuildBody(BodyId id, size_t fromFeature) {
+	modeling::features::Body *body = FindBody(id);
+	if (!body)
+		return Some(Phrase("sandbox.msg.body.not.found", id));
+	body->error.clear();
+	Option<String> failure = NONE;
+	// Peinture posée depuis la dernière reconstruction, retenue par nom de face.
+	for (const Entity &entity : m_entities)
+		if (entity.bodyId == id)
+			CapturePaint(entity.Source(), body->paint);
+	const size_t featureCount = body->timeline.size();
+	if (body->cache.size() > featureCount)
+		body->cache.resize(featureCount);
+	// On ne peut repartir que d'un préfixe déjà en cache ; les features précédant `fromFeature`
+	// (si elles sont valides) ne sont pas réévaluées.
+	const size_t start = std::min(fromFeature, body->cache.size());
+	body->cache.resize(start);
+
+	for (size_t i = start; i < featureCount; ++i) {
+		const modeling::features::Feature &feature = body->timeline[i];
+		if (feature.suppressed) {
+			body->cache.push_back(body->cache.empty() ? modeling::Model{} : body->cache.back());
+			continue;
+		}
+		const auto combine = [&](modeling::Model tool, modeling::features::FeatureMode mode) -> Option<String> {
+			const bool emptyBase = body->cache.empty() || body->cache.back().FaceCount() == 0;
+			switch (mode) {
+			case modeling::features::FeatureMode::NewBody:
+				body->cache.push_back(std::move(tool));
+				return NONE;
+			case modeling::features::FeatureMode::Add: {
+				if (emptyBase) {
+					body->cache.push_back(std::move(tool));
+					return NONE;
+				}
+				Result<modeling::Model, String> combined =
+					modeling::Boolean(body->cache.back(), tool, modeling::BooleanOp::Union);
+				if (combined.IsError())
+					return Some(String("union : ") + combined.Error());
+				body->cache.push_back(std::move(combined).Value());
+				modeling::features::SoftenCurvedFaces(body->cache.back());
+				return NONE;
+			}
+			case modeling::features::FeatureMode::Cut: {
+				if (emptyBase)
+					return Some(Phrase("sandbox.msg.cut.no.base.body"));
+				Result<modeling::Model, String> combined =
+					modeling::Boolean(body->cache.back(), tool, modeling::BooleanOp::Subtract);
+				if (combined.IsError())
+					return Some(Phrase("sandbox.msg.cut", combined.Error()));
+				body->cache.push_back(std::move(combined).Value());
+				modeling::features::SoftenCurvedFaces(body->cache.back());
+				return NONE;
+			}
+			case modeling::features::FeatureMode::Intersect: {
+				if (emptyBase)
+					return Some(Phrase("sandbox.msg.intersection.no.base.body"));
+				Result<modeling::Model, String> combined =
+					modeling::Boolean(body->cache.back(), tool, modeling::BooleanOp::Intersect);
+				if (combined.IsError())
+					return Some(String("intersection : ") + combined.Error());
+				body->cache.push_back(std::move(combined).Value());
+				modeling::features::SoftenCurvedFaces(body->cache.back());
+				return NONE;
+			}
+			}
+			return Some(Phrase("sandbox.msg.unknown.feature.mode"));
+		};
+		const uint32_t creator = feature.id;
+		failure = std::visit(
+			Overloaded{
+				[&](const modeling::features::ExtrudeFeature &extrude) -> Option<String> {
+					if (Option<String> error = SolveSketch(extrude.sketch))
+						return error;
+					const SketchEntry *entry = FindSketch(extrude.sketch);
+					if (!entry)
+						return Some(Phrase("sandbox.msg.sketch.not.found.2"));
+					const Option<modeling::Quantity> depth = entry->parameters.Get(extrude.depth);
+					if (!depth)
+						return Some(Phrase("sandbox.msg.depth.parameter.not.found"));
+					if (depth->kind != modeling::MeasureKind::Length)
+						return Some(Phrase("sandbox.msg.depth.a.length.is.expected"));
+					if (std::fabs(depth->si) <= 1e-9)
+						return Some(Phrase("sandbox.msg.depth.zero.height"));
+					const modeling::sketch::ProfileSet profiles = modeling::sketch::FindProfiles(entry->sketch);
+					if (extrude.profile >= profiles.profiles.size())
+						return Some(Phrase("sandbox.msg.profile.not.found.closed.profile.s",
+												   extrude.profile + 1, profiles.profiles.size()));
+					// Une découpe part de la face d'esquisse vers l'intérieur du corps.
+					const bool cutting = extrude.mode == modeling::features::FeatureMode::Cut;
+					Result<modeling::Model, String> built = modeling::sketch::ExtrudeProfile(
+						profiles.profiles[extrude.profile], entry->plane,
+						cutting ? -std::fabs(depth->si) : depth->si, {.feature = creator});
+					if (built.IsError())
+						return Some(built.Error());
+					return combine(std::move(built).Value(), extrude.mode);
+				},
+				[&](const modeling::features::RevolveFeature &revolve) -> Option<String> {
+					if (Option<String> error = SolveSketch(revolve.sketch))
+						return error;
+					const SketchEntry *entry = FindSketch(revolve.sketch);
+					if (!entry)
+						return Some(Phrase("sandbox.msg.sketch.not.found.2"));
+					const modeling::sketch::ProfileSet profiles = modeling::sketch::FindProfiles(entry->sketch);
+					if (revolve.profile >= profiles.profiles.size())
+						return Some(Phrase("sandbox.msg.profile.not.found.closed.profile.s",
+												   revolve.profile + 1, profiles.profiles.size()));
+					modeling::sketch::RevolveProfileOptions options;
+					options.segments = revolve.segments;
+					options.feature = creator;
+					if (revolve.angle != modeling::parametric::kNoParameter) {
+						const Option<modeling::Quantity> angle = entry->parameters.Get(revolve.angle);
+						if (!angle)
+							return Some(Phrase("sandbox.msg.angle.parameter.not.found"));
+						if (angle->kind != modeling::MeasureKind::Angle)
+							return Some(Phrase("sandbox.msg.angle.an.angle.is.expected"));
+						if (angle->si <= 1e-9)
+							return Some(Phrase("sandbox.msg.angle.zero.or.negative.angle"));
+						options.angle = angle->si;
+					}
+					Result<modeling::Model, String> built =
+						modeling::sketch::RevolveProfile(profiles.profiles[revolve.profile], entry->plane, options);
+					if (built.IsError())
+						return Some(built.Error());
+					return combine(std::move(built).Value(), revolve.mode);
+				},
+				[&](const modeling::features::EdgeFeature &blend) -> Option<String> {
+					const std::string_view what = blend.round ? "sandbox.msg.fillet" : "sandbox.msg.chamfer";
+					if (body->cache.empty() || body->cache.back().FaceCount() == 0)
+						return Some(Phrase("sandbox.msg.no.base.body", what));
+					const SketchEntry *entry = FindSketch(blend.sketch);
+					if (!entry)
+						return Some(Phrase("sandbox.msg.the.sketch.holding.its.parameters.was.not.found", what));
+					const Option<modeling::Quantity> size = entry->parameters.Get(blend.size);
+					if (!size || size->kind != modeling::MeasureKind::Length || size->si <= 1e-9)
+						return Some(Phrase("sandbox.msg.a.positive.length.is.expected", what));
+					Result<std::vector<modeling::EdgeId>, String> edges =
+						modeling::features::ResolveEdges(body->cache.back(), blend.edges);
+					if (edges.IsError())
+						return Some(Phrase("sandbox.msg.detail", what, edges.Error()));
+					modeling::Model model = body->cache.back();
+					const Result<modeling::BevelResult, String> made = modeling::BevelEdges(
+						model, edges.Value(),
+						{.size = float(size->si), .round = blend.round, .segments = blend.segments, .feature = creator});
+					if (made.IsError())
+						return Some(Phrase("sandbox.msg.detail", what, made.Error()));
+					body->cache.push_back(std::move(model));
+					return NONE;
+				},
+			},
+			feature.data);
+		if (failure)
+			break;
+	}
+
+	body->validPrefix = body->cache.size();
+	body->model = body->cache.empty() ? modeling::Model{} : body->cache.back();
+	for (modeling::Face &f : body->model.Faces())
+		if (const auto it = std::ranges::lower_bound(body->paint, f.tag, {}, &std::pair<uint64_t, uint32_t>::first);
+			it != body->paint.end() && it->first == f.tag && it->second < m_materials.size())
+			f.material = it->second;
+	if (failure)
+		body->error = failure.Unwrap();
+	for (Entity &entity : m_entities)
+		if (entity.bodyId == id) {
+			entity.Source() = body->model;
+			entity.Source().Materials() = m_materials;
+			entity.Source().Touch();
+			if (!entity.modifiers.empty())
+				Evaluate(entity);
+		}
+	Touch();
+	return failure;
+}
+
+Option<String> Document::RebuildBodiesUsingSketch(SketchId sketch) {
+	Option<String> first = NONE;
+	for (const modeling::features::Body &body : m_bodies) {
+		Option<size_t> firstUsing = NONE;
+		for (size_t i = 0; i < body.timeline.size() && !firstUsing; ++i) {
+			std::visit(
+				[&](const auto &data) {
+					using T = std::decay_t<decltype(data)>;
+					if constexpr (requires(const T &t) { t.sketch; })
+						if (data.sketch == sketch)
+							firstUsing = Some(i);
+				},
+				body.timeline[i].data);
+		}
+		if (!firstUsing)
+			continue;
+		if (Option<String> error = RebuildBody(body.id, firstUsing.Unwrap()); error && !first)
+			first = std::move(error);
+	}
+	return first;
+}
+
+namespace {
+
+constexpr std::string_view kMeasureKindKeys[] = {"scalar", "length", "angle", "area", "volume"};
+constexpr std::string_view kLengthUnitKeys[] = {"um", "mm", "cm", "m", "in", "ft"};
+constexpr std::string_view kAngleUnitKeys[] = {"deg", "rad"};
+constexpr std::string_view kCurveKindKeys[] = {"line", "circle", "arc"};
+constexpr std::string_view kFeatureModeKeys[] = {"new", "add", "cut", "intersect"};
+constexpr std::string_view kSketchConstraintKeys[] = {
+	"coincident", "horizontal", "vertical", "parallel", "perpendicular", "tangent", "equal",
+	"pointOnCurve", "midpoint", "symmetric", "fix", "distance", "radius", "diameter", "angle"};
+
+dataio::NodePtr DVec3Json(const modeling::sketch::Vec3d &v) {
+	dataio::NodePtr a = dataio::Node::MakeArray();
+	a->Push(dataio::Node::MakeFloat(v.x));
+	a->Push(dataio::Node::MakeFloat(v.y));
+	a->Push(dataio::Node::MakeFloat(v.z));
+	return a;
+}
+
+modeling::sketch::Vec3d JsonDVec3(const dataio::NodePtr &j, modeling::sketch::Vec3d fallback = {}) {
+	return j->IsArray() && j->Size() == 3
+			   ? modeling::sketch::Vec3d{(*j)[0]->AsNumber(fallback.x), (*j)[1]->AsNumber(fallback.y), (*j)[2]->AsNumber(fallback.z)}
+			   : fallback;
+}
+
+dataio::NodePtr UnitsJson(const modeling::UnitSettings &units) {
+	dataio::NodePtr o = dataio::Node::MakeObject();
+	o->Set("length", dataio::Node::MakeString(std::string(kLengthUnitKeys[size_t(units.length)])));
+	o->Set("angle", dataio::Node::MakeString(std::string(kAngleUnitKeys[size_t(units.angle)])));
+	o->Set("decimals", dataio::Node::MakeInt(units.decimals));
+	return o;
+}
+
+modeling::UnitSettings JsonUnits(const dataio::Node &j) {
+	modeling::UnitSettings units;
+	if (!j.IsObject())
+		return units;
+	units.length = EnumFrom(String(j["length"]->AsString()), kLengthUnitKeys, units.length);
+	units.angle = EnumFrom(String(j["angle"]->AsString()), kAngleUnitKeys, units.angle);
+	units.decimals = int(std::clamp<int64_t>(j["decimals"]->AsInt(units.decimals), 0, 9));
+	return units;
+}
+
+dataio::NodePtr SketchJson(const SketchEntry &entry) {
+	dataio::NodePtr o = dataio::Node::MakeObject();
+	o->Set("id", dataio::Node::MakeInt(int64_t(entry.id)));
+	o->Set("name", dataio::Node::MakeString(std::string(entry.name)));
+	dataio::NodePtr plane = dataio::Node::MakeObject();
+	plane->Set("origin", DVec3Json(entry.plane.origin));
+	plane->Set("u", DVec3Json(entry.plane.u));
+	plane->Set("v", DVec3Json(entry.plane.v));
+	plane->Set("normal", DVec3Json(entry.plane.normal));
+	o->Set("plane", std::move(plane));
+
+	dataio::NodePtr points = dataio::Node::MakeArray();
+	for (const modeling::sketch::SketchPoint &p : entry.sketch.points) {
+		dataio::NodePtr n = dataio::Node::MakeObject();
+		n->Set("x", dataio::Node::MakeFloat(p.p.x));
+		n->Set("y", dataio::Node::MakeFloat(p.p.y));
+		n->Set("fixed", dataio::Node::MakeBool(p.fixed));
+		points->Push(std::move(n));
+	}
+	o->Set("points", std::move(points));
+
+	dataio::NodePtr curves = dataio::Node::MakeArray();
+	for (const modeling::sketch::Curve &c : entry.sketch.curves) {
+		dataio::NodePtr n = dataio::Node::MakeObject();
+		n->Set("kind", dataio::Node::MakeString(std::string(kCurveKindKeys[size_t(c.kind)])));
+		n->Set("a", dataio::Node::MakeInt(int64_t(c.a)));
+		n->Set("b", dataio::Node::MakeInt(int64_t(c.b)));
+		if (c.c != modeling::sketch::kInvalidId)
+			n->Set("c", dataio::Node::MakeInt(int64_t(c.c)));
+		n->Set("construction", dataio::Node::MakeBool(c.construction));
+		curves->Push(std::move(n));
+	}
+	o->Set("curves", std::move(curves));
+
+	dataio::NodePtr constraints = dataio::Node::MakeArray();
+	for (const modeling::sketch::Constraint &c : entry.sketch.constraints) {
+		dataio::NodePtr n = dataio::Node::MakeObject();
+		n->Set("kind", dataio::Node::MakeString(std::string(kSketchConstraintKeys[size_t(c.kind)])));
+		dataio::NodePtr pts = dataio::Node::MakeArray();
+		for (const modeling::sketch::PointId id : c.points)
+			pts->Push(dataio::Node::MakeInt(int64_t(id)));
+		n->Set("points", std::move(pts));
+		dataio::NodePtr crvs = dataio::Node::MakeArray();
+		for (const modeling::sketch::CurveId id : c.curves)
+			crvs->Push(dataio::Node::MakeInt(int64_t(id)));
+		n->Set("curves", std::move(crvs));
+		n->Set("value", dataio::Node::MakeFloat(c.value));
+		if (!c.driving)
+			n->Set("driving", dataio::Node::MakeBool(false));
+		if (c.tangentInternal)
+			n->Set("tangentInternal", dataio::Node::MakeBool(true));
+		if (c.parameter != modeling::parametric::kNoParameter)
+			n->Set("parameter", dataio::Node::MakeInt(int64_t(c.parameter)));
+		constraints->Push(std::move(n));
+	}
+	o->Set("constraints", std::move(constraints));
+
+	dataio::NodePtr parameters = dataio::Node::MakeArray();
+	for (const modeling::parametric::Parameter &p : entry.parameters.All()) {
+		dataio::NodePtr n = dataio::Node::MakeObject();
+		n->Set("name", dataio::Node::MakeString(std::string(p.name)));
+		n->Set("expression", dataio::Node::MakeString(std::string(p.expression)));
+		n->Set("kind", dataio::Node::MakeString(std::string(kMeasureKindKeys[size_t(p.kind)])));
+		parameters->Push(std::move(n));
+	}
+	o->Set("parameters", std::move(parameters));
+	return o;
+}
+
+Result<SketchEntry, String> JsonSketch(const dataio::Node &j, const modeling::UnitSettings &units) {
+	SketchEntry entry;
+	entry.id = SketchId(std::max<int64_t>(1, j["id"]->AsInt(1)));
+	entry.name = String(j["name"]->AsString());
+	entry.parameters = modeling::parametric::ParameterTable(units);
+	const dataio::NodePtr plane = j["plane"];
+	if (plane->IsObject()) {
+		entry.plane.origin = JsonDVec3((*plane)["origin"], entry.plane.origin);
+		entry.plane.u = JsonDVec3((*plane)["u"], entry.plane.u);
+		entry.plane.v = JsonDVec3((*plane)["v"], entry.plane.v);
+		entry.plane.normal = JsonDVec3((*plane)["normal"], entry.plane.normal);
+	}
+	for (const dataio::NodePtr &n : j["points"]->AsArray()) {
+		const modeling::sketch::PointId id = static_cast<modeling::sketch::PointId>(entry.sketch.points.size());
+		entry.sketch.points.push_back({id, {(*n)["x"]->AsNumber(), (*n)["y"]->AsNumber()}, (*n)["fixed"]->AsBool(false)});
+	}
+	for (const dataio::NodePtr &n : j["curves"]->AsArray()) {
+		const modeling::sketch::CurveId id = static_cast<modeling::sketch::CurveId>(entry.sketch.curves.size());
+		modeling::sketch::Curve curve;
+		curve.id = id;
+		curve.kind = EnumFrom(String((*n)["kind"]->AsString()), kCurveKindKeys, modeling::sketch::CurveKind::Line);
+		curve.a = static_cast<modeling::sketch::PointId>((*n)["a"]->AsInt(-1));
+		curve.b = static_cast<modeling::sketch::PointId>((*n)["b"]->AsInt(-1));
+		curve.c = (*n)["c"]->IsNumber() ? static_cast<modeling::sketch::PointId>((*n)["c"]->AsInt(-1))
+										: modeling::sketch::kInvalidId;
+		curve.construction = (*n)["construction"]->AsBool(false);
+		if (curve.a >= entry.sketch.points.size() || curve.b >= entry.sketch.points.size() ||
+			(curve.kind == modeling::sketch::CurveKind::Arc && curve.c >= entry.sketch.points.size()))
+			return Err(Phrase("sandbox.msg.sketch.curve.refers.to.a.missing.vertex", entry.name, id));
+		entry.sketch.curves.push_back(curve);
+	}
+	for (const dataio::NodePtr &n : j["parameters"]->AsArray()) {
+		const String name = String((*n)["name"]->AsString());
+		const String expression = String((*n)["expression"]->AsString());
+		const modeling::MeasureKind kind = EnumFrom(String((*n)["kind"]->AsString()), kMeasureKindKeys, modeling::MeasureKind::Scalar);
+		const Result<modeling::parametric::ParameterId, String> added = entry.parameters.Add(name, expression, kind);
+		if (added.IsError())
+			return Err(Phrase("sandbox.msg.sketch", entry.name, added.Error()));
+	}
+	for (const dataio::NodePtr &n : j["constraints"]->AsArray()) {
+		modeling::sketch::Constraint constraint;
+		constraint.kind = EnumFrom(String((*n)["kind"]->AsString()), kSketchConstraintKeys, modeling::sketch::ConstraintKind::Coincident);
+		for (const dataio::NodePtr &p : (*n)["points"]->AsArray()) {
+			const auto id = static_cast<modeling::sketch::PointId>(p->AsInt(-1));
+			if (id >= entry.sketch.points.size())
+				return Err(Phrase("sandbox.msg.sketch.a.constraint.refers.to.a.missing.vertex", entry.name));
+			constraint.points.push_back(id);
+		}
+		for (const dataio::NodePtr &c : (*n)["curves"]->AsArray()) {
+			const auto id = static_cast<modeling::sketch::CurveId>(c->AsInt(-1));
+			if (id >= entry.sketch.curves.size())
+				return Err(Phrase("sandbox.msg.sketch.a.constraint.refers.to.a.missing.curve", entry.name));
+			constraint.curves.push_back(id);
+		}
+		constraint.value = (*n)["value"]->AsNumber(0.0);
+		constraint.driving = (*n)["driving"]->AsBool(true);
+		constraint.tangentInternal = (*n)["tangentInternal"]->AsBool(false);
+		constraint.parameter = (*n)["parameter"]->IsNumber()
+								   ? static_cast<modeling::parametric::ParameterId>((*n)["parameter"]->AsInt(-1))
+								   : modeling::parametric::kNoParameter;
+		static_cast<void>(entry.sketch.AddConstraint(std::move(constraint)));
+	}
+	return Ok(std::move(entry));
+}
+
+/// `linked` : modèle du groupe qui affiche le corps, d'où vient la peinture la plus récente.
+dataio::NodePtr BodyJson(const modeling::features::Body &body, const modeling::Model *linked) {
+	std::vector<std::pair<uint64_t, uint32_t>> paint = body.paint;
+	if (linked)
+		CapturePaint(*linked, paint);
+	dataio::NodePtr o = dataio::Node::MakeObject();
+	o->Set("id", dataio::Node::MakeInt(int64_t(body.id)));
+	o->Set("name", dataio::Node::MakeString(std::string(body.name)));
+	dataio::NodePtr features = dataio::Node::MakeArray();
+	for (const modeling::features::Feature &feature : body.timeline) {
+		dataio::NodePtr n = dataio::Node::MakeObject();
+		n->Set("id", dataio::Node::MakeInt(int64_t(feature.id)));
+		n->Set("name", dataio::Node::MakeString(std::string(feature.name)));
+		if (feature.suppressed)
+			n->Set("suppressed", dataio::Node::MakeBool(true));
+		std::visit(
+			[&](const auto &data) {
+				using T = std::decay_t<decltype(data)>;
+				if constexpr (std::is_same_v<T, modeling::features::ExtrudeFeature>) {
+					n->Set("kind", dataio::Node::MakeString("extrude"));
+					n->Set("sketch", dataio::Node::MakeInt(int64_t(data.sketch)));
+					n->Set("profile", dataio::Node::MakeInt(int64_t(data.profile)));
+					n->Set("depth", dataio::Node::MakeInt(int64_t(data.depth)));
+					n->Set("mode", dataio::Node::MakeString(std::string(kFeatureModeKeys[size_t(data.mode)])));
+				} else if constexpr (std::is_same_v<T, modeling::features::RevolveFeature>) {
+					n->Set("kind", dataio::Node::MakeString("revolve"));
+					n->Set("sketch", dataio::Node::MakeInt(int64_t(data.sketch)));
+					n->Set("profile", dataio::Node::MakeInt(int64_t(data.profile)));
+					n->Set("segments", dataio::Node::MakeInt(int64_t(data.segments)));
+					if (data.angle != modeling::parametric::kNoParameter)
+						n->Set("angle", dataio::Node::MakeInt(int64_t(data.angle)));
+					n->Set("mode", dataio::Node::MakeString(std::string(kFeatureModeKeys[size_t(data.mode)])));
+				} else if constexpr (std::is_same_v<T, modeling::features::EdgeFeature>) {
+					n->Set("kind", dataio::Node::MakeString(data.round ? "fillet" : "chamfer"));
+					n->Set("sketch", dataio::Node::MakeInt(int64_t(data.sketch)));
+					n->Set("size", dataio::Node::MakeInt(int64_t(data.size)));
+					if (data.round)
+						n->Set("segments", dataio::Node::MakeInt(int64_t(data.segments)));
+					dataio::NodePtr edges = dataio::Node::MakeArray();
+					for (const modeling::features::EdgeName &edge : data.edges)
+						edges->Push(dataio::Node::MakeString(std::string(modeling::features::FormatEdgeName(edge))));
+					n->Set("edges", std::move(edges));
+				}
+			},
+			feature.data);
+		features->Push(std::move(n));
+	}
+	o->Set("features", std::move(features));
+	if (!paint.empty()) {
+		dataio::NodePtr p = dataio::Node::MakeObject();
+		for (const auto &[tag, material] : paint)
+			p->Set(std::string(modeling::features::FormatFaceName(tag)), dataio::Node::MakeInt(int64_t(material)));
+		o->Set("paint", std::move(p));
+	}
+	return o;
+}
+
+Result<modeling::features::Body, String> JsonBody(const dataio::Node &j) {
+	modeling::features::Body body;
+	body.id = BodyId(std::max<int64_t>(1, j["id"]->AsInt(1)));
+	body.name = String(j["name"]->AsString());
+	for (const dataio::NodePtr &n : j["features"]->AsArray()) {
+		modeling::features::Feature feature;
+		feature.id = modeling::features::FeatureId(std::max<int64_t>(1, (*n)["id"]->AsInt(int64_t(body.nextFeature))));
+		body.nextFeature = std::max(body.nextFeature, feature.id + 1);
+		feature.name = String((*n)["name"]->AsString());
+		feature.suppressed = (*n)["suppressed"]->AsBool(false);
+		const std::string_view kind = (*n)["kind"]->AsString();
+		const modeling::features::FeatureMode mode =
+			EnumFrom(String((*n)["mode"]->AsString("new")), kFeatureModeKeys, modeling::features::FeatureMode::NewBody);
+		if (kind == "extrude") {
+			modeling::features::ExtrudeFeature extrude;
+			extrude.sketch = static_cast<uint64_t>(std::max<int64_t>(0, (*n)["sketch"]->AsInt(0)));
+			extrude.profile = static_cast<size_t>(std::max<int64_t>(0, (*n)["profile"]->AsInt(0)));
+			extrude.depth = modeling::parametric::ParameterId(std::max<int64_t>(0, (*n)["depth"]->AsInt(0)));
+			extrude.mode = mode;
+			feature.data = extrude;
+		} else if (kind == "revolve") {
+			modeling::features::RevolveFeature revolve;
+			revolve.sketch = static_cast<uint64_t>(std::max<int64_t>(0, (*n)["sketch"]->AsInt(0)));
+			revolve.profile = static_cast<size_t>(std::max<int64_t>(0, (*n)["profile"]->AsInt(0)));
+			revolve.segments = int(std::clamp<int64_t>((*n)["segments"]->AsInt(48), 3, 512));
+			revolve.angle = (*n)["angle"]->IsNumber()
+								? modeling::parametric::ParameterId(std::max<int64_t>(0, (*n)["angle"]->AsInt(0)))
+								: modeling::parametric::kNoParameter;
+			revolve.mode = mode;
+			feature.data = revolve;
+		} else if (kind == "fillet" || kind == "chamfer") {
+			modeling::features::EdgeFeature blend;
+			blend.round = kind == "fillet";
+			blend.sketch = static_cast<uint64_t>(std::max<int64_t>(0, (*n)["sketch"]->AsInt(0)));
+			blend.size = modeling::parametric::ParameterId(std::max<int64_t>(0, (*n)["size"]->AsInt(0)));
+			blend.segments = int(std::clamp<int64_t>((*n)["segments"]->AsInt(8), 1, 32));
+			for (const dataio::NodePtr &edge : (*n)["edges"]->AsArray()) {
+				const Option<modeling::features::EdgeName> name = modeling::features::ParseEdgeName(edge->AsString());
+				if (!name)
+					return Err(Phrase("sandbox.msg.body.unreadable.edge.reference", body.name, std::string(edge->AsString())));
+				blend.edges.push_back(*name);
+			}
+			feature.data = std::move(blend);
+		} else {
+			return Err(Phrase("sandbox.msg.body.unknown.feature", body.name, std::string(kind)));
+		}
+		body.timeline.push_back(std::move(feature));
+	}
+	for (const auto &[name, material] : j["paint"]->AsObject())
+		if (const Option<uint64_t> tag = modeling::features::ParseFaceName(name); tag && material->AsInt(-1) >= 0)
+			body.paint.emplace_back(*tag, uint32_t(material->AsInt()));
+	std::ranges::sort(body.paint);
+	return Ok(std::move(body));
+}
+
+dataio::NodePtr ModifiersJson(const modeling::modifiers::Stack &stack) {
+	using namespace modeling::modifiers;
+	dataio::NodePtr out = dataio::Node::MakeArray();
+	for (const Modifier &m : stack) {
+		out->Push(modeling::ModifierToJson(m));
+	}
+	return out;
+}
+
+/// Pile lue ; un type inconnu (fichier plus récent) est ignoré, valeurs hors bornes ramenées.
+modeling::modifiers::Stack JsonModifiers(const dataio::NodePtr &j) {
+	using namespace modeling::modifiers;
+	Stack out;
+	ModifierId next = 1;
+	for (const dataio::NodePtr &n : j->AsArray()) {
+		Option<ModifierData> data = MakeModifier((*n)["kind"]->AsString());
+		if (!data)
+			continue;
+		Modifier m;
+		m.id = ModifierId(std::max<int64_t>(int64_t(next), (*n)["id"]->AsInt()));
+		next = m.id + 1;
+		m.enabled = (*n)["enabled"]->AsBool(true);
+		modeling::ReadModifier(n, *data);
+		m.data = *data;
+		out.push_back(std::move(m));
+	}
+	return out;
+}
+
+} // namespace
+
 String Document::ToJson() const {
 	dataio::NodePtr doc = dataio::Node::MakeObject();
 	doc->Set("format", dataio::Node::MakeString(kFormat));
 	doc->Set("version", dataio::Node::MakeInt(kVersion));
-	dataio::NodePtr materials = dataio::Node::MakeArray();
-	for (const modeling::Material &m : m_materials) {
-		dataio::NodePtr color = dataio::Node::MakeArray();
-		color->Push(dataio::Node::MakeFloat(m.color.r));
-		color->Push(dataio::Node::MakeFloat(m.color.g));
-		color->Push(dataio::Node::MakeFloat(m.color.b));
-		color->Push(dataio::Node::MakeFloat(m.color.a));
-		dataio::NodePtr o = dataio::Node::MakeObject();
-		o->Set("name", dataio::Node::MakeString(std::string(m.name)));
-		o->Set("color", std::move(color));
-		o->Set("textureScale", dataio::Node::MakeFloat(m.textureScale));
-		if (m.kind != modeling::MaterialKind::Plastic)
-			o->Set("kind", dataio::Node::MakeString(std::string(modeling::MaterialKindName(m.kind))));
-		if (m.roughness != 0.85f)
-			o->Set("roughness", dataio::Node::MakeFloat(m.roughness));
-		if (m.kind == modeling::MaterialKind::Emissive)
-			o->Set("strength", dataio::Node::MakeFloat(m.strength));
-		if (m.kind == modeling::MaterialKind::Pbr && m.metallic != 0.5f)
-			o->Set("metallic", dataio::Node::MakeFloat(m.metallic));
-		materials->Push(std::move(o));
+	doc->Set("units", UnitsJson(m_units));
+	if (!m_sketches.empty()) {
+		dataio::NodePtr sketches = dataio::Node::MakeArray();
+		for (const SketchEntry &entry : m_sketches)
+			sketches->Push(SketchJson(entry));
+		doc->Set("sketches", std::move(sketches));
 	}
+	if (!m_bodies.empty()) {
+		dataio::NodePtr bodies = dataio::Node::MakeArray();
+		for (const modeling::features::Body &body : m_bodies)
+			bodies->Push(BodyJson(body, [&]() -> const modeling::Model * {
+				const auto it = std::ranges::find(m_entities, body.id, &Entity::bodyId);
+				return it == m_entities.end() ? nullptr : &it->Source();
+			}()));
+		doc->Set("bodies", std::move(bodies));
+	}
+	dataio::NodePtr materials = dataio::Node::MakeArray();
+	for (const modeling::Material &m : m_materials)
+		materials->Push(modeling::MaterialToJson(m));
 	doc->Set("materials", std::move(materials));
 	dataio::NodePtr tags = dataio::Node::MakeArray();
 	for (const Tag &t : m_tags) {
@@ -654,12 +1366,16 @@ String Document::ToJson() const {
 		o->Set("locked", dataio::Node::MakeBool(e.locked));
 		if (e.component)
 			o->Set("component", dataio::Node::MakeInt(int64_t(e.component))); // géométrie dans « components »
-		else
-			o->Set("model", ModelJson(e.model));
+		else if (e.bodyId == 0)
+			o->Set("model", ModelJson(e.Source())); // un corps paramétrique n'écrit pas son cache dérivé
+		if (e.bodyId != 0)
+			o->Set("bodyId", dataio::Node::MakeInt(int64_t(e.bodyId)));
 		if (e.behavior != Behavior{})
 			o->Set("behavior", BehaviorJson(e.behavior));
 		if (e.lodDistance > 0.f)
 			o->Set("lodDistance", dataio::Node::MakeFloat(e.lodDistance));
+		if (!e.modifiers.empty())
+			o->Set("modifiers", ModifiersJson(e.modifiers));
 		entities->Push(std::move(o));
 	}
 	doc->Set("entities", std::move(entities));
@@ -671,7 +1387,7 @@ String Document::ToJson() const {
 		dataio::NodePtr o = dataio::Node::MakeObject();
 		o->Set("id", dataio::Node::MakeInt(int64_t(c.id)));
 		o->Set("name", dataio::Node::MakeString(std::string(c.name)));
-		o->Set("model", ModelJson(it->model));
+		o->Set("model", ModelJson(it->Source()));
 		components->Push(std::move(o));
 	}
 	if (components->Size() > 0)
@@ -710,6 +1426,21 @@ String Document::ToJson() const {
 		env->Set("reverbRoom", dataio::Node::MakeFloat(e.reverbRoom));
 		env->Set("reverbDamping", dataio::Node::MakeFloat(e.reverbDamping));
 		doc->Set("environment", std::move(env));
+	}
+	if (m_render != RenderSettings{}) {
+		const RenderSettings &r = m_render;
+		dataio::NodePtr o = dataio::Node::MakeObject();
+		o->Set("width", dataio::Node::MakeInt(r.width));
+		o->Set("height", dataio::Node::MakeInt(r.height));
+		o->Set("engine", dataio::Node::MakeString(std::string(RenderEngineName(r.engine))));
+		o->Set("supersampling", dataio::Node::MakeInt(r.supersampling));
+		o->Set("samples", dataio::Node::MakeInt(r.samples));
+		o->Set("bounces", dataio::Node::MakeInt(r.bounces));
+		o->Set("shadows", dataio::Node::MakeBool(r.shadows));
+		o->Set("edges", dataio::Node::MakeBool(r.edges));
+		o->Set("transparent", dataio::Node::MakeBool(r.transparent));
+		o->Set("aperture", dataio::Node::MakeFloat(r.aperture));
+		doc->Set("render", std::move(o));
 	}
 	if (!m_overlay.items.empty() || !m_overlay.tilemap.Empty()) {
 		static constexpr std::string_view kShapes[] = {"rect", "circle", "line", "text", "image"};
@@ -774,25 +1505,18 @@ String Document::ToJson() const {
 Result<Document, String> Document::FromJson(std::string_view json) {
 	auto parsed = dataio::ParseJson(json);
 	if (!parsed)
-		return Err(String("document : JSON invalide (" + parsed.Error().Format() + ")"));
+		return Err(Phrase("sandbox.msg.document.invalid.json", parsed.Error().Format()));
 	const dataio::NodePtr &j = parsed.Value();
 	// Ancien nom, ou projet d'un seul fichier (scène complète dans le `.project`) : encore lus.
 	if (const std::string_view format = (*j)["format"]->AsString();
 		format != kFormat && format != "sandbox.document" && !(format == "sandbox.project" && (*j)["root"]->IsObject()))
-		return Err(String::Format("scène : format « {} » attendu", kFormat));
+		return Err(Phrase("sandbox.msg.scene.format.expected", kFormat));
 	Document doc;
+	doc.m_units = JsonUnits(*(*j)["units"]);
 	if (const dataio::NodePtr &materials = (*j)["materials"]; materials->IsArray() && materials->Size() > 0) {
 		doc.m_materials.clear();
-		for (const dataio::NodePtr &m : materials->AsArray()) {
-			const dataio::NodePtr &c = (*m)["color"];
-			modeling::Material mat{String((*m)["name"]->AsString()), {(*c)[0]->AsFloat(0.8f), (*c)[1]->AsFloat(0.8f), (*c)[2]->AsFloat(0.8f), (*c)[3]->AsFloat(1.f)},
-								   (*m)["textureScale"]->AsFloat(1.f)};
-			mat.kind = modeling::MaterialKindFromName((*m)["kind"]->AsString());
-			mat.roughness = (*m)["roughness"]->AsFloat(0.85f);
-			mat.strength = (*m)["strength"]->AsFloat(4.f);
-			mat.metallic = (*m)["metallic"]->AsFloat(0.5f);
-			doc.m_materials.push_back(std::move(mat));
-		}
+		for (const dataio::NodePtr &m : materials->AsArray())
+			doc.m_materials.push_back(modeling::MaterialFromJson(m));
 	}
 	if (const dataio::NodePtr &tags = (*j)["tags"]; tags->IsArray() && tags->Size() > 0) {
 		doc.m_tags.clear();
@@ -804,13 +1528,13 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 							   (*v)["orthographic"]->AsBool(), (*v)["orthoHeight"]->AsFloat(10.f)});
 	auto root = JsonModel((*j)["root"], doc.m_materials);
 	if (!root)
-		return Err(String("document : géométrie libre : " + root.Error()));
+		return Err(Phrase("sandbox.msg.document.free.geometry", root.Error()));
 	doc.m_root = std::move(root.Value());
 	std::unordered_map<ComponentId, modeling::Model> definitions;
 	for (const dataio::NodePtr &c : (*j)["components"]->AsArray()) {
 		auto model = JsonModel((*c)["model"], doc.m_materials);
 		if (!model)
-			return Err(String::Format("document : composant « {} » : {}", (*c)["name"]->AsString(), model.Error()));
+			return Err(Phrase("sandbox.msg.document.component", (*c)["name"]->AsString(), model.Error()));
 		const ComponentId id = ComponentId(std::max<int64_t>(1, (*c)["id"]->AsInt()));
 		doc.m_components.push_back({id, String((*c)["name"]->AsString())});
 		definitions.emplace(id, std::move(model.Value()));
@@ -822,16 +1546,19 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 		const auto definition = definitions.find(component);
 		auto model = definition != definitions.end() ? Result<modeling::Model, String>(Ok(definition->second)) : JsonModel((*e)["model"], doc.m_materials);
 		if (!model)
-			return Err(String::Format("document : groupe « {} » : {}", (*e)["name"]->AsString(), model.Error()));
+			return Err(Phrase("sandbox.msg.document.group", (*e)["name"]->AsString(), model.Error()));
 		Entity &added = doc.AddEntity(String((*e)["name"]->AsString()), std::move(model.Value()), JsonMatrix((*e)["transform"]));
 		added.tag = uint32_t(std::max<int64_t>(0, (*e)["tag"]->AsInt()));
 		added.visible = (*e)["visible"]->AsBool(true);
 		added.locked = (*e)["locked"]->AsBool();
 		added.behavior = JsonBehavior((*e)["behavior"]);
 		added.component = definition != definitions.end() ? component : 0;
+		added.bodyId = BodyId(std::max<int64_t>(0, (*e)["bodyId"]->AsInt(0)));
 		if (const std::string_view type = (*e)["type"]->AsString(); !type.empty())
 			added.type = String(type);
 		added.lodDistance = (*e)["lodDistance"]->AsFloat(0.f);
+		if (modeling::modifiers::Stack stack = JsonModifiers((*e)["modifiers"]); !stack.empty())
+			(void)doc.SetModifiers(added.id, std::move(stack));
 		savedIds.emplace_back((*e)["id"]->AsInt(), added.id);
 		savedParents.emplace_back(added.id, (*e)["parent"]->AsInt());
 	}
@@ -868,6 +1595,20 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 		e.reverbMix = (*g)["reverbMix"]->AsFloat(e.reverbMix);
 		e.reverbRoom = (*g)["reverbRoom"]->AsFloat(e.reverbRoom);
 		e.reverbDamping = (*g)["reverbDamping"]->AsFloat(e.reverbDamping);
+	}
+	if (const dataio::NodePtr &o = (*j)["render"]; o->IsObject()) {
+		RenderSettings &r = doc.m_render;
+		r.width = int((*o)["width"]->AsInt(r.width));
+		r.height = int((*o)["height"]->AsInt(r.height));
+		r.engine = (*o)["engine"]->AsString() == RenderEngineName(RenderEngine::PathTrace) ? RenderEngine::PathTrace : RenderEngine::Raster;
+		r.supersampling = int((*o)["supersampling"]->AsInt(r.supersampling));
+		r.samples = int((*o)["samples"]->AsInt(r.samples));
+		r.bounces = int((*o)["bounces"]->AsInt(r.bounces));
+		r.shadows = (*o)["shadows"]->AsBool(r.shadows);
+		r.edges = (*o)["edges"]->AsBool(r.edges);
+		r.transparent = (*o)["transparent"]->AsBool(r.transparent);
+		r.aperture = (*o)["aperture"]->AsFloat(r.aperture);
+		r = r.Clamped();
 	}
 	if (const dataio::NodePtr &o = (*j)["overlay"]; o->IsObject()) {
 		static constexpr std::string_view kShapes[] = {"rect", "circle", "line", "text", "image"};
@@ -913,6 +1654,24 @@ Result<Document, String> Document::FromJson(std::string_view json) {
 				t.palette.push_back(ParseColor(v->AsString()).value_or(modeling::Color{}));
 		}
 	}
+	for (const dataio::NodePtr &sn : (*j)["sketches"]->AsArray()) {
+		Result<SketchEntry, String> sketch = JsonSketch(*sn, doc.m_units);
+		if (sketch.IsError())
+			return Err(String("document : ") + sketch.Error());
+		doc.ReserveSketchIds(sketch.Value().id + 1);
+		doc.m_sketches.push_back(std::move(sketch.Value()));
+	}
+	for (const dataio::NodePtr &bn : (*j)["bodies"]->AsArray()) {
+		Result<modeling::features::Body, String> body = JsonBody(*bn);
+		if (body.IsError())
+			return Err(String("document : ") + body.Error());
+		const BodyId id = body.Value().id;
+		const String name = body.Value().name;
+		doc.ReserveBodyIds(id + 1);
+		doc.m_bodies.push_back(std::move(body).Value());
+		if (Option<String> error = doc.RebuildBody(id))
+			doc.m_loadWarnings.push_back(Phrase("sandbox.msg.body", name, error.Unwrap()));
+	}
 	doc.SyncMaterials();
 	return Ok(std::move(doc));
 }
@@ -946,26 +1705,15 @@ template <typename Doc, typename Fn> void ForEachScriptFile(Doc &doc, Fn &&fn) {
 Option<String> Document::SaveObject(EntityId id, const std::filesystem::path &file, String description) const {
 	const Entity *e = Find(id);
 	if (!e)
-		return Some(String("objet : groupe introuvable"));
+		return Some(Phrase("sandbox.msg.object.group.not.found"));
 	dataio::NodePtr o = dataio::Node::MakeObject();
 	o->Set("format", dataio::Node::MakeString(std::string("sandbox.object")));
 	o->Set("version", dataio::Node::MakeInt(int64_t(1)));
 	o->Set("name", dataio::Node::MakeString(std::string(e->name)));
 	o->Set("description", dataio::Node::MakeString(std::string(description)));
 	dataio::NodePtr palette = dataio::Node::MakeArray(); // palette du modèle : rapprochée par nom à l'insertion
-	for (const modeling::Material &m : m_materials) {
-		dataio::NodePtr c = dataio::Node::MakeObject();
-		c->Set("name", dataio::Node::MakeString(std::string(m.name)));
-		dataio::NodePtr rgba = dataio::Node::MakeArray();
-		rgba->Push(dataio::Node::MakeFloat(m.color.r));
-		rgba->Push(dataio::Node::MakeFloat(m.color.g));
-		rgba->Push(dataio::Node::MakeFloat(m.color.b));
-		rgba->Push(dataio::Node::MakeFloat(m.color.a));
-		c->Set("color", std::move(rgba));
-		if (m.kind != modeling::MaterialKind::Plastic)
-			c->Set("kind", dataio::Node::MakeString(std::string(modeling::MaterialKindName(m.kind))));
-		palette->Push(std::move(c));
-	}
+	for (const modeling::Material &m : m_materials)
+		palette->Push(modeling::MaterialToJson(m));
 	o->Set("materials", std::move(palette));
 	o->Set("model", ModelJson(e->model));
 	Behavior behavior = e->behavior;
@@ -978,13 +1726,13 @@ Option<String> Document::SaveObject(EntityId id, const std::filesystem::path &fi
 Result<EntityId, String> Document::InsertObject(const std::filesystem::path &file, const math::FVector3 &at) {
 	const Option<String> text = ReadText(file);
 	if (!text)
-		return Err(String::Format("impossible de lire {}", file.string()));
+		return Err(Phrase("sandbox.msg.cannot.read", file.string()));
 	auto parsed = dataio::ParseJson(*text);
 	if (!parsed)
-		return Err(String("objet : JSON invalide (" + parsed.Error().Format() + ")"));
+		return Err(Phrase("sandbox.msg.object.invalid.json", parsed.Error().Format()));
 	const dataio::NodePtr &j = parsed.Value();
 	if ((*j)["format"]->AsString() != "sandbox.object")
-		return Err(String("objet : format « sandbox.object » attendu"));
+		return Err(Phrase("sandbox.msg.object.format.sandbox.object.expected"));
 	if (IsSceneTree(j)) { // ancien format : arbre importé puis greffé (identifiants, parents et matériaux rapprochés)
 		auto sub = ImportSceneTree(j, file);
 		if (sub.IsError())
@@ -1013,19 +1761,15 @@ Result<EntityId, String> Document::InsertObject(const std::filesystem::path &fil
 						Find(std::ranges::find(ids, src.id, &std::pair<EntityId, EntityId>::first)->second)->parent = to;
 		SyncMaterials();
 		Touch();
-		return root ? Result<EntityId, String>(Ok(root)) : Result<EntityId, String>(Err(String("objet vide")));
+		return root ? Result<EntityId, String>(Ok(root)) : Result<EntityId, String>(Err(Phrase("sandbox.msg.empty.object")));
 	}
 	// Palette de l'objet d'abord : son modèle y renvoie par indice.
 	std::vector<modeling::Material> palette;
-	for (const dataio::NodePtr &m : (*j)["materials"]->AsArray()) {
-		const dataio::NodePtr &c = (*m)["color"];
-		modeling::Material mat{String((*m)["name"]->AsString()), {(*c)[0]->AsFloat(0.8f), (*c)[1]->AsFloat(0.8f), (*c)[2]->AsFloat(0.8f), (*c)[3]->AsFloat(1.f)}};
-		mat.kind = modeling::MaterialKindFromName((*m)["kind"]->AsString());
-		palette.push_back(std::move(mat));
-	}
+	for (const dataio::NodePtr &m : (*j)["materials"]->AsArray())
+		palette.push_back(modeling::MaterialFromJson(m));
 	auto model = JsonModel((*j)["model"], palette);
 	if (!model)
-		return Err(String("objet : " + model.Error()));
+		return Err(Phrase("sandbox.msg.object", model.Error()));
 	model.Value().Materials() = palette;
 	// Matériaux absents de la scène : ajoutés ; index des faces rapprochés par nom (Append).
 	for (const modeling::Material &m : palette)
@@ -1043,6 +1787,33 @@ Result<EntityId, String> Document::InsertObject(const std::filesystem::path &fil
 	SyncMaterials();
 	Touch();
 	return Ok(e.id);
+}
+
+std::span<const std::pair<std::string_view, modeling::Material>> MaterialPresets() {
+	using generator::PatternKind;
+	using modeling::Material;
+	using modeling::MaterialKind;
+	static const std::array<std::pair<std::string_view, Material>, 18> kPresets = {{
+		{"sandbox.preset.oak", {.color = {0.76f, 0.57f, 0.36f, 1.f}, .textureScale = 1.2f, .roughness = 0.55f, .pattern = PatternKind::Wood, .accent = {0.52f, 0.34f, 0.19f, 1.f}, .bump = 0.002f}},
+		{"sandbox.preset.parquet", {.color = {0.70f, 0.48f, 0.29f, 1.f}, .textureScale = 1.2f, .roughness = 0.35f, .pattern = PatternKind::Planks, .accent = {0.50f, 0.31f, 0.17f, 1.f}, .bump = 0.004f}},
+		{"sandbox.preset.brick", {.color = {0.64f, 0.27f, 0.20f, 1.f}, .textureScale = 0.9f, .roughness = 0.9f, .pattern = PatternKind::Brick, .accent = {0.78f, 0.75f, 0.70f, 1.f}, .bump = 0.012f}},
+		{"sandbox.preset.stone", {.color = {0.60f, 0.57f, 0.52f, 1.f}, .textureScale = 1.5f, .roughness = 0.9f, .pattern = PatternKind::Stone, .accent = {0.42f, 0.39f, 0.35f, 1.f}, .bump = 0.02f}},
+		{"sandbox.preset.tiles", {.color = {0.90f, 0.91f, 0.90f, 1.f}, .textureScale = 0.8f, .roughness = 0.15f, .pattern = PatternKind::Tiles, .accent = {0.55f, 0.55f, 0.54f, 1.f}, .bump = 0.003f}},
+		{"sandbox.preset.concrete", {.color = {0.62f, 0.62f, 0.60f, 1.f}, .textureScale = 2.f, .roughness = 0.9f, .pattern = PatternKind::Concrete, .accent = {0.72f, 0.71f, 0.68f, 1.f}, .bump = 0.004f}},
+		{"sandbox.preset.marble", {.color = {0.93f, 0.92f, 0.90f, 1.f}, .textureScale = 1.5f, .roughness = 0.12f, .pattern = PatternKind::Marble, .accent = {0.45f, 0.46f, 0.50f, 1.f}}},
+		{"sandbox.preset.checker", {.color = {0.10f, 0.10f, 0.11f, 1.f}, .textureScale = 1.f, .roughness = 0.2f, .pattern = PatternKind::Checker, .accent = {0.92f, 0.91f, 0.88f, 1.f}}},
+		{"sandbox.preset.fabric", {.color = {0.27f, 0.36f, 0.52f, 1.f}, .textureScale = 0.25f, .roughness = 1.f, .pattern = PatternKind::Fabric, .accent = {0.35f, 0.45f, 0.62f, 1.f}, .bump = 0.003f}},
+		{"sandbox.preset.grass", {.color = {0.25f, 0.42f, 0.14f, 1.f}, .textureScale = 1.5f, .roughness = 1.f, .pattern = PatternKind::Grass, .accent = {0.36f, 0.52f, 0.20f, 1.f}, .bump = 0.01f}},
+		{"sandbox.preset.plaster", {.color = {0.93f, 0.91f, 0.86f, 1.f}, .roughness = 0.95f}},
+		{"sandbox.preset.plastic", {.color = {0.80f, 0.16f, 0.14f, 1.f}, .roughness = 0.3f}},
+		{"sandbox.preset.steel", {.color = {0.72f, 0.74f, 0.77f, 1.f}, .textureScale = 0.5f, .kind = MaterialKind::Metal, .roughness = 0.32f, .pattern = PatternKind::Brushed}},
+		{"sandbox.preset.gold", {.color = {1.f, 0.84f, 0.50f, 1.f}, .kind = MaterialKind::Metal, .roughness = 0.2f}},
+		{"sandbox.preset.copper", {.color = {0.95f, 0.70f, 0.60f, 1.f}, .kind = MaterialKind::Metal, .roughness = 0.3f}},
+		{"sandbox.preset.mirror", {.color = {0.95f, 0.96f, 0.97f, 1.f}, .kind = MaterialKind::Metal, .roughness = 0.02f}},
+		{"sandbox.preset.glass", {.color = {0.80f, 0.92f, 0.93f, 0.25f}, .kind = MaterialKind::Glass, .roughness = 0.05f}},
+		{"sandbox.preset.light", {.color = {1.f, 0.90f, 0.72f, 1.f}, .kind = MaterialKind::Emissive, .strength = 6.f}},
+	}};
+	return kPresets;
 }
 
 std::span<const std::pair<std::string_view, EnvironmentSettings>> EnvironmentPresets() {
@@ -1072,7 +1843,7 @@ std::span<const std::pair<std::string_view, EnvironmentSettings>> EnvironmentPre
 		mist.fog = {0.80f, 0.82f, 0.84f, 1.f};
 		mist.fogDensity = 0.06f;
 		return std::array<std::pair<std::string_view, EnvironmentSettings>, 4>{
-			{{"Jour", day}, {"Couchant", sunset}, {"Nuit", night}, {"Brume", mist}}};
+			{{"sandbox.name.day", day}, {"sandbox.name.sunset", sunset}, {"sandbox.name.night", night}, {"sandbox.name.mist", mist}}};
 	}();
 	return kPresets;
 }
@@ -1092,7 +1863,7 @@ Option<String> Document::Save(const String &path, const dataio::FileOptions &opt
 Result<Document, String> Document::Load(const String &path) {
 	const Option<String> text = ReadText(path.c_str());
 	if (!text)
-		return Err(String::Format("impossible de lire {}", path));
+		return Err(Phrase("sandbox.msg.cannot.read", path));
 	// Ancien sandbox : arbre de nœuds (« scene.tree ») importé en groupes imbriqués.
 	auto parsed = dataio::ParseJson(*text);
 	Result<Document, String> doc = parsed && IsSceneTree(parsed.Value()) ? ImportSceneTree(parsed.Value(), path.c_str()) : FromJson(*text);
