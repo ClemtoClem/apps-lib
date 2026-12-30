@@ -7,7 +7,7 @@ export enum T {
     KW_AND, KW_OR, KW_NOT,
     KW_CLASS, KW_INTERFACE, KW_ABSTRACT, KW_FACTORY, KW_EXTENDS,
     KW_IMPLEMENTS, KW_OVERRIDE, KW_NEW, KW_THIS, KW_SUPER, KW_IS, KW_AS,
-    KW_ASYNC, KW_AWAIT, KW_ENUM, KW_OPERATOR, KW_IMPORT,
+    KW_ASYNC, KW_AWAIT, KW_ENUM, KW_OPERATOR, KW_IMPORT, KW_EXPORT,
     // punctuation
     LPAREN, RPAREN, LBRACE, RBRACE, LBRACK, RBRACK,
     COMMA, COLON, SEMI, DOT, QUESTION,
@@ -42,7 +42,7 @@ const KEYWORDS: Record<string, T> = {
     'is': T.KW_IS, 'as': T.KW_AS,
     'async': T.KW_ASYNC, 'await': T.KW_AWAIT,
     'enum': T.KW_ENUM, 'operator': T.KW_OPERATOR,
-    'import': T.KW_IMPORT
+    'import': T.KW_IMPORT, 'export': T.KW_EXPORT,
 };
 
 export interface LexError {

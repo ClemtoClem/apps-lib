@@ -14,7 +14,7 @@ tools/compile_shaders.sh                # régénère le SPIR-V embarqué (glslc
 Chaque module, application, jeu et exemple a sa propre documentation. Sommaire :
 
 - **Modules** — [foundation](#fondation) · [engine](#moteur) · [platform](#plateforme) · [graphics](#graphique)
-- **Applications** — [profiler](#applications) · [rea](#applications) · [retro](#applications) · [sandbox](#applications) · [scribe](#applications)
+- **Applications** — [daw](#applications) · [pilot](#applications) · [profiler](#applications) · [rea](#applications) · [retro](#applications) · [sandbox](#applications) · [scribe](#applications)
 - **Jeux** — [abyssale](#jeux) · [voxelia](#jeux) · [mute](#jeux)
 - **Exemples** — [liste](#exemples)
 
@@ -41,7 +41,7 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | [`script`](libs/foundation/script/README.md) | langage de script générique : interpréteur, classes, modules, liaisons hôte (`ClassBinder`) | |
 | [`archive`](libs/foundation/archive/README.md) | lecture/écriture d'archives (ZIP, 7z, RAR, TAR, gzip, bzip2, xz, zstd, ISO), arborescence virtuelle | |
 | [`pdf`](libs/foundation/pdf/README.md) | lecture/écriture PDF en C++ pur, polices TrueType, métriques | |
-| [`rea`](libs/foundation/rea/README.md) | rétro-ingénierie ELF64 x86-64 : désassemblage, lifting C, graphe d'appels, signatures | |
+| [`rea`](libs/foundation/rea/README.md) | rétro-ingénierie multi-formats (ELF, PE/.NET, Mach-O, WASM, Java/DEX/APK, bytecodes, ROM, archives) : analyse unifiée, lifting C, YARA, rapports, outils externes | |
 
 ### Moteur
 
@@ -51,9 +51,10 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | [`physics`](libs/engine/physics/README.md) | corps (boîtes, sphères) contre décor de triangles et maillages cinématiques, rayons, pont ECS | |
 | [`emu`](libs/engine/emu/README.md) | cadre d'émulation matérielle (arbre de périphériques, ordonnanceur, états) | |
 | [`consoles`](libs/engine/consoles/README.md) | systèmes : Game Boy / Color, Game Boy Advance, Nintendo DS, NES | |
-| [`disasm`](libs/engine/disasm/README.md) | désassembleur multi-architectures (x86-64, ARM/Thumb, MIPS32) | |
+| [`disasm`](libs/engine/disasm/README.md) | désassembleur multi-architectures (x86-64/x86, ARM/Thumb, AArch64, MIPS32, RISC-V) | |
 | [`document`](libs/engine/document/README.md) | moteur de documents bureautiques (nœuds, mise en page, pagination, `.docdb`, export PDF/HTML/CSV) | |
 | [`generator`](libs/engine/generator/README.md) | génération procédurale de géométrie (maillages, formes, chemins) | |
+| [`pathtrace`](libs/engine/pathtrace/README.md) | traceur de chemins sur CPU : images finales (lumière indirecte, ombres douces, reflets), sans GPU | |
 | [`audio`](libs/engine/audio/README.md) | DSP : oscillateurs PolyBLEP, FFT, filtres biquad, réverbération, synthèse | |
 
 ### Plateforme
@@ -61,7 +62,8 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 | Module | Rôle | Détails |
 |---|---|---|
 | [`sdl3`](libs/platform/sdl3/README.md) | wrapper C++ de SDL3 (dont rendu 3D sur SDL_GPU) | |
-| [`net`](libs/platform/net/README.md) | messagerie réseau local (SDL_net) et Wi-Fi ad hoc (`nmcli`) | |
+| [`net`](libs/platform/net/README.md) | parties multijoueurs (hôte, clients, serveur dédié), voix, recherche sur le réseau local, messagerie et Wi-Fi ad hoc (`nmcli`) | |
+| [`remote`](libs/platform/remote/README.md) | API JSON d'une application : méthodes typées qui se décrivent, serveur JSON-RPC sur socket locale, client | |
 
 ### Graphique
 
@@ -69,17 +71,20 @@ Un module ne dépend que de sa couche ou d'une couche inférieure
 |---|---|---|
 | [`app`](libs/graphics/app/README.md) | cycle de vie des applications graphiques (fenêtre, canvas, pas fixe, captures) | |
 | [`ui`](libs/graphics/ui/README.md) | interface immédiate et retenue, thèmes, traductions, dock, graphe de nœuds | |
+| [`remote_ui`](libs/graphics/remote_ui/README.md) | pilotage d'une interface par requêtes JSON : lire, cliquer, saisir, capturer | |
 
 ## Applications
 
 | Application | Description | Détails |
 |---|---|---|
+| [`daw`](apps/daw/README.md) | studio de musique : pistes, beats, piano roll, automation, table de mixage, plugins, SoundFont | instruments, plugins, raccourcis |
+| [`pilot`](apps/pilot/README.md) | service local : une IA ou un script utilise `daw`, `sandbox`, `rea` et le jeu `mute` par requêtes JSON (ligne de commande, serveur MCP) | outils, garde-fous |
 | [`sandbox`](apps/sandbox/README.md) | modeleur 3D à la SketchUp + éditeur de jeu (scènes, scripts, physique, mode Jeu) | interface, raccourcis, scripts |
 | [`voxelia`](games/voxelia/README.md) | jeu voxel **et** Voxelia Studio (éditeur intégré) | streaming, base, plugins, atelier |
 | [`scribe`](apps/scribe/README.md) | éditeur de documents à la Word / Writer | ruban, panneaux, raccourcis |
 | [`profiler`](apps/profiler/README.md) | capture et visualisation des programmes instrumentés (`.vcap`) | |
 | [`retro`](apps/retro/README.md) | émulation (GB/C, GBA, DS, NES) avec bibliothèque et débogueur | |
-| [`rea`](apps/rea/README.md) | rétro-ingénierie de binaires (à la Ghidra) | |
+| [`rea`](apps/rea/README.md) | rétro-ingénierie de n'importe quel programme compilé (à la Ghidra), outils `re-tools` intégrés et API distante `pilot` | formats, API, outils |
 
 ## Jeux
 

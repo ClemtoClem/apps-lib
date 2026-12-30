@@ -13,7 +13,7 @@ c_standard = "c17"
 layers = "libs"             # libs/<layer>/<module>/
 applications = ["apps", "games", "examples"]  # apps/, games/, examples/ et game/<application>/
 out = "build/out"
-plugins = ["games/voxelia/plugins"]  # games/voxelia/plugins/<plugin>/plugin.toml
+plugins = ["games/voxelia/plugins", "apps/daw/plugins"]  # <dossier>/<plugin>/plugin.toml
 
 [layers]
 # Couches de la plus basse à la plus haute : un module ne peut dépendre que
@@ -74,6 +74,8 @@ timeout = 300
 [tests.env]
 # Fuites des bibliothèques système (GTK, fontconfig, pango) ignorées ; celles du projet restent fatales.
 LSAN_OPTIONS = "suppressions={root}/tools/lsan.supp:print_suppressions=0"
+# Bibliothèques système non instrumentées (D-Bus, SDL) : faux positifs de ThreadSanitizer.
+TSAN_OPTIONS = "suppressions={root}/tools/tsan.supp:print_suppressions=0"
 
 [package]
 formats = ["tar.gz"]        # tar.gz, tar.xz, zip, deb

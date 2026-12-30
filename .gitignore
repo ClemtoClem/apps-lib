@@ -18,3 +18,4 @@ __pycache__/
 
 # Plugins compilés de Voxelia (cpp-maker build <plugin>)
 /games/voxelia/plugins_bin/
+/apps/daw/plugins_bin/

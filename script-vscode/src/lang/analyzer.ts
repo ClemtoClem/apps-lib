@@ -1,7 +1,7 @@
 import { T, Tok } from './lexer';
 import { ClassDecl, FnDecl, LetDecl, Loc, Method, ParseResult, Stmt, TypeRef } from './parser';
 
-export type SymKind = 'variable' | 'function' | 'class' | 'method' | 'field' | 'parameter' | 'namespace' | 'import' | 'enum-value';
+export type SymKind = 'variable' | 'function' | 'class' | 'method' | 'field' | 'parameter' | 'namespace' | 'import' | 'export' | 'enum-value';
 
 export interface Sym {
     name: string;
