@@ -1,0 +1,19 @@
+# Suppressions Valgrind : fuites des bibliothèques système. Ne jamais ajouter ici une fonction du projet.
+{
+   initialiseurs des bibliotheques systeme chargees par SDL (fluidsynth...)
+   Memcheck:Leak
+   match-leak-kinds: definite
+   ...
+   fun:call_init*
+   ...
+   fun:_dl_open
+   ...
+   fun:SDL_LoadObject_REAL
+}
+{
+   SDL_net : deux adresses de diffusion perdues a l'ouverture d'une socket UDP (reproduit en C, sans le projet)
+   Memcheck:Leak
+   match-leak-kinds: definite
+   ...
+   fun:NET_CreateDatagramSocket
+}

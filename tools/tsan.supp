@@ -1,0 +1,12 @@
+# Suppressions ThreadSanitizer : bibliothèques système non instrumentées, dont TSan ne voit pas
+# la synchronisation. Ne jamais ajouter ici une fonction du projet.
+#   TSAN_OPTIONS=suppressions=$PWD/tools/tsan.supp build/host/tsan/bin/<application>
+# D-Bus (chargé par SDL) prend ses deux verrous dans un ordre différent à la fermeture.
+deadlock:libdbus-1.so
+# SDL protège ses tables créées au premier usage par ses propres opérations atomiques (SDL_ShouldInit).
+race:SDL_FindInHashTable
+# Pilotes graphiques Mesa : leurs propres fils (cache disque de shaders, barrières) entre eux.
+race:libgallium-*.so
+race:libvulkan_intel.so
+# Adresses SDL_net : compteur de références atomique interne à la bibliothèque.
+race:NET_UnrefAddress
