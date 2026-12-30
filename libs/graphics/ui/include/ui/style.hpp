@@ -117,6 +117,8 @@ enum class Position : uint8_t { Relative, Absolute, Fixed };
 enum class Overflow : uint8_t { Visible, Hidden, Scroll, Auto };
 enum class TextAlign : uint8_t { Left, Center, Right };
 enum class FontStyle : uint8_t { Normal, Italic };
+/// Famille de police : les deux fontes embarquées par le canevas.
+enum class FontFamily : uint8_t { Sans, Mono };
 
 /// Fonction d'interpolation (easing) d'une animation.
 enum class Easing : uint8_t { Linear, InQuad, OutQuad, InOutQuad, InCubic, OutCubic, InOutCubic };
@@ -175,6 +177,7 @@ struct StyleProps {
 	std::optional<float> fontSize;
 	std::optional<int> fontWeight;
 	std::optional<FontStyle> fontStyle;
+	std::optional<FontFamily> fontFamily;
 	std::optional<bool> underline;
 	std::optional<TextAlign> textAlign;
 	// Curseur de la souris au survol (et selon l'état : `:hover`, `:active`…).
@@ -231,6 +234,7 @@ struct ComputedStyle {
 	float fontSize = 14.f;
 	int fontWeight = 400;
 	FontStyle fontStyle = FontStyle::Normal;
+	FontFamily fontFamily = FontFamily::Sans;
 	bool underline = false;
 	TextAlign textAlign = TextAlign::Left;
 	/// Curseur système résolu (NONE : aucun curseur posé par le style).

@@ -78,6 +78,87 @@ TEST(Disasm_ArmThumb) {
 	}
 }
 
+// ── AArch64 et RISC-V ───────────────────────────────────────────────────────
+
+TEST(Disasm_AArch64) {
+	// ret (0xD65F03C0)
+	{
+		const uint8_t b[] = {0xC0, 0x03, 0x5F, 0xD6};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::AArch64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("ret"));
+	}
+	// bl +0 -> cible = adresse courante (0x94000000)
+	{
+		const uint8_t b[] = {0x00, 0x00, 0x00, 0x94};
+		auto r = rea::Decode(b, sizeof(b), 0x1010, rea::Arch::AArch64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("bl"));
+		CHECK(r.Value().operands.find("0x1010") != std::string::npos);
+	}
+	// add x0, x1, #1 (0x91000420)
+	{
+		const uint8_t b[] = {0x20, 0x04, 0x00, 0x91};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::AArch64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("add"));
+		CHECK(r.Value().operands.find("x0") != std::string::npos);
+		CHECK(r.Value().operands.find("#0x1") != std::string::npos);
+	}
+	// b.eq +8 (0x54000040)
+	{
+		const uint8_t b[] = {0x40, 0x00, 0x00, 0x54};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::AArch64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("b.eq"));
+		CHECK(r.Value().operands.find("0x1008") != std::string::npos);
+	}
+	// ldr x0, [x1, #8] (0xF9400420)
+	{
+		const uint8_t b[] = {0x20, 0x04, 0x40, 0xF9};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::AArch64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("ldr"));
+		CHECK(r.Value().operands.find("x0") != std::string::npos);
+		CHECK(r.Value().operands.find("#0x8") != std::string::npos);
+	}
+}
+
+TEST(Disasm_RiscV) {
+	// addi a0, zero, 42 (0x02A00513)
+	{
+		const uint8_t b[] = {0x13, 0x05, 0xA0, 0x02};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::RiscV64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("addi"));
+		CHECK(r.Value().operands.find("a0") != std::string::npos);
+		CHECK(r.Value().operands.find("42") != std::string::npos);
+	}
+	// ret (jalr x0, 0(x1)) = 0x00008067
+	{
+		const uint8_t b[] = {0x67, 0x80, 0x00, 0x00};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::RiscV32);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("ret"));
+	}
+	// lui t0, 0x12345 (0x123452B7)
+	{
+		const uint8_t b[] = {0xB7, 0x52, 0x34, 0x12};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::RiscV64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("lui"));
+		CHECK(r.Value().operands.find("t0") != std::string::npos);
+	}
+	// jal ra, +8 (0x008000EF)
+	{
+		const uint8_t b[] = {0xEF, 0x00, 0x80, 0x00};
+		auto r = rea::Decode(b, sizeof(b), 0x1000, rea::Arch::RiscV64);
+		CHECK(r.IsOk());
+		CHECK_EQ(r.Value().mnemonic, std::string("jal"));
+		CHECK(r.Value().operands.find("0x1008") != std::string::npos);
+	}
+}
+
 // ── x86-64 (délégation à Zydis) ─────────────────────────────────────────────
 
 TEST(Disasm_X86_64) {

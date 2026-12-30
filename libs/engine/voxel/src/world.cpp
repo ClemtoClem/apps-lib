@@ -7,6 +7,7 @@
 #include <format>
 #include <thread>
 #include <tuple>
+#include <utility>
 
 #include <core/log.hpp>
 #include <diagnostics/trace.hpp>
@@ -616,7 +617,8 @@ void World::UnloadChunk(Chunk &chunk) {
 	DIAG_ZONE("World::UnloadChunk");
 	std::vector<EntityRecord> records;
 	records.reserve(chunk.entities.size());
-	const std::vector<ecs::Entity> ents = chunk.entities;
+	// La liste est détachée d'abord : le chunk disparaît, inutile d'en tenir les rangs à jour.
+	const std::vector<ecs::Entity> ents = std::exchange(chunk.entities, {});
 	for (ecs::Entity e : ents) {
 		if (!m_ecs.IsAlive(e))
 			continue;
@@ -629,7 +631,6 @@ void World::UnloadChunk(Chunk &chunk) {
 		UnregisterEntity(e);
 		m_ecs.Despawn(e);
 	}
-	chunk.entities.clear();
 	// Un chunk généré intact et sans entité est régénéré à l'identique : inutile de l'écrire.
 	if (!m_config.remote && (chunk.Modified() || !records.empty() || chunk.fromDisk)) {
 		m_storage->SaveChunk(chunk.Coord(), EncodeForSave(chunk, records), records, m_tick);

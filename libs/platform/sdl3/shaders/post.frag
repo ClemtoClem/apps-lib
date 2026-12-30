@@ -7,7 +7,8 @@ layout(location = 0) out vec4 outColor;
 layout(set = 2, binding = 0) uniform sampler2D scene;
 layout(set = 2, binding = 1) uniform sampler2D bloom;
 layout(set = 2, binding = 2) uniform sampler2D rays;
-// a = exposition, force du bloom, force des rayons, saturation ; b = vignettage, gamma ;
+layout(set = 2, binding = 3) uniform sampler2D ambient; // occlusion ambiante (demi-résolution)
+// a = exposition, force du bloom, force des rayons, saturation ; b = vignettage, gamma, occlusion ambiante (0/1) ;
 // c = taille d'un texel (xy), FXAA (0/1), tramage (0/1)
 layout(set = 3, binding = 0) uniform Params { vec4 a; vec4 b; vec4 c; };
 
@@ -50,8 +51,18 @@ float Dither(vec2 frag) {
 	return r1 + r2 - 1.0;
 }
 
+// Occlusion lissée : moyenne 4×4 texels (la rotation des échantillons se répète sur ce pas).
+float Ambient(vec2 uv) {
+	vec2 px = c.xy * 2.0;
+	uv = floor(uv / px + 0.5) * px; // au coin de quatre texels : chaque lecture lissée en moyenne exactement quatre
+	return 0.25 * (texture(ambient, uv + px * vec2(-1.0, -1.0)).r + texture(ambient, uv + px * vec2(1.0, -1.0)).r +
+				   texture(ambient, uv + px * vec2(-1.0, 1.0)).r + texture(ambient, uv + px * vec2(1.0, 1.0)).r);
+}
+
 void main() {
 	vec3 col = SceneFxaa(vUv) * a.x;
+	if (b.z > 0.5)
+		col *= Ambient(vUv);
 	col += texture(bloom, vUv).rgb * a.y;
 	col += texture(rays, vUv).rgb * a.z;
 	col = clamp(mix(col, vec3(0.0), vec3(isnan(col))), vec3(0.0), vec3(32000.0));

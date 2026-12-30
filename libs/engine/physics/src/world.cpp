@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 #include <diagnostics/trace.hpp>
 
@@ -426,7 +427,8 @@ void World::StepUp(Body &body, const math::FVector3 &start, const math::FVector3
 	// plus faible que le recouvrement horizontal), pas par le côté.
 	constexpr float kFine = 0.004f;
 	Move(trial, {0.f, body.stepHeight, 0.f}, trialNormals, kFine * 4.f);
-	Move(trial, wanted, trialNormals);
+	// Un corps lent avance d'au moins trois pas fins, sinon la marche le repousserait par le côté.
+	Move(trial, wanted * std::max(1.f, 3.f * kFine / wanted.Length()), trialNormals);
 	trialNormals.clear();
 	Move(trial, {0.f, -body.stepHeight - 0.05f, 0.f}, trialNormals, kFine);
 	const math::FVector3 progress{trial.center.x - start.x, 0.f, trial.center.z - start.z};
@@ -458,6 +460,8 @@ void World::ResolveBodies() {
 			const uint32_t i = std::min(m_sweep[s], m_sweep[t]), j = std::max(m_sweep[s], m_sweep[t]);
 			Body &a = m_bodies[i], &b = m_bodies[j];
 			if (!a.dynamic && !b.dynamic)
+				continue;
+			if ((a.ignoreUser != kWorld && a.ignoreUser == b.user) || (b.ignoreUser != kWorld && b.ignoreUser == a.user))
 				continue;
 			const auto overlap = BodyOverlap(a, b);
 			if (!overlap)
@@ -627,10 +631,53 @@ std::optional<Hit> World::Raycast(const math::FRay &ray, float maxDistance, cons
 	};
 	const math::FVector3 end = ray.At(maxDistance);
 	const math::FAABB segment{math::Min(ray.origin, end), math::Max(ray.origin, end)};
-	std::vector<uint32_t> candidates;
-	Query(segment, candidates);
-	for (const uint32_t ti : candidates)
-		testTriangle(m_triangles[ti], -1);
+	const auto visit = [&](int64_t x, int64_t y, int64_t z) {
+		if (const auto it = m_grid.find(CellKey(x, y, z)); it != m_grid.end())
+			for (const uint32_t t : it->second)
+				if (m_stamp[t] != m_query && Overlap(segment, m_triangles[t].bounds)) {
+					m_stamp[t] = m_query;
+					testTriangle(m_triangles[t], -1);
+				}
+	};
+	const float length = ray.dir.Length();
+	if (!(maxDistance * length < m_cell * 2048.f)) { // rayon démesuré (ou non fini) : `Query` sait le borner
+		std::vector<uint32_t> candidates;
+		Query(segment, candidates);
+		for (const uint32_t ti : candidates)
+			testTriangle(m_triangles[ti], -1);
+	} else {
+		// De cellule en cellule le long du rayon, jusqu'au premier impact : la boîte d'un long rayon
+		// oblique contiendrait presque toute la scène.
+		++m_query;
+		std::array<int64_t, 3> cell{CellCoord(ray.origin.x), CellCoord(ray.origin.y), CellCoord(ray.origin.z)}, step{};
+		std::array<float, 3> next{}, stride{};
+		for (int i = 0; i < 3; ++i) {
+			const float d = ray.dir[i];
+			step[size_t(i)] = d > 0.f ? 1 : -1;
+			stride[size_t(i)] = std::abs(d) > 1e-9f ? m_cell / std::abs(d) : std::numeric_limits<float>::infinity();
+			const float edge = float(cell[size_t(i)] + (d > 0.f ? 1 : 0)) * m_cell;
+			next[size_t(i)] = std::abs(d) > 1e-9f ? (edge - ray.origin[i]) / d : std::numeric_limits<float>::infinity();
+		}
+		visit(cell[0], cell[1], cell[2]);
+		const float slack = 1e-3f * m_cell;
+		for (;;) {
+			const float t = std::min({next[0], next[1], next[2]});
+			if (t > maxDistance + slack || (best && best->distance < t - slack))
+				break;
+			// Passage par une arête ou un coin : les cellules voisines comptent aussi.
+			unsigned axes = 0;
+			for (size_t i = 0; i < 3; ++i)
+				axes |= next[i] <= t + slack ? 1u << i : 0u;
+			for (unsigned part = 1; part < 8; ++part)
+				if ((part & axes) == part)
+					visit(cell[0] + ((part & 1u) != 0 ? step[0] : 0), cell[1] + ((part & 2u) != 0 ? step[1] : 0), cell[2] + ((part & 4u) != 0 ? step[2] : 0));
+			for (size_t i = 0; i < 3; ++i)
+				if ((axes >> i & 1u) != 0) {
+					cell[i] += step[i];
+					next[i] += stride[i];
+				}
+		}
+	}
 	for (size_t i = 0; i < m_meshes.size(); ++i)
 		if (m_meshes[i].enabled && Overlap(segment, m_meshes[i].bounds) && RayBox(ray, m_meshes[i].bounds.min, m_meshes[i].bounds.max, maxDistance))
 			for (const Triangle &t : m_meshes[i].placed)

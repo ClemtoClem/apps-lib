@@ -1,13 +1,11 @@
 #pragma once
 /**
  * @file elf.hpp
- * @brief Analyseur ELF64 (x86-64, petit-boutiste) : en-têtes, segments, sections,
- *        symboles et accès aux octets d'une section.
+ * @brief Analyseur ELF 32/64 bits, petit ou grand boutiste : en-têtes, segments,
+ *        sections, symboles, notes, dépendances dynamiques et accès aux octets.
  *
- * Le parseur lit le fichier en mémoire et expose des vues (`std::string_view`)
- * sur les octets bruts — aucune copie des sections. Il ne dépend que de
- * `foundation.core` (vocabulaire `Result` / `String`) et de la bibliothèque
- * standard, si bien que le module reste au niveau « foundation ».
+ * Le parseur lit le fichier en mémoire et expose des vues sur les octets bruts —
+ * aucune copie des sections. Il ne dépend que de `foundation.core`.
  */
 #include <cstdint>
 #include <filesystem>
@@ -16,6 +14,8 @@
 #include <vector>
 
 #include <core/core.hpp>
+
+#include "arch.hpp"
 
 namespace rea {
 
@@ -44,6 +44,7 @@ struct ElfSymbol {
 	[[nodiscard]] uint8_t Type() const noexcept { return info & 0xfu; }
 	[[nodiscard]] uint8_t Bind() const noexcept { return info >> 4; }
 	[[nodiscard]] bool IsFunction() const noexcept { return Type() == 2 /* STT_FUNC */; }
+	[[nodiscard]] bool IsObject() const noexcept { return Type() == 1 /* STT_OBJECT */; }
 };
 
 /// Segment de programme (en-tête `ph_*` résolu) — principalement les PT_LOAD.
@@ -56,34 +57,56 @@ struct ElfSegment {
 	uint64_t memsz = 0;   ///< taille en mémoire
 };
 
-/// Note ELF (segment PT_NOTE) : propriétaire, type et description brute.
+/// Note ELF (segment PT_NOTE ou section SHT_NOTE).
 struct ElfNote {
 	std::string owner;				///< « GNU », « FreeBSD »… (nom, sans NUL)
 	uint32_t type = 0;				///< NT_* (1 = ABI-tag, 3 = build-id…)
 	std::vector<uint8_t> desc;		///< octets de description
 };
 
-/// Diagnostic de sécurité (durcissement) du binaire.
+/// Dépendance dynamique ELF (DT_NEEDED / SONAME / RPATH / RUNPATH).
+struct ElfDependency {
+	std::string name;
+	std::string kind; ///< « needed », « soname », « rpath », « runpath »
+};
+
+/// Diagnostic de sécurité (durcissement) du binaire, tous formats.
 struct SecurityReport {
-	bool pie = false;			///< exécutable indépendant de la position (ET_DYN)
-	bool nx = false;			///< pile non exécutable (PT_GNU_STACK sans X)
+	bool pie = false;			///< exécutable indépendant de la position
+	bool nx = false;			///< pile non exécutable (PT_GNU_STACK sans X, DEP…)
 	bool relro = false;			///< relocations en lecture seule (PT_GNU_RELRO)
 	bool fullRelro = false;		///< RELRO complet (BIND_NOW)
-	bool stackCanary = false;	///< canari de pile (__stack_chk_fail importé)
+	bool stackCanary = false;	///< canari de pile (__stack_chk_fail importé…)
 	bool fortify = false;		///< _FORTIFY_SOURCE (__*_chk importé)
+	bool aslr = false;			///< ASLR / DYNAMIC_BASE (PE) / MH_PIE (Mach-O)
+	bool dep = false;			///< NX/DEP explicite (PE NX_COMPAT, Mach-O)
+	bool cfg = false;			///< Control Flow Guard (PE GUARD_CF)
+	bool seh = false;			///< gestion d'exceptions native (PE)
+	bool signedBinary = false;	///< signature de code présente (Authenticode, Mach-O, strong name)
+	std::string signer;			///< identité du signataire si connue
 	std::string buildId;		///< identifiant de build (hexadécimal NT_GNU_BUILD_ID), vide sinon
 };
 
-/// Fichier ELF64 chargé et indexé.
+/// Fichier ELF 32/64 chargé et indexé.
 class Elf {
 public:
 	/// Charge et analyse `path`. Rend `Err(message)` si le fichier est illisible
-	/// ou n'est pas un ELF64 x86-64 petit-boutiste exploitable.
+	/// ou n'est pas un ELF exploitable.
 	static Result<Elf, String> Load(const std::filesystem::path &path);
+
+	/// Analyse un ELF déjà en mémoire.
+	static Result<Elf, String> LoadBytes(std::vector<uint8_t> raw);
 
 	[[nodiscard]] uint16_t Machine() const noexcept { return m_machine; }
 	[[nodiscard]] uint16_t Type() const noexcept { return m_type; }
+	[[nodiscard]] uint8_t Class() const noexcept { return m_class; }
+	[[nodiscard]] uint8_t DataEncoding() const noexcept { return m_data; }
+	[[nodiscard]] unsigned Bits() const noexcept { return m_class == 2 ? 64u : 32u; }
+	[[nodiscard]] bool LittleEndian() const noexcept { return m_data == 1; }
+	[[nodiscard]] Arch Architecture() const noexcept { return m_arch; }
+	[[nodiscard]] std::string_view MachineName() const noexcept;
 	[[nodiscard]] uint64_t EntryPoint() const noexcept { return m_entry; }
+	[[nodiscard]] uint64_t BaseAddress() const noexcept { return m_base; }
 	[[nodiscard]] const std::vector<ElfSection> &Sections() const noexcept { return m_sections; }
 	[[nodiscard]] const std::vector<ElfSymbol> &Symbols() const noexcept { return m_symbols; }
 	[[nodiscard]] const std::vector<ElfSegment> &Segments() const noexcept { return m_segments; }
@@ -101,21 +124,30 @@ public:
 	/// Fonctions importées (symboles STT_FUNC indéfinis — via la PLT).
 	[[nodiscard]] std::vector<const ElfSymbol *> Imports() const;
 
-	/// Notes ELF (PT_NOTE) : build-id, ABI-tag, etc.
+	/// Notes ELF (PT_NOTE et SHT_NOTE) : build-id, ABI-tag, etc.
 	[[nodiscard]] std::vector<ElfNote> Notes() const;
 	/// Diagnostic de sécurité : PIE, NX, RELRO, canari, fortification, build-id.
 	[[nodiscard]] SecurityReport Security() const;
+	/// Interpréteur PT_INTERP (vide si statique).
+	[[nodiscard]] const std::string &Interpreter() const noexcept { return m_interpreter; }
+	/// Dépendances dynamiques (DT_NEEDED, SONAME, RPATH, RUNPATH).
+	[[nodiscard]] std::vector<ElfDependency> Dependencies() const;
 
 	/// Octets de fichier d'une section (vide si NOBITS). Indices déjà bornés.
 	[[nodiscard]] std::string_view Bytes(const ElfSection &section) const;
-	/// Traduit une adresse virtuelle en décalage fichier (via les PT_LOAD).
+	/// Traduit une adresse virtuelle en décalage fichier (via les PT_LOAD puis sections).
 	[[nodiscard]] bool AddressToOffset(uint64_t address, uint64_t &offset) const;
 
 private:
 	std::vector<uint8_t> m_raw;
+	uint8_t m_class = 2;
+	uint8_t m_data = 1;
 	uint16_t m_machine = 0;
 	uint16_t m_type = 0; ///< e_type (ET_EXEC = 2, ET_DYN = 3)
 	uint64_t m_entry = 0;
+	uint64_t m_base = 0;
+	Arch m_arch = Arch::X86_64;
+	std::string m_interpreter;
 	std::vector<ElfSection> m_sections;
 	std::vector<ElfSymbol> m_symbols;
 	std::vector<ElfSegment> m_segments;

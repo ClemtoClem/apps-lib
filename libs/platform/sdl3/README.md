@@ -12,7 +12,7 @@ Espace de noms `sdl3`.
 |---|---|
 | `sdl3/core/` | `SdlContext`, `Window`, `EventsManager`, `time`, `thread`, `system`, `power`, `locale`, `log`… |
 | `sdl3/input/` | `input` (clavier/souris), `audio` (`AudioStream`, `AudioDecoder`), `mixer`, `joystick`, `touch`… |
-| `sdl3/io/` | `filesystem`, `iostream`, `process` (création de processus), `net`, `storage`, `dialog`, `tray`… |
+| `sdl3/io/` | `filesystem`, `iostream`, `process` (création de processus), `command_runner` (suite de commandes en arrière-plan), `net`, `storage`, `dialog`, `tray`… |
 | `sdl3/render/` | `render` (`Renderer`), `canvas` (`Canvas`, atlas de glyphes), `gpu` (`GpuDevice`), `render3d` / `renderer3d` / `scene3d` / `mesh3d` (rendu 3D), `ttf`, `image`, `svg`… |
 
 `SDL3_image`, `SDL3_ttf`, `SDL3_mixer` et `SDL3_net` sont intégrés au wrapper.
@@ -40,6 +40,12 @@ canvas.Text({10, 10}, font, 16, sdl3::Rgba(255, 255, 255), "Bonjour");
 canvas.Present(dt);
 ```
 
+## Lecture audio
+
+`AudioStream::OpenPlayback(spec, périphérique, fill, user)` ouvre un flux dont SDL réclame le son au fil de
+la lecture : latence minimale, sans file à remplir d'avance. `fill` s'exécute sur le thread audio (ni verrou
+ni attente) et `user` doit vivre plus longtemps que le flux. La lecture démarre par `Resume`.
+
 ## Rendu 3D (SDL_GPU)
 
 `sdl3::GpuDevice` crée un device SDL_GPU (SPIR-V) partageable avec le renderer 2D ;
@@ -51,6 +57,18 @@ sdl3::Renderer3D renderer(gpu, window);
 renderer.AddMesh(sdl3::MeshData::Box(1.0f));
 renderer.Render(camera);
 ```
+
+- **Segments** : `Line`, `DashedLine` et `WireBox` prennent un `LineStyle` (couleur d'écran, opacité,
+  épaisseur en pixels, `onTop` pour rester visible derrière un objet). Le trait est lissé et garde son
+  épaisseur à toute distance ; un trait large puis un plus fin donnent un liseré.
+- **Textures** : `CreateTexture(…, srgb)` pour une photo ou un dessin (convertis en lumière linéaire),
+  `ReplaceTexture` pour en changer le contenu, `ReleaseTexture` pour rendre l'identifiant.
+- **Relief** : `Material::bump` (mètres) lit la hauteur dans le canal alpha de la texture. La silhouette
+  ne change pas, et le relief est sans effet en `triplanar`.
+- **Lampes** : `PointLight::box` arrête la lumière aux murs d'une pièce ; `SpotLight::castShadow` donne
+  des ombres portées à un spot (atlas de quatre cartes).
+- **Occlusion ambiante** : `AmbientOcclusion` (`strength`, `radius`) assombrit les angles et les fentes ;
+  il faut une profondeur relisible (`DepthSampleable`) et une caméra en perspective.
 
 Les shaders GLSL (`libs/platform/sdl3/shaders/`) sont compilés hors ligne en SPIR-V embarqué par
 `tools/compile_shaders.sh` : aucune compilation à l'exécution.

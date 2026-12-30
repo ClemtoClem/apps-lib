@@ -33,6 +33,17 @@ for (const generator::MeshVertex &v : mesh.Vertices()) { /* v.position, v.normal
 for (const generator::Triangle &t : mesh.Triangles()) { /* t.vertices[0..2] */ }
 ```
 
+## Motifs de matière
+
+`Pattern` calcule une image carrée qui se répète sans couture : damier, rayures, bois, parquet,
+briques, carrelage, pierre, béton, marbre, toile, herbe, métal brossé. Elle se colorie à la demande
+avec deux couleurs, et son relief (0..1) peut être écrit dans le canal alpha.
+
+```cpp
+const generator::Pattern bricks(generator::PatternKind::Brick, 512);
+const std::vector<uint8_t> rgba = bricks.Colorize({0.62f, 0.25f, 0.18f}, {0.80f, 0.78f, 0.74f});
+```
+
 ## Export
 
 - `ObjWriter` : écrit un maillage au format Wavefront `.obj` ;

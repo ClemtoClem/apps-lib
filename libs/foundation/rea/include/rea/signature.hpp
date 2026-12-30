@@ -10,6 +10,7 @@
 
 #include <core/core.hpp>
 
+#include "binary.hpp"
 #include "elf.hpp"
 
 namespace rea {
@@ -29,15 +30,21 @@ struct ByteSignatureMatch {
 	std::string description;
 };
 
-/// Signatures intégrées : AES (boîte S), SHA-256 (vecteurs d'initialisation),
-/// MD5 (vecteurs d'initialisation).
+/// Signatures intégrées historiques : AES (boîte S), SHA-256 (IV), MD5 (IV).
 [[nodiscard]] std::vector<ByteSignature> BuiltinSignatures();
+
+/// Signatures étendues : BuiltinSignatures + SHA-1/SHA-512, Base64, CRC-32,
+/// ChaCha20/Salsa20 (« expand 32-byte k »), BLAKE2s/b, XXH64 magiques…
+[[nodiscard]] std::vector<ByteSignature> ExtendedSignatures();
 
 /// Cherche `signatures` dans un tampon brut (décalages seuls, adresse = 0).
 [[nodiscard]] std::vector<ByteSignatureMatch> SearchSignatures(const uint8_t *data, size_t size, const std::vector<ByteSignature> &signatures);
 
 /// Cherche `signatures` dans les octets du binaire. Rend les occurrences
-/// (adresse virtuelle résolue via les sections allouées).
+/// (adresse virtuelle résolue via les sections/segments alloués).
 [[nodiscard]] std::vector<ByteSignatureMatch> SearchSignatures(const Elf &elf, const std::vector<ByteSignature> &signatures);
+
+/// Cherche `signatures` dans n'importe quel binaire unifié (ELF, PE, Mach-O…).
+[[nodiscard]] std::vector<ByteSignatureMatch> SearchSignatures(const Binary &binary, const std::vector<ByteSignature> &signatures);
 
 } // namespace rea

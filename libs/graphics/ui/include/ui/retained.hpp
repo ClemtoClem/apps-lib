@@ -12,7 +12,9 @@
  * personnalisé (`ui::Custom`), dont le callback reçoit la boîte de contenu du
  * parent déjà bornée par le clip rect.
  */
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -21,7 +23,9 @@
 
 #include "builder.hpp"
 #include "css.hpp"
+#include "cursor.hpp"
 #include "i18n.hpp"
+#include "inspect.hpp"
 #include "ui.hpp"
 
 namespace sdl3 { class EventsManager; }
@@ -64,8 +68,11 @@ public:
 	/// Traduit les widgets par leur identifiant (`.Id("clé")`) : texte, `clé.placeholder`,
 	/// `clé.tooltip`, `clé.N` (onglets, options, en-têtes de tableau, titres de menus), `clé.N.M` (items de menus),
 	/// réappliqués quand le traducteur change (`Translator::Version`). nullptr : textes des sources.
-	void SetTranslator(const Translator *translator) noexcept {
+	/// `textKeys` : un texte, une infobulle ou une option qui est lui-même une clé du catalogue
+	/// (`Text("jeu.titre")`) est traduit aussi, sans identifiant.
+	void SetTranslator(const Translator *translator, bool textKeys = false) noexcept {
 		m_translator = translator;
+		m_textKeys = textKeys;
 		m_i18nVersion = 0;
 		m_layoutDirty = true;
 	}
@@ -169,11 +176,21 @@ public:
 	/// Vrai si le pointeur est au-dessus d'un widget (et non du fond).
 	[[nodiscard]] bool OverWidget() const noexcept { return m_hovered != nullptr; }
 
+	/// Donnée transportée par le glisser-déposer en cours ; vide si aucun.
+	[[nodiscard]] std::string_view DragPayload() const noexcept { return m_dragActive && m_dragMoved && m_dragSource ? std::string_view(m_dragSource->dragDrop.payload) : std::string_view{}; }
+	/// Vrai tant qu'un widget garde le pointeur (`CapturePointer`) ou qu'un curseur est tenu.
+	[[nodiscard]] bool Dragging() const noexcept { return m_capture != nullptr || m_pressed != nullptr; }
+
 	/// Force le curseur système (par ex. `SystemCursor::WAIT` pendant un
 	/// chargement) ; il remplace la sélection automatique jusqu'au prochain appel.
 	void SetCursor(sdl3::SystemCursor cursor) noexcept { m_cursorOverride = Some(cursor); }
 	/// Rétablit la sélection automatique du curseur (survol, redimensionnement…).
 	void ClearCursor() noexcept { m_cursorOverride = NONE; }
+	/// Curseur système que cette interface a demandé à la dernière image ; `DEFAULT` si rien n'est
+	/// survolé ni tenu, vide pour un curseur image.
+	[[nodiscard]] std::optional<sdl3::SystemCursor> Cursor() const noexcept {
+		return m_imageCursor ? std::nullopt : std::optional(m_cursor.Requested().value_or(sdl3::SystemCursor::DEFAULT));
+	}
 
 	/// Désactive toute interaction (survol, clic, défilement) tout en conservant
 	/// le dessin — utilisé par un modal pour « geler » l'interface en arrière-plan.
@@ -183,10 +200,41 @@ public:
 	/// présenter celle-ci en dernier et bloquer les autres.
 	[[nodiscard]] bool PopupOpen() const noexcept { return m_openCombo || m_openMenuBar; }
 
+	/// Ouvre en `at` le menu contextuel (`ContextMenu`) du widget `id`, sans clic droit : bouton dessiné
+	/// ailleurs, touche… Faux si le widget est absent ou n'a pas de menu.
+	bool OpenMenu(std::string_view id, sdl3::FPoint at);
+	/// Boîte du widget dont le menu est ouvert ; encore valable dans l'action de l'élément choisi, qui
+	/// peut y accrocher une bulle (`.Anchor`). À défaut, la position de la souris.
+	[[nodiscard]] sdl3::FRect MenuOwnerBounds() const noexcept;
+	/// Vrai si le menu du widget `id` est ouvert.
+	[[nodiscard]] bool MenuOpen(std::string_view id) const noexcept { return m_openMenuBar && m_openMenuBar->id == id; }
+
 	/// Affiche une notification non-modale (toast) en bas de l'interface, qui
 	/// disparaît après `seconds` (3 s par défaut). `color` teinte la barre et la
 	/// bordure ; vide → couleur d'accent du thème.
 	void Notify(std::string text, Color color = {}, float seconds = 3.f);
+
+	/// Textes des notifications affichées, de la plus ancienne à la plus récente.
+	[[nodiscard]] std::vector<std::string> Notifications() const;
+
+	// ── Inspection (lecteur d'écran, essais, pilotage : `ui/inspect.hpp`) ─────
+	/// Racine de l'arbre monté ; nul avant `Root`.
+	[[nodiscard]] Node *RootNode() const noexcept { return m_root.get(); }
+	/// Parties d'un widget composé, `first` et `limit` bornant les lignes d'une liste ou d'un tableau.
+	[[nodiscard]] std::vector<WidgetPart> Parts(Node &node, size_t first = 0, size_t limit = SIZE_MAX);
+	/// Options de la liste déroulante ouverte, ou éléments du menu ouvert et de son sous-menu.
+	[[nodiscard]] std::vector<WidgetPart> PopupParts();
+	/// Widget dont la liste déroulante ou le menu est ouvert ; nul sinon.
+	[[nodiscard]] Node *PopupOwner() const noexcept { return m_openCombo ? m_openCombo : m_openMenuBar; }
+	/// Partie de `node` réellement visible : rognée par ses ancêtres, vide s'il est masqué, replié ou
+	/// hors de l'onglet actif.
+	[[nodiscard]] sdl3::FRect VisibleBounds(const Node &node) const;
+	/// Widget qui recevrait un clic en (x, y), menus ouverts mis à part ; nul s'il n'y en a pas.
+	/// `inactive` : les widgets désactivés comptent aussi.
+	[[nodiscard]] Node *NodeAt(float x, float y, bool inactive = false);
+	/// Fait défiler les conteneurs pour montrer `node`, ou sa partie `part`. Vrai si quelque chose a
+	/// bougé : les places sont à relire après l'image suivante.
+	bool Reveal(Node &node, const WidgetPart *part = nullptr);
 
 private:
 	bool m_claimsKeyboard = false;
@@ -228,7 +276,8 @@ private:
 	/// Champ de saisie (LineEdit, TextArea) : sélection, texte, curseur, défilement.
 	void DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::CanvasFont font, bool multiline);
 	void HandleWidgetInput(Node &node, Node *hit, Node *pressed);
-	void HitTest(Node &node, float x, float y, Node *&hit);
+	/// Widget visible le plus en avant ; `inactive` : les widgets désactivés comptent aussi.
+	void HitTest(Node &node, float x, float y, Node *&hit, bool inactive = false);
 	/// Pose (ou retire, `tr` nul) les traductions sur `node` et sa descendance.
 	void ApplyTranslations(Node &node, const Translator *tr);
 	/// Affiche la tooltip du widget survolé (au premier plan, à la souris).
@@ -260,6 +309,7 @@ private:
 	Theme m_theme = DefaultRetainedTheme();
 	sdl3::FRect m_viewport{}; ///< zone de l'interface (clip des fenêtres flottantes)
 	const Translator *m_translator = nullptr;
+	bool m_textKeys = false;	///< les textes des sources peuvent être des clés
 	uint64_t m_i18nVersion = 0; ///< version du traducteur appliquée (0 : à refaire)
 	bool m_i18nApplied = false; ///< des traductions ont été posées (à retirer sans traducteur)
 	float m_rootFontSize = 14.f;
@@ -267,6 +317,16 @@ private:
 	Node *m_pressed = nullptr;
 	Node *m_clicked = nullptr;	///< widget cliqué cette image
 	Node *m_joystick = nullptr; ///< joystick tenu
+	Node *m_capture = nullptr;	///< widget qui garde le pointeur (`capturePointer`)
+	sdl3::MouseButton m_captureButton = sdl3::MouseButton::Left;
+	// Appuis rapprochés au même endroit : double et triple clics (`PointerEvent::clicks`).
+	int m_clickCount = 0;
+	double m_pressTime = -1.0;
+	float m_pressX = 0.f, m_pressY = 0.f;
+	sdl3::MouseButton m_pressButton = sdl3::MouseButton::Left;
+	float m_knobY = 0.f, m_knobValue = 0.f; ///< cadran : ordonnée précédente, valeur non arrondie
+	/// Pastille du glisser-déposer et cadre de la cible survolée.
+	void RenderDrag();
 	/// Widget lié à des variables de l'application, et leurs valeurs lues au début de l'image :
 	/// elles disent à la fin qui, du widget ou d'un rappel de l'application, les a changées.
 	struct Bound {
@@ -290,13 +350,26 @@ private:
 	// OnGainFocus/OnLoseFocus) — remis à zéro au remontage de l'arbre.
 	Node *m_prevHovered = nullptr;
 	Node *m_prevFocus = nullptr;
-	int m_lastCursor = -1;        ///< dernier curseur système posé (évite les appels redondants)
 	Option<sdl3::SystemCursor> m_cursorOverride; ///< curseur forcé (NONE : automatique)
-	const SDL_Surface *m_lastCursorImage = nullptr; ///< dernière image de curseur posée
-	std::unordered_map<const SDL_Surface *, sdl3::Texture> m_textures; ///< cache Surface → Texture
+	/// Texture d'une icône image. L'image est suivie sans être retenue : une fois libérée, son adresse
+	/// peut servir à une autre, que l'on ne doit pas dessiner avec l'ancienne texture.
+	struct ImageTexture {
+		std::weak_ptr<const Image> image;
+		sdl3::Texture texture;
+	};
+	std::unordered_map<const Image *, ImageTexture> m_textures;
 	std::unordered_map<const SDL_Surface *, sdl3::Cursor> m_cursors;   ///< cache Surface → Cursor
+	bool m_imageCursor = false; ///< la demande en cours est une image de `m_cursors`
+	CursorClaim m_cursor;		///< demande auprès des autres interfaces (détruite avant `m_cursors`)
+	/// Choisit et demande le curseur de l'image : widget tenu, sinon survolé, sinon rien.
+	void UpdateCursor(bool down);
+	/// Curseur du geste que commencerait (ou que poursuit, `held`) un appui sur le widget ;
+	/// `DEFAULT` s'il n'y répond pas à cet endroit.
+	[[nodiscard]] sdl3::SystemCursor CursorOf(Node &n, bool held) const;
+	/// Idem sur la liste déroulante ou le menu ouvert.
+	[[nodiscard]] sdl3::SystemCursor PopupCursor() const;
 	/// Texture GPU d'une surface (créée et mise en cache à la demande).
-	[[nodiscard]] sdl3::Texture *TextureFor(const sdl3::Surface &surf);
+	[[nodiscard]] sdl3::Texture *TextureFor(const std::shared_ptr<Image> &image);
 	/// Dessine l'icône du nœud (image custom sinon glyphe de police), centrée dans `r`.
 	void DrawWidgetIcon(const Node &node, const sdl3::FRect &r, Color color, float size);
 	Node *m_openCombo = nullptr;  ///< ComboBox ouvert (menu déroulant)
@@ -315,6 +388,7 @@ private:
 	Node *m_bringToFront = nullptr; ///< fenêtre flottante à amener au premier plan
 	Node *m_dragSource = nullptr;   ///< source du glisser-déposer en cours
 	bool m_dragActive = false;      ///< glisser-déposer en cours
+	bool m_dragMoved = false;		///< la souris a quitté le point d'appui (sinon : simple clic)
 	Node *m_scrollDrag = nullptr;   ///< barre de défilement glissée (nœud conteneur)
 	// Champ numérique (SpinBox) : glissé horizontal pour ajuster, clic pour taper la valeur.
 	Node *m_numberEdit = nullptr;   ///< champ numérique en saisie clavier (texte dans `node.text`)

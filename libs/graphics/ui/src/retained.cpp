@@ -12,6 +12,7 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <unordered_set>
 
 #include <sdl3/core/events_manager.hpp>
 #include <core/string.hpp>
@@ -23,8 +24,9 @@ namespace ui {
 
 namespace {
 
-/// Fonte gfx correspondant au style calculé.
+/// Fonte gfx correspondant au style calculé. La chasse fixe n'existe qu'en une graisse.
 sdl3::CanvasFont FontOf(const ComputedStyle &c) {
+	if (c.fontFamily == FontFamily::Mono) return sdl3::CanvasFont::Mono;
 	return c.IsBold() ? sdl3::CanvasFont::Bold : sdl3::CanvasFont::Regular;
 }
 
@@ -122,6 +124,13 @@ WidgetKind KindOf(const Node &n) {
 	}
 }
 
+/// Cible de dépôt la plus proche de `n` (lui-même ou un ancêtre).
+[[nodiscard]] Node *DropTargetOf(Node *n) noexcept {
+	while (n && !(n->dragDrop.dropTarget && (n->dragDrop.onDrop || n->dragDrop.onDropAt)))
+		n = n->parent;
+	return n;
+}
+
 /// Un modal visible (dans ce sous-arbre) gèle l'arrière-plan.
 [[nodiscard]] bool HasVisibleModal(const Node &n) {
 	if (KindOf(n) == WidgetKind::Modal && n.IsVisible())
@@ -211,6 +220,11 @@ WidgetKind KindOf(const Node &n) {
 [[nodiscard]] float ContentSize(sdl3::Canvas &canvas, const Node &n, const LengthBasis &b, bool horizontal) {
 	return Bounded(n.computed, NaturalSize(canvas, n, b, horizontal), b, horizontal);
 }
+/// Largeur qu'une colonne donne à un enfant : la sienne si elle est fixée, sinon toute la place, sans dépasser `max-width`.
+[[nodiscard]] float GivenWidth(const ComputedStyle &c, float room, const LengthBasis &b) {
+	const float w = c.width.IsAuto() || c.width.IsFr() || c.width.IsContent() ? room : c.width.Resolve(b);
+	return c.maxWidth.IsAuto() ? w : std::min(w, c.maxWidth.Resolve(b));
+}
 /// Hauteur à une largeur donnée (textes enroulés), bornes comprises.
 [[nodiscard]] float HeightForWidth(sdl3::Canvas &canvas, const Node &n, float width, const LengthBasis &b) {
 	return Bounded(n.computed, NaturalHeightForWidth(canvas, n, width, b), b, false);
@@ -233,6 +247,7 @@ WidgetKind KindOf(const Node &n) {
 /// unique partagé par la mesure, la mise en page et le rendu.
 struct SettingRowGeometry {
 	bool inlineControl = false;
+	sdl3::CanvasFont titleFont = sdl3::CanvasFont::Bold, descFont = sdl3::CanvasFont::Regular;
 	float headerW = 0.f, titleH = 0.f, descLineH = 0.f, headH = 0.f;
 	std::vector<std::string> desc; ///< lignes de la description
 	float ctrlW = 0.f, ctrlH = 0.f, height = 0.f;
@@ -255,10 +270,13 @@ struct SettingRowGeometry {
 	const float minHeader = std::max(160.f, width * 0.38f);
 	g.inlineControl = ctrl && width - g.ctrlW - kGap >= minHeader;
 	g.headerW = std::max(1.f, g.inlineControl ? width - g.ctrlW - kGap : width);
-	g.titleH = canvas.LineHeight(c.fontSize, sdl3::CanvasFont::Bold) + 2.f;
-	g.descLineH = canvas.LineHeight(c.fontSize - 2.f);
+	const bool mono = FontOf(c) == sdl3::CanvasFont::Mono;
+	g.titleFont = mono ? sdl3::CanvasFont::Mono : sdl3::CanvasFont::Bold;
+	g.descFont = mono ? sdl3::CanvasFont::Mono : sdl3::CanvasFont::Regular;
+	g.titleH = canvas.LineHeight(c.fontSize, g.titleFont) + 2.f;
+	g.descLineH = canvas.LineHeight(c.fontSize - 2.f, g.descFont);
 	if (!n.placeholder.empty())
-		g.desc = WrapText(canvas, n.placeholder, g.headerW, c.fontSize - 2.f, sdl3::CanvasFont::Regular);
+		g.desc = WrapText(canvas, n.placeholder, g.headerW, c.fontSize - 2.f, g.descFont);
 	g.headH = g.titleH + g.descLineH * float(g.desc.size());
 	g.height = !ctrl ? g.headH : g.inlineControl ? std::max(g.headH, g.ctrlH) : g.headH + 6.f + g.ctrlH;
 	return g;
@@ -497,8 +515,10 @@ constexpr float kToolGroupCaption = 11.f; ///< corps de la légende d'un groupe 
 		return line + padV;
 	if (n.type == wt::badge) // pilule : texte + padding, un peu plus large que le texte
 		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH : line + padV;
-	if (n.type == wt::selectable || n.type == wt::switchbox) // ligne de liste / interrupteur
-		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH + (n.type == wt::switchbox ? 50.f : SelectableTextInset(n, 20.f) + 8.f) : line + padV;
+	if (n.type == wt::selectable || n.type == wt::switchbox) { // ligne de liste / interrupteur
+		const float w = horizontal ? canvas.MeasureText(n.text, c.fontSize, font) : 0.f;
+		return horizontal ? (n.ellipsis && n.type == wt::selectable ? std::min(w, 48.f) : w) + padH + (n.type == wt::switchbox ? paint::kSwitchW + 10.f + 1.f : SelectableTextInset(n, 20.f) + 8.f) : line + padV;
+	}
 	if (n.type == wt::menubutton) { // icône + titre + sous-titre
 		const float sub = n.placeholder.empty() ? 0.f : canvas.LineHeight(c.fontSize - 2.f, font);
 		return horizontal ? canvas.MeasureText(n.text, c.fontSize, font) + padH + (n.icon ? 40.f : 24.f) : line + sub + padV;
@@ -1132,6 +1152,7 @@ void Ui::FollowNodes(const std::unordered_map<const Node *, Node *> &moved) {
 	m_bringToFront = nullptr;
 	m_clicked = remap(m_clicked);
 	m_joystick = remap(m_joystick);
+	m_capture = remap(m_capture);
 	m_dragSource = remap(m_dragSource);
 	m_dragActive = m_dragActive && m_dragSource;
 	m_scrollDrag = remap(m_scrollDrag);
@@ -1147,7 +1168,8 @@ void Ui::IndexActiveNodes() {
 	m_watched.clear();
 	m_ancestorStates = std::ranges::any_of(m_sheets, [](const StyleSheetPtr &sheet) { return HasAncestorState(*sheet); });
 	const std::function<void(Node &)> visit = [&](Node &n) {
-		if (n.valueRef || n.checkedRef || n.indexRef || n.textRef || n.visibleRef || n.enabledRef || n.tooltipRef || (n.joyXRef && n.joyYRef))
+		if (n.valueRef || n.checkedRef || n.indexRef || n.textRef || n.visibleRef || n.enabledRef || n.tooltipRef || (n.joyXRef && n.joyYRef) || n.valueGet ||
+			n.checkedGet || n.indexGet || n.textGet || n.visibleGet || n.enabledGet)
 			m_bound.push_back({.node = &n, .text = {}});
 		if (n.onHidden || n.onVisible || n.onEnable || n.onDisable || n.onResize)
 			m_watched.push_back(&n);
@@ -1176,11 +1198,18 @@ void Ui::Root(WidgetBuilder builder) {
 	// Index identifiant → nœud (Find en O(1)) et chaînage des parents.
 	m_index.clear();
 	Node *autoFocus = nullptr;
+	bool appeared = false; // `autoFocus` vient d'apparaître (palette, dialogue…) : il prend le clavier au bouton qui l'a ouvert
+	std::unordered_set<const Node *> kept;
+	for (const auto &[_, now] : moved)
+		kept.insert(now);
 	std::function<void(NodePtr &)> link = [&](NodePtr &n) {
 		if (!n->id.empty())
 			m_index[n->id] = n;
-		if (n->autoFocus && !autoFocus && n->IsVisible())
-			autoFocus = n.get();
+		if (n->autoFocus && !appeared && n->IsVisible())
+			if (const bool isNew = !kept.contains(n.get()); isNew || !autoFocus) {
+				autoFocus = n.get();
+				appeared = isNew;
+			}
 		// États de transition : initialisés pour ne pas déclencher OnHidden/…
 		// dès la première image d'un widget construit masqué/désactivé.
 		n->prevHidden = n->hidden;
@@ -1192,7 +1221,7 @@ void Ui::Root(WidgetBuilder builder) {
 	};
 	if (m_root)
 		link(m_root);
-	if (!m_focus && autoFocus) // champ marqué `.AutoFocus()` : la frappe y va directement
+	if (autoFocus && (appeared || !m_focus)) // champ marqué `.AutoFocus()` : la frappe y va directement
 		m_focus = autoFocus;
 }
 
@@ -1264,6 +1293,23 @@ bool Ui::Focus(std::string_view id) {
 	m_focus = it->second.get();
 	return true;
 }
+
+bool Ui::OpenMenu(std::string_view id, sdl3::FPoint at) {
+	const auto it = m_index.find(std::string(id));
+	if (m_blocked || it == m_index.end() || !it->second || !it->second->contextMenu || it->second->menus.empty())
+		return false;
+	if (m_openMenuBar)
+		m_openMenuBar->openMenu = m_openMenuBar->openSubMenu = -1;
+	Node &owner = *it->second;
+	owner.openMenu = 0;
+	owner.openSubMenu = -1;
+	owner.menuX = at.x;
+	owner.menuY = at.y;
+	m_openMenuBar = &owner;
+	return true;
+}
+
+sdl3::FRect Ui::MenuOwnerBounds() const noexcept { return m_openMenuBar ? m_openMenuBar->bounds : sdl3::FRect{m_mouseX, m_mouseY, 0.f, 0.f}; }
 
 float Ui::ContentHeight() const {
 	if (!m_root)
@@ -1464,7 +1510,7 @@ bool ComputedStyle::SameLayout(const ComputedStyle &other) const {
 namespace {
 /// Valeurs transmises aux enfants (voir l'héritage de `ResolveStyle`).
 [[nodiscard]] bool SameInherited(const ComputedStyle &a, const ComputedStyle &b) {
-	return a.color == b.color && a.fontSize == b.fontSize && a.fontWeight == b.fontWeight && a.fontStyle == b.fontStyle && a.underline == b.underline &&
+	return a.color == b.color && a.fontSize == b.fontSize && a.fontWeight == b.fontWeight && a.fontStyle == b.fontStyle && a.fontFamily == b.fontFamily && a.underline == b.underline &&
 		   a.textAlign == b.textAlign && a.accentColor == b.accentColor && a.widgetColor == b.widgetColor && a.widgetHoverColor == b.widgetHoverColor &&
 		   a.widgetActiveColor == b.widgetActiveColor && a.titleColor == b.titleColor;
 }
@@ -1524,6 +1570,7 @@ void Ui::ResolveStyle(Node &node, const Node *parent, const ComputedStyle *paren
 		c.fontSize = parentStyle->fontSize;
 		c.fontWeight = parentStyle->fontWeight;
 		c.fontStyle = parentStyle->fontStyle;
+		c.fontFamily = parentStyle->fontFamily;
 		c.underline = parentStyle->underline;
 		c.textAlign = parentStyle->textAlign;
 		c.accentColor = parentStyle->accentColor;
@@ -1767,7 +1814,26 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 	// Fenêtre flottante (SubWindow / Popup) : position et taille absolues,
 	// hors du flux flex/grid ; les enfants s'empilent verticalement dans le corps.
 	if (node.floating.active) {
-		node.bounds = {node.floating.x, node.floating.y, node.floating.w, node.floating.h};
+		Floating &f = node.floating;
+		const auto heightOf = [&](const Node &child) { return ContentSize(*m_canvas, child, b, false) + child.computed.marginTop + child.computed.marginBottom; };
+		float height = f.h;
+		if (height <= 0.f && node.type == wt::popup) { // à la hauteur du contenu
+			height = border.V() + padding.V();
+			int shown = 0;
+			for (const NodePtr &child : node.children)
+				if (child->IsVisible())
+					height += heightOf(*child) + (shown++ > 0 ? c.gap : 0.f);
+		}
+		if (f.anchored && m_root) {
+			constexpr float kMargin = 6.f;
+			const sdl3::FRect &view = m_root->bounds;
+			f.x = std::max(view.x + kMargin, std::min(f.anchor.x + (f.anchor.w - f.w) * 0.5f, view.Right() - f.w - kMargin));
+			f.y = f.anchor.Bottom() + kMargin;
+			if (f.y + height > view.Bottom() - kMargin && f.anchor.y - kMargin - height >= view.y)
+				f.y = f.anchor.y - kMargin - height;
+			f.y = std::max(view.y, std::min(f.y, view.Bottom() - height - kMargin));
+		}
+		node.bounds = {f.x, f.y, f.w, height};
 		sdl3::FRect body = node.bounds;
 		if (node.type == wt::subwindow) {
 			const float titleH = c.fontSize + 12.f;
@@ -1784,8 +1850,7 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 			if (!child->IsVisible())
 				continue;
 			const ComputedStyle &cc = child->computed;
-			const float h = ContentSize(*m_canvas, *child, b, false) + cc.marginTop + cc.marginBottom;
-			LayoutNode(*child, sdl3::FRect{body.x, y, body.w, h}, ctx);
+			LayoutNode(*child, sdl3::FRect{body.x, y, body.w, heightOf(*child)}, ctx);
 			y = child->bounds.Bottom() + cc.marginBottom + c.gap;
 		}
 		return;
@@ -1899,7 +1964,8 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 			float y = content.y - node.scroll.y, maxW = 0.f;
 			for (Node *child : kids) {
 				const ComputedStyle &cc = child->computed;
-				const float w = ContentSize(*m_canvas, *child, b, true) + cc.marginLeft + cc.marginRight;
+				// `OverflowX(Hidden)` : le contenu se plie à la largeur visible, sans barre horizontale.
+				const float w = c.overflowX == Overflow::Hidden ? 0.f : ContentSize(*m_canvas, *child, b, true) + cc.marginLeft + cc.marginRight;
 				maxW = std::max(maxW, w); // contenu plus large que la zone : barre horizontale
 				const float boxW = std::max(viewW, w);
 				// Hauteur à la largeur réellement donnée (textes enroulés, lignes de réglage…).
@@ -1980,10 +2046,11 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		// Taille intrinsèque (point unique : ContentSize).
 		float iw = ContentSize(*m_canvas, *child, kidW, true);
 		// Texte tronquable : toute sa largeur s'il y a la place, quelques lettres au minimum.
-		const bool ellipsis = child->ellipsis && !child->wordWrap && cc.width.IsAuto() && (child->type == wt::label || child->type == wt::text);
+		const bool ellipsis = child->ellipsis && !child->wordWrap && cc.width.IsAuto() && (child->type == wt::label || child->type == wt::text || child->type == wt::selectable);
 		const float least = iw;
 		if (ellipsis) {
-			iw = std::max(iw, std::ceil(m_canvas->MeasureText(child->text, cc.fontSize, FontOf(cc))) + 1.f + cc.paddingLeft + cc.paddingRight);
+			const float around = child->type == wt::selectable ? SelectableTextInset(*child, 20.f) + 8.f : 0.f; // icône et retrait
+			iw = std::max(iw, std::ceil(m_canvas->MeasureText(child->text, cc.fontSize, FontOf(cc))) + 1.f + cc.paddingLeft + cc.paddingRight + around);
 			if (!row && crossSpace > 0.f)
 				iw = std::min(iw, std::max(least, crossSpace - m.left - m.right));
 		}
@@ -1992,7 +2059,7 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		// qui en contiennent dépend de la largeur que la colonne leur donnera (toute sa largeur).
 		if (!row && cc.height.IsAuto() && crossSpace > 0.f && !child->customPaint &&
 			(child->wordWrap || child->type == wt::settingrow || child->type == wt::box || child->type == wt::expander))
-			ih = HeightForWidth(*m_canvas, *child, std::max(1.f, crossSpace - m.left - m.right), kidW);
+			ih = HeightForWidth(*m_canvas, *child, std::max(1.f, GivenWidth(cc, crossSpace - m.left - m.right, kidW)), kidW);
 		Kid k;
 		k.node = child;
 		k.ellipsis = ellipsis && row;
@@ -2016,6 +2083,15 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 		if (const Length &minMain = row ? cc.minWidth : cc.minHeight; !minMain.IsAuto())
 			k.main = std::max(k.main, minMain.Resolve(mainBasis)); // base flex bornée par min-width / min-height
 		k.cross = (clen.IsAuto() || clen.IsContent()) ? (row ? ih : iw) : clen.Resolve(crossBasis);
+		// Paragraphe non étiré (centré…) : sa longueur sur une ligne, dans la limite de la colonne.
+		if (!row && child->wordWrap && clen.IsAuto() && crossSpace > 0.f && (child->type == wt::text || child->type == wt::label)) {
+			float longest = 0.f;
+			for (const std::string &line : WrapText(*m_canvas, child->text, 1e9f, cc.fontSize, FontOf(cc)))
+				longest = std::max(longest, m_canvas->MeasureText(line, cc.fontSize, FontOf(cc)));
+			k.cross = std::max(k.cross, std::min(std::ceil(longest) + 1.f + cc.Padding().H() + cc.BorderBox().H(), crossSpace - m.left - m.right));
+		}
+		if (const Length &most = row ? cc.maxHeight : cc.maxWidth; !most.IsAuto()) // l'alignement porte sur la taille bornée
+			k.cross = std::min(k.cross, most.Resolve(crossBasis));
 		if (row) {
 			k.marginMain = m.left + m.right;
 			k.marginCross = m.top + m.bottom;
@@ -2186,7 +2262,7 @@ void Ui::LayoutNode(Node &node, const sdl3::FRect &available, const LayoutContex
 }
 
 void Ui::ApplyTranslations(Node &node, const Translator *tr) {
-	if (!node.id.empty()) {
+	if (!node.id.empty() || m_textKeys) {
 		Node::I18nSource &src = node.i18n;
 		if (!src.captured) { // textes des sources, avant toute traduction
 			src.captured = true;
@@ -2198,8 +2274,10 @@ void Ui::ApplyTranslations(Node &node, const Translator *tr) {
 			src.headers = node.modelView.headers;
 			src.menus = node.menus;
 		}
-		const auto pick = [tr](const std::string &key, const std::string &fallback) -> std::string {
-			const std::string *found = tr ? tr->Find(key) : nullptr;
+		const auto pick = [this, tr, &node](const std::string &key, const std::string &fallback) -> std::string {
+			const std::string *found = tr && !node.id.empty() ? tr->Find(key) : nullptr;
+			if (!found && tr && m_textKeys && !fallback.empty())
+				found = tr->Find(fallback);
 			return found ? *found : fallback;
 		};
 		node.text = pick(node.id, src.text);
@@ -2361,24 +2439,26 @@ void Ui::DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::
 	}
 }
 
-sdl3::Texture *Ui::TextureFor(const sdl3::Surface &surf) {
-	const SDL_Surface *key = surf.Get();
-	auto it = m_textures.find(key);
+sdl3::Texture *Ui::TextureFor(const std::shared_ptr<Image> &image) {
+	auto it = m_textures.find(image.get());
+	if (it != m_textures.end() && it->second.image.lock() != image)
+		it = m_textures.end();
 	if (it == m_textures.end()) {
-		auto tex = sdl3::Texture::CreateFromSurface(m_canvas->Renderer(), surf);
+		std::erase_if(m_textures, [](const auto &entry) { return entry.second.image.expired(); });
+		auto tex = sdl3::Texture::CreateFromSurface(m_canvas->Renderer(), *image->Surface());
 		if (tex.IsError()) {
 			core::log::Warn("ui: {}", tex.Error());
 			return nullptr;
 		}
-		it = m_textures.emplace(key, std::move(tex.Value())).first;
+		it = m_textures.insert_or_assign(image.get(), ImageTexture{image, std::move(tex.Value())}).first;
 	}
-	return &it->second;
+	return &it->second.texture;
 }
 
 void Ui::DrawWidgetIcon(const Node &node, const sdl3::FRect &r, Color color, float size) {
 	// Icône image : mise à l'échelle dans `r` (rapport d'aspect conservé).
 	if (node.iconImage && *node.iconImage && node.iconImage->Width() > 0 && node.iconImage->Height() > 0) {
-		sdl3::Texture *tex = TextureFor(*node.iconImage->Surface());
+		sdl3::Texture *tex = TextureFor(node.iconImage);
 		if (!tex)
 			return;
 		const int iw = node.iconImage->Width(), ih = node.iconImage->Height();
@@ -2457,8 +2537,31 @@ void Ui::RenderNode(Node &node) {
 		m_renderClip = IntersectRect(m_renderClip, node.content);
 	}
 
+	// Retour à la ligne automatique : une ligne par fragment enroulé (sans sélection).
+	const auto paragraph = [&] {
+		const float lh = m_canvas->LineHeight(size, font);
+		float y = node.content.y;
+		node.textView = {node.content.x, node.content.y, size, lh, font, {}};
+		for (const std::string &line : DisplayLines(node, node.content.w, size, font)) {
+			const float w = c.underline || c.textAlign != TextAlign::Left ? m_canvas->MeasureText(line, size, font) : 0.f;
+			float x = node.content.x;
+			if (c.textAlign == TextAlign::Center)
+				x += (node.content.w - w) * 0.5f;
+			else if (c.textAlign == TextAlign::Right)
+				x = node.content.Right() - w;
+			node.textView.lineX.push_back(x);
+			m_canvas->Text(x, y, line, c.color, size, font);
+			if (c.underline)
+				m_canvas->Line(x, y + lh - 1.f, x + w, y + lh - 1.f, c.color, 1.f);
+			y += lh;
+		}
+	};
 	switch (KindOf(node)) {
 	case WidgetKind::Text: {
+		if (node.wordWrap) {
+			paragraph();
+			break;
+		}
 		const float y = node.content.y + (node.content.h - m_canvas->LineHeight(size, font)) * 0.5f;
 		const std::string &shown = node.ellipsis ? DisplayLines(node, node.content.w, size, font).front() : node.text;
 		float x = node.content.x;
@@ -2474,22 +2577,8 @@ void Ui::RenderNode(Node &node) {
 		const float lh = m_canvas->LineHeight(size, font);
 		float y = node.content.y;
 		node.textView = {node.content.x, node.content.y, size, lh, font, {}};
-		// Retour à la ligne automatique : une ligne par fragment enroulé (sans sélection).
 		if (node.wordWrap) {
-			for (const std::string &line : DisplayLines(node, node.content.w, size, font)) {
-				float x = node.content.x;
-				if (c.textAlign == TextAlign::Center)
-					x += (node.content.w - m_canvas->MeasureText(line, size, font)) * 0.5f;
-				else if (c.textAlign == TextAlign::Right)
-					x = node.content.Right() - m_canvas->MeasureText(line, size, font);
-				node.textView.lineX.push_back(x);
-				m_canvas->Text(x, y, line, c.color, size, font);
-				if (c.underline) {
-					const float w = m_canvas->MeasureText(line, size, font);
-					m_canvas->Line(x, y + lh - 1.f, x + w, y + lh - 1.f, c.color, 1.f);
-				}
-				y += lh;
-			}
+			paragraph();
 			break;
 		}
 		if (node.ellipsis && &node != m_selNode && !node.text.contains('\n') && m_canvas->MeasureText(node.text, size, font) > node.content.w) {
@@ -2627,10 +2716,10 @@ void Ui::RenderNode(Node &node) {
 		const LengthBasis basis{box.w, size, m_rootFontSize, m_viewport.w, m_viewport.h, 1.f};
 		const SettingRowGeometry g = MeasureSettingRow(*m_canvas, node, inner.w, basis);
 		float y = g.inlineControl ? inner.y + std::max(0.f, (inner.h - g.headH) * 0.5f) : inner.y;
-		m_canvas->Text(inner.x, y, m_canvas->Ellipsize(node.text, g.headerW, size, sdl3::CanvasFont::Bold), c.color, size, sdl3::CanvasFont::Bold);
+		m_canvas->Text(inner.x, y, m_canvas->Ellipsize(node.text, g.headerW, size, g.titleFont), c.color, size, g.titleFont);
 		y += g.titleH;
 		for (const std::string &line : g.desc) {
-			m_canvas->Text(inner.x, y, line, sdl3::WithAlpha(m_theme.textDim, 220), size - 2.f);
+			m_canvas->Text(inner.x, y, line, sdl3::WithAlpha(m_theme.textDim, 220), size - 2.f, g.descFont);
 			y += g.descLineH;
 		}
 		break;
@@ -2796,11 +2885,28 @@ void Ui::RenderNode(Node &node) {
 		const float cx = node.content.x + node.content.w * 0.5f;
 		const float cy = node.content.y + node.content.h * 0.5f;
 		const float r = std::min(node.content.w, node.content.h) * 0.5f - 2.f;
-		m_canvas->FillCircle(cx, cy, r, widgetCol);
-		const float t = std::clamp((node.value - node.valueMin) / std::max(1e-6f, node.valueMax - node.valueMin), 0.f, 1.f);
-		const float angle = -2.35f + t * 4.7f; // -135° à +135°
-		m_canvas->Line(cx, cy, cx + std::cos(angle) * r * 0.8f, cy + std::sin(angle) * r * 0.8f, c.color, 2.f);
-		m_canvas->FillCircle(cx, cy, 3.f, c.color);
+		const auto turn = [&](float v) { // −135° à +135°, zéro en haut
+			return -3.9269908f + std::clamp((v - node.valueMin) / std::max(1e-6f, node.valueMax - node.valueMin), 0.f, 1.f) * 4.712389f;
+		};
+		const auto arc = [&](float from, float to, sdl3::Color color, float width) {
+			if (from > to)
+				std::swap(from, to);
+			const size_t steps = std::max<size_t>(2, size_t((to - from) * r * 0.35f) + 2);
+			std::vector<float> xy(steps * 2);
+			for (size_t i = 0; i < steps; ++i) {
+				const float angle = from + (to - from) * float(i) / float(steps - 1);
+				xy[i * 2] = cx + std::cos(angle) * r;
+				xy[i * 2 + 1] = cy + std::sin(angle) * r;
+			}
+			m_canvas->Polyline(xy.data(), steps, color, width);
+		};
+		const bool live = HasState(node.state, State::Hover) || HasState(node.state, State::Active);
+		const float angle = turn(node.value), width = std::max(2.f, r * 0.16f);
+		arc(turn(node.valueMin), turn(node.valueMax), sdl3::WithAlpha(c.color, 50), width);
+		if (!node.disabled)
+			arc(turn(std::max(node.valueOrigin, node.valueMin)), angle, accentCol, width);
+		m_canvas->FillCircle(cx, cy, r * 0.74f, live ? widgetHoverCol : widgetCol);
+		m_canvas->Line(cx + std::cos(angle) * r * 0.25f, cy + std::sin(angle) * r * 0.25f, cx + std::cos(angle) * r * 0.66f, cy + std::sin(angle) * r * 0.66f, c.color, 2.f);
 		break;
 	}
 	case WidgetKind::Joystick: {
@@ -3251,9 +3357,9 @@ void Ui::RenderNode(Node &node) {
 // Hit-test
 // ============================================================================
 
-void Ui::HitTest(Node &node, float x, float y, Node *&hit) {
+void Ui::HitTest(Node &node, float x, float y, Node *&hit, bool inactive) {
 	// Un widget désactivé n'est pas interactif : ni lui ni sa descendance.
-	if (!node.IsVisible() || node.disabled)
+	if (!node.IsVisible() || (node.disabled && !inactive))
 		return;
 	const bool inside = node.bounds.Contains(x, y);
 	if (!inside && !node.floatingInside) // hors de la boîte : ses enfants y sont rognés, donc invisibles ici
@@ -3269,11 +3375,11 @@ void Ui::HitTest(Node &node, float x, float y, Node *&hit) {
 	// reçoivent pas le pointeur (leurs bornes peuvent chevaucher celles de l'onglet actif).
 	if (KindOf(node) == WidgetKind::TabWidget) {
 		if (node.selectedIndex >= 0 && size_t(node.selectedIndex) < node.children.size())
-			HitTest(*node.children[size_t(node.selectedIndex)], x, y, hit);
+			HitTest(*node.children[size_t(node.selectedIndex)], x, y, hit, inactive);
 		return;
 	}
 	for (NodePtr &child : node.children)
-		HitTest(*child, x, y, hit);
+		HitTest(*child, x, y, hit, inactive);
 }
 
 // ============================================================================
@@ -3363,15 +3469,33 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 			}
 		}
 	}
-	// Cadran : glisser verticalement.
+	// Cadran : glissé vertical relatif (200 px pour toute la course, Maj : dix fois plus fin).
 	if (pressed && KindOf(*pressed) == WidgetKind::Knob) {
-		const float h = std::max(1.f, pressed->content.h);
-		const float t = 1.f - std::clamp((m_mouseY - pressed->content.y) / h, 0.f, 1.f);
-		const float v = pressed->valueMin + t * (pressed->valueMax - pressed->valueMin);
-		if (v != pressed->value) {
+		const float range = pressed->valueMax - pressed->valueMin;
+		if (m_events && (*m_events)[sdl3::MouseButton::Left].IsJustPressed()) {
+			m_knobY = m_mouseY;
+			m_knobValue = pressed->value;
+		}
+		m_knobValue = std::clamp(m_knobValue + (m_knobY - m_mouseY) / 200.f * range * (m_events && m_events->Shift() ? 0.1f : 1.f), pressed->valueMin, pressed->valueMax);
+		const bool moved = m_knobY != m_mouseY;
+		m_knobY = m_mouseY;
+		float v = m_knobValue;
+		if (pressed->step > 0.f && pressed->step != 1.f)
+			v = std::clamp(pressed->valueMin + std::round((v - pressed->valueMin) / pressed->step) * pressed->step, pressed->valueMin, pressed->valueMax);
+		if (moved && v != pressed->value) {
 			pressed->value = v;
 			if (pressed->onChanged)
 				pressed->onChanged(v);
+		}
+	}
+	// Double-clic : valeur par défaut d'un curseur ou d'un cadran.
+	if (pressed && pressed->hasDefault && m_clickCount == 2 && m_events && (*m_events)[sdl3::MouseButton::Left].IsJustPressed() &&
+		(KindOf(*pressed) == WidgetKind::Knob || KindOf(*pressed) == WidgetKind::Slider)) {
+		m_knobValue = pressed->defaultValue;
+		if (pressed->value != pressed->defaultValue) {
+			pressed->value = pressed->defaultValue;
+			if (pressed->onChanged)
+				pressed->onChanged(pressed->defaultValue);
 		}
 	}
 	// Séparateur redimensionnable : glisser la poignée (ratio stocké dans `value`).
@@ -3534,7 +3658,8 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 	}
 	// Défilement : molette sur une zone de défilement, une liste ou un tableau.
 	const float wheelX = m_events && MouseActive() ? m_events->WheelX() : 0.f;
-	if (wheelY != 0.f || wheelX != 0.f) {
+	const bool reserved = hit && hit->capturePointer && m_events && (m_events->Ctrl() || m_events->Shift()); // zoom, défilement propre au widget
+	if ((wheelY != 0.f || wheelX != 0.f) && !reserved) {
 		for (Node *p = hit; p; p = p->parent) {
 			const float along = wheelX != 0.f ? wheelX : wheelY; // molette verticale : en largeur s'il n'y a rien d'autre
 			if (KindOf(*p) == WidgetKind::TabBar || KindOf(*p) == WidgetKind::TabWidget) {
@@ -3816,6 +3941,202 @@ void Ui::HandleWidgetInput(Node &node, Node *hit, Node *pressed) {
 }
 
 // ============================================================================
+// Curseur de la souris
+// ============================================================================
+
+sdl3::SystemCursor Ui::CursorOf(Node &n, bool held) const {
+	using sdl3::SystemCursor;
+	const auto click = [](bool on) { return on ? SystemCursor::POINTER : SystemCursor::DEFAULT; };
+	// Barre de défilement : la flèche, comme partout, y compris au-dessus d'un texte.
+	if (m_scrollDrag == &n || (!held && Scrollable(n) && OnScrollbar(n, m_mouseX, m_mouseY)))
+		return SystemCursor::DEFAULT;
+	if ((n.menuOnClick && !n.menus.empty()) || n.onButtonLeft)
+		return SystemCursor::POINTER;
+	const float x = m_mouseX, y = m_mouseY;
+	SystemCursor cursor = SystemCursor::DEFAULT;
+	switch (KindOf(n)) {
+	case WidgetKind::Button:
+	case WidgetKind::Toggle:
+	case WidgetKind::Radio:
+	case WidgetKind::ToolButton:
+	case WidgetKind::Checkbox:
+	case WidgetKind::Switch:
+	case WidgetKind::Selectable:
+	case WidgetKind::MenuButton:
+	case WidgetKind::ComboBox:
+	case WidgetKind::Expander: return SystemCursor::POINTER;
+	case WidgetKind::LineEdit:
+	case WidgetKind::TextArea:
+	case WidgetKind::CodeEditor: return SystemCursor::TEXT;
+	case WidgetKind::Slider: return SystemCursor::SIZE_EW;
+	case WidgetKind::Knob: return SystemCursor::SIZE_NS;
+	case WidgetKind::Joystick: return SystemCursor::MOVE;
+	case WidgetKind::Splitter: return n.children.size() < 2 ? SystemCursor::DEFAULT : n.computed.IsRow() ? SystemCursor::SIZE_EW : SystemCursor::SIZE_NS;
+	case WidgetKind::Box: cursor = click(bool(n.onClick)); break;
+	case WidgetKind::Label: // son texte se sélectionne, sauf s'il se glisse ailleurs
+		if (!n.dragDrop.draggable && !n.text.empty())
+			return SystemCursor::TEXT;
+		break;
+	case WidgetKind::RichText: cursor = click(n.onLink && std::ranges::any_of(n.links, [&](const auto &link) { return link.first.Contains(x, y); })); break;
+	case WidgetKind::SpinBox: {
+		if (&n == m_numberEdit)
+			return SystemCursor::TEXT;
+		const float bw = std::min(22.f, n.content.w * 0.25f); // boutons − et +
+		const bool button = x >= n.content.Right() - bw || x <= n.content.x + bw;
+		return button && !(held && m_numberDragMoved) ? SystemCursor::POINTER : SystemCursor::SIZE_EW;
+	}
+	case WidgetKind::ListView: {
+		const float row = (y - n.content.y + n.scroll.y) / RowHeight(n);
+		return click(row >= 0.f && size_t(row) < n.modelView.model.rowCount());
+	}
+	case WidgetKind::TreeView: {
+		std::vector<FlatRow> rows;
+		Flatten(n.modelView.tree, n.modelView.expanded, rows);
+		const float row = (y - n.content.y + n.scroll.y) / RowHeight(n);
+		return click(row >= 0.f && size_t(row) < rows.size());
+	}
+	case WidgetKind::TableView: {
+		if (n.modelView.resizeColumn >= 0)
+			return SystemCursor::SIZE_EW;
+		const float rowH = RowHeight(n);
+		if (y >= n.content.y && y < n.content.y + rowH) { // en-tête : bord d'une colonne, ou tri
+			float edge = n.content.x;
+			for (const float w : ColumnPixels(n.modelView, std::max<size_t>(1, n.modelView.model.columnCount()), ViewportOf(n).w))
+				if (std::fabs(x - (edge += w)) < 5.f)
+					return SystemCursor::SIZE_EW;
+			return click(x < edge);
+		}
+		const float row = (y - n.content.y - rowH + n.scroll.y) / rowH;
+		return click(row >= 0.f && size_t(row) < n.modelView.model.rowCount());
+	}
+	case WidgetKind::TabBar:
+	case WidgetKind::TabWidget: {
+		const TabStrip strip = TabStripOf(*m_canvas, n, TabStripRect(n, KindOf(n) == WidgetKind::TabWidget));
+		const auto over = [&](const sdl3::FRect &r) { return r.Contains(x, y); };
+		return click((strip.overflow && (over(strip.back) || over(strip.forward))) || (over(strip.area) && std::ranges::any_of(strip.tabs, over)));
+	}
+	case WidgetKind::MenuBar: {
+		float right = n.content.x;
+		for (const Menu &menu : n.menus)
+			right += m_canvas->MeasureText(menu.title, n.computed.fontSize, FontOf(n.computed)) + 20.f;
+		return click(n.content.Contains(x, y) && x < right);
+	}
+	case WidgetKind::SubWindow: {
+		if (n.floating.dragging && held)
+			return SystemCursor::MOVE;
+		const float titleH = n.computed.fontSize + 12.f;
+		const bool title = y >= n.bounds.y && y < n.bounds.y + titleH; // elle déplace : ses bords ne redimensionnent pas
+		const bool resizing = n.floating.resizeEdge >= 0;
+		if (!resizing && title)
+			return click(x >= n.bounds.Right() - titleH); // croix
+		switch (resizing ? n.floating.resizeEdge : n.floating.resizable && !held ? ResizeEdgeAt(n, x, y) : -1) {
+		case 0:
+		case 2: return SystemCursor::SIZE_NWSE;
+		case 1:
+		case 3: return SystemCursor::SIZE_NESW;
+		case 4:
+		case 5: return SystemCursor::SIZE_NS;
+		case 6:
+		case 7: return SystemCursor::SIZE_EW;
+		default: return SystemCursor::DEFAULT;
+		}
+	}
+	default: break;
+	}
+	if (cursor == SystemCursor::DEFAULT && n.dragDrop.draggable && !n.dragDrop.payload.empty())
+		return SystemCursor::MOVE;
+	return cursor;
+}
+
+sdl3::SystemCursor Ui::PopupCursor() const {
+	using sdl3::SystemCursor;
+	constexpr float itemH = 26.f;
+	if (m_openCombo) {
+		const float item = (m_mouseY - m_comboPopup.y + m_openCombo->scroll.y) / itemH;
+		return m_comboPopup.Contains(m_mouseX, m_mouseY) && item >= 0.f && size_t(item) < m_openCombo->options.size() ? SystemCursor::POINTER : SystemCursor::DEFAULT;
+	}
+	Node &bar = *m_openMenuBar;
+	if (bar.openMenu < 0 || size_t(bar.openMenu) >= bar.menus.size())
+		return SystemCursor::DEFAULT;
+	const std::vector<MenuItem> &items = bar.menus[size_t(bar.openMenu)].items;
+	const auto on = [&](const std::vector<MenuItem> &list, const sdl3::FRect &popup) {
+		const int item = MenuItemAt(list, popup, m_mouseY, itemH);
+		if (item < 0 || list[size_t(item)].separator)
+			return SystemCursor::DEFAULT;
+		return list[size_t(item)].enabled ? SystemCursor::POINTER : SystemCursor::NOT_ALLOWED;
+	};
+	if (bar.openSubMenu >= 0 && size_t(bar.openSubMenu) < items.size() && m_subMenuPopup.Contains(m_mouseX, m_mouseY))
+		return on(items[size_t(bar.openSubMenu)].children, m_subMenuPopup);
+	if (m_menuPopup.Contains(m_mouseX, m_mouseY))
+		return on(items, m_menuPopup);
+	return KindOf(bar) == WidgetKind::MenuBar ? CursorOf(bar, false) : SystemCursor::DEFAULT; // titre d'un menu voisin
+}
+
+void Ui::UpdateCursor(bool down) {
+	using sdl3::SystemCursor;
+	m_imageCursor = false;
+	if (m_cursorOverride.IsSome()) {
+		m_cursor.Request(*m_cursorOverride, CursorPriority::Forced);
+		return;
+	}
+	if (m_blocked) {
+		m_cursor.Release();
+		return;
+	}
+	if (m_dragActive && m_dragMoved) { // glisser-déposer : peut-on lâcher ici ?
+		const Node *drop = m_hovered ? DropTargetOf(m_hovered) : nullptr;
+		m_cursor.Request(drop && drop != m_dragSource ? SystemCursor::MOVE : SystemCursor::NOT_ALLOWED, CursorPriority::Held);
+		return;
+	}
+	if (m_openCombo || m_openMenuBar) {
+		m_cursor.Request(PopupCursor());
+		return;
+	}
+	// Widget tenu : il garde son curseur, même si la souris en est sortie.
+	Node *held = m_capture ? m_capture : down ? m_pressed : nullptr;
+	Node *n = held ? held : m_hovered;
+	const CursorPriority priority = held ? CursorPriority::Held : CursorPriority::Hover;
+	// Style (`cursor`, `.Cursor(…)`), puis point survolé (`.CursorAt(…)`), puis type de widget.
+	const auto cursorOf = [&](Node &w) {
+		const bool window = KindOf(w) == WidgetKind::SubWindow; // ses bords et sa barre de titre passent avant le style
+		if (const SystemCursor own = window ? CursorOf(w, held != nullptr) : SystemCursor::DEFAULT; own != SystemCursor::DEFAULT)
+			return own;
+		if (w.computed.cursor)
+			return *w.computed.cursor;
+		if (w.cursorAt)
+			if (const auto here = w.cursorAt({m_mouseX, m_mouseY}))
+				return *here;
+		return window ? SystemCursor::DEFAULT : CursorOf(w, held != nullptr);
+	};
+	if (!held && m_root) { // un widget désactivé ne reçoit pas la souris, mais il le dit
+		Node *top = nullptr;
+		HitTest(n ? *n : *m_root, m_mouseX, m_mouseY, top, true);
+		for (Node *w = top; w && w != n; w = w->parent)
+			if (KindOf(*w) != WidgetKind::Label && cursorOf(*w) != SystemCursor::DEFAULT) {
+				m_cursor.Request(SystemCursor::NOT_ALLOWED);
+				return;
+			}
+	}
+	if (!n) {
+		m_cursor.Release();
+		return;
+	}
+	if (n->cursorImage && *n->cursorImage) { // curseur image, créé au premier survol
+		const SDL_Surface *surface = n->cursorImage->Surface()->Get();
+		auto it = m_cursors.find(surface);
+		if (it == m_cursors.end())
+			if (auto created = sdl3::Cursor::FromSurface(MakeRef(*n->cursorImage->Surface()), n->cursorHotX, n->cursorHotY); created.IsOk())
+				it = m_cursors.emplace(surface, std::move(created.Value())).first;
+		if (it != m_cursors.end()) {
+			m_imageCursor = true;
+			m_cursor.Request(it->second, priority);
+			return;
+		}
+	}
+	m_cursor.Request(cursorOf(*n), priority);
+}
+
+// ============================================================================
 // Present — affichage automatique
 // ============================================================================
 
@@ -3890,6 +4211,18 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			if (n.text != bound.text)
 				n.text = bound.text;
 		}
+		if (n.valueGet)
+			n.value = bound.value = n.valueGet();
+		if (n.checkedGet)
+			n.checked = bound.checked = n.checkedGet();
+		if (n.indexGet)
+			n.selectedIndex = bound.index = n.indexGet();
+		if (n.textGet)
+			n.text = n.textGet();
+		if (n.visibleGet)
+			n.hidden = !n.visibleGet();
+		if (n.enabledGet)
+			n.disabled = !n.enabledGet();
 		if (n.visibleRef)
 			n.hidden = !*n.visibleRef;
 		if (n.enabledRef)
@@ -4094,6 +4427,18 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		}
 	}
 
+	// Appuis rapprochés : double-clic, triple-clic.
+	if (!m_blocked && m_events)
+		for (const sdl3::MouseButton button : {sdl3::MouseButton::Left, sdl3::MouseButton::Right, sdl3::MouseButton::Middle})
+			if ((*m_events)[button].IsJustPressed() && MouseActive()) {
+				const bool again = button == m_pressButton && m_time - m_pressTime < 0.4 && std::hypot(m_mouseX - m_pressX, m_mouseY - m_pressY) < 5.f;
+				m_clickCount = again ? m_clickCount + 1 : 1;
+				m_pressButton = button;
+				m_pressTime = m_time;
+				m_pressX = m_mouseX;
+				m_pressY = m_mouseY;
+			}
+
 	// 1. Hit-test avec les bornes de l'image précédente.
 	for (Node *n : {m_hovered, m_pressed, m_clicked})
 		if (n) {
@@ -4160,6 +4505,7 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			// Début d'un glisser-déposer (source draggable).
 			if (hit && hit->dragDrop.draggable && !hit->dragDrop.payload.empty()) {
 				m_dragActive = true;
+				m_dragMoved = false;
 				m_dragSource = hit;
 			}
 		}
@@ -4170,17 +4516,23 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 				// (La croix d'un modal est un vrai bouton : il gère lui-même son clic.)
 			}
 			// Fin d'un glisser-déposer : dépôt sur la cible survolée (ou l'un de ses ancêtres).
-			if (m_dragActive && hit && m_dragSource) {
-				Node *drop = hit;
-				while (drop && !(drop->dragDrop.dropTarget && drop->dragDrop.onDrop))
-					drop = drop->parent;
-				if (drop && drop != m_dragSource)
-					drop->dragDrop.onDrop(m_dragSource->dragDrop.payload);
-			}
-			m_dragActive = false;
+			std::function<void()> deliver;
+			if (m_dragActive && m_dragMoved && hit && m_dragSource)
+				if (Node *drop = DropTargetOf(hit); drop && drop != m_dragSource) {
+					const std::string payload = m_dragSource->dragDrop.payload;
+					if (drop->dragDrop.onDropAt)
+						deliver = [fn = drop->dragDrop.onDropAt, payload, at = sdl3::FPoint{m_mouseX, m_mouseY}] { fn(payload, at); };
+					else
+						deliver = [fn = drop->dragDrop.onDrop, payload] { fn(payload); };
+				}
+			m_dragActive = m_dragMoved = false;
 			m_dragSource = nullptr;
+			if (deliver) // l'état est déjà rétabli : le rappel peut reconstruire l'arbre
+				deliver();
 			m_pressed = nullptr;
 		}
+		if (m_dragActive && std::hypot(m_mouseX - m_pressX, m_mouseY - m_pressY) > 5.f)
+			m_dragMoved = true;
 		if (m_pressed && down)
 			m_pressed->state = m_pressed->state | State::Active;
 	} else if (!m_blocked) {
@@ -4205,7 +4557,10 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	// qui écoute les touches (`OnKeyEvent`) reçoit Tab lui-même (complétion de console, éditeur…).
 	if (!m_blocked && m_events->KeycodePressed(SDLK_TAB) && !(m_focus && m_focus->onKeyEvent)) {
 		std::vector<Node *> order;
-		CollectFocusable(*m_root, order);
+		Node *scope = m_focus; // dans une bulle, le cycle y reste
+		while (scope && KindOf(*scope) != WidgetKind::Popup)
+			scope = scope->parent;
+		CollectFocusable(scope ? *scope : *m_root, order);
 		if (!order.empty()) {
 			auto it = std::find(order.begin(), order.end(), m_focus);
 			int idx = it == order.end() ? -1 : int(it - order.begin());
@@ -4225,13 +4580,15 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			m_prevFocus->onLoseFocus();
 		if (m_focus && m_focus->onGainFocus)
 			m_focus->onGainFocus();
+		if (m_focus && m_focus->selectOnFocus && !pressed) // au clic, le curseur va sous la souris
+			m_focus->textEdit.SelectAll(m_focus->text);
 		m_prevFocus = m_focus;
 	}
 
 	// 1quater. Évènements de pointeur (boutons, molette) et gestes multi-doigts,
 	//          délivrés au widget survolé (ou appuyé).
 	if (!m_blocked && m_events) {
-		Node *evt = m_hovered ? m_hovered : m_pressed;
+		Node *evt = m_capture ? m_capture : m_hovered ? m_hovered : m_pressed;
 		if (evt) {
 			const uint16_t mods = m_events->Mods();
 			const bool touch = !m_events->TouchFingers().empty() || !m_events->TouchpadFingers().empty();
@@ -4257,9 +4614,18 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			};
 			for (const auto &entry : buttons) {
 				const sdl3::Trigger t = (*m_events)[entry.btn];
-				if (t.IsJustPressed())
-					emit(PointerEvent{PointerEvent::Kind::Press, entry.btn});
+				if (t.IsJustPressed()) {
+					if (evt->capturePointer && !m_capture) {
+						m_capture = evt;
+						m_captureButton = entry.btn;
+					}
+					PointerEvent press{PointerEvent::Kind::Press, entry.btn};
+					press.clicks = m_clickCount;
+					emit(press);
+				}
 				if (t.IsJustReleased()) {
+					if (m_capture && m_captureButton == entry.btn)
+						m_capture = nullptr;
 					emit(PointerEvent{PointerEvent::Kind::Release, entry.btn});
 					// « Clic » : relâché sur le widget — le bouton gauche exige en
 					// plus que l'appui ait commencé dessus (`clicked`, cf. plus haut).
@@ -4376,12 +4742,17 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			const auto measure = [&](std::string_view s) { return m_canvas->MeasureText(s, v.size, v.font); };
 			const int pageLines = std::max(1, int(f.content.h / std::max(1.f, v.lineHeight)));
 			const TextEditResult res = ed.HandleKeys(f.text, *m_events, dt, measure, pageLines);
+			if (res.changed && f.textRef)
+				*f.textRef = f.text; // la variable liée est à jour dans les rappels ci-dessous
 			if (res.changed && f.onEdited)
 				f.onEdited();
 			if (res.submitted && KindOf(f) == WidgetKind::LineEdit && f.onSubmit)
 				f.onSubmit();
-			if (res.cancelled)
+			if (res.cancelled) {
 				m_focus = nullptr;
+				if (f.onCancel)
+					f.onCancel();
+			}
 		}
 	} else if (!m_blocked && m_selNode && m_events->Ctrl()) {
 		// Libellé sélectionné : Ctrl+C copie, Ctrl+A sélectionne tout.
@@ -4407,66 +4778,9 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 	UpdateStyles(*m_root, nullptr, m_styleDirty);
 	m_styleDirty = false;
 
-	// 3a. Curseur — résolu APRÈS les styles (le curseur peut venir du CSS,
-	//     ex. `button:hover { cursor: pointer }`). Priorité : override explicite,
-	//     curseur image du widget, bord de redimensionnement, curseur du style,
-	//     glissé, saisie de texte.
-	if (!m_blocked) {
-		Node *n = m_hovered;
-		// Curseur image (le plus spécifique après l'override).
-		const SDL_Surface *wantImage = nullptr;
-		int hotX = 0, hotY = 0;
-		sdl3::SystemCursor want = sdl3::SystemCursor::DEFAULT;
-		if (m_cursorOverride.IsSome()) {
-			want = *m_cursorOverride;
-		} else if (n && n->cursorImage && *n->cursorImage) {
-			wantImage = n->cursorImage->Surface()->Get();
-			hotX = n->cursorHotX;
-			hotY = n->cursorHotY;
-		} else {
-			// Fenêtre flottante redimensionnable : bord/coin sous la souris (ou en cours).
-			if (n && KindOf(*n) == WidgetKind::SubWindow && n->floating.resizable) {
-				const int edge = n->floating.resizeEdge >= 0 ? n->floating.resizeEdge : ResizeEdgeAt(*n, m_mouseX, m_mouseY);
-				switch (edge) {
-				case 0: case 2: want = sdl3::SystemCursor::SIZE_NWSE; break;
-				case 1: case 3: want = sdl3::SystemCursor::SIZE_NESW; break;
-				case 4: case 5: want = sdl3::SystemCursor::SIZE_NS; break;
-				case 6: case 7: want = sdl3::SystemCursor::SIZE_EW; break;
-				default: break;
-				}
-			}
-			if (want == sdl3::SystemCursor::DEFAULT) {
-				if (n && n->computed.cursor.has_value())
-					want = *n->computed.cursor;
-				else if (m_dragActive || (n && KindOf(*n) == WidgetKind::SubWindow && n->floating.dragging) || m_scrollDrag)
-					want = sdl3::SystemCursor::MOVE;
-				else if (n && (KindOf(*n) == WidgetKind::LineEdit || KindOf(*n) == WidgetKind::TextArea || KindOf(*n) == WidgetKind::CodeEditor))
-					want = sdl3::SystemCursor::TEXT;
-			}
-		}
-		if (wantImage) {
-			// Curseur image personnalisé (créé et mis en cache à la demande).
-			if (wantImage != m_lastCursorImage) {
-				auto it = m_cursors.find(wantImage);
-				if (it == m_cursors.end()) {
-					auto cur = sdl3::Cursor::FromSurface(MakeRef(*n->cursorImage->Surface()), hotX, hotY);
-					if (cur.IsOk())
-						it = m_cursors.emplace(wantImage, std::move(cur.Value())).first;
-				}
-				if (it != m_cursors.end()) {
-					it->second.Set();
-					m_lastCursorImage = wantImage;
-					m_lastCursor = -1; // le suivi du curseur système repart de zéro
-				}
-			}
-		} else {
-			m_lastCursorImage = nullptr;
-			if (static_cast<int>(want) != m_lastCursor) {
-				m_lastCursor = static_cast<int>(want);
-				sdl3::mouse::SetSystemCursor(want);
-			}
-		}
-	}
+	// 3a. Curseur de la souris — après les styles : il peut venir du CSS
+	//     (`button:hover { cursor: pointer }`).
+	UpdateCursor(down);
 
 	// 4. Mise en page, seulement si une boîte peut changer. Une image de plus ensuite : les
 	//    barres de défilement dépendent de la taille du contenu mesurée à l'image précédente.
@@ -4522,6 +4836,8 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 		m_renderClip = savedClip;
 	}
 
+	RenderDrag();
+
 	// 5quater. Toasts (notifications non-modales) au tout premier plan.
 	RenderToasts();
 
@@ -4540,10 +4856,34 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			push(n.indexRef, bound.index, n.selectedIndex);
 			push(n.textRef, bound.text, n.text);
 		}
+	for (size_t i = 0; i < m_bound.size() && !m_indexStale; ++i) { // un accesseur peut remplacer l'arbre
+		const Bound &bound = m_bound[i];
+		if (const auto set = bound.node->valueSet; set && bound.node->value != bound.value)
+			set(bound.node->value);
+		else if (const auto check = bound.node->checkedSet; check && bound.node->checked != bound.checked)
+			check(bound.node->checked);
+		else if (const auto pick = bound.node->indexSet; pick && bound.node->selectedIndex != bound.index)
+			pick(bound.node->selectedIndex);
+	}
 
 	// Position de la souris de l'image précédente (triangle de sécurité des menus).
 	m_menuPrevX = m_mouseX;
 	m_menuPrevY = m_mouseY;
+}
+
+void Ui::RenderDrag() {
+	if (!m_dragActive || !m_dragMoved || !m_dragSource)
+		return;
+	if (Node *drop = m_hovered ? DropTargetOf(m_hovered) : nullptr; drop && drop != m_dragSource)
+		m_canvas->StrokeRoundRect(drop->bounds, 4.f, m_theme.accent, 2.f);
+	const std::string &label = m_dragSource->dragDrop.label.empty() ? m_dragSource->text : m_dragSource->dragDrop.label;
+	if (label.empty())
+		return;
+	const float size = 13.f, w = m_canvas->MeasureText(label, size) + 20.f;
+	const sdl3::FRect pill{std::min(m_mouseX + 14.f, m_canvas->Width() - w - 2.f), m_mouseY + 10.f, w, 24.f};
+	m_canvas->FillRoundRect(pill, 6.f, sdl3::WithAlpha(m_theme.title, 240));
+	m_canvas->StrokeRoundRect(pill, 6.f, m_theme.accent);
+	m_canvas->TextCentered(pill, label, m_theme.text, size);
 }
 
 void Ui::Notify(std::string text, Color color, float seconds) {
@@ -4837,6 +5177,241 @@ void Ui::RenderTooltip(Node &tip, float mouseX, float mouseY) {
 	LayoutContext ctx{m_canvas->Width(), m_canvas->Height(), m_rootFontSize};
 	LayoutNode(tip, panel, ctx);
 	RenderNode(tip);
+}
+
+// ============================================================================
+// Inspection
+// ============================================================================
+
+std::vector<std::string> Ui::Notifications() const {
+	std::vector<std::string> out;
+	for (const Toast &t : m_toasts)
+		out.push_back(t.text);
+	return out;
+}
+
+std::vector<WidgetPart> Ui::Parts(Node &n, size_t first, size_t limit) {
+	std::vector<WidgetPart> out;
+	const WidgetKind kind = KindOf(n);
+	const auto overlaps = [](const sdl3::FRect &r, const sdl3::FRect &zone) { return RectsIntersect(r, zone); };
+	const auto range = [&](size_t count) {
+		const size_t from = std::min(first, count);
+		return std::pair(from, from + std::min(limit, count - from));
+	};
+	switch (kind) {
+	case WidgetKind::TabBar:
+	case WidgetKind::TabWidget: {
+		const TabStrip strip = TabStripOf(*m_canvas, n, TabStripRect(n, kind == WidgetKind::TabWidget));
+		for (size_t i = 0; i < strip.tabs.size(); ++i) {
+			WidgetPart &p = out.emplace_back();
+			p.kind = WidgetPart::Kind::Tab;
+			p.index = int(i);
+			p.text = n.tabs[i];
+			p.bounds = strip.tabs[i];
+			p.shown = overlaps(p.bounds, strip.area);
+			p.selected = int(i) == n.selectedIndex;
+		}
+		break;
+	}
+	case WidgetKind::MenuBar: {
+		float x = n.content.x;
+		for (size_t i = 0; i < n.menus.size(); ++i) {
+			const float w = m_canvas->MeasureText(n.menus[i].title, n.computed.fontSize, FontOf(n.computed)) + 20.f;
+			WidgetPart &p = out.emplace_back();
+			p.kind = WidgetPart::Kind::Title;
+			p.index = int(i);
+			p.text = n.menus[i].title;
+			p.bounds = {x, n.content.y, w, n.content.h};
+			p.expandable = true;
+			p.expanded = int(i) == n.openMenu;
+			x += w;
+		}
+		break;
+	}
+	case WidgetKind::ListView: {
+		const float rowH = RowHeight(n);
+		const sdl3::FRect view = ViewportOf(n);
+		const auto [from, to] = range(n.modelView.model.rowCount ? n.modelView.model.rowCount() : 0);
+		for (size_t i = from; i < to; ++i) {
+			WidgetPart &p = out.emplace_back();
+			p.index = int(i);
+			p.text = n.modelView.model.text(i, 0);
+			p.bounds = {view.x, view.y + float(i) * rowH - n.scroll.y, view.w, rowH};
+			p.shown = overlaps(p.bounds, view);
+			p.selected = int(i) == n.selectedIndex || n.modelView.selectedRows.contains(int(i));
+		}
+		break;
+	}
+	case WidgetKind::TreeView: {
+		std::vector<FlatRow> rows;
+		Flatten(n.modelView.tree, n.modelView.expanded, rows);
+		const float rowH = RowHeight(n);
+		const sdl3::FRect view = ViewportOf(n);
+		const auto [from, to] = range(rows.size());
+		for (size_t i = from; i < to; ++i) {
+			const TreeItem &item = *rows[i].item;
+			WidgetPart &p = out.emplace_back();
+			p.index = int(i);
+			p.depth = rows[i].depth;
+			p.id = item.id;
+			p.text = item.label;
+			p.bounds = {view.x, view.y + float(i) * rowH - n.scroll.y, view.w, rowH};
+			p.shown = overlaps(p.bounds, view);
+			p.selected = item.id == n.modelView.selectedId;
+			p.expandable = item.isDir;
+			p.expanded = item.isDir && n.modelView.expanded.contains(item.id);
+		}
+		break;
+	}
+	case WidgetKind::TableView: {
+		ModelView &mv = n.modelView;
+		const float rowH = RowHeight(n);
+		const sdl3::FRect view = ViewportOf(n);
+		const size_t cols = std::max<size_t>(1, mv.model.columnCount ? mv.model.columnCount() : 1);
+		const std::vector<float> widths = ColumnPixels(mv, cols, view.w);
+		float x = view.x;
+		for (size_t j = 0; j < cols; ++j) {
+			WidgetPart &p = out.emplace_back();
+			p.kind = WidgetPart::Kind::Header;
+			p.index = int(j);
+			p.text = j < mv.headers.size() ? mv.headers[j] : std::string();
+			p.bounds = {x, view.y, widths[j], rowH};
+			p.shown = overlaps(p.bounds, view);
+			p.selected = int(j) == mv.sortColumn;
+			x += widths[j];
+		}
+		if (!mv.model.rowCount)
+			break;
+		const std::vector<size_t> &order = TableOrder(mv);
+		const sdl3::FRect body{view.x, view.y + rowH, view.w, std::max(0.f, view.h - rowH)};
+		const auto [from, to] = range(order.size());
+		for (size_t i = from; i < to; ++i) {
+			WidgetPart &p = out.emplace_back();
+			p.index = int(i);
+			for (size_t j = 0; j < cols; ++j)
+				p.text += (j ? " | " : "") + mv.model.text(order[i], j);
+			p.bounds = {body.x, body.y + float(i) * rowH - n.scroll.y, body.w, rowH};
+			p.shown = overlaps(p.bounds, body);
+			p.selected = int(order[i]) == n.selectedIndex || mv.selectedRows.contains(int(order[i]));
+		}
+		break;
+	}
+	case WidgetKind::SubWindow: {
+		const float side = n.computed.fontSize + 12.f;
+		WidgetPart &p = out.emplace_back();
+		p.kind = WidgetPart::Kind::Close;
+		p.bounds = {n.bounds.Right() - side, n.bounds.y, side, side};
+		break;
+	}
+	default: break;
+	}
+	return out;
+}
+
+std::vector<WidgetPart> Ui::PopupParts() {
+	constexpr float itemH = 26.f;
+	std::vector<WidgetPart> out;
+	if (m_openCombo) {
+		const sdl3::FRect popup = ComboPopupRect(*m_openCombo);
+		for (size_t i = 0; i < m_openCombo->options.size(); ++i) {
+			WidgetPart &p = out.emplace_back();
+			p.kind = WidgetPart::Kind::Option;
+			p.index = int(i);
+			p.text = m_openCombo->options[i];
+			p.bounds = {popup.x, popup.y - m_openCombo->scroll.y + float(i) * itemH, popup.w, itemH};
+			p.shown = RectsIntersect(p.bounds, popup);
+			p.selected = int(i) == m_openCombo->selectedIndex;
+		}
+		return out;
+	}
+	if (!m_openMenuBar || m_openMenuBar->openMenu < 0 || size_t(m_openMenuBar->openMenu) >= m_openMenuBar->menus.size())
+		return out;
+	Node &owner = *m_openMenuBar;
+	const std::vector<MenuItem> &items = owner.menus[size_t(owner.openMenu)].items;
+	const auto append = [&](const std::vector<MenuItem> &list, const sdl3::FRect &box, int parent) {
+		for (size_t i = 0; i < list.size(); ++i) {
+			const MenuItem &item = list[i];
+			if (item.separator)
+				continue;
+			WidgetPart &p = out.emplace_back();
+			p.kind = WidgetPart::Kind::Item;
+			p.index = int(i);
+			p.parent = parent;
+			p.text = item.label;
+			p.shortcut = item.shortcut;
+			p.bounds = {box.x, box.y + MenuItemY(list, int(i), itemH), box.w, itemH};
+			p.enabled = item.enabled;
+			p.checkable = item.checkable;
+			p.checked = item.checked;
+			p.expandable = !item.children.empty();
+			p.expanded = parent < 0 && int(i) == owner.openSubMenu;
+		}
+	};
+	m_menuPopup = MenuPopupRect(owner);
+	append(items, m_menuPopup, -1);
+	if (const int sub = owner.openSubMenu; sub >= 0 && size_t(sub) < items.size() && !items[size_t(sub)].children.empty())
+		append(items[size_t(sub)].children, SubMenuRect(owner, items[size_t(sub)], m_menuPopup.y + MenuItemY(items, sub, itemH)), sub);
+	return out;
+}
+
+sdl3::FRect Ui::VisibleBounds(const Node &node) const {
+	if (!node.IsVisible())
+		return {};
+	sdl3::FRect r = node.bounds;
+	const Node *child = &node;
+	for (const Node *p = node.parent; p; child = p, p = p->parent) {
+		if (!p->IsVisible() || (p->type == wt::expander && !p->open))
+			return {};
+		if (p->type == wt::tabwidget && (p->selectedIndex < 0 || size_t(p->selectedIndex) >= p->children.size() || p->children[size_t(p->selectedIndex)].get() != child))
+			return {};
+		if (child->floating.active) // dessinée par-dessus le reste, bornée par la seule fenêtre
+			r = IntersectRect(r, m_viewport);
+		else
+			r = IntersectRect(r, Scrollable(*p) ? ViewportOf(*p) : p->bounds);
+	}
+	return IntersectRect(r, m_viewport);
+}
+
+Node *Ui::NodeAt(float x, float y, bool inactive) {
+	Node *hit = nullptr;
+	if (m_root)
+		HitTest(*m_root, x, y, hit, inactive);
+	return hit;
+}
+
+bool Ui::Reveal(Node &node, const WidgetPart *part) {
+	bool moved = false;
+	sdl3::FRect target = part ? part->bounds : node.bounds;
+	// Déplacement qui amène [low, high] dans [start, end] ; le début l'emporte s'il n'y tient pas.
+	const auto shift = [](float low, float high, float start, float end) { return low < start || high - low > end - start ? low - start : high > end ? high - end : 0.f; };
+	const auto scrollTo = [&](float &at, float by, float limit) {
+		const float before = at;
+		at = std::clamp(at + by, 0.f, limit);
+		moved = moved || at != before;
+		return at - before;
+	};
+	if (part && part->kind == WidgetPart::Kind::Option) {
+		const sdl3::FRect popup = ComboPopupRect(node);
+		scrollTo(node.scroll.y, shift(target.y, target.Bottom(), popup.y, popup.Bottom()), std::max(0.f, float(node.options.size()) * 26.f - popup.h));
+		return moved;
+	}
+	if (part && (part->kind == WidgetPart::Kind::Item || part->kind == WidgetPart::Kind::Close))
+		return false; // toujours entiers à l'écran
+	if (part && part->kind == WidgetPart::Kind::Tab) {
+		const TabStrip strip = TabStripOf(*m_canvas, node, TabStripRect(node, node.type == wt::tabwidget));
+		if (strip.overflow)
+			target.x -= scrollTo(node.scroll.x, shift(target.x, target.Right(), strip.area.x, strip.area.Right()), strip.MaxScroll());
+	}
+	for (Node *p = part && part->kind == WidgetPart::Kind::Row ? &node : node.parent; p; p = p->parent) {
+		if (!Scrollable(*p))
+			continue;
+		const sdl3::FRect view = ViewportOf(*p);
+		const float header = ScrollHeader(*p);
+		target.y -= scrollTo(p->scroll.y, shift(target.y, target.Bottom(), view.y + header, view.Bottom()), MaxScroll(*p, true));
+		if (p != &node) // une ligne occupe toute la largeur
+			target.x -= scrollTo(p->scroll.x, shift(target.x, target.Right(), view.x, view.Right()), MaxScroll(*p, false));
+	}
+	return moved;
 }
 
 } // namespace ui

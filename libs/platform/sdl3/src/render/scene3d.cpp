@@ -167,6 +167,13 @@ Material Material::Emissive(const LinearColor &c, float strength) noexcept {
 	return m;
 }
 
+math::FMatrix4 SpotViewProjection(const SpotLight &spot) noexcept {
+	const math::FVector3 dir = spot.direction.Normalized();
+	const math::FVector3 up = std::abs(dir.y) > 0.98f ? math::FVector3{1.f, 0.f, 0.f} : math::FVector3{0.f, 1.f, 0.f};
+	const float fov = std::clamp(spot.angle * 2.f + 0.04f, 0.1f, 3.0f); // un peu plus large que le cône : bord sans coupure
+	return math::FMatrix4::Perspective(fov, 1.f, 0.06f, std::max(spot.range, 0.1f)) * math::FMatrix4::LookAt(spot.position, spot.position + dir, up);
+}
+
 math::FMatrix4 SunViewProjection(const DirectionalLight &sun) noexcept {
 	const math::FVector3 dir = sun.direction.Normalized();
 	const math::FVector3 up = std::abs(dir.y) > 0.99f ? math::FVector3{0.f, 0.f, 1.f} : math::FVector3{0.f, 1.f, 0.f};

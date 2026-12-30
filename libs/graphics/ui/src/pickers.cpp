@@ -71,8 +71,8 @@ bool Context::ColorPicker(std::string_view idText, Color &color, float height) {
 	hsv.h = hue;
 
 	// Interactions : glisser dans le carré (saturation, valeur) ou la barre (teinte).
-	const Interaction svIt = Interact(MakeId(std::string(idText) + "#sv"), sv);
-	const Interaction hueIt = Interact(MakeId(std::string(idText) + "#hue"), hueBar);
+	const Interaction svIt = Interact(MakeId(std::string(idText) + "#sv"), sv, sdl3::SystemCursor::CROSSHAIR);
+	const Interaction hueIt = Interact(MakeId(std::string(idText) + "#hue"), hueBar, sdl3::SystemCursor::SIZE_NS);
 	if (svIt.held) {
 		hsv.s = std::clamp((MouseX() - sv.x) / sv.w, 0.f, 1.f);
 		hsv.v = 1.f - std::clamp((MouseY() - sv.y) / sv.h, 0.f, 1.f);
@@ -125,7 +125,7 @@ bool Context::ColorPicker(std::string_view idText, Color &color, float height) {
 
 	// Barre de transparence (alpha 0..255).
 	const Rect alphaBar{sv.x, sv.y + side + gap, area.w, alphaH};
-	const Interaction alphaIt = Interact(MakeId(std::string(idText) + "#alpha"), alphaBar);
+	const Interaction alphaIt = Interact(MakeId(std::string(idText) + "#alpha"), alphaBar, sdl3::SystemCursor::SIZE_EW);
 	if (alphaIt.held)
 		color.a = uint8_t(std::clamp((MouseX() - alphaBar.x) / std::max(1.f, alphaBar.w), 0.f, 1.f) * 255.f);
 	// Fond quadrillé (indique la transparence), puis dégradé transparent → opaque.

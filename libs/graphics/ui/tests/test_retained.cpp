@@ -88,6 +88,13 @@ TEST(Retained_StyleSheet) {
 	CHECK(sheet->Rules()[2].selectors[0].Subject().classes[0] == "title");
 }
 
+TEST(StyleSheet_FontFamily) {
+	auto sheet = ui::StyleSheet::Parse("*{ font-family: mono; } label { font-family: sans; } text { font-family: gothic; }");
+	CHECK(sheet->Rules()[0].props.fontFamily == ui::FontFamily::Mono);
+	CHECK(sheet->Rules()[1].props.fontFamily == ui::FontFamily::Sans);
+	CHECK(!sheet->Rules()[2].props.fontFamily.has_value()); // famille inconnue ignorée
+}
+
 // ── Builder ──────────────────────────────────────────────────────────────────
 
 TEST(Retained_BuilderTree) {

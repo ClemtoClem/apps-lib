@@ -12,7 +12,7 @@ public = ["include"]
 private = ["src", "src/zydis"]
 
 [dependencies]
-modules = ["foundation.core", "foundation.dataio"]
+modules = ["foundation.core", "foundation.dataio", "foundation.archive"]
 pkg_config = []
 system = []
 

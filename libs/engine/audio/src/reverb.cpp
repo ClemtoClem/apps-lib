@@ -1,5 +1,7 @@
 #include "audio/reverb.hpp"
 
+#include <cmath>
+
 namespace audio {
 
 namespace {
@@ -10,20 +12,37 @@ constexpr float kAllpassTuning[4] = {556.f, 441.f, 341.f, 225.f};
 
 } // namespace
 
-void Reverb::Rebuild() noexcept {
-	// Retour des peignes : 0.7 (petite pièce) à 0.98 (grande pièce).
-	m_feedback = 0.7f + m_roomSize * 0.28f;
+void Reverb::Rebuild() {
+	m_feedback = Feedback(m_roomSize);
 	for (size_t i = 0; i < kCombs; ++i) {
-		const size_t len = std::max<size_t>(2, size_t(kCombTuning[i] * m_rate / 44100.f));
+		const size_t len = std::max<size_t>(2, size_t((kCombTuning[i] + m_spread) * m_rate / 44100.f));
 		m_comb[i].assign(len, 0.f);
 		m_combIndex[i] = 0;
 		m_combFilter[i] = 0.f;
 	}
 	for (size_t i = 0; i < kAllpasses; ++i) {
-		const size_t len = std::max<size_t>(2, size_t(kAllpassTuning[i] * m_rate / 44100.f));
+		const size_t len = std::max<size_t>(2, size_t((kAllpassTuning[i] + m_spread) * m_rate / 44100.f));
 		m_allpass[i].assign(len, 0.f);
 		m_allpassIndex[i] = 0;
 	}
+}
+
+float Reverb::WetGain() const noexcept {
+	// Énergie d'un peigne moyennée sur la phase du retard : 1 / (1 − g²|H|²), H le passe-bas du retour,
+	// dont la moyenne sur les fréquences a cette forme close.
+	const float a = 1.f + m_damping * m_damping, b = 2.f * m_damping;
+	const float c = m_feedback * m_feedback * (1.f - m_damping) * (1.f - m_damping);
+	const float comb = 1.f + c / std::sqrt(std::max((a - c) * (a - c) - b * b, 1e-6f));
+	// Passe-tout de Freeverb (−1, puis 1, 1/2, 1/4…) : énergie 1 + 1 / (1 − 1/4).
+	constexpr float allpass = 7.f / 3.f;
+	return std::sqrt(float(kCombs) * comb) * allpass * allpass;
+}
+
+float Reverb::RoomSizeFor(float seconds) noexcept {
+	float mean = 0.f;
+	for (const float t : kCombTuning)
+		mean += t / 44100.f / float(kCombs);
+	return std::clamp((std::pow(10.f, -3.f * mean / std::max(seconds, 0.01f)) - 0.7f) / 0.28f, 0.f, 1.f);
 }
 
 void Reverb::Reset() noexcept {

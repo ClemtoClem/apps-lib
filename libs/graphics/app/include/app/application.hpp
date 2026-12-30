@@ -67,6 +67,10 @@ struct AppConfig {
 	bool vsync = true;
 	/// Fenêtre sans décoration : barre de titre dessinée par l'application.
 	bool customFrame = false;
+	/// Avec `customFrame` : l'application pose elle-même sa barre de titre dans son arbre de widgets
+	/// (`ui::WindowControls`, menus…). `OnRender` reçoit toute la fenêtre ; à chaque image,
+	/// l'application donne la place de sa barre à `SetFrameLayout`.
+	bool ownTitleBar = false;
 	/// Icône de la barre de titre (police d'icônes, `ui::icons`).
 	char32_t icon = 0;
 	/// Initialise aussi l'audio de SDL (lecture, capture).
@@ -129,6 +133,25 @@ public:
 	/// Change le titre (barre de titre et fenêtre) : changement de langue, document ouvert…
 	void SetTitle(std::string title);
 
+	/// Place d'un bouton personnalisé de la barre de titre (dernière image dessinée), pour ouvrir un menu
+	/// dessous ; vide si `id` est absent.
+	[[nodiscard]] sdl3::FRect TitleButtonBounds(std::string_view id) const noexcept;
+
+	/// Boutons personnalisés de la barre de titre et leur place, tels que dessinés à la dernière image.
+	struct TitleButtonPlace {
+		std::string id, label, tooltip;
+		sdl3::FRect bounds{};
+		bool enabled = true, active = false;
+	};
+	[[nodiscard]] std::vector<TitleButtonPlace> TitleButtonPlaces() const;
+
+	/// Barre de titre de l'application (`AppConfig::ownTitleBar`) : zones de déplacement et de
+	/// redimensionnement, telles que rendues par `ui::FrameLayoutOf`.
+	void SetFrameLayout(const ui::FrameLayout &layout);
+	/// Bouton réduire, agrandir ou fermer (fermer passe par `OnCloseRequested`).
+	void ApplyFrameAction(ui::FrameAction action);
+	[[nodiscard]] bool Maximized() const;
+
 	/// Demande l'arrêt à la fin de l'image courante.
 	void RequestQuit() noexcept { m_running = false; }
 	[[nodiscard]] bool IsRunning() const noexcept { return m_running; }
@@ -189,6 +212,11 @@ protected:
 	virtual void OnFixedUpdate(double /*stepSeconds*/) {}
 	/// Une fois par image, avec la durée réelle de l'image (entrées déjà lues).
 	virtual void OnUpdate(double /*frameSeconds*/) {}
+	/// Avant la lecture des évènements de l'image : les évènements déposés ici avec `SDL_PushEvent`
+	/// sont traités comme ceux de l'utilisateur (pilotage, essais).
+	virtual void OnBeforeEvents() {}
+	/// L'image est entièrement dessinée, pas encore présentée : elle peut être capturée.
+	virtual void OnFrameDrawn() {}
 	/// Rendu hors écran (textures cibles, passes GPU) avant le dessin de la fenêtre :
 	/// le renderer peut changer de cible ici, il doit la rendre (`ResetTarget`).
 	virtual void OnOffscreen() {}
@@ -220,6 +248,8 @@ private:
 	std::unique_ptr<ui::Context> m_ui;
 	std::unique_ptr<ui::WindowChrome> m_chrome;
 	std::vector<ui::FrameButton> m_left, m_right;
+	std::vector<TitleButtonPlace> m_titlePlaces; ///< copies : les textes de `FrameButton` ne durent qu'une image
+	std::vector<sdl3::FRect> m_leftBounds, m_rightBounds; ///< places de `m_left` et `m_right`
 	FixedStepClock m_clock;
 	uint64_t m_frames = 0;
 	uint64_t m_recorded = 0; ///< images enregistrées (`--record`)

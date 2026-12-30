@@ -26,9 +26,13 @@
 #include "ui_fixture.hpp"
 
 using uitest::Fixture;
+using uitest::Key;
+using uitest::KeyDown;
+using uitest::KeyUp;
 using uitest::kH;
 using uitest::kW;
 using uitest::Mouse;
+using uitest::Type;
 
 namespace {
 
@@ -374,6 +378,52 @@ TEST(I18n_RetainedWidgetsById) {
 	CHECK_EQ(ui.Find("ok")->tooltip->text, std::string("Enregistrer et fermer"));
 }
 
+// Un `Text` enroulé se dessine sur plusieurs lignes, et un enfant à largeur maximale se centre.
+TEST(Layout_CenteredParagraphAndMaxWidth) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	f.Present(ui, ui::Column().Width(400.f).AlignItems(ui::Align::Center).Children({
+					  ui::Text("un deux trois").Id("short").WordWrap(),
+					  ui::Text("un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize").Id("long").WordWrap(),
+					  ui::Box().Id("panel").Width(ui::Length::Pct(100.f)).MaxWidth(200.f).Height(20.f),
+				  }));
+	const sdl3::FRect brief = ui.Find("short")->bounds, text = ui.Find("long")->bounds, panel = ui.Find("panel")->bounds;
+	CHECK_NEAR(brief.x + brief.w * 0.5f, 200.f, 1.f);
+	CHECK(brief.w > 40.f && brief.w < 200.f);
+	CHECK_NEAR(text.w, 400.f, 1.f);
+	CHECK(text.h > brief.h * 1.5f);
+	CHECK(ui.Find("long")->textView.lineX.size() >= 2);
+	CHECK_NEAR(panel.x, 100.f, 0.5f);
+	CHECK_NEAR(panel.w, 200.f, 0.5f);
+}
+
+TEST(I18n_RetainedTextsThatAreKeys) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	ui::Translator en;
+	REQUIRE(en.LoadJson(R"({"strings": {"game.title": "Title", "game.tip": "Tip", "game.low": "Low", "by.id": "Identified"}})").IsOk());
+	ui::Ui ui(f.canvas, f.events);
+	const auto build = [] {
+		return ui::Column().Children({
+				ui::Column().Id("free").Children({ui::Text("game.title")}),
+				ui::Button("game.title").Id("by.id").Tooltip("game.tip"),
+				ui::ComboBox().Id("choice").Options({"game.low", "Libre"}),
+		});
+	};
+	ui.SetTranslator(&en, true);
+	f.Present(ui, build());
+	CHECK_EQ(ui.Find("free")->children[0]->text, std::string("Title"));
+	CHECK_EQ(ui.Find("by.id")->text, std::string("Identified")); // l'identifiant l'emporte
+	CHECK_EQ(ui.Find("by.id")->tooltip->text, std::string("Tip"));
+	CHECK(ui.Find("choice")->options == std::vector<std::string>({"Low", "Libre"}));
+	ui.SetTranslator(&en); // par défaut, un texte reste tel quel
+	f.Present(ui, build());
+	CHECK_EQ(ui.Find("free")->children[0]->text, std::string("game.title"));
+}
+
 TEST(Retained_MenuSubMenu) {
 	Fixture f;
 	if (!f.ok || !f.sdl)
@@ -668,6 +718,22 @@ TEST(Retained_PassThroughLayerLetsClicksThrough) {
 	Mouse(f, b.x + 10.f, b.y + 10.f, SDL_BUTTON_LEFT, false);
 	frame();
 	CHECK(clicked);
+}
+
+TEST(Retained_EllipsisSelectableYields) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou police indisponible");
+	ui::Ui ui(f.canvas, f.events);
+	const auto list = [](const char *text) {
+		return ui::Scroll().Id("list").Width(200.f).Height(100.f).Child(
+			ui::Row().Id("row").Children({ui::Selectable(text).Id("name").Grow().Ellipsis(), ui::ToolButton(char32_t(0xE5CD)).Id("close").Width(22.f).Height(22.f).Shrink(0.f)}));
+	};
+	f.Present(ui, list("Un nom de banque bien trop long pour cette liste étroite"));
+	CHECK(Near(ui.Find("row").Bounds().w, 200.f)); // pas de défilement horizontal
+	CHECK(Near(ui.Find("close").Bounds().Right(), 200.f));
+	f.Present(ui, list("Court"));
+	CHECK(Near(ui.Find("name").Bounds().w, 178.f));
 }
 
 TEST(Retained_ScrollbarArrows) {
@@ -969,54 +1035,6 @@ TEST(MenuBar_OpenSwitchPickAndClose) {
 	CHECK(!u.MenuOpen());
 	CHECK_EQ(chosen.menu, -1);
 }
-
-namespace {
-
-/// Touche enfoncée puis relâchée (modificateurs `mod`), puis lecture de la file.
-void Key(Fixture &f, SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE) {
-	SDL_Event e{};
-	e.type = SDL_EVENT_KEY_DOWN;
-	e.key.key = key;
-	e.key.mod = mod;
-	e.key.down = true;
-	SDL_PushEvent(&e);
-	e.type = SDL_EVENT_KEY_UP;
-	e.key.down = false;
-	SDL_PushEvent(&e);
-	f.events.Poll();
-}
-
-/// Saisie de texte (évènement SDL_EVENT_TEXT_INPUT), puis lecture de la file.
-void Type(Fixture &f, const char *text) {
-	SDL_Event e{};
-	e.type = SDL_EVENT_TEXT_INPUT;
-	e.text.text = text;
-	SDL_PushEvent(&e);
-	f.events.Poll();
-}
-
-/// Touche enfoncée (sans relâchement), `repeat` simule la répétition du système.
-void KeyDown(Fixture &f, SDL_Keycode key, bool repeat = false) {
-	SDL_Event e{};
-	e.type = SDL_EVENT_KEY_DOWN;
-	e.key.key = key;
-	e.key.down = true;
-	e.key.repeat = repeat;
-	SDL_PushEvent(&e);
-	f.events.Poll();
-}
-
-/// Touche relâchée, puis lecture de la file.
-void KeyUp(Fixture &f, SDL_Keycode key) {
-	SDL_Event e{};
-	e.type = SDL_EVENT_KEY_UP;
-	e.key.key = key;
-	e.key.down = false;
-	SDL_PushEvent(&e);
-	f.events.Poll();
-}
-
-} // namespace
 
 TEST(Text_KeypadDigitsWithoutDuplicates) {
 	Fixture f;
@@ -2868,4 +2886,76 @@ TEST(Retained_ToggleCheckboxCallbacksAndFocusHelpers) {
 	ui.ClearFocus();
 	CHECK(!ui.HasKeyboardFocus());
 	CHECK(!ui.HasFocus("field"));
+}
+
+TEST(Scroll_HiddenOverflowFitsTheContentToTheWidth) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	const auto wide = [](std::string id) { return ui::Row().Id(std::move(id)).Children({ui::Button("Un premier libellé long").Grow(), ui::Button("Un second libellé long").Grow()}); };
+	f.Present(ui, ui::Column().Children({
+					  ui::Scroll().Id("free").Width(120.f).Height(100.f).Child(wide("free.row")),
+					  ui::Scroll().Id("fit").Width(120.f).Height(100.f).OverflowX(ui::Overflow::Hidden).Child(wide("fit.row")),
+				  }));
+	CHECK(ui.Find("free.row").Bounds().w > 130.f); // plus large que la zone : barre horizontale
+	CHECK_NEAR(ui.Find("fit.row").Bounds().w, 120.f, 0.5f);
+}
+
+TEST(Icons_TexturesFollowTheirImage) {
+	Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	// Les images d'un arbre remplacé sont libérées et leurs adresses resservent, souvent dans un autre
+	// ordre : chaque bouton doit quand même montrer la sienne.
+	std::vector<std::string> icons = {"select", "eraser", "paint", "line", "rectangle", "circle", "polygon"};
+	const auto draw = [&](ui::Ui &ui) {
+		ui::WidgetBuilder row = ui::Row().Height(40.f).Background(sdl3::Rgba(20, 20, 20)); // l'image précédente reste dessous
+		for (const std::string &icon : icons)
+			row.Child(ui::ToolButton("assets/icons/" + icon + ".svg", true).Width(32.f).Height(32.f));
+		f.Present(ui, std::move(row));
+		std::vector<uint32_t> out;
+		if (auto pixels = f.renderer->ReadPixels(); pixels.IsOk())
+			for (int y = 0; y < 32; ++y)
+				for (int x = 0; x < 32 * int(icons.size()); ++x)
+					if (const auto p = pixels.Value().ReadPixel(x, y); p.IsSome())
+						out.push_back(uint32_t(p.Value().r) << 16 | uint32_t(p.Value().g) << 8 | p.Value().b);
+		return out;
+	};
+	ui::Ui kept(f.canvas, f.events);
+	for (int round = 0; round < 6; ++round) {
+		f.Present(kept, ui::Row()); // l'arbre vide libère les images précédentes
+		const std::vector<uint32_t> shown = draw(kept);
+		ui::Ui fresh(f.canvas, f.events);
+		REQUIRE(!shown.empty());
+		CHECK(shown == draw(fresh));
+		std::ranges::reverse(icons);
+		std::ranges::rotate(icons, icons.begin() + 2);
+	}
+}
+
+TEST(AutoFocus_TakesTheKeyboardWhenItAppears) {
+	Fixture f;
+	if (!f.ok || !f.sdl)
+		SKIP("renderer logiciel, polices ou évènements SDL indisponibles");
+	ui::Ui ui(f.canvas, f.events);
+	std::string query;
+	const auto tree = [&](bool palette) {
+		ui::WidgetBuilder root = ui::Column().Children({ui::LineEdit().Id("other"), ui::Button("Ouvrir").Id("open")});
+		if (palette)
+			root.Child(ui::LineEdit().Id("query").Bind(query).AutoFocus());
+		return root;
+	};
+	f.Present(ui, tree(false));
+	CHECK(ui.Focus("other"));
+	f.Present(ui, tree(true)); // apparu : il prend le clavier à l'autre champ
+	CHECK(ui.HasFocus("query"));
+	CHECK(ui.Focus("other"));
+	f.Present(ui, tree(true)); // déjà là : l'utilisateur est parti ailleurs, rien ne lui est repris
+	CHECK(ui.HasFocus("other"));
+	ui.ClearFocus();
+	f.Present(ui, tree(true));
+	CHECK(ui.HasFocus("query"));
+	f.Present(ui, tree(false));
+	CHECK(!ui.HasKeyboardFocus());
 }

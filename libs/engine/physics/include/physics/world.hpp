@@ -56,6 +56,7 @@ struct Body {
 	bool ghost = false;		///< traversable : signale seulement ses contacts
 	bool enabled = true;	///< faux : ignoré (ni simulé, ni touché)
 	UserId user = kWorld;
+	UserId ignoreUser = kWorld; ///< corps de ce propriétaire traversés (objet porté / porteur), kWorld : aucun
 	// Résultats du dernier pas.
 	bool grounded = false;
 	float impact = 0.f; ///< vitesse d'approche maximale d'un contact du dernier pas (m/s)

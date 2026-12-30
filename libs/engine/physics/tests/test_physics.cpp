@@ -91,6 +91,27 @@ TEST(Physics, ImpactSpeedIsReported) {
 	CHECK(w.GetBody(c).impact < 1.f); // au repos : micro-impacts de contact, bien en-deçà du choc
 }
 
+TEST(Physics, ASlowBodyStillClimbsSteps) {
+	for (const float speed : {0.12f, 0.3f, 1.5f}) {
+		World w;
+		w.AddTriangles(Floor(40.f));
+		w.AddTriangles(Cuboid({0.5f, 0.f, -1.f}, {4.f, 0.18f, 1.f}), 8);
+		Body b;
+		b.center = {0.f, 0.91f, 0.f};
+		b.half = {0.3f, 0.9f, 0.3f};
+		b.bounce = 0.f;
+		b.friction = 0.f;
+		b.stepHeight = 0.36f;
+		const BodyId id = w.AddBody(b);
+		for (int i = 0; i < 60 * 12 && w.GetBody(id).center.x < 0.8f; ++i) {
+			w.GetBody(id).velocity.x = speed;
+			w.Step(1.f / 60.f, kGravity);
+		}
+		CHECK_GT(w.GetBody(id).center.x, 0.79f);
+		CHECK_GT(w.GetBody(id).center.y, 1.05f);
+	}
+}
+
 TEST(Physics, FallRestWallsStepsAndStacks) {
 	World w;
 	w.AddTriangles(Floor(40.f));
@@ -421,4 +442,68 @@ TEST(Physics, EcsBridge) {
 	const auto doorHit = physics.Raycast({{-4.5f, 1.f, 0.f}, {0.f, 0.f, 1.f}}, 10.f);
 	REQUIRE(doorHit.has_value());
 	CHECK(EntityOf(doorHit->user) == door);
+}
+
+TEST(Physics, RaycastWalksTheGridLikeAFullSearch) {
+	// Décor aléatoire : le parcours de cellule en cellule doit rendre le même impact que l'essai de
+	// tous les triangles, y compris pour des rayons alignés sur les axes et sur les bords de cellule.
+	uint32_t seed = 12345;
+	const auto rnd = [&](float lo, float hi) {
+		seed = seed * 1664525u + 1013904223u;
+		return lo + (hi - lo) * float(seed >> 8) / 16777216.f;
+	};
+	World world;
+	std::vector<math::FVector3> soup;
+	for (int i = 0; i < 400; ++i) {
+		math::FVector3 c{rnd(-20.f, 20.f), rnd(-4.f, 8.f), rnd(-20.f, 20.f)};
+		if (i % 3 == 0)
+			c = {std::round(c.x / 2.f) * 2.f, std::round(c.y / 2.f) * 2.f, std::round(c.z / 2.f) * 2.f};
+		for (int k = 0; k < 3; ++k)
+			soup.push_back(c + math::FVector3{rnd(-2.f, 2.f), rnd(-2.f, 2.f), i % 4 == 0 ? 0.f : rnd(-2.f, 2.f)});
+	}
+	world.AddTriangles(soup);
+	int hits = 0;
+	for (int i = 0; i < 3000; ++i) {
+		math::FVector3 from{rnd(-22.f, 22.f), rnd(-4.f, 8.f), rnd(-22.f, 22.f)}, dir{rnd(-1.f, 1.f), rnd(-1.f, 1.f), rnd(-1.f, 1.f)};
+		if (i % 5 == 0)
+			dir = i % 2 == 0 ? math::FVector3{1.f, 0.f, 0.f} : math::FVector3{0.f, 0.f, -1.f};
+		if (i % 7 == 0)
+			from = {std::round(from.x / 2.f) * 2.f, std::round(from.y), std::round(from.z / 2.f) * 2.f};
+		const math::FRay ray{from, dir.Normalized()};
+		const float reach = rnd(1.f, 45.f);
+		std::optional<float> expected;
+		for (size_t t = 0; t < soup.size(); t += 3)
+			if (const auto d = RayTriangle(ray, soup[t], soup[t + 1], soup[t + 2]); d && *d <= reach && (!expected || *d < *expected))
+				expected = d;
+		const auto hit = world.Raycast(ray, reach);
+		CHECK_EQ(hit.has_value(), expected.has_value());
+		if (hit && expected)
+			CHECK_NEAR(hit->distance, *expected, 1e-5f);
+		hits += hit.has_value();
+	}
+	CHECK(hits > 500);
+}
+
+TEST(Physics, IgnoredOwnerIsCrossedWithoutContact) {
+	World world;
+	Body carrier;
+	carrier.user = 7;
+	carrier.gravityScale = 0.f;
+	const BodyId c = world.AddBody(carrier);
+	Body load;
+	load.center = {0.6f, 0.f, 0.f};
+	load.user = 9;
+	load.gravityScale = 0.f;
+	load.velocity = {-2.f, 0.f, 0.f};
+	load.ignoreUser = 7;
+	const BodyId l = world.AddBody(load);
+	for (int i = 0; i < 30; ++i)
+		world.Step(1.f / 60.f, {});
+	CHECK(world.GetBody(l).center.x < -0.3f); // passé à travers le porteur
+	CHECK_NEAR(world.GetBody(c).center.x, 0.f, 1e-5f);
+	CHECK(world.GetBody(l).touching.empty());
+	// Lâché, il le repousse de nouveau.
+	world.GetBody(l).ignoreUser = kWorld;
+	world.Step(1.f / 60.f, {});
+	CHECK(!world.GetBody(l).touching.empty());
 }

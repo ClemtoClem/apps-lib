@@ -1,0 +1,24 @@
+[module]
+name = "pathtrace"
+version = "1.0.0"
+description = "Offline CPU path tracer for triangle scenes: BVH (binned SAH), physically based materials (diffuse, GGX, metal, thin glass, emission, image textures, bump), analytic sky, soft sun, point and spot lamps, emissive triangles sampled with MIS, progressive film with ACES tone mapping; deterministic whatever the number of threads"
+type = "static"            # static | shared | header-only
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.math", "foundation.jobs"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = ["tests"]
+
+[review]
+status = "requested"

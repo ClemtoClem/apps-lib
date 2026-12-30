@@ -215,6 +215,7 @@ void Application::Frame(double frameSeconds) {
 	DIAG_COUNTER("app.image_ms", frameSeconds * 1000.0);
 	{
 		DIAG_ZONE("App::Events");
+		OnBeforeEvents();
 		m_events.Poll();
 	}
 	if (m_events.IsQuitRequested() && OnCloseRequested())
@@ -255,11 +256,12 @@ void Application::Frame(double frameSeconds) {
 	m_ui->DrawNotifications(m_frameSeconds, area.y + m_notificationOffset);
 	m_ui->End();
 	m_canvas.End();
+	OnFrameDrawn();
 }
 
 sdl3::FRect Application::DrawTitleBar() {
 	const sdl3::FRect window{0, 0, m_canvas.Width(), m_canvas.Height()};
-	if (!m_chrome)
+	if (!m_chrome || m_config.ownTitleBar)
 		return window;
 	m_left.clear();
 	m_right.clear();
@@ -273,11 +275,41 @@ sdl3::FRect Application::DrawTitleBar() {
 	options.focused = m_chrome->Focused();
 	const ui::WindowFrameResult result = ui::WindowFrame(*m_ui, window, options);
 	m_chrome->Update(result.layout, m_canvas.Scale());
+	m_leftBounds = result.layout.left;
+	m_rightBounds = result.layout.right;
+	m_titlePlaces.clear();
+	for (const auto &[buttons, bounds] : {std::pair(&m_left, &m_leftBounds), std::pair(&m_right, &m_rightBounds)})
+		for (size_t i = 0; i < std::min(buttons->size(), bounds->size()); ++i) {
+			const ui::FrameButton &b = (*buttons)[i];
+			m_titlePlaces.push_back({std::string(b.id), std::string(b.label), std::string(b.tooltip), (*bounds)[i], b.enabled, b.active});
+		}
 	if (result.action == ui::FrameAction::Custom)
 		OnTitleButton(result.custom);
 	else if (m_chrome->Apply(result.action) && OnCloseRequested())
 		RequestQuit();
 	return result.layout.content;
+}
+
+void Application::SetFrameLayout(const ui::FrameLayout &layout) {
+	if (m_chrome)
+		m_chrome->Update(layout, m_canvas.Scale());
+}
+
+void Application::ApplyFrameAction(ui::FrameAction action) {
+	if (m_chrome && m_chrome->Apply(action) && OnCloseRequested())
+		RequestQuit();
+}
+
+bool Application::Maximized() const { return m_chrome && m_chrome->Maximized(); }
+
+std::vector<Application::TitleButtonPlace> Application::TitleButtonPlaces() const { return m_titlePlaces; }
+
+sdl3::FRect Application::TitleButtonBounds(std::string_view id) const noexcept {
+	for (const auto &[buttons, bounds] : {std::pair(&m_left, &m_leftBounds), std::pair(&m_right, &m_rightBounds)})
+		for (size_t i = 0; i < std::min(buttons->size(), bounds->size()); ++i)
+			if ((*buttons)[i].id == id)
+				return (*bounds)[i];
+	return {};
 }
 
 void Application::SetTitle(std::string title) {

@@ -140,6 +140,13 @@ public:
     [[nodiscard]] static Result<AudioStream, StringView> OpenPlayback(const AudioSpec &spec,
                                                                        SDL_AudioDeviceID deviceId);
 
+    /// Ouvre un flux dont SDL réclame le son au fil de la lecture : latence minimale, contrairement à
+    /// une file remplie d'avance. `fill(user, stream, manquants, total)` s'exécute sur le thread audio
+    /// de SDL et y dépose `manquants` octets (`SDL_PutAudioStreamData`), sans verrou ni attente.
+    /// `user` doit vivre plus longtemps que le flux ; la lecture démarre par `Resume`.
+    [[nodiscard]] static Result<AudioStream, StringView> OpenPlayback(const AudioSpec &spec, SDL_AudioDeviceID deviceId,
+                                                                       SDL_AudioStreamCallback fill, void *user);
+
     /// Ouvre un flux connecté au périphérique d'enregistrement par défaut.
     [[nodiscard]] static Result<AudioStream, StringView> OpenRecording(const AudioSpec &spec);
 

@@ -75,6 +75,7 @@
 #include "sdl3/input/sensor.hpp"
 
 // Process: subprocess creation, stdio piping
+#include "sdl3/io/command_runner.hpp"
 #include "sdl3/io/process.hpp"
 
 // Storage: sandboxed title/user/file storage abstraction

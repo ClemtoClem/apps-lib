@@ -147,13 +147,105 @@ Les applications calculent marges, colonnes et tailles de contrôles à chaque i
 n'est mis en cache entre deux redimensionnements. Les safe-areas sont détectées depuis la
 fenêtre SDL3 et transmises par `DetectViewport`.
 
+## Éditeurs temporels et mesures
+
+Widgets de la fabrique, pensés pour le son mais sans rien en connaître (positions en ticks, niveaux
+linéaires, fonctions de lecture) :
+
+- `ui/timeline.hpp` : `TimeRuler`, `ClipLanes` (extraits sur des pistes), `NoteGrid` (piano roll),
+  `CurveEditor` (courbe à points), `TimeScrollbar`, reliés par un même `TimeAxis` (zoom, défilement,
+  aimantation). L'application garde un modèle par éditeur ; il survit aux reconstructions de l'arbre
+  et prévient par `onCommit` à la fin d'un geste. `TimeAxis::magnet` suspend l'aimantation ;
+  `TimeAxis::Format` / `Parse` écrivent et lisent une position « mesure.temps.tick ». Dans
+  `CurveEditor` : `Alt` pose ou déplace un point hors de la grille, `Ctrl` ne change que la hauteur,
+  `Maj` + glisser encadre, saisir un point choisi emmène toute la sélection, un double-clic appelle
+  `onEdit` ; `loop` désigne un motif répété, dont les reprises sont dessinées estompées. Les marqueurs
+  de zone de `TimeRuler` se tirent à la souris.
+- `ui/entry.hpp` : `EntryBubble`, bulle de saisie d'un ou plusieurs champs, accrochée à un widget
+  (`Ui::MenuOwnerBounds()` dans l'action d'un menu) ou à un point dessiné. Entrée ou clic ailleurs
+  valide, Échap abandonne, chaque champ dit ce qu'il a compris.
+- `ui/meters.hpp` : `Fader`, `LevelMeter`, `Oscilloscope`, `SpectrumAnalyzer`, `ResponseCurve`,
+  `WaveformView`, `PianoKeyboard`, `StepRow`, `Gauge` (valeur ou réduction de gain), `PhaseScope`.
+- `ui/radar.hpp` : `RadarChart`, graphique en toile d'araignée à plusieurs séries ; avec `onChange`, les
+  sommets de la première se tirent le long de leur branche. Sans libellés, il sert de vignette.
+- `ui/tool_style.hpp` : style des applications d'atelier (`ApplyToolStyle` : thème dense et feuille de la
+  coquille — barre de titre, activités, onglets, outils, cartes, listes, barre d'état), `Card` (carte
+  repliable avec boutons d'en-tête) et `Segments` (choix exclusif sur une ligne).
+- `ui/command_palette.hpp` : `CommandPalette`, recherche approchée au clavier parmi les commandes que
+  l'application fournit (`FuzzyScore` seul est réutilisable).
+- `ui/dock_view.hpp` : `DockView`, le `DockLayout` rendu par la fabrique, avec séparateurs, onglets
+  déplaçables et disposition enregistrée.
+
+```cpp
+ui::TimeAxis axis;
+ui::NoteGridModel notes{.axis = &axis};
+notes.onCommit = [&] { document.SetNotes(notes.notes); };
+ui::Column().Children({
+	ui::TimeRuler(axis, {.inset = ui::kKeyColumnWidth}),
+	ui::NoteGrid(notes).Grow(),
+	ui::TimeScrollbar(axis, ui::kKeyColumnWidth),
+});
+```
+
+```cpp
+ui::EntryModel entry;
+entry.Open("Coupure", {{.text = "440 Hz", .read = [](const std::string &s) { return ui::EntryReading{ReadHertz(s).has_value(), s}; }}},
+		   ui.MenuOwnerBounds(), [&] { SetCutoff(*ReadHertz(entry.fields[0].text)); });
+if (entry.open) // dans la fabrique de l'arbre, dont la signature comprend `entry.version`
+	stack.Child(ui::EntryBubble(entry, theme));
+```
+
+Une fenêtre `Popup` se place seule près d'un rectangle avec `.Anchor(rect)`, et prend la hauteur de son
+contenu avec `.Size(largeur, 0.f)`.
+
+## Curseur de la souris
+
+Le curseur suit le widget **tenu**, sinon le widget **survolé**, et redevient la flèche quand il n'y a ni
+l'un ni l'autre. Rien à écrire pour les widgets du module : chacun annonce le geste qu'il attend.
+
+| Curseur | Widgets |
+| --- | --- |
+| `POINTER` | boutons, cases, interrupteurs, listes, onglets, menus, liens, tout ce qui a un `OnClick` ou un `OnButtonLeft` |
+| `TEXT` | champs, éditeurs, `Label` (son texte se sélectionne) |
+| `SIZE_EW` / `SIZE_NS` | ce qui se tire dans un sens : `Slider`, `SpinBox` / `Knob`, `Fader` ; séparateurs, bords de fenêtre, de colonne, d'extrait, de note |
+| `MOVE` | ce qui se déplace : fenêtre, extrait, note, point de courbe, sommet de `RadarChart`, `Joystick`, élément glissé au-dessus d'une cible |
+| `CROSSHAIR` | là où un clic trace ou vise : note, point, carré de couleurs, graphique |
+| `NOT_ALLOWED` | widget désactivé, endroit qui refuse l'élément glissé |
+| `DEFAULT` | le reste, dont les barres de défilement |
+
+Un widget tenu garde son curseur même si la souris en sort. Pour choisir soi-même, du plus fort au plus faible :
+
+```cpp
+ui.SetCursor(sdl3::SystemCursor::WAIT);                 // partout, jusqu'à ClearCursor()
+Box().Cursor(sdl3::SystemCursor::CROSSHAIR);            // un widget (ou `cursor: crosshair` en CSS)
+Custom(draw).CursorAt([&](sdl3::FPoint p) { return OnEdge(p) ? std::optional(sdl3::SystemCursor::SIZE_EW) : std::nullopt; });
+```
+
+`CursorAt` sert aux vues dessinées : il est appelé quand le widget est survolé ou tenu, et ne rien rendre
+laisse le choix automatique. En mode immédiat, `Interact(id, r, curseur)` donne le curseur d'un widget
+(`POINTER` par défaut : préciser `DEFAULT` pour une grande surface), et `SetCursor(curseur)` vaut pour
+l'image en cours seulement.
+
+Plusieurs interfaces peuvent partager la fenêtre (barre de titre, panneaux, modal) : elles passent par
+`ui::CursorClaim` (`ui/cursor.hpp`), qui affiche la demande la plus prioritaire et oublie celle d'une
+interface qui n'est plus présentée. Une application ne doit donc pas appeler
+`sdl3::mouse::SetSystemCursor` elle-même.
+
+## Lire l'interface
+
+`ui/inspect.hpp` décrit une interface retenue sans la dessiner : `Ui::RootNode()` et ses descendants,
+`Ui::Parts(nœud)` (onglets, titres, lignes d'un widget dessiné d'un bloc), `Ui::PopupParts()` (menu ouvert),
+`Ui::VisibleBounds`, `Ui::NodeAt`, `Ui::Reveal` (fait défiler jusqu'à un élément) et `Ui::Notifications()`.
+C'est ce que [`graphics.remote_ui`](../remote_ui/README.md) montre aux programmes ; un test d'interface peut
+s'en servir aussi.
+
 ## Fonctions transversales
 
 - **Thèmes** : `ui::Theme` (couleurs) + feuilles CSS (`ui::StyleSheet::Load`, `ui.Sheet`) ;
   `graphics.app` fournit `MidnightTheme` / `LightTheme` / `ContrastTheme`.
 - **Traductions** : module `foundation.i18n` (dossiers `i18n/` ou `lang/` découverts
   automatiquement, un JSON par langue, clés sémantiques) exposé par `ui/i18n.hpp`
-  (`ui::I18n`, `ui.SetTranslator`, `ui::Tr`, `ui::TrF`, `ui::SystemLanguages`).
+  (`ui::I18n`, `ui.SetTranslator(tr)` par identifiant, `ui.SetTranslator(tr, true)` aussi par texte, `ui::Tr`, `ui::TrF`, `ui::SystemLanguages`).
 - **Factory builder** : tous les widgets sont disponibles en mode retenu (`ui::WidgetBuilder`), y
   compris les feuilles personnalisées (`ui::Custom`), le sélecteur de couleur avec identifiant
   (`ColorPicker(id, couleur, hauteur)`), l'indicateur de chargement animé (`ui::Spinner()`), les
@@ -161,6 +253,11 @@ fenêtre SDL3 et transmises par `DetectViewport`.
   remontée aux ancêtres) et la mise à jour ciblée (`Ui::Patch(id, builder)`, `Ui::Rebuild(clé,
   builder)`, `Widget::SetText / SetChecked / SetColor / SetVisible / SetEnabled`). Les
   constructeurs acceptent `std::string_view` (`Placeholder`, `Tooltip`, `Title`, `Url`…).
+- **Texte** : `ui::Text(...)` et `ui::Label(...)` passent à la ligne avec `WordWrap` ; la hauteur suit la
+  largeur accordée, `MaxWidth` et le centrage compris. `font-family: mono` s'applique aussi au titre et à
+  la description d'une ligne de réglage (`ui::SettingRow`).
+- **Taille et clavier** : `FitWidth` / `FitHeight` ajustent un widget à son contenu entre ses bornes ;
+  `AutoFocus` donne le clavier à un champ dès qu'il apparaît.
 - **Dock** : `ui::DockLayout` (régions ancrables à onglets déplaçables, Godot / Blender).
 - **Raccourcis** : `ui::KeyMap` / `ui::KeyChord` (registre d'actions reconfigurables).
 - **Catalogue** : `ui::CatalogEntry` + liste filtrable (aide intégrée).
@@ -174,7 +271,8 @@ cpp-maker test graphics.ui
 ```
 
 `tests/test_layout.cpp` et `tests/test_responsive.cpp` mettent réellement en page (renderer
-logiciel) et simulent la souris. Suite actuelle : **100 tests**, dont :
+logiciel) et simulent la souris. `tests/test_editors.cpp` couvre les
+éditeurs temporels et les mesures. Parmi les tests :
 
 - `Layout_JoystickGeometryAndAxis` — géométrie et conversion d'axe/deadzone 2D→3D ;
 - `Retained_JoystickDragResetsAndMaps3D` — glissé, relâchement, retour au centre, callback 3D ;

@@ -30,6 +30,7 @@
 #include <functional>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -136,6 +137,8 @@ struct Floating {
 	bool dragging = false; ///< glissé de la barre de titre
 	float dragOffsetX = 0.f, dragOffsetY = 0.f;
 	int resizeEdge = -1;   ///< bord redimensionné en cours (-1 = aucun)
+	bool anchored = false; ///< placée sous `anchor` (au-dessus faute de place), dans la fenêtre
+	sdl3::FRect anchor{};
 	float resizeStartX = 0.f, resizeStartY = 0.f, resizeStartW = 0.f, resizeStartH = 0.f;
 };
 
@@ -156,8 +159,10 @@ struct JoystickState {
 struct DragDrop {
 	bool draggable = false;
 	std::string payload;
+	std::string label; ///< texte de la pastille qui suit la souris (vide : texte du widget)
 	bool dropTarget = false;
 	std::function<void(std::string)> onDrop;
+	std::function<void(std::string, sdl3::FPoint)> onDropAt; ///< dépôt avec sa position
 };
 
 /// Modèle tabulaire (lignes × colonnes) piloté par l'application — pour
@@ -269,6 +274,11 @@ struct PointerEvent {
 	float rotate = 0.f;      ///< rotation radians (Rotate)
 	uint16_t mods = 0;       ///< modificateurs (Keymod)
 	bool touch = false;      ///< provient d'un écran tactile / pavé (sinon souris)
+	int clicks = 1;          ///< Press : 2 pour un double-clic, 3 pour un triple…
+
+	[[nodiscard]] bool Ctrl() const noexcept { return (mods & SDL_KMOD_CTRL) != 0; }
+	[[nodiscard]] bool Shift() const noexcept { return (mods & SDL_KMOD_SHIFT) != 0; }
+	[[nodiscard]] bool Alt() const noexcept { return (mods & SDL_KMOD_ALT) != 0; }
 };
 
 /// Évènement clavier livré à un widget.
@@ -327,13 +337,14 @@ struct Node {
 	std::string placeholder;   ///< texte grisé d'un champ vide (LineEdit/TextArea/ComboBox)
 	bool password = false;     ///< masquage du texte (LineEdit)
 	bool editable = true;      ///< saisie autorisée (LineEdit/TextArea/ComboBox)
-	bool autoFocus = false;    ///< reçoit le focus clavier au montage de l'arbre (si aucun widget ne l'a)
+	bool autoFocus = false;    ///< prend le clavier en apparaissant, puis dès qu'aucun widget ne l'a
+	bool selectOnFocus = false; ///< champ : texte sélectionné quand le clavier y arrive
 	float step = 1.f;          ///< pas d'incrémentation (SpinBox) ou d'aimantation (Slider, 0 : continu)
 	float stepOrigin = 0.f;    ///< Slider : valeur d'où partent les pas
 	int valueDecimals = -1;    ///< Slider : décimales de la valeur affichée à droite (-1 : masquée ; suffixe dans `placeholder`)
 	bool indeterminate = false; ///< barre de progression indéterminée
 	bool wordWrap = false;      ///< retour à la ligne automatique d'un Text / Label
-	bool ellipsis = false;      ///< troncature « … » d'un Text mono-ligne trop large
+	bool ellipsis = false;      ///< troncature « … » d'un Text ou d'un Selectable trop large
 	std::vector<std::string> options; ///< items d'un ComboBox / options d'un ButtonGroup
 	int selectedIndex = -1;    ///< item sélectionné (ComboBox)
 	std::string group;         ///< groupe de RadioButton (exclusion mutuelle)
@@ -344,6 +355,8 @@ struct Node {
 	std::shared_ptr<Image> iconImage;   ///< icône image (dessinée au lieu du glyphe de police)
 	std::shared_ptr<Image> cursorImage; ///< curseur de souris personnalisé (image)
 	int cursorHotX = 0, cursorHotY = 0; ///< point chaud du curseur image (pixels)
+	/// Curseur selon l'endroit survolé (vues dessinées) ; rien : celui du type de widget.
+	std::function<std::optional<sdl3::SystemCursor>(sdl3::FPoint)> cursorAt;
 	bool open = false;         ///< état déplié/ouvert (Expander, ComboBox)
 	std::string url;           ///< lien d'un RichTextLabel cliquable
 	std::vector<std::pair<sdl3::FRect, std::string>> links; ///< rectangles des liens (RichText, calculés au rendu)
@@ -405,6 +418,21 @@ struct Node {
 	/// État d'un joystick virtuel (`Joystick`).
 	JoystickState joystick;
 	/// Liaisons vers les variables de l'application (synchronisées à chaque image).
+	/// Liaisons calculées : lues au début de l'image, écrites si l'utilisateur a changé le widget.
+	/// Sûres quand la donnée peut être déplacée ou détruite (vecteurs du document).
+	std::function<float()> valueGet;
+	std::function<void(float)> valueSet;
+	std::function<bool()> checkedGet;
+	std::function<void(bool)> checkedSet;
+	std::function<int()> indexGet;
+	std::function<void(int)> indexSet;
+	std::function<std::string()> textGet;
+	std::function<bool()> visibleGet;
+	std::function<bool()> enabledGet;
+	bool hasDefault = false;	///< double-clic sur un Slider / Knob : retour à `defaultValue`
+	float defaultValue = 0.f;
+	float valueOrigin = -1e30f; ///< Knob : départ de l'arc (panoramique : le centre) ; minimum par défaut
+	bool capturePointer = false; ///< garde le pointeur tant qu'un bouton pressé dessus est tenu, même au-dehors
 	float *valueRef = nullptr;
 	bool *checkedRef = nullptr;
 	int *indexRef = nullptr;
@@ -421,6 +449,7 @@ struct Node {
 	std::function<void(const JoyVec3 &)> onMove3D;       ///< joystick projeté sur le plan 3D (X/Z + verticale)
 	std::function<void(int)> onIndexChanged; ///< item sélectionné (ComboBox, SpinBox)
 	std::function<void()> onSubmit;          ///< validation d'un champ (Entrée)
+	std::function<void()> onCancel;          ///< abandon d'un champ (Échap)
 	std::function<void()> onEdited;          ///< texte modifié (LineEdit/TextArea)
 	std::function<void(std::string)> onLink; ///< lien cliqué (RichTextLabel)
 
@@ -651,6 +680,20 @@ public:
 	WidgetBuilder &Bind(int &v);
 	/// Lie le texte d'un LineEdit/TextArea à `v`.
 	WidgetBuilder &Bind(std::string &v);
+	/// Liaisons calculées : `get` est lu à chaque image, `set` reçoit la valeur choisie par
+	/// l'utilisateur. À préférer à `Bind(T &)` quand la donnée vit dans un conteneur qui peut
+	/// se réallouer : le widget reste à jour sans reconstruire l'arbre.
+	WidgetBuilder &BindValue(std::function<float()> get, std::function<void(float)> set = {});
+	WidgetBuilder &BindChecked(std::function<bool()> get, std::function<void(bool)> set = {});
+	WidgetBuilder &BindIndex(std::function<int()> get, std::function<void(int)> set = {});
+	/// Texte calculé d'un Text / Label / Button (compteur, valeur avec unité…).
+	WidgetBuilder &BindText(std::function<std::string()> get);
+	WidgetBuilder &BindShown(std::function<bool()> get);
+	WidgetBuilder &BindActive(std::function<bool()> get);
+	/// Slider / Knob : valeur rétablie par un double-clic.
+	WidgetBuilder &Default(float v);
+	/// Knob : valeur d'où part l'arc coloré (0 pour un réglage bipolaire).
+	WidgetBuilder &Origin(float v);
 	/// Lie la visibilité du widget à `visible` (`true` : affiché). Mis à jour à chaque image
 	/// sans reconstruire l'arbre.
 	WidgetBuilder &BindVisible(bool &visible);
@@ -678,7 +721,11 @@ public:
 	WidgetBuilder &OnIndexChanged(std::function<void(int)> fn);
 	/// Appelé quand l'utilisateur valide un champ (Entrée dans LineEdit).
 	WidgetBuilder &OnSubmit(std::function<void()> fn);
-	/// Appelé quand le texte d'un champ est modifié.
+	/// Appelé quand l'utilisateur abandonne un champ (Échap dans LineEdit).
+	WidgetBuilder &OnCancel(std::function<void()> fn);
+	/// Champ : tout son texte est sélectionné quand le clavier y arrive (Tab, `.AutoFocus()`, `Ui::Focus`).
+	WidgetBuilder &SelectOnFocus(bool on = true);
+	/// Appelé quand le texte d'un champ est modifié ; la variable de `.Bind()` a déjà le nouveau texte.
 	WidgetBuilder &OnEdited(std::function<void()> fn);
 	/// Appelé quand un lien d'un RichTextLabel est cliqué (URL en argument).
 	WidgetBuilder &OnLink(std::function<void(std::string)> fn);
@@ -697,6 +744,9 @@ public:
 	/// Bouton de souris / molette / rotation sur le widget (la souris doit être
 	/// dessus). L'évènement normalisé précise le type et le bouton.
 	WidgetBuilder &OnMouseEvent(std::function<void(const PointerEvent &)> fn);
+	/// Le widget garde le pointeur entre l'appui et le relâchement, même hors de ses bords (dessin
+	/// d'une note, glissé d'un extrait) ; Ctrl et Maj + molette lui sont réservées (zoom).
+	WidgetBuilder &CapturePointer(bool on = true);
 	/// Évènement de pointeur provenant d'un écran tactile / pavé (au lieu d'une souris).
 	WidgetBuilder &OnTouchEvent(std::function<void(const PointerEvent &)> fn);
 	/// Raccourcis par bouton de souris (clic sur le widget).
@@ -729,8 +779,13 @@ public:
 	WidgetBuilder &GestureRotate(bool on = true);
 	/// Lie un balayage horizontal (deux doigts) à `OnSwipe(±1)` (précédent/suivant).
 	WidgetBuilder &GesturePrevNext(bool on = true);
-	/// Curseur système affiché au survol du widget (`SystemCursor::TEXT`, `MOVE`, …).
+	/// Curseur système affiché au survol du widget (`SystemCursor::TEXT`, `MOVE`, …). Inutile sur les
+	/// widgets courants : ils choisissent le leur ; `DEFAULT` rend la flèche à l'un d'eux.
 	WidgetBuilder &Cursor(sdl3::SystemCursor cursor);
+	/// Curseur qui dépend du point survolé, ou du geste en cours (vues dessinées : bord d'un extrait,
+	/// poignée…). Appelé à chaque image où le widget est survolé ou tenu ; rien : choix automatique.
+	/// Une feuille de style ou `.Cursor(…)` l'emporte.
+	WidgetBuilder &CursorAt(std::function<std::optional<sdl3::SystemCursor>(sdl3::FPoint at)> fn);
 	/// Curseur de souris personnalisé : l'image est affichée comme curseur au
 	/// survol du widget (`hotX`/`hotY` = point chaud en pixels).
 	WidgetBuilder &Cursor(Image image, int hotX = 0, int hotY = 0);
@@ -765,8 +820,9 @@ public:
 	WidgetBuilder &Password(bool on = true);
 	/// Saisie autorisée (LineEdit/TextArea/ComboBox).
 	WidgetBuilder &Editable(bool on = true);
-	/// Focus clavier dès le montage de l'arbre (`Ui::Root`) quand aucun widget ne l'a déjà :
-	/// la console qui s'ouvre, un champ de recherche… se tapent sans clic préalable.
+	/// Clavier donné au widget quand il apparaît dans l'arbre (`Ui::Root`), même au bouton qui l'a
+	/// fait ouvrir, puis dès qu'aucun autre ne l'a : la console, une palette, un dialogue… se tapent
+	/// sans clic préalable.
 	WidgetBuilder &AutoFocus(bool on = true);
 	/// Pas d'incrémentation d'un SpinBox ; pas d'un Slider, compté depuis son minimum (0 : continu).
 	WidgetBuilder &Step(float s);
@@ -845,7 +901,9 @@ public:
 	// ── Fenêtrage ─────────────────────────────────────────────────────────────
 	/// Position (top-left) d'une fenêtre flottante (SubWindow / Popup).
 	WidgetBuilder &At(float x, float y);
-	/// Taille d'une fenêtre flottante.
+	/// Fenêtre flottante placée sous `target`, ou au-dessus si la place manque, sans sortir de la fenêtre.
+	WidgetBuilder &Anchor(const sdl3::FRect &target);
+	/// Taille d'une fenêtre flottante. Popup : hauteur nulle, celle de son contenu.
 	WidgetBuilder &Size(float w, float h);
 	/// Fenêtre redimensionnable (SubWindow) : bords et coins déplaçables.
 	WidgetBuilder &Resizable(bool on = true);
@@ -860,6 +918,10 @@ public:
 	WidgetBuilder &Draggable(std::string payload);
 	/// Cible de dépôt : `fn` reçoit la donnée déposée.
 	WidgetBuilder &DropTarget(std::function<void(std::string)> fn);
+	/// Cible de dépôt sensible à la position (coordonnées de la fenêtre) : piste et instant visés.
+	WidgetBuilder &DropTargetAt(std::function<void(std::string, sdl3::FPoint)> fn);
+	/// Texte de la pastille qui suit la souris pendant le glissé.
+	WidgetBuilder &DragLabel(std::string text);
 
 	// ── DataViz ───────────────────────────────────────────────────────────────
 	/// Données d'un graphique 2D cartésien (Plot).
@@ -904,7 +966,8 @@ private:
 [[nodiscard]] WidgetBuilder Checkbox(std::string_view label);
 /// Barre de progression (fraction 0..1, à mettre à jour via `.Bind(v)`).
 [[nodiscard]] WidgetBuilder ProgressBar(float fraction = 0.f);
-/// Conteneur défilant : ses enfants défilent (molette) dans un clip.
+/// Conteneur défilant : ses enfants défilent (molette) dans un clip. Un contenu plus large que la zone
+/// ajoute une barre horizontale ; avec `OverflowX(Overflow::Hidden)`, il se plie à la largeur visible.
 [[nodiscard]] WidgetBuilder Scroll();
 /// Panneau titré : un en-tête `title` puis les enfants dans le corps.
 [[nodiscard]] WidgetBuilder Panel(std::string_view title);
@@ -1033,7 +1096,8 @@ struct CellGridOptions {
 [[nodiscard]] WidgetBuilder SpinBox(float min, float max, float step = 1.f);
 /// Champ numérique d'un réglage : bornes, pas, décimales et unité.
 [[nodiscard]] WidgetBuilder SpinBox(const math::F32Parameter &p);
-/// Cadran circulaire (glisser verticalement pour changer la valeur).
+/// Cadran circulaire : arc de la valeur, glissé vertical relatif (Maj : précision ×10),
+/// double-clic pour la valeur par défaut (`.Default`).
 [[nodiscard]] WidgetBuilder Knob(float min, float max);
 
 // ── Sélection ────────────────────────────────────────────────────────────────

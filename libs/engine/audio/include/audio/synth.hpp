@@ -77,6 +77,37 @@ private:
 	float m_value = 0.f, m_level = 0.f, m_attack = 0.f, m_release = 0.1f;
 };
 
+/// Enveloppe tenue ADSR : attaque linéaire, chute et relâchement exponentiels, niveau tenu tant
+/// que la note n'est pas relâchée. Une reprise repart du niveau courant (pas de clic).
+class Adsr {
+public:
+	/// Temps en secondes, `sustain` 0…1.
+	void Configure(float sampleRate, float attack, float decay, float sustain, float release) noexcept;
+	void NoteOn() noexcept { m_stage = Stage::Attack; }
+	void NoteOff() noexcept {
+		if (m_stage != Stage::Idle)
+			m_stage = Stage::Release;
+	}
+	/// Extinction très rapide (≈ 2 ms) : voix volée ou arrêt.
+	void Kill() noexcept {
+		if (m_stage != Stage::Idle)
+			m_stage = Stage::Kill;
+	}
+	void Reset() noexcept {
+		m_stage = Stage::Idle;
+		m_value = 0.f;
+	}
+	[[nodiscard]] float Next() noexcept;
+	[[nodiscard]] float Value() const noexcept { return m_value; }
+	[[nodiscard]] bool Active() const noexcept { return m_stage != Stage::Idle; }
+	[[nodiscard]] bool Released() const noexcept { return m_stage == Stage::Release || m_stage == Stage::Kill; }
+
+private:
+	enum class Stage : uint8_t { Idle, Attack, Decay, Release, Kill };
+	Stage m_stage = Stage::Idle;
+	float m_value = 0.f, m_attack = 1.f, m_decay = 1.f, m_sustain = 1.f, m_release = 1.f, m_kill = 1.f;
+};
+
 // ── Panoramique et dynamique ────────────────────────────────────────────────
 
 /// Gains gauche / droite à puissance constante pour `pan` ∈ [−1, 1].
@@ -126,6 +157,41 @@ private:
 	Note m_note;
 	float m_age = 0.f;
 	StereoGain m_gain{0.7071f, 0.7071f};
+};
+
+/// Attribution de voix tenues (clavier) : une voix libre, sinon la plus ancienne relâchée, sinon la
+/// plus ancienne. `V` fournit `Active()` et `Released()`.
+template <typename V, size_t N> class VoiceBank {
+public:
+	/// Voix à (re)lancer ; `stolen` : elle jouait encore.
+	[[nodiscard]] V &Allocate(bool *stolen = nullptr) noexcept {
+		size_t best = 0;
+		int bestRank = 3;
+		for (size_t i = 0; i < N; ++i) {
+			const int rank = !m_voices[i].Active() ? 0 : m_voices[i].Released() ? 1 : 2;
+			if (rank < bestRank || (rank == bestRank && m_started[i] < m_started[best])) {
+				best = i;
+				bestRank = rank;
+			}
+		}
+		m_started[best] = ++m_clock;
+		if (stolen)
+			*stolen = bestRank > 0;
+		return m_voices[best];
+	}
+	[[nodiscard]] auto begin() noexcept { return m_voices.begin(); }
+	[[nodiscard]] auto end() noexcept { return m_voices.end(); }
+	[[nodiscard]] size_t ActiveCount() const noexcept {
+		size_t n = 0;
+		for (const V &v : m_voices)
+			n += v.Active() ? size_t{1} : size_t{0};
+		return n;
+	}
+
+private:
+	std::array<V, N> m_voices{};
+	std::array<uint64_t, N> m_started{};
+	uint64_t m_clock = 0;
 };
 
 /// Réservoir de voix réutilisées à tour de rôle (la plus ancienne est volée).

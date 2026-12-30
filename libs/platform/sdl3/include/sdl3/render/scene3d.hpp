@@ -106,6 +106,9 @@ struct Material {
 	LinearColor emissive{}; // multiplié par la texture et la teinte de l'instance
 	TextureId texture = 0;			// multipliée par `color`
 	math::FVector2 uvScale{1.f, 1.f}; // répétition de la texture
+	/// Relief simulé (mètres, 0 : aucun) : le canal alpha de la texture sert alors de hauteur (et
+	/// plus d'opacité) et incline la normale. Sans effet sur la silhouette ni avec `triplanar`.
+	float bump = 0.f;
 	bool unlit = false;				// couleur telle quelle, sans lumière
 	bool doubleSided = false;
 	bool castShadow = true;
@@ -169,6 +172,9 @@ struct PointLight {
 	LinearColor color{1.f, 1.f, 1.f};
 	float intensity = 10.f;
 	float range = 12.f; // atténuation nulle au-delà
+	/// Volume éclairé (une pièce) : la lampe n'éclaire rien au-dehors, donc pas derrière les murs.
+	/// Boîte vide (par défaut) : aucune limite.
+	math::FAABB box{};
 };
 
 struct SpotLight {
@@ -179,6 +185,7 @@ struct SpotLight {
 	float range = 20.f;
 	float angle = 0.5f;	   // demi-angle extérieur (radians)
 	float penumbra = 0.3f; // part adoucie du cône, 0..1
+	bool castShadow = false; ///< ombres portées par les objets du faisceau (lampe torche)
 };
 
 /// Environnement analytique : fond du ciel, éclairage diffus et réflexions.
@@ -194,7 +201,7 @@ struct Environment {
 	float fogDensity = 0.f; // 0 : sans brouillard
 };
 
-inline constexpr size_t kMaxPointLights = 8;
+inline constexpr size_t kMaxPointLights = 16;
 inline constexpr size_t kMaxSpotLights = 4;
 
 /// Milieu sous-marin : lumière absorbée avec la profondeur (le rouge d'abord), brouillard
@@ -232,6 +239,13 @@ struct TemporalAA {
 /// `width`×`height` (translation en espace de découpage, proportionnelle à w).
 [[nodiscard]] math::FMatrix4 JitterMatrix(const math::FVector2 &pixels, int width, int height) noexcept;
 
+/// Occlusion ambiante en espace écran : assombrit les angles, le pied des meubles, les fentes.
+/// Demande une profondeur relisible (`Renderer3D::DepthSampleable`) et une caméra en perspective.
+struct AmbientOcclusion {
+	float strength = 0.f; ///< 0 : désactivée ; 1 : marquée
+	float radius = 0.5f;  ///< distance d'influence (unités du monde)
+};
+
 struct Post {
 	float bloomStrength = 0.35f; ///< intensité du bloom (0 : désactivé)
 	float bloomThreshold = 1.0f; ///< seuil linéaire au-delà duquel la lumière fleurit
@@ -242,6 +256,7 @@ struct Post {
 	bool fxaa = true;			 ///< anticrénelage (bords fins : feuilles, particules)
 	bool dither = true;			 ///< tramage final (pas de bandes dans les dégradés sombres)
 	TemporalAA taa;				 ///< anticrénelage temporel (désactivé par défaut)
+	AmbientOcclusion ambient;	 ///< occlusion ambiante (désactivée par défaut)
 };
 
 struct Lighting {
@@ -257,5 +272,7 @@ struct Lighting {
 
 /// Matrice vue-projection orthographique du soleil couvrant sa zone d'ombre.
 [[nodiscard]] math::FMatrix4 SunViewProjection(const DirectionalLight &sun) noexcept;
+/// Matrice vue-projection d'un spot couvrant son cône (carte d'ombre).
+[[nodiscard]] math::FMatrix4 SpotViewProjection(const SpotLight &spot) noexcept;
 
 } // namespace sdl3

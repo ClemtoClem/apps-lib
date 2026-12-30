@@ -27,6 +27,8 @@ std::vector<uint8_t> Hex(std::string_view hex) {
 	return out;
 }
 
+std::vector<uint8_t> Ascii(std::string_view text) { return std::vector<uint8_t>(text.begin(), text.end()); }
+
 } // namespace
 
 std::vector<ByteSignature> BuiltinSignatures() {
@@ -60,18 +62,47 @@ std::vector<ByteSignature> BuiltinSignatures() {
 	};
 }
 
+std::vector<ByteSignature> ExtendedSignatures() {
+	auto out = BuiltinSignatures();
+	out.push_back({"SHA-1", Hex("01 23 45 67 89 ab cd ef fe dc ba 98 76 54 32 10 f0 e1 d2 c3"), "vecteurs d'initialisation de SHA-1"});
+	out.push_back({"SHA-512", Hex("6a 09 e6 67 f3 bc c9 08 bb 67 ae 85 84 ca a7 3b 3c 6e f3 72 fe 94 f8 9b 5b 68 8c 1f 83 d9 ab 5b e0 cd 19 18 60 59 1c"), "vecteurs d'initialisation de SHA-512"});
+	out.push_back({"Base64", Ascii("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), "alphabet Base64 standard"});
+	out.push_back({"ChaCha20", Ascii("expand 32-byte k"), "constantes de quart de tour ChaCha20/Salsa20"});
+	out.push_back({"BLAKE2b-IV", Hex("08 c9 bc f3 67 e6 09 6a 3b a7 ca 84 85 ae 67 bb 2b f8 94 fe 72 f3 6e 3c f1 36 1d 5f 3a f5 4f a5"), "IV de BLAKE2b"});
+	out.push_back({"BLAKE2s-IV", Hex("67 e6 09 6a 85 ae 67 bb 72 f3 6e 3c 3a f5 4f a5 7f 52 0e 51 8c 68 05 9b ab d9 83 1f 19 cd e0 5b"), "IV de BLAKE2s"});
+	out.push_back({"XXH64", Hex("9e 37 79 b9 7f 4a 7c 15 c2 b2 ae 3d 27 4e eb 4f 16 56 67 b1 9e 37 79 f9 85 eb ca 77 c2 b2 ae 63"), "constantes de hachage XXH64"});
+	// Table CRC-32 IEEE (polynôme réfléchi 0xEDB88320).
+	std::vector<uint8_t> crc;
+	crc.reserve(256 * 4);
+	for (uint32_t i = 0; i < 256; ++i) {
+		uint32_t c = i;
+		for (int k = 0; k < 8; ++k)
+			c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+		crc.push_back(uint8_t(c));
+		crc.push_back(uint8_t(c >> 8));
+		crc.push_back(uint8_t(c >> 16));
+		crc.push_back(uint8_t(c >> 24));
+	}
+	out.push_back({"CRC32", std::move(crc), "table CRC-32 IEEE (0xEDB88320)"});
+	return out;
+}
+
 std::vector<ByteSignatureMatch> SearchSignatures(const uint8_t *data, size_t size, const std::vector<ByteSignature> &signatures) {
 	std::vector<ByteSignatureMatch> out;
 	for (const ByteSignature &sig : signatures) {
-		if (sig.bytes.empty())
+		if (sig.bytes.empty() || sig.bytes.size() > size)
 			continue;
 		const uint8_t *it = std::search(data, data + size, sig.bytes.begin(), sig.bytes.end());
-		while (it != data + size) {
+		size_t matches = 0;
+		while (it != data + size && matches < 1000) {
 			ByteSignatureMatch m;
 			m.name = sig.name;
 			m.description = sig.description;
 			m.offset = uint64_t(it - data);
 			out.push_back(std::move(m));
+			++matches;
+			if (size_t(data + size - it) <= sig.bytes.size())
+				break;
 			it = std::search(it + 1, data + size, sig.bytes.begin(), sig.bytes.end());
 		}
 	}
@@ -87,6 +118,13 @@ std::vector<ByteSignatureMatch> SearchSignatures(const Elf &elf, const std::vect
 				m.address = s.address + (m.offset - s.offset);
 				break;
 			}
+	return out;
+}
+
+std::vector<ByteSignatureMatch> SearchSignatures(const Binary &binary, const std::vector<ByteSignature> &signatures) {
+	auto out = SearchSignatures(binary.Raw().data(), binary.Raw().size(), signatures);
+	for (ByteSignatureMatch &m : out)
+		m.address = binary.OffsetToAddress(m.offset);
 	return out;
 }
 

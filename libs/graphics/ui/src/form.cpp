@@ -490,7 +490,7 @@ Form::ItemEvent Form::Item(std::string_view label, const ItemOptions &o) {
 				row.Child(o.iconColor.a ? icon.Color(o.iconColor) : icon);
 			}
 			row.Child(ui::Text(text).FontSize(13.f).Ellipsis().Grow().MinWidth(0.f).PassThrough());
-			row.Id(Name(id)).OnMouseEvent([s](const PointerEvent &e) {
+			row.Id(Name(id)).CursorAt([](sdl3::FPoint) { return sdl3::SystemCursor::POINTER; }).OnMouseEvent([s](const PointerEvent &e) {
 				if (e.kind == PointerEvent::Kind::Click && e.button == sdl3::MouseButton::Left) {
 					s->clicked = true;
 					s->mods = e.mods;
@@ -512,7 +512,7 @@ int Form::Swatch(std::string_view name, Color color, bool selected, std::string_
 	const auto s = Share(id);
 	Add(Signature{id}.Add(Tint(color)).Add(selected).Add(size).Add(tooltip).value, [s, id, color, selected, size, tip = std::string(tooltip)] {
 		WidgetBuilder w = Box().Id(Name(id)).Class("swatch").Width(size).Height(size).Shrink(0.f).Background(color).BorderRadius(math::Corners{4.f})
-			.Border(math::Sides{selected ? 2.f : 1.f}, selected ? Color{255, 255, 255, 255} : Color{255, 255, 255, 40}).OnMouseEvent([s](const PointerEvent &e) {
+			.Border(math::Sides{selected ? 2.f : 1.f}, selected ? Color{255, 255, 255, 255} : Color{255, 255, 255, 40}).CursorAt([](sdl3::FPoint) { return sdl3::SystemCursor::POINTER; }).OnMouseEvent([s](const PointerEvent &e) {
 				if (e.kind == PointerEvent::Kind::Click)
 					s->picked = e.button == sdl3::MouseButton::Right ? 2 : 1;
 			});

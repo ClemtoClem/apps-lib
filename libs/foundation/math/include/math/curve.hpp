@@ -2,7 +2,7 @@
 /**
  * @file curve.hpp
  * @brief Courbe d'animation à clés 1D : clés triées par position, interpolation
- *        Constante (créneau) / Linéaire / Cubique (Hermite). Échantillonnage à cache de
+ *        Constante (créneau) / Linéaire / Cubique (Hermite) / Lissée / Exponentielle. Échantillonnage à cache de
  *        segment pour les lectures consécutives (comme le `Curve` de Fyrox).
  *
  *   math::Curve c;
@@ -12,6 +12,7 @@
  *   const float v = c.ValueAt(0.5f, hint);   // interpolation cubique de Hermite
  */
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -22,6 +23,8 @@ enum class CurveKeyKind : uint8_t {
 	Constant, ///< créneau : conserve la valeur de gauche
 	Linear,	  ///< interpolation linéaire
 	Cubic,	  ///< Hermite : tangentes gauche/droite (pentes, dérivée valeur/location)
+	Smooth,	  ///< lissée : départ et arrivée à pente nulle (« smoothstep »)
+	Exponential, ///< rapport constant par unité de position (volumes, fréquences) ; linéaire si une valeur est nulle ou si les signes diffèrent
 };
 
 /// Clé d'une courbe : valeur à la position `location` (croissante dans la courbe).
@@ -31,6 +34,27 @@ struct CurveKey {
 	CurveKeyKind kind = CurveKeyKind::Linear;
 	float leftTangent = 0.f;  ///< pente entrante (Cubic uniquement)
 	float rightTangent = 0.f; ///< pente sortante (Cubic uniquement)
+};
+
+/// Passage d'une courbe rejoué en boucle : `[0, to)` une fois, puis `[from, to)` sans fin. Lu avant 0,
+/// il se répète aussi. Inactif si `to <= from` : les positions sont rendues telles quelles.
+struct RepeatZone {
+	int64_t from = 0, to = 0;
+
+	[[nodiscard]] bool Active() const noexcept { return to > from; }
+	/// Position de la courbe jouée en `at`.
+	[[nodiscard]] double Fold(double at) const noexcept {
+		if (!Active() || (at >= 0.0 && at < double(to)))
+			return at;
+		const double length = double(to - from), inside = std::fmod(at - double(from), length);
+		return double(from) + (inside < 0.0 ? inside + length : inside);
+	}
+	/// Comme `Fold`, juste avant `at` : au raccord, la fin du motif plutôt que son début.
+	[[nodiscard]] double FoldBefore(double at) const noexcept {
+		const double inside = Fold(at);
+		return inside != at && inside == double(from) ? double(to) : inside;
+	}
+	bool operator==(const RepeatZone &) const = default;
 };
 
 /// Courbe 1D. Les clés restent triées par `location` ; l'échantillonnage hors bornes
@@ -84,6 +108,11 @@ private:
 		switch (a.kind) {
 			case CurveKeyKind::Constant: return a.value;
 			case CurveKeyKind::Linear: return a.value + (b.value - a.value) * t;
+			case CurveKeyKind::Smooth: return a.value + (b.value - a.value) * t * t * (3.f - 2.f * t);
+			case CurveKeyKind::Exponential:
+				if (a.value * b.value > 0.f)
+					return a.value * std::pow(b.value / a.value, t);
+				return a.value + (b.value - a.value) * t;
 			case CurveKeyKind::Cubic: {
 				const float rb = b.kind == CurveKeyKind::Cubic ? b.leftTangent : 0.f;
 				const float t2 = t * t, t3 = t2 * t;

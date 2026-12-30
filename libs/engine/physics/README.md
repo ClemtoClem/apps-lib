@@ -26,7 +26,8 @@ Un corps se configure par ses champs : `center`, `half` (demi-dimensions d'une b
 `stepHeight` (> 0 : franchit les marches de cette hauteur sans sauter), `gravityScale`
 (0 : flottabilité neutre, poisson), `drag` (frein du milieu, 1/s), `dynamic`
 (faux : immobile, placé par l'application), `ghost` (traversable : signale seulement ses
-contacts), `enabled`. Après le pas : `grounded` et `touching` (propriétaires touchés).
+contacts), `ignoreUser` (propriétaire dont les corps sont traversés : un objet porté et son porteur),
+`enabled`. Après le pas : `grounded` et `touching` (propriétaires touchés).
 
 ## Exemple
 

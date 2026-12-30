@@ -1,7 +1,7 @@
 [module]
 name = "audio"
 version = "1.0.0"
-description = "Audio signal processing without I/O: band-limited oscillators (PolyBLEP), windows, radix-2 FFT, magnitude spectrum, RMS/peak metering, RBJ biquad filters, soft clipping, delay line, Schroeder reverb, analysis ring buffer, colored noise, smoothed parameters, envelopes, gliding voices and voice pools, constant-power panning, peak limiter"
+description = "Audio signal processing and real-time music engine without I/O: oscillators, filters, FFT, effects, voices, automatable parameters, instruments (polyphonic synth, drums, mono lead, sampler, SoundFont 2 player), .sf2 bank reading and writing, effect racks, runtime registry of effects and instruments, partitioned convolution, oversampling, latency-compensated mixing graph, sample-accurate sequencer, lock-free commands, meters (peak, RMS, LUFS), microphone capture processor (lock-free ring, gain, noise gate), 3D spatialization (distance, ILD, ITD, occlusion low-pass, radio) and 3D acoustic field measurement with physics occlusion, deterministic offline rendering and WAV encoding"
 type = "static"            # static | shared | header-only
 language = "c++"
 
@@ -13,7 +13,7 @@ public = ["include"]
 private = ["src"]
 
 [dependencies]
-modules = ["foundation.core"]
+modules = ["foundation.core", "foundation.math", "engine.physics"]
 pkg_config = []
 system = []
 

@@ -5,7 +5,8 @@
  *
  * Chaque image, l'application empile ses dessins puis appelle `Render`, qui :
  *  1. téléverse toutes les instances et tous les segments de l'image en une passe de copie ;
- *  2. rend la carte d'ombre du soleil (projection orthographique, PCF 3×3) ;
+ *  2. rend la carte d'ombre du soleil (projection orthographique, PCF 3×3) et l'atlas d'ombres
+ *     des spots qui en portent (`SpotLight::castShadow`, une case par spot) ;
  *  3. dessine le ciel, les maillages opaques, les segments puis les transparents (triés
  *     de l'arrière vers l'avant) dans la `RenderTarget3D`.
  * Tous les maillages sont instanciés : un `Draw` est une instance, `DrawInstances` en
@@ -50,12 +51,21 @@ struct MeshInstance {
 };
 static_assert(sizeof(MeshInstance) == 80);
 
-/// Extrémité de segment : position du monde, couleur sRGB 8 bits.
-struct LineVertex {
-	math::FVector3 position;
-	uint8_t r, g, b, a;
+/// Aspect d'un segment : couleur d'écran (sRGB) mélangée selon `a`, épaisseur en pixels de la cible.
+struct LineStyle {
+	uint8_t r = 255, g = 255, b = 255, a = 255;
+	float width = 1.f;
+	bool onTop = false; ///< dessiné même derrière un objet
 };
-static_assert(sizeof(LineVertex) == 16);
+
+/// Segment tel que lu par le shader : extrémités dans le monde, couleur linéaire 8 bits.
+struct LineInstance {
+	math::FVector3 start;
+	uint8_t r, g, b, a;
+	math::FVector3 end;
+	float width; ///< négative : par-dessus tout
+};
+static_assert(sizeof(LineInstance) == 32);
 
 /// Bloc d'éclairage tel que lu par les shaders (std140, uniquement des vec4).
 struct LightBlock {
@@ -63,6 +73,9 @@ struct LightBlock {
 	math::FVector4 pointPos[kMaxPointLights], pointColor[kMaxPointLights];
 	math::FVector4 spotPos[kMaxSpotLights], spotDir[kMaxSpotLights], spotColor[kMaxSpotLights];
 	math::FVector4 water0, water1; // milieu sous-marin (voir lights.glsl)
+	math::FVector4 pointMin[kMaxPointLights], pointMax[kMaxPointLights]; // pièce éclairée par la lampe
+	math::FMatrix4 spotMatrix[kMaxSpotLights];
+	math::FVector4 spotShadow, spotAtlas;
 };
 
 /// Remplit le bloc d'éclairage (lumières en surnombre ignorées, directions normalisées).
@@ -139,19 +152,30 @@ public:
 	/// Boîte englobante du maillage (repère de l'objet).
 	[[nodiscard]] math::FAABB Bounds(MeshId mesh) const noexcept;
 	/// Texture RGBA 8 bits (`width`×`height`×4 octets), mipmaps, répétée ; 0 en cas d'échec.
-	[[nodiscard]] TextureId CreateTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height);
+	/// `srgb` : couleurs d'écran (photo, dessin), converties en linéaire à la lecture.
+	[[nodiscard]] TextureId CreateTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb = false);
+	/// Remplace le contenu (et la taille) d'une texture ; faux, texture inchangée, en cas d'échec.
+	bool ReplaceTexture(TextureId id, std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb = false);
+	/// Libère une texture ; son identifiant sera réutilisé par un prochain `CreateTexture`.
+	void ReleaseTexture(TextureId id);
 
 	// ── Dessins de l'image (consommés par Render) ────────────────────────
 	void Draw(MeshId mesh, const math::FMatrix4 &model, const Material &material, const math::FVector4 &tint = {1.f, 1.f, 1.f, 1.f});
 	void DrawInstances(MeshId mesh, const Material &material, std::span<const MeshInstance> instances);
+	/// Segment lissé d'épaisseur constante à l'écran, testé en profondeur (sauf `onTop`). Les segments
+	/// se recouvrent dans l'ordre des appels : un trait large puis un plus fin donnent un liseré.
+	void Line(const math::FVector3 &a, const math::FVector3 &b, const LineStyle &style);
+	/// Segment d'un pixel ; couleur d'écran (sRGB), mélangée selon `alpha`.
 	void Line(const math::FVector3 &a, const math::FVector3 &b, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha = 255);
 	/// Segment pointillé : traits de `dash`, espaces de `gap` (unités du monde).
+	void DashedLine(const math::FVector3 &a, const math::FVector3 &b, float dash, float gap, const LineStyle &style);
 	void DashedLine(const math::FVector3 &a, const math::FVector3 &b, float dash, float gap, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha = 255);
 	/// Grille au sol (plan Y = `y`) de `halfSize` de demi-côté, une ligne tous les `step`.
 	void Grid(float halfSize, float step, float y = 0.f, uint8_t gray = 110, uint8_t alpha = 90);
 	/// Repère X (rouge), Y (vert), Z (bleu) de longueur `length` en `origin`.
 	void Axes(const math::FVector3 &origin, float length);
 	/// Arêtes d'une boîte transformée.
+	void WireBox(const math::FAABB &box, const math::FMatrix4 &model, const LineStyle &style);
 	void WireBox(const math::FAABB &box, const math::FMatrix4 &model, uint8_t r, uint8_t g, uint8_t b);
 
 	/// Rend les dessins empilés dans `target` (passes enregistrées dans `cmd`), puis vide la pile.
@@ -180,12 +204,18 @@ private:
 
 	Renderer3D() = default;
 	bool Init(sdl3::GpuDevice &device, uint32_t shadowMapSize);
+	/// Texture prête à lire (contenu et mipmaps envoyés) ; vide en cas d'échec.
+	[[nodiscard]] sdl3::GpuTexture MakeTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb);
 	bool UploadFrameData(sdl3::GpuCommandBuffer &cmd);
 	void DrawItems(sdl3::GpuRenderPass &pass, sdl3::GpuCommandBuffer &cmd, std::span<const DrawItem *const> items, bool shadowPass);
 	/// (Re)crée les textures de post-traitement (bloom, rayons) à la taille de la cible.
 	bool ResizePost(int width, int height);
 	void Bloom(sdl3::GpuCommandBuffer &cmd, sdl3::GpuTexture &hdr, const Post &post);
 	void Rays(sdl3::GpuCommandBuffer &cmd, const math::FVector2 &sunScreen);
+	/// Atlas d'ombres des spots (créé au premier usage) ; faux en cas d'échec.
+	bool EnsureSpotShadows();
+	/// Occlusion ambiante de l'image d'après sa profondeur (`m_ambientTex`).
+	void Ambient(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, const Camera3D &camera, const AmbientOcclusion &ambient);
 	/// Résout l'anticrénelage temporel dans l'historique courant de `target` ; rend la
 	/// texture HDR à utiliser ensuite (bloom, rayons, composite).
 	sdl3::GpuTexture &Temporal(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, const math::FMatrix4 &viewProj, const Post &post,
@@ -195,19 +225,24 @@ private:
 	SDL_GPUTextureFormat m_depthFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
 	bool m_depthSampleable = false;
 	sdl3::GpuGraphicsPipeline m_opaque, m_opaqueTwoSided, m_transparent, m_additive, m_shadow, m_sky, m_lines;
-	sdl3::GpuGraphicsPipeline m_bloomDown, m_bloomUp, m_rays, m_post, m_taa;
+	sdl3::GpuGraphicsPipeline m_bloomDown, m_bloomUp, m_rays, m_post, m_taa, m_ambient;
 	sdl3::GpuSampler m_linear, m_shadowSampler, m_clamp, m_point;
 	sdl3::GpuTexture m_shadowMap;
 	uint32_t m_shadowSize = 0;
+	SDL_GPUTextureFormat m_shadowFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+	sdl3::GpuTexture m_spotShadows; // atlas 2×2 (vide tant qu'aucun spot ne porte d'ombre)
+	uint32_t m_spotShadowSize = 0;
+	sdl3::GpuTexture m_ambientTex; // occlusion ambiante (demi-résolution)
 	std::vector<GpuMesh> m_meshes;		   // MeshId - 1
 	std::vector<sdl3::GpuTexture> m_textures; // TextureId (0 : blanche)
+	std::vector<TextureId> m_freeTextures;	   // identifiants libérés
 	std::vector<sdl3::GpuTexture> m_bloom;	// chaîne de bloom (taille décroissante)
 	sdl3::GpuTexture m_raysTex;			   // rayons de lumière (demi-résolution)
 	int m_postW = 0, m_postH = 0;
 
 	std::vector<DrawItem> m_items;
 	std::vector<MeshInstance> m_instances;
-	std::vector<LineVertex> m_lineVertices;
+	std::vector<LineInstance> m_lineInstances;
 	sdl3::GpuBuffer m_instanceBuffer, m_lineBuffer;
 	sdl3::GpuTransferBuffer m_staging;
 	uint32_t m_instanceCapacity = 0, m_lineCapacity = 0, m_stagingCapacity = 0;

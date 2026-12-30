@@ -407,6 +407,68 @@ TEST(Gpu_ShadowFallsAwayFromSun) {
 	CHECK(shadowSide * 2 < beside);
 }
 
+TEST(Gpu_BumpFollowsTextureHeight) {
+	auto sdl = sdl3::SdlContext::Create(sdl3::initFlags::VIDEO);
+	if (!sdl)
+		SKIP("SDL vidéo indisponible");
+	auto device = sdl3::GpuDevice::Create(SDL_GPU_SHADERFORMAT_SPIRV);
+	if (!device)
+		SKIP("aucun device SDL_GPU SPIR-V");
+	auto renderer = sdl3::Renderer3D::Create(device.Value(), 256);
+	REQUIRE(renderer != nullptr);
+	const sdl3::MeshId plane = renderer->Upload(sdl3::MeshData::Plane(10.f, 10.f));
+	// Rampe : la hauteur (alpha) croît avec u.
+	const auto ramp = [](bool rising) {
+		std::vector<uint8_t> px;
+		for (int row = 0; row < 64; ++row)
+			for (int i = 0; i < 64; ++i) {
+				const uint8_t v = uint8_t(80 + (rising ? i : 63 - i));
+				px.insert(px.end(), {128, 128, 128, v});
+			}
+		return px;
+	};
+	const sdl3::TextureId texture = renderer->CreateTexture(ramp(true), 64, 64);
+	REQUIRE(texture != 0);
+	sdl3::RenderTarget3D target;
+	REQUIRE(target.Resize(*renderer, nullptr, 64, 64));
+	sdl3::Camera3D cam;
+	cam.position = {0.f, 6.f, 0.f};
+	cam.target = {};
+	cam.up = {0.f, 0.f, -1.f};
+	const auto center = [&](float bump, float lightX) {
+		sdl3::Material m = sdl3::Material::Plastic({0.8f, 0.8f, 0.8f}, 0.9f);
+		m.texture = texture;
+		m.bump = bump;
+		sdl3::Lighting lighting;
+		lighting.sun.direction = {lightX, -1.f, 0.f};
+		lighting.sun.castShadow = false;
+		lighting.sun.intensity = 1.5f;
+		lighting.environment.intensity = 0.1f;
+		renderer->Draw(plane, math::FMatrix4::Identity(), m);
+		auto cmd = device.Value().AcquireCommandBuffer();
+		renderer->Render(cmd, target, cam, lighting);
+		if (!cmd.Submit())
+			return -1;
+		const std::vector<uint8_t> px = target.ReadPixels(device.Value());
+		return px.empty() ? -1 : int(px[size_t(32 * 64 + 32) * 4]);
+	};
+	const int flat = center(1e-6f, 1.f), west = center(20.f, 1.f), east = center(20.f, -1.f);
+	CHECK(std::abs(flat - center(1e-6f, -1.f)) <= 2); // sans relief : symétrique
+	CHECK(std::abs(west - east) > 20);				// le relief penche d'un côté
+	CHECK((west > flat) != (east > flat));
+	// Texture remplacée par la rampe inverse : l'effet s'inverse. Libérée : texture blanche.
+	REQUIRE(renderer->ReplaceTexture(texture, ramp(false), 64, 64));
+	CHECK((center(20.f, 1.f) > flat) != (west > flat));
+	renderer->ReleaseTexture(texture);
+	CHECK(!renderer->ReplaceTexture(texture, ramp(true), 64, 64));
+	CHECK(center(0.f, 1.f) > flat);
+	// Identifiant réutilisé ; mêmes octets lus comme couleurs d'écran : plus sombres en linéaire.
+	CHECK_EQ(renderer->CreateTexture(ramp(true), 64, 64, true), texture);
+	const int screen = center(1e-6f, 1.f);
+	CHECK(screen > 0);
+	CHECK(screen < flat);
+}
+
 TEST(Camera_OrthographicRays) {
 	sdl3::Camera3D cam;
 	cam.position = {0.f, 0.f, 10.f};
@@ -449,4 +511,194 @@ TEST(Gpu_ReplaceReleaseAndDashes) {
 	renderer->Render(cmd, target, cam, lighting);
 	REQUIRE(cmd.Submit());
 	CHECK_EQ(renderer->Stats().lines, 10u); // 10 m en traits de 0,5 m et espaces de 0,5 m
+}
+
+TEST(Gpu_DarkLinesDarkenBrightFaces) {
+	auto sdl = sdl3::SdlContext::Create(sdl3::initFlags::VIDEO);
+	if (!sdl)
+		SKIP("SDL vidéo indisponible");
+	auto device = sdl3::GpuDevice::Create(SDL_GPU_SHADERFORMAT_SPIRV);
+	if (!device)
+		SKIP("aucun device SDL_GPU SPIR-V");
+	auto renderer = sdl3::Renderer3D::Create(device.Value(), 256);
+	REQUIRE(renderer != nullptr);
+	const sdl3::MeshId plane = renderer->Upload(sdl3::MeshData::Plane(10.f, 10.f));
+	sdl3::RenderTarget3D target;
+	REQUIRE(target.Resize(*renderer, nullptr, 64, 64));
+	sdl3::Camera3D cam;
+	cam.position = {0.f, 6.f, 0.f};
+	cam.target = {};
+	cam.up = {0.f, 0.f, -1.f};
+	const auto darkest = [&](bool line) { // canal rouge le plus sombre autour du centre
+		sdl3::Lighting lighting;
+		lighting.sun.castShadow = false;
+		renderer->Draw(plane, math::FMatrix4::Identity(), sdl3::Material::Plastic({0.9f, 0.9f, 0.9f}, 0.9f));
+		if (line)
+			renderer->Line({-4.f, 0.01f, 0.f}, {4.f, 0.01f, 0.f}, {.r = 20, .g = 20, .b = 24, .width = 2.f}); // à cheval sur deux lignes de pixels
+		auto cmd = device.Value().AcquireCommandBuffer();
+		renderer->Render(cmd, target, cam, lighting);
+		if (!cmd.Submit())
+			return -1;
+		const std::vector<uint8_t> px = target.ReadPixels(device.Value());
+		int low = px.empty() ? -1 : 255;
+		for (size_t y = 28; !px.empty() && y < 36; ++y)
+			low = std::min(low, int(px[(y * 64 + 32) * 4]));
+		return low;
+	};
+	const int bare = darkest(false);
+	CHECK(bare > 100);
+	CHECK(darkest(true) < bare / 2);
+}
+
+TEST(Gpu_LineWidthAndOnTop) {
+	auto sdl = sdl3::SdlContext::Create(sdl3::initFlags::VIDEO);
+	if (!sdl)
+		SKIP("SDL vidéo indisponible");
+	auto device = sdl3::GpuDevice::Create(SDL_GPU_SHADERFORMAT_SPIRV);
+	if (!device)
+		SKIP("aucun device SDL_GPU SPIR-V");
+	auto renderer = sdl3::Renderer3D::Create(device.Value(), 256);
+	REQUIRE(renderer != nullptr);
+	const sdl3::MeshId plane = renderer->Upload(sdl3::MeshData::Plane(10.f, 10.f));
+	sdl3::RenderTarget3D target;
+	REQUIRE(target.Resize(*renderer, nullptr, 64, 64));
+	// Lignes sombres de la colonne centrale : épaisseur mesurée à l'écran d'un trait placé à `y`.
+	const auto thickness = [&](const sdl3::Camera3D &cam, float y, float width, bool onTop) {
+		sdl3::Lighting lighting;
+		lighting.sun.castShadow = false;
+		lighting.post.bloomStrength = lighting.post.raysStrength = lighting.post.vignette = 0.f;
+		lighting.post.fxaa = false;
+		renderer->Draw(plane, math::FMatrix4::Identity(), sdl3::Material::Plastic({0.9f, 0.9f, 0.9f}, 0.9f));
+		renderer->Line({-4.f, y, 0.f}, {4.f, y, 0.f}, {.r = 0, .g = 0, .b = 0, .width = width, .onTop = onTop});
+		auto cmd = device.Value().AcquireCommandBuffer();
+		renderer->Render(cmd, target, cam, lighting);
+		if (!cmd.Submit())
+			return -1;
+		const std::vector<uint8_t> px = target.ReadPixels(device.Value());
+		int dark = px.empty() ? -1 : 0;
+		for (size_t row = 0; !px.empty() && row < 64; ++row)
+			dark += px[(row * 64 + 32) * 4] < 90;
+		return dark;
+	};
+	sdl3::Camera3D cam;
+	cam.position = {0.f, 6.f, 0.f};
+	cam.target = {};
+	cam.up = {0.f, 0.f, -1.f};
+	for (const bool orthographic : {false, true}) {
+		cam.orthographic = orthographic;
+		cam.orthoHeight = 6.f;
+		const int thin = thickness(cam, 0.f, 2.f, false), wide = thickness(cam, 0.f, 10.f, false); // posé sur la face
+		CHECK(thin >= 1);
+		CHECK(thin <= 3);
+		CHECK(wide >= 9);
+		CHECK(wide <= 11);
+		CHECK_EQ(thickness(cam, -1.f, 10.f, false), 0); // sous la face : caché…
+		CHECK(thickness(cam, -1.f, 10.f, true) >= 9);	// … sauf « toujours visible »
+	}
+	// Une extrémité derrière la caméra ne fait pas disparaître le trait.
+	cam.orthographic = false;
+	cam.position = {0.f, 1.f, 0.f};
+	cam.target = {4.f, 0.f, 0.f};
+	cam.up = {0.f, 1.f, 0.f};
+	renderer->Draw(plane, math::FMatrix4::Identity(), sdl3::Material::Plastic({0.9f, 0.9f, 0.9f}, 0.9f));
+	renderer->Line({-50.f, 0.f, 0.f}, {50.f, 0.f, 0.f}, {.r = 0, .g = 0, .b = 0, .width = 6.f});
+	sdl3::Lighting lighting;
+	auto cmd = device.Value().AcquireCommandBuffer();
+	renderer->Render(cmd, target, cam, lighting);
+	REQUIRE(cmd.Submit());
+	const std::vector<uint8_t> px = target.ReadPixels(device.Value());
+	REQUIRE(!px.empty());
+	int dark = 0;
+	for (size_t row = 34; row < 64; ++row)
+		dark += px[(row * 64 + 32) * 4] < 90;
+	CHECK(dark > 20);
+}
+
+TEST(Spot_ShadowProjectionCoversTheCone) {
+	sdl3::SpotLight spot;
+	spot.position = {1.f, 3.f, 2.f};
+	spot.direction = {0.f, -1.f, 0.f}; // à la verticale : le repère reste défini
+	spot.angle = 0.5f;
+	spot.range = 8.f;
+	const math::FMatrix4 m = sdl3::SpotViewProjection(spot);
+	const auto project = [&](const math::FVector3 &p) {
+		const math::FVector4 c = m * math::FVector4{p, 1.f};
+		return math::FVector3{c.x / c.w, c.y / c.w, c.z / c.w};
+	};
+	const math::FVector3 axis = project({1.f, 0.f, 2.f});
+	CHECK_NEAR(axis.x, 0.f, 1e-4f);
+	CHECK_NEAR(axis.y, 0.f, 1e-4f);
+	CHECK(axis.z > 0.f && axis.z < 1.f);
+	const float edge = 3.f * std::tan(0.5f); // bord du cône au sol
+	const math::FVector3 side = project({1.f + edge, 0.f, 2.f});
+	CHECK(std::max(std::abs(side.x), std::abs(side.y)) < 1.f);
+}
+
+TEST(Gpu_SpotShadowBoxedLampAndAmbientOcclusion) {
+	auto sdl = sdl3::SdlContext::Create(sdl3::initFlags::VIDEO);
+	if (!sdl)
+		SKIP("SDL vidéo indisponible");
+	auto device = sdl3::GpuDevice::Create(SDL_GPU_SHADERFORMAT_SPIRV);
+	if (!device)
+		SKIP("aucun device SDL_GPU SPIR-V");
+	auto renderer = sdl3::Renderer3D::Create(device.Value(), 1024);
+	REQUIRE(renderer != nullptr);
+	const sdl3::MeshId plane = renderer->Upload(sdl3::MeshData::Plane(10.f, 10.f)), cube = renderer->Upload(sdl3::MeshData::Cube());
+	sdl3::RenderTarget3D target;
+	REQUIRE(target.Resize(*renderer, nullptr, 96, 96));
+	sdl3::Camera3D cam; // vue plongeante : x vers la droite, z vers le bas
+	cam.position = {0.f, 8.f, 0.f};
+	cam.target = {};
+	cam.up = {0.f, 0.f, -1.f};
+	sdl3::Lighting dark;
+	dark.sun.intensity = 0.f;
+	dark.environment.intensity = 0.f;
+	dark.environment.drawSky = false;
+	dark.post.bloomStrength = dark.post.raysStrength = dark.post.vignette = 0.f;
+	dark.post.fxaa = dark.post.dither = false;
+	const auto shoot = [&](const sdl3::Lighting &lighting) {
+		const sdl3::Material white = sdl3::Material::Plastic({0.8f, 0.8f, 0.8f}, 0.9f);
+		renderer->Draw(plane, math::FMatrix4::Identity(), white);
+		renderer->Draw(cube, math::FMatrix4::Translation({0.f, 0.5f, 0.f}), white);
+		auto cmd = device.Value().AcquireCommandBuffer();
+		renderer->Render(cmd, target, cam, lighting);
+		return cmd.Submit() ? target.ReadPixels(device.Value()) : std::vector<uint8_t>{};
+	};
+	const auto at = [&](const std::vector<uint8_t> &px, float x, float z) { // point du sol
+		const float scale = 48.f / (8.f * std::tan(cam.fovY * 0.5f));
+		return int(px[(size_t(48.f + z * scale) * 96 + size_t(48.f + x * scale)) * 4]);
+	};
+	// Lampe rasante venue de la gauche : le cube porte son ombre à droite, pas devant ni à côté.
+	sdl3::Lighting torch = dark;
+	torch.spots.push_back({.position = {-3.5f, 1.4f, 0.f}, .direction = {1.f, -0.3f, 0.f}, .intensity = 60.f, .range = 12.f, .angle = 0.7f});
+	const auto open = shoot(torch);
+	torch.spots[0].castShadow = true;
+	const auto shaded = shoot(torch);
+	REQUIRE(!open.empty() && !shaded.empty());
+	CHECK(at(open, 1.3f, 0.f) > 30);
+	CHECK(at(shaded, 1.3f, 0.f) < at(open, 1.3f, 0.f) / 3);
+	CHECK_NEAR(float(at(shaded, -1.2f, 0.f)), float(at(open, -1.2f, 0.f)), 3.f); // devant le cube
+	CHECK_NEAR(float(at(shaded, 1.3f, 2.f)), float(at(open, 1.3f, 2.f)), 3.f);	  // à côté de l'ombre
+	// Lampe enfermée dans une pièce qui s'arrête à x = 1 : noir au-delà.
+	sdl3::Lighting lamp = dark;
+	lamp.points.push_back({.position = {0.f, 2.5f, 1.5f}, .intensity = 30.f, .range = 9.f, .box = {{-3.f, -0.5f, -3.f}, {1.f, 3.f, 3.f}}});
+	const auto boxed = shoot(lamp);
+	lamp.points[0].box = {};
+	const auto free = shoot(lamp);
+	REQUIRE(!boxed.empty() && !free.empty());
+	CHECK_NEAR(float(at(boxed, 0.6f, 1.5f)), float(at(free, 0.6f, 1.5f)), 2.f);
+	CHECK(at(free, 1.6f, 1.5f) > 60);
+	CHECK(at(boxed, 1.6f, 1.5f) < 3);
+	// Occlusion ambiante : le sol s'assombrit au pied du cube, pas au loin.
+	if (renderer->DepthSampleable()) {
+		sdl3::Lighting sky = dark;
+		sky.environment.intensity = 0.8f;
+		sky.exposure = 5.f;
+		const auto flat = shoot(sky);
+		sky.post.ambient = {.strength = 1.f, .radius = 1.6f}; // le dessus du cube (1 m) reste à portée
+		const auto shadedCorner = shoot(sky);
+		REQUIRE(!flat.empty() && !shadedCorner.empty());
+		CHECK(at(shadedCorner, 0.9f, 0.f) < at(flat, 0.9f, 0.f) - 4);
+		CHECK(std::abs(at(shadedCorner, 2.6f, 2.f) - at(flat, 2.6f, 2.f)) <= 2);
+	}
 }

@@ -32,6 +32,7 @@
 #include <sdl3/render/canvas.hpp>
 
 #include "code_editor.hpp"
+#include "cursor.hpp"
 #include "text_edit.hpp"
 #include <sdl3/core/events_manager.hpp>
 
@@ -310,8 +311,11 @@ public:
 	/// Centroïde du geste en coordonnées fenêtre (logiques).
 	[[nodiscard]] float GestureCenterX() const noexcept { return m_gesture.center.x * m_canvas->Width(); }
 	[[nodiscard]] float GestureCenterY() const noexcept { return m_gesture.center.y * m_canvas->Height(); }
-	/// Curseur système à afficher (appelé à chaque image, appliqué si différent).
-	void SetCursor(sdl3::SystemCursor cursor) noexcept;
+	/// Curseur système voulu pour cette image, à redemander tant qu'il le faut : `End` l'applique, et
+	/// remet le curseur par défaut quand personne n'a rien demandé. Les widgets choisissent le leur
+	/// (voir `Interact`) ; cet appel l'emporte sur le survol, mais pas sur un autre widget tenu.
+	/// `held` : geste en cours, qui l'emporte sur tout ce que la souris survole en passant.
+	void SetCursor(sdl3::SystemCursor cursor, bool held = false) noexcept;
 	[[nodiscard]] bool Shift() const noexcept { return KeyboardActive() && m_events->Shift(); }
 	[[nodiscard]] bool Ctrl() const noexcept { return KeyboardActive() && m_events->Ctrl(); }
 	[[nodiscard]] bool Alt() const noexcept { return KeyboardActive() && m_events->Alt(); }
@@ -503,11 +507,14 @@ public:
 	// ── Notifications ────────────────────────────────────────────────────
 	void Notify(std::string text, Color c = {0, 0, 0, 0}, float seconds = 3.f);
 	void DrawNotifications(float dt, float topOffset = 12.f);
+	/// Textes des notifications affichées, de la plus ancienne à la plus récente.
+	[[nodiscard]] std::vector<std::string> Notifications() const;
 
 	struct Interaction {
 		bool hovered = false, held = false, leftClicked = false, rightClicked = false, doubleClicked = false;
 	};
-	Interaction Interact(Id id, const Rect &r);
+	/// Souris sur un widget. `cursor` : celui qu'il montre, survolé ou tenu (`DEFAULT` : la flèche).
+	Interaction Interact(Id id, const Rect &r, sdl3::SystemCursor cursor = sdl3::SystemCursor::POINTER);
 	[[nodiscard]] bool MouseIn(const Rect &r) const noexcept;
 
 private:
@@ -551,7 +558,15 @@ private:
 	sdl3::Gesture m_gesture{};            ///< geste multi-doigts de l'image (copie)
 	bool m_gestureZoom = false;           ///< pincement → zoom autorisé
 	bool m_gestureRotate = false;         ///< rotation autorisée
-	int m_lastCursor = -1;                ///< dernier curseur système posé
+	/// Origine du curseur voulu, de la moins à la plus prioritaire.
+	enum class CursorRank : uint8_t { None, Text, Hover, Explicit, Held, ExplicitHeld };
+	void WantCursor(sdl3::SystemCursor cursor, CursorRank rank) noexcept;
+	/// `Interact` d'un widget activé ; désactivé, il ne répond pas et montre le curseur interdit.
+	Interaction InteractIf(bool enabled, Id id, const Rect &r);
+	CursorClaim m_cursor;				  ///< demande auprès des autres interfaces
+	CursorRank m_cursorRank = CursorRank::None;
+	sdl3::SystemCursor m_cursorWanted = sdl3::SystemCursor::DEFAULT;
+	Id m_interacted = 0;				  ///< dernier widget soumis à `Interact`
 	bool m_touchDown = false;
 	uint64_t m_touchFinger = 0;           ///< doigt suivi (le premier posé)
 	float m_touchTravel = 0.f;

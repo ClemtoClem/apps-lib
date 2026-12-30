@@ -12,18 +12,13 @@
 
 #include <core/core.hpp>
 
+#include "binary.hpp"
 #include "disasm.hpp"
 #include "elf.hpp"
+#include "signature.hpp"
+#include "yara.hpp"
 
 namespace rea {
-
-/// Une chaîne ASCII imprimable trouvée dans une section.
-struct StringRef {
-	std::string section; ///< nom de la section (« .rodata », « .strtab »…)
-	uint64_t address = 0; ///< adresse virtuelle (0 si la section n'est pas allouée)
-	uint64_t offset = 0;  ///< décalage dans le fichier
-	std::string text;	  ///< contenu (sans le NUL final)
-};
 
 /// Extrait les chaînes ASCII imprimables (longueur ≥ `minLength`) de toutes les
 /// sections du fichier. Les chaînes sont dédupliquées par (section, offset).
@@ -75,5 +70,57 @@ BinaryIdentity DetectIdentity(const Elf &elf);
 /// Exporte le C reconstruit de toutes les fonctions : un fichier `<nom>.c` par
 /// fonction dans `directory` (créé au besoin). Rend le nombre de fichiers écrits.
 Result<size_t, String> ExportC(const std::vector<FunctionAnalysis> &functions, const std::filesystem::path &directory);
+
+// ── Analyse unifiée d'un `Binary` (tous formats) ─────────────────────────────
+
+/// Région analysée pour l'entropie (section, segment ou bloc).
+struct EntropyRegion {
+	std::string name;
+	uint64_t offset = 0;
+	uint64_t size = 0;
+	double entropy = 0.0;
+	bool executable = false;
+};
+
+/// Fonction analysée dans un binaire unifié (symbole, export, entrée ou heuristique).
+struct AnalyzedFunction {
+	std::string name;
+	uint64_t address = 0;
+	uint64_t size = 0;
+	std::string kind; ///< « symbol », « export », « entry », « heuristic », « function »
+	std::vector<Instruction> instructions;
+	std::vector<BasicBlock> blocks;
+	std::vector<uint64_t> calls;
+	std::vector<std::string> callNames;
+	std::vector<uint64_t> callers;
+	std::vector<std::string> callerNames;
+	std::vector<DataRef> dataRefs;
+	bool decompilable = false;
+};
+
+/// Résultat complet de l'analyse d'un programme compilé.
+struct BinaryAnalysis {
+	std::vector<AnalyzedFunction> functions;
+	std::vector<StringRef> strings;
+	std::vector<ByteSignatureMatch> signatures;
+	std::vector<YaraMatch> yara;
+	std::vector<EntropyRegion> entropyRegions;
+	BinaryIdentity identity;
+	double entropy = 0.0;
+	std::string packer;
+	bool highEntropy = false;
+	bool hasDebugInfo = false;
+};
+
+/// Analyse générique : chaînes, signatures, règles YARA, entropie, identité,
+/// fonctions (symboles/exports/entrée + heuristique sur binaire x86-64 stripé),
+/// graphe d'appels et références de données.
+[[nodiscard]] BinaryAnalysis AnalyzeBinary(const Binary &binary, const std::vector<YaraRule> *rules = nullptr);
+
+/// Détecte langage et chaîne d'outils pour n'importe quel format.
+[[nodiscard]] BinaryIdentity DetectIdentity(const Binary &binary);
+
+/// Exporte le C reconstruit des fonctions x86 analysées (même format que ExportC).
+[[nodiscard]] Result<size_t, String> ExportC(const BinaryAnalysis &analysis, const std::filesystem::path &directory);
 
 } // namespace rea

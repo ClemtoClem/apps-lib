@@ -52,6 +52,7 @@
 #include "ParametricPath.hpp"
 #include "ParametricShape.hpp"
 #include "PathVertex.hpp"
+#include "Pattern.hpp"
 #include "PlaneMesh.hpp"
 #include "RectangleShape.hpp"
 #include "RotateMesh.hpp"

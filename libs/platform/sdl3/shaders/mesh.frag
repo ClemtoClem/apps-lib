@@ -11,12 +11,13 @@ layout(location = 0) out vec4 outColor;
 
 layout(set = 2, binding = 0) uniform sampler2DShadow shadowMap;
 layout(set = 2, binding = 1) uniform sampler2D albedoMap;
+layout(set = 2, binding = 2) uniform sampler2DShadow spotShadowMap; // atlas 2×2 : une case par spot
 
 layout(set = 3, binding = 0) uniform Material {
     vec4 baseColor; // rgb linéaire, opacité
     vec4 params;    // métal, rugosité, sans éclairage (0/1), reçoit les ombres (0/1)
     vec4 emissive;  // rgb
-    vec4 uvScale;   // xy
+    vec4 uvScale;   // xy ; z : relief d'après l'alpha de la texture (m)
     vec4 effects;   // x : surface d'eau vue de dessous, y : reçoit les caustiques, z : triplanaire, w : translucidité
     vec4 effects2;  // x : mélange additif (le brouillard l'éteint au lieu de le teinter), y : s'efface vu par la tranche, z : liseré (bulle), w : fondu de proximité (m)
     vec4 effects3;  // rgb : couleur du couvert végétal du terrain (vUv.x = couverture)
@@ -77,6 +78,25 @@ float SunShadow(float nl) {
     for (int x = -1; x <= 1; ++x)
         for (int y = -1; y <= 1; ++y)
             sum += texture(shadowMap, vec3(uv + vec2(x, y) * texel, p.z - bias));
+    return sum / 9.0;
+}
+
+// Ombre du spot `i` : PCF 3×3 dans sa case de l'atlas (sans déborder sur la voisine).
+float SpotShadow(int i, vec3 n, float dist) {
+    if (spotShadow[i] < 0.5 || params.w < 0.5)
+        return 1.0;
+    vec4 c = spotMatrix[i] * vec4(vWorld + n * (0.004 + 0.0035 * dist), 1.0); // décalé vers l'extérieur : pas d'acné
+    if (c.w <= 0.0)
+        return 1.0;
+    vec3 p = c.xyz / c.w;
+    vec2 uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5) * 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(0.5))) || p.z >= 1.0)
+        return 1.0;
+    float texel = spotAtlas.x, sum = 0.0;
+    vec2 corner = vec2(i & 1, i >> 1) * 0.5;
+    for (int x = -1; x <= 1; ++x)
+        for (int y = -1; y <= 1; ++y)
+            sum += texture(spotShadowMap, vec3(corner + clamp(uv + vec2(x, y) * texel * 1.25, vec2(texel), vec2(0.5 - texel)), p.z - 0.0004));
     return sum / 9.0;
 }
 
@@ -174,6 +194,21 @@ vec3 Triplanar(vec3 world, vec3 n) {
          + texture(albedoMap, world.xy * s).rgb * w.z;
 }
 
+// Normale inclinée par une hauteur lue dans l'alpha de la texture (Mikkelsen, « Bump Mapping
+// Unparametrized Surfaces on the GPU ») : aucune tangente à fournir. La hauteur est relue aux
+// pixels voisins plutôt que dérivée par bloc de 2×2, sinon le relief paraît pixelisé.
+float TextureHeight(vec2 uv) { return texture(albedoMap, uv).a * uvScale.z; }
+
+vec3 BumpNormal(vec3 n, vec2 uv) {
+    vec3 px = dFdx(vWorld), py = dFdy(vWorld);
+    float h = TextureHeight(uv);
+    float hx = TextureHeight(uv + dFdx(uv)) - h, hy = TextureHeight(uv + dFdy(uv)) - h;
+    vec3 r1 = cross(py, n), r2 = cross(n, px);
+    float det = dot(px, r1);
+    vec3 bent = abs(det) * n - sign(det) * (hx * r1 + hy * r2);
+    return dot(bent, bent) > 1e-24 ? normalize(bent) : n;
+}
+
 vec3 ApplyFog(vec3 color) {
     float dist = length(cameraPos.xyz - vWorld);
     if (effects2.x > 0.5) { // additif : s'efface dans le brouillard (sinon il éclaircirait le fond)
@@ -198,7 +233,7 @@ void main() {
     if (effects.z > 0.5)
         tex.rgb = Triplanar(vWorld, normalize(vNormal));
     vec3 albedo = baseColor.rgb * tex.rgb * vTint.rgb;
-    float alpha = baseColor.a * tex.a * vTint.a;
+    float alpha = baseColor.a * (uvScale.z != 0.0 ? 1.0 : tex.a) * vTint.a;
     if (effects.z > 1.5) { // terrain : couvert végétal (tapis) sur les surfaces horizontales
         float cover = clamp(vUv.x, 0.0, 1.0) * smoothstep(0.55, 0.85, normalize(vNormal).y);
         float breakup = smoothstep(0.35, 0.75, tex.g + 0.25 * sin(vWorld.x * 1.7) * sin(vWorld.z * 1.3));
@@ -221,6 +256,8 @@ void main() {
     vec3 v = normalize(cameraPos.xyz - vWorld);
     if (dot(n, v) < 0.0) // faces arrière des matériaux double face
         n = -n;
+    if (uvScale.z != 0.0)
+        n = BumpNormal(n, vUv * uvScale.xy);
     float metal = params.x, rough = clamp(params.y, 0.08, 1.0); // en dessous, le pic spéculaire dépasse le flottant 16 bits
 
     vec3 color = emissive.rgb * tex.rgb * vTint.rgb; // émissif teinté par la texture et l'instance
@@ -248,7 +285,12 @@ void main() {
         float dist = length(d), range = pointPos[i].w;
         float fall = clamp(1.0 - pow(dist / range, 4.0), 0.0, 1.0);
         float att = fall * fall / (dist * dist + 1.0);
-        color += Brdf(n, v, d / dist, albedo, metal, rough) * pointColor[i].rgb * att;
+        if (pointMin[i].w > 0.5) { // lampe enfermée dans une pièce : rien derrière les murs, bord adouci
+            vec3 inside = min(vWorld - pointMin[i].xyz, pointMax[i].xyz - vWorld);
+            att *= smoothstep(-0.12, 0.05, min(inside.x, min(inside.y, inside.z)));
+        }
+        if (att > 0.0)
+            color += Brdf(n, v, d / dist, albedo, metal, rough) * pointColor[i].rgb * att;
     }
     for (int i = 0; i < int(counts.x); ++i) {
         vec3 d = spotPos[i].xyz - vWorld;
@@ -257,7 +299,8 @@ void main() {
         float cone = smoothstep(spotDir[i].w, spotColor[i].w, dot(-l, spotDir[i].xyz));
         float fall = clamp(1.0 - pow(dist / range, 4.0), 0.0, 1.0);
         float att = cone * fall * fall / (dist * dist + 1.0);
-        color += Brdf(n, v, l, albedo, metal, rough) * spotColor[i].rgb * att;
+        if (att > 0.0)
+            color += Brdf(n, v, l, albedo, metal, rough) * spotColor[i].rgb * att * SpotShadow(i, n, dist);
     }
 
     // Environnement : diffus hémisphérique et réflexion floutée selon la rugosité.

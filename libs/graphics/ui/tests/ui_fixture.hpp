@@ -62,4 +62,60 @@ inline void Mouse(Fixture &f, float x, float y, uint8_t button, bool down) {
 	f.events.Poll();
 }
 
+/// Touche enfoncée puis relâchée (modificateurs `mod`), puis lecture de la file.
+inline void Key(Fixture &f, SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE) {
+	SDL_Event e{};
+	e.type = SDL_EVENT_KEY_DOWN;
+	e.key.key = key;
+	e.key.mod = mod;
+	e.key.down = true;
+	SDL_PushEvent(&e);
+	e.type = SDL_EVENT_KEY_UP;
+	e.key.down = false;
+	SDL_PushEvent(&e);
+	f.events.Poll();
+}
+
+/// Saisie de texte (évènement SDL_EVENT_TEXT_INPUT), puis lecture de la file.
+inline void Type(Fixture &f, const char *text) {
+	SDL_Event e{};
+	e.type = SDL_EVENT_TEXT_INPUT;
+	e.text.text = text;
+	SDL_PushEvent(&e);
+	f.events.Poll();
+}
+
+/// Touche enfoncée (sans relâchement), `repeat` simule la répétition du système. `mod` reste actif
+/// jusqu'au prochain évènement de clavier.
+inline void KeyDown(Fixture &f, SDL_Keycode key, bool repeat = false, SDL_Keymod mod = SDL_KMOD_NONE) {
+	SDL_Event e{};
+	e.type = SDL_EVENT_KEY_DOWN;
+	e.key.key = key;
+	e.key.down = true;
+	e.key.mod = mod;
+	e.key.repeat = repeat;
+	SDL_PushEvent(&e);
+	f.events.Poll();
+}
+
+/// Touche relâchée, puis lecture de la file.
+inline void KeyUp(Fixture &f, SDL_Keycode key) {
+	SDL_Event e{};
+	e.type = SDL_EVENT_KEY_UP;
+	e.key.key = key;
+	e.key.down = false;
+	SDL_PushEvent(&e);
+	f.events.Poll();
+}
+
+/// Déplace la souris en (x, y), puis lit la file.
+inline void Motion(Fixture &f, float x, float y) {
+	SDL_Event e{};
+	e.type = SDL_EVENT_MOUSE_MOTION;
+	e.motion.x = x;
+	e.motion.y = y;
+	SDL_PushEvent(&e);
+	f.events.Poll();
+}
+
 } // namespace uitest

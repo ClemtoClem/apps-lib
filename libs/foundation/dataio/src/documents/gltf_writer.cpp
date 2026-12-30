@@ -17,7 +17,7 @@ constexpr int FLOAT = 5126;
 constexpr int UNSIGNED_INT = 5125;
 constexpr int ARRAY_BUFFER = 34962;
 constexpr int ELEMENT_ARRAY_BUFFER = 34963;
-constexpr int NEAREST = 9728;
+constexpr int NEAREST = 9728, LINEAR = 9729, LINEAR_MIPMAP_LINEAR = 9987;
 constexpr int REPEAT = 10497;
 
 NodePtr Num(double v) { return Node::MakeFloat(v); }
@@ -152,11 +152,12 @@ Option<String> SaveScene(const String &path, const SceneDescription &scene) {
 
 	// Matériaux, images, textures (échantillonneur au plus proche).
 	NodePtr materials = Node::MakeArray(), images = Node::MakeArray(), textures = Node::MakeArray();
+	bool strongEmission = false;
 	for (const MaterialDescription &m : scene.materials) {
 		NodePtr pbr = Node::MakeObject();
 		pbr->Set("baseColorFactor", Floats(m.baseColor, 4));
-		pbr->Set("metallicFactor", Num(0.0));
-		pbr->Set("roughnessFactor", Num(1.0));
+		pbr->Set("metallicFactor", Num(double(m.metallic)));
+		pbr->Set("roughnessFactor", Num(double(m.roughness)));
 		if (!m.baseColorUri.IsEmpty()) {
 			NodePtr image = Node::MakeObject();
 			image->Set("uri", Str(m.baseColorUri));
@@ -173,8 +174,21 @@ Option<String> SaveScene(const String &path, const SceneDescription &scene) {
 		material->Set("name", Str(m.name));
 		material->Set("pbrMetallicRoughness", pbr);
 		material->Set("doubleSided", Node::MakeBool(m.doubleSided));
-		if (m.alphaMask)
-			material->Set("alphaMode", Str(String("MASK")));
+		if (m.alphaBlend || m.alphaMask)
+			material->Set("alphaMode", Str(String(m.alphaBlend ? "BLEND" : "MASK")));
+		if (const float peak = std::max({m.emissive[0], m.emissive[1], m.emissive[2]}); peak > 0.f) {
+			// Le facteur est borné à 1 par la spécification : l'excès passe par l'extension.
+			const float strength = std::max(1.f, peak);
+			const float factor[3] = {m.emissive[0] / strength, m.emissive[1] / strength, m.emissive[2] / strength};
+			material->Set("emissiveFactor", Floats(factor, 3));
+			if (strength > 1.f) {
+				NodePtr value = Node::MakeObject(), extensions = Node::MakeObject();
+				value->Set("emissiveStrength", Num(double(strength)));
+				extensions->Set("KHR_materials_emissive_strength", value);
+				material->Set("extensions", extensions);
+				strongEmission = true;
+			}
+		}
 		materials->Push(material);
 	}
 
@@ -264,12 +278,17 @@ Option<String> SaveScene(const String &path, const SceneDescription &scene) {
 		root->Set("meshes", meshes);
 	if (materials->GetSize() > 0)
 		root->Set("materials", materials);
+	if (strongEmission) {
+		NodePtr used = Node::MakeArray();
+		used->Push(Str(String("KHR_materials_emissive_strength")));
+		root->Set("extensionsUsed", used);
+	}
 	if (images->GetSize() > 0) {
 		root->Set("images", images);
 		root->Set("textures", textures);
 		NodePtr sampler = Node::MakeObject();
-		sampler->Set("magFilter", Int(NEAREST));
-		sampler->Set("minFilter", Int(NEAREST));
+		sampler->Set("magFilter", Int(scene.smoothTextures ? LINEAR : NEAREST));
+		sampler->Set("minFilter", Int(scene.smoothTextures ? LINEAR_MIPMAP_LINEAR : NEAREST));
 		sampler->Set("wrapS", Int(REPEAT));
 		sampler->Set("wrapT", Int(REPEAT));
 		NodePtr samplers = Node::MakeArray();

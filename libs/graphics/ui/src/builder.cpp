@@ -143,6 +143,52 @@ WidgetBuilder &WidgetBuilder::Bind(std::string &v) {
 	m_node->text = v;
 	return *this;
 }
+WidgetBuilder &WidgetBuilder::BindValue(std::function<float()> get, std::function<void(float)> set) {
+	m_node->value = get();
+	m_node->valueGet = std::move(get);
+	m_node->valueSet = std::move(set);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::BindChecked(std::function<bool()> get, std::function<void(bool)> set) {
+	m_node->checked = get();
+	m_node->checkedGet = std::move(get);
+	m_node->checkedSet = std::move(set);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::BindIndex(std::function<int()> get, std::function<void(int)> set) {
+	m_node->selectedIndex = get();
+	m_node->indexGet = std::move(get);
+	m_node->indexSet = std::move(set);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::BindText(std::function<std::string()> get) {
+	m_node->text = get();
+	m_node->textGet = std::move(get);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::BindShown(std::function<bool()> get) {
+	m_node->hidden = !get();
+	m_node->visibleGet = std::move(get);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::BindActive(std::function<bool()> get) {
+	m_node->disabled = !get();
+	m_node->enabledGet = std::move(get);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::Default(float v) {
+	m_node->hasDefault = true;
+	m_node->defaultValue = v;
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::Origin(float v) {
+	m_node->valueOrigin = v;
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::CapturePointer(bool on) {
+	m_node->capturePointer = on;
+	return *this;
+}
 WidgetBuilder &WidgetBuilder::BindVisible(bool &visible) {
 	m_node->visibleRef = &visible;
 	m_node->hidden = !visible;
@@ -206,6 +252,14 @@ WidgetBuilder &WidgetBuilder::OnSubmit(std::function<void()> fn) {
 	m_node->onSubmit = std::move(fn);
 	return *this;
 }
+WidgetBuilder &WidgetBuilder::OnCancel(std::function<void()> fn) {
+	m_node->onCancel = std::move(fn);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::SelectOnFocus(bool on) {
+	m_node->selectOnFocus = on;
+	return *this;
+}
 WidgetBuilder &WidgetBuilder::OnEdited(std::function<void()> fn) {
 	m_node->onEdited = std::move(fn);
 	return *this;
@@ -244,6 +298,7 @@ WidgetBuilder &WidgetBuilder::GestureZoom(bool on) { m_node->gestureZoom = on; r
 WidgetBuilder &WidgetBuilder::GestureRotate(bool on) { m_node->gestureRotate = on; return *this; }
 WidgetBuilder &WidgetBuilder::GesturePrevNext(bool on) { m_node->gesturePrevNext = on; return *this; }
 WidgetBuilder &WidgetBuilder::Cursor(sdl3::SystemCursor cursor) { m_node->style.cursor = cursor; return *this; }
+WidgetBuilder &WidgetBuilder::CursorAt(std::function<std::optional<sdl3::SystemCursor>(sdl3::FPoint)> fn) { m_node->cursorAt = std::move(fn); return *this; }
 WidgetBuilder &WidgetBuilder::Cursor(Image image, int hotX, int hotY) {
 	m_node->cursorImage = std::make_shared<Image>(std::move(image));
 	m_node->cursorHotX = hotX;
@@ -482,6 +537,11 @@ WidgetBuilder &WidgetBuilder::At(float x, float y) {
 	m_node->floating.y = y;
 	return *this;
 }
+WidgetBuilder &WidgetBuilder::Anchor(const sdl3::FRect &target) {
+	m_node->floating.anchored = true;
+	m_node->floating.anchor = target;
+	return *this;
+}
 WidgetBuilder &WidgetBuilder::Size(float w, float h) {
 	m_node->floating.w = w;
 	m_node->floating.h = h;
@@ -508,6 +568,15 @@ WidgetBuilder &WidgetBuilder::Draggable(std::string payload) {
 WidgetBuilder &WidgetBuilder::DropTarget(std::function<void(std::string)> fn) {
 	m_node->dragDrop.dropTarget = true;
 	m_node->dragDrop.onDrop = std::move(fn);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::DropTargetAt(std::function<void(std::string, sdl3::FPoint)> fn) {
+	m_node->dragDrop.dropTarget = true;
+	m_node->dragDrop.onDropAt = std::move(fn);
+	return *this;
+}
+WidgetBuilder &WidgetBuilder::DragLabel(std::string text) {
+	m_node->dragDrop.label = std::move(text);
 	return *this;
 }
 
@@ -699,7 +768,7 @@ WidgetBuilder ProgressBar(float fraction) {
 	b.Spec().valueMax = 1.f;
 	return b;
 }
-WidgetBuilder Scroll() { return WidgetBuilder(wt::scroll).Display(Display::Flex).OverflowX(Overflow::Hidden).OverflowY(Overflow::Auto); }
+WidgetBuilder Scroll() { return WidgetBuilder(wt::scroll).Display(Display::Flex).OverflowX(Overflow::Auto).OverflowY(Overflow::Auto); }
 WidgetBuilder Panel(std::string_view title) {
 	WidgetBuilder b(wt::panel);
 	b.Spec().text = std::string(title);
@@ -1022,6 +1091,11 @@ WidgetBuilder CellGrid(CellGridOptions options) {
 	b.Height(rows ? float(rows) * (o.cellHeight + o.gap) - o.gap : 0.f).Shrink(0.f);
 	if (o.cellWidth > 0.f)
 		b.Width(float(columns) * (o.cellWidth + o.gap) - o.gap);
+	if (o.onClick)
+		b.CursorAt([state](sdl3::FPoint p) {
+			const CellLayout cells(state->options, state->content);
+			return cells.At(p.x, p.y) < cells.count ? sdl3::SystemCursor::POINTER : sdl3::SystemCursor::DEFAULT;
+		});
 	b.OnMouseLeave([state] { state->inside = false; });
 	b.OnMouseEvent([state](const PointerEvent &e) {
 		state->inside = true;

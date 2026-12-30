@@ -1,6 +1,7 @@
 #include "diagnostics/session.hpp"
 
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <csignal>
@@ -104,22 +105,34 @@ std::string Header(std::string_view kind) {
 }
 
 /// Plantage : rapport, dernière trace, puis traitement par défaut du signal (SA_RESETHAND).
-/// Au mieux : le processus est peut-être déjà corrompu (allocations, verrous essayés seulement).
+/// L'essentiel (signal, adresse, pile) est écrit d'abord et sans allocation : si le tas est corrompu ou
+/// son verrou pris, la suite du rapport peut se figer. L'alarme termine alors le processus.
 extern "C" void OnFatal(int sig, siginfo_t *info, void *) {
+	std::signal(SIGALRM, SIG_DFL);
+	::alarm(5);
 	const int fd = ::open(gCrashPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
 	if (fd >= 0) {
-		WriteAll(fd, Header("plantage"));
-		WriteAll(fd, std::format("signal : {}\n", SignalName(sig)));
-		if (info && sig != SIGABRT)
-			WriteAll(fd, std::format("adresse fautive : {}\n", info->si_addr));
-		WriteAll(fd, "\n── État des fils ──\n");
-		WriteAll(fd, trace::DescribeState(false));
-		WriteAll(fd, "\n── Pile d'appels du fil fautif ──\n");
+		WriteAll(fd, "\n══ ");
+		WriteAll(fd, gAppName);
+		WriteAll(fd, " — plantage ══\nsignal : ");
+		WriteAll(fd, SignalName(sig));
+		if (info && sig != SIGABRT) {
+			char hex[2 * sizeof(uintptr_t)];
+			const auto end = std::to_chars(hex, hex + sizeof hex, reinterpret_cast<uintptr_t>(info->si_addr), 16).ptr;
+			WriteAll(fd, "\nadresse fautive : 0x");
+			WriteAll(fd, {hex, size_t(end - hex)});
+		}
+		WriteAll(fd, "\n\n── Pile d'appels du fil fautif ──\n");
 		WriteBacktrace(fd);
 		WriteAll(fd, kAddr2lineHint);
+		// Au mieux à partir d'ici : allocations, verrous essayés seulement.
+		WriteAll(fd, Header("contexte du plantage"));
+		WriteAll(fd, "\n── État des fils ──\n");
+		WriteAll(fd, trace::DescribeState(false));
 		::close(fd);
 	}
 	(void)trace::Checkpoint(false);
+	::alarm(0);
 	::raise(sig);
 }
 

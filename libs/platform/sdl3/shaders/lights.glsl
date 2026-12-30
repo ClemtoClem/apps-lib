@@ -1,5 +1,5 @@
 // Bloc d'éclairage commun (sdl3::LightBlock, std140 : uniquement des vec4).
-#define MAX_POINT_LIGHTS 8
+#define MAX_POINT_LIGHTS 16
 #define MAX_SPOT_LIGHTS 4
 
 layout(set = 3, binding = 1) uniform Lights {
@@ -18,6 +18,11 @@ layout(set = 3, binding = 1) uniform Lights {
     vec4 spotColor[MAX_SPOT_LIGHTS];   // rgb × intensité ; w : cos du demi-angle intérieur
     vec4 water0;      // x : milieu sous-marin actif (0/1), y : altitude de la surface, z : absorption (1/m), w : temps (s)
     vec4 water1;      // x : force des caustiques, y : échelle des caustiques (1/m), z : coefficient de profondeur du brouillard
+    vec4 pointMin[MAX_POINT_LIGHTS];   // xyz : coin de la boîte éclairée ; w : bornée (0/1)
+    vec4 pointMax[MAX_POINT_LIGHTS];   // xyz : coin opposé
+    mat4 spotMatrix[MAX_SPOT_LIGHTS];  // monde → découpage vu du spot (ombre portée)
+    vec4 spotShadow;  // ombre active par spot (0/1)
+    vec4 spotAtlas;   // x : taille d'un texel de l'atlas d'ombre
 };
 
 // ── Milieu sous-marin ─────────────────────────────────────────────────────────

@@ -154,6 +154,8 @@ WindowFrameResult WindowFrame(Context &u, const Rect &window, const WindowFrameO
 				r.w -= 9;
 			}
 			const Context::Interaction it = b.enabled ? u.Interact(u.MakeId(std::format("##frame:{}", b.id)), r) : Context::Interaction{};
+			if (!b.enabled && u.MouseOver(r))
+				u.SetCursor(sdl3::SystemCursor::NOT_ALLOWED);
 			if (b.active || it.hovered || it.held)
 				c.FillRoundRect(r, th.radius, it.held ? th.widgetActive : (b.active && !it.hovered ? th.widget : th.widgetHover));
 			const Color fg = !b.enabled ? sdl3::WithAlpha(th.textDim, 90) : textColor;

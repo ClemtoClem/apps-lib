@@ -166,6 +166,8 @@ TEST(Session_ReportsCrashFromChildProcess) {
 	CHECK(report.find("plantage") != std::string::npos);
 	CHECK(report.find("SIGSEGV") != std::string::npos);
 	CHECK(report.find("Jeu::Accident") != std::string::npos);
+	// L'essentiel d'abord : la suite alloue, et un tas corrompu peut l'interrompre.
+	CHECK(report.find("Pile d'appels") < report.find("État des fils"));
 	bool trace = false; // dernière trace écrite par le gestionnaire
 	for (const auto &e : std::filesystem::directory_iterator(dir))
 		trace = trace || e.path().extension() == ".vcap";

@@ -56,6 +56,38 @@ float Envelope::Next(float sampleRate) noexcept {
 	return 0.f;
 }
 
+void Adsr::Configure(float sampleRate, float attack, float decay, float sustain, float release) noexcept {
+	const auto coefficient = [&](float seconds) { return 1.f - std::exp(-1.f / (std::max(seconds, 5e-4f) * 0.25f * sampleRate)); };
+	m_attack = 1.f / (std::max(attack, 5e-4f) * sampleRate);
+	m_decay = coefficient(decay); // quatre constantes de temps : palier atteint à 2 % près
+	m_sustain = std::clamp(sustain, 0.f, 1.f);
+	m_release = coefficient(release);
+	m_kill = coefficient(0.002f);
+}
+
+float Adsr::Next() noexcept {
+	switch (m_stage) {
+	case Stage::Idle: return 0.f;
+	case Stage::Attack:
+		m_value += m_attack;
+		if (m_value >= 1.f) {
+			m_value = 1.f;
+			m_stage = Stage::Decay;
+		}
+		break;
+	case Stage::Decay: m_value += (m_sustain - m_value) * m_decay; break;
+	case Stage::Release:
+	case Stage::Kill:
+		m_value -= m_value * (m_stage == Stage::Kill ? m_kill : m_release);
+		if (m_value < 1e-4f) {
+			m_value = 0.f;
+			m_stage = Stage::Idle;
+		}
+		break;
+	}
+	return m_value;
+}
+
 StereoGain Pan(float pan) noexcept {
 	const float a = (std::clamp(pan, -1.f, 1.f) + 1.f) * 0.25f * 3.14159265f;
 	return {std::cos(a), std::sin(a)};

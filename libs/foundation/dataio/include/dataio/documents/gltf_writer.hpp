@@ -42,6 +42,9 @@ struct MaterialDescription {
 	float baseColor[4] = {1.f, 1.f, 1.f, 1.f};
 	bool doubleSided = true;
 	bool alphaMask = true; ///< pixels transparents découpés (skins)
+	float metallic = 0.f, roughness = 1.f;
+	float emissive[3] = {0.f, 0.f, 0.f}; ///< linéaire ; au-delà de 1 : `KHR_materials_emissive_strength`
+	bool alphaBlend = false; ///< transparence progressive (verre) ; passe avant `alphaMask`
 };
 
 struct NodeDescription {
@@ -68,6 +71,7 @@ struct AnimationDescription {
 
 struct SceneDescription {
 	String generator = "dataio::gltf";
+	bool smoothTextures = false; ///< textures lissées (photos, matières) ; faux : au plus proche (pixel art)
 	std::vector<MeshDescription> meshes;
 	std::vector<MaterialDescription> materials;
 	std::vector<NodeDescription> nodes;

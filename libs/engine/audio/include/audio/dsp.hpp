@@ -36,7 +36,7 @@ public:
 
 private:
 	float m_phase = 0.f;	///< [0, 1)
-	float m_triangle = 0.f; ///< état de l'intégrateur du triangle
+	float m_triangle = -1.f; ///< état de l'intégrateur du triangle (−1 en phase 0 : le signal part centré)
 	uint32_t m_noise = 0x9E3779B9u;
 };
 
@@ -66,20 +66,41 @@ using Complex = std::complex<float>;
 
 [[nodiscard]] float Rms(std::span<const float> samples) noexcept;
 [[nodiscard]] float Peak(std::span<const float> samples) noexcept;
+/// dB → amplitude linéaire.
+[[nodiscard]] float FromDb(float db) noexcept;
 /// Amplitude linéaire → dB (−∞ remplacé par `floorDb`).
 [[nodiscard]] float ToDb(float amplitude, float floorDb = -120.f) noexcept;
 
 // ── Filtres et effets ───────────────────────────────────────────────────────
 
-enum class BiQuadKind : uint8_t { LowPass, HighPass, BandPass };
+enum class BiQuadKind : uint8_t {
+	LowPass,
+	HighPass,
+	BandPass,
+	Notch,	   ///< coupe-bande
+	Peak,	   ///< cloche (`gainDb` à la fréquence centrale)
+	LowShelf,  ///< plateau grave (`gainDb` sous la fréquence)
+	HighShelf, ///< plateau aigu (`gainDb` au-dessus)
+};
 
 /// Filtre biquad RBJ (« Audio EQ Cookbook », forme directe I).
 class BiQuad {
 public:
 	/// Recalcule les coefficients sans toucher à la ligne de retard (balayage sans clic).
-	void Design(BiQuadKind kind, float sampleRate, float cutoffHz, float q = 0.7071f) noexcept;
+	/// `gainDb` ne sert qu'aux filtres `Peak`, `LowShelf` et `HighShelf`.
+	void Design(BiQuadKind kind, float sampleRate, float cutoffHz, float q = 0.7071f, float gainDb = 0.f) noexcept;
+	/// Reprend les coefficients de `other` (second canal d'une paire stéréo), pas son état.
+	void CopyDesign(const BiQuad &other) noexcept {
+		m_b0 = other.m_b0;
+		m_b1 = other.m_b1;
+		m_b2 = other.m_b2;
+		m_a1 = other.m_a1;
+		m_a2 = other.m_a2;
+	}
 	[[nodiscard]] float Step(float x) noexcept;
 	void Process(std::span<float> samples) noexcept;
+	/// Gain du filtre (dB) à la fréquence `hz` : tracé d'une courbe de réponse.
+	[[nodiscard]] float ResponseDb(float sampleRate, float hz) const noexcept;
 	void Reset() noexcept { m_x1 = m_x2 = m_y1 = m_y2 = 0.f; }
 
 private:
@@ -92,6 +113,7 @@ private:
 void SoftClip(std::span<float> samples, float threshold = 0.8f) noexcept;
 
 /// Ligne de retard (écho) : retard en échantillons, réinjection, mélange sec / mouillé.
+/// `Write` / `Tap` donnent un accès direct (retard modulé, lectures multiples).
 class DelayLine {
 public:
 	explicit DelayLine(size_t maxSamples = 1);
@@ -102,6 +124,12 @@ public:
 	[[nodiscard]] float Step(float x) noexcept;
 	void Process(std::span<float> samples) noexcept;
 	void Clear() noexcept;
+	/// Écrit un échantillon sans rien lire.
+	void Write(float x) noexcept;
+	/// Lit à `samples` échantillons en arrière du dernier écrit (0 : lui-même), avec
+	/// interpolation linéaire entre deux échantillons.
+	[[nodiscard]] float Tap(float samples) const noexcept;
+	[[nodiscard]] size_t MaxDelay() const noexcept { return m_buffer.size() - 1; }
 
 private:
 	std::vector<float> m_buffer;

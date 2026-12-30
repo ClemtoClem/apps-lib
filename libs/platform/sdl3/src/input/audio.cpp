@@ -69,8 +69,13 @@ Result<AudioStream, StringView> AudioStream::OpenPlayback(const AudioSpec &spec)
 }
 
 Result<AudioStream, StringView> AudioStream::OpenPlayback(const AudioSpec &spec, SDL_AudioDeviceID deviceId) {
+    return OpenPlayback(spec, deviceId, nullptr, nullptr);
+}
+
+Result<AudioStream, StringView> AudioStream::OpenPlayback(const AudioSpec &spec, SDL_AudioDeviceID deviceId, SDL_AudioStreamCallback fill,
+                                                          void *user) {
     SDL_AudioSpec s = spec.ToSDL();
-    auto *st = SDL_OpenAudioDeviceStream(deviceId, &s, nullptr, nullptr);
+    auto *st = SDL_OpenAudioDeviceStream(deviceId, &s, fill, user);
     if (!st)
         return Err(GetError());
     return Ok(AudioStream(st));

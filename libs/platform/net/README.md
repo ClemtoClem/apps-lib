@@ -32,6 +32,61 @@ n.SendFile(peerId, "/tmp/fichier.bin");
 Protocole : balises `ANNOUNCE` / `PROBE` / `BYE` ; trames `HELLO`, `CHAT`, `FILE_BEGIN`,
 `FILE_CHUNK`, `FILE_END`, `FILE_CANCEL`, `BYE`, encodées par `EncodeFrame` / `FrameDecoder`.
 
+## `net::session`, `net::snapshot`, `net::audio` — multijoueur autoritaire et voix
+
+- **`snapshot.hpp`** : structures sérialisables validées (entrées joueurs, joueurs, objets
+  physiques/extractibles, ennemis, mission, résultat). Encodeurs/décodeurs binaires bornés qui
+  rendent `NONE` sur charge utile tronquée ou incohérente.
+- **`session.hpp`** : `HostSession::Start(config)` et `ClientSession::Connect(config)`. TCP fiable
+  (`JoinRequest/Accepted/Rejected`, roster, prêt, `PlayerInput`, requêtes saisir/lâcher/utiliser,
+  mission, snapshots fiables, chat, déconnexion) et UDP non fiable (snapshots fragmentés `MU` de
+  1 100 octets réassemblés par numéro, voix `MV`). `Poll(nowMs)` non bloquant puis `TakeEvents()`.
+
+```cpp
+net::session::SessionConfig cfg;
+cfg.nickname = "hote"; cfg.tcpPort = 48700; cfg.udpPort = 48701; cfg.maxPlayers = 4;
+auto host = net::session::HostSession::Start(cfg);
+host.Value()->Poll(nowMs);
+host.Value()->SendStartMission(mission);
+host.Value()->BroadcastSnapshot(snapshot, /*reliable=*/false); // UDP fragmenté, ou TCP
+host.Value()->SendVoice(voicePacket);                          // routé par proximité/radio
+```
+
+- **Hôte qui ne joue pas** : avec `SessionConfig::hostPlays = false` (serveur dédié), l'hôte figure dans la
+  liste avec `PeerInfo::playing` faux ; l'application ne lui donne pas de personnage.
+- **Version du protocole** : `kProtocolVersion` (3). Un client d'une autre version est refusé à la connexion.
+  La mission passe par `kPhaseTransit` (trajet) entre le salon et l'arrivée.
+- **`lan.hpp`** : parties du réseau local. `lan::Announcer` diffuse une annonce par seconde (nom, détail,
+  port, joueurs), `lan::Scanner` tient la liste de celles des 3,5 dernières secondes. Port UDP 48710 ; les
+  annonces viennent du réseau, elles sont donc bornées et validées.
+
+```cpp
+auto announcer = net::lan::Announcer::Open();              // chez l'hôte
+announcer.Value()->Update({.app = "mute/2", .name = "Partie", .tcpPort = 48700}, nowMs);
+
+auto scanner = net::lan::Scanner::Open("mute/2");          // chez celui qui cherche
+if (scanner.Value()->Poll(nowMs))
+	Show(scanner.Value()->Games());
+```
+
+- **`audio_transport.hpp`** : `EncodeAdpcm/DecodeAdpcm` (IMA 4 bits autonome), `EncodeVoicePacket`
+  / `DecodeVoicePacket` (magie `MV`, codec, flags radio/confort, émetteur, séquence, horodatage,
+  échantillons, RMS×10), `VoicePacketizer`, **`JitterBuffer`** (cible de 2 trames, réordonnancement,
+  doublons/retards, débordement, PLC à décroissance réglable, statistiques de gigue) et
+  **`ProximityRouter`** (routage serveur par portée ou radio).
+
+```cpp
+net::audio::VoicePacketizer tx(/*senderId=*/2);
+auto bytes = tx.Packetize(samples16k, nowMs, /*radio=*/false);
+net::audio::JitterBuffer jb({.targetDelayPackets = 2});
+jb.Push(net::audio::DecodeVoicePacket(bytes).Value(), arrivalMs);
+auto play = jb.Next();   // trame réelle ou masquée (concealed)
+```
+
+Les tests `platform.net` couvrent la sérialisation, le jitter buffer/PLC, le routage et une
+boucle réelle hôte + deux clients en TCP/UDP sur la boucle locale (lobby, entrées, snapshots
+fragmentés, voix de proximité et radio, refus quand la session est complète).
+
 ## `net::wifi` — cellule Wi-Fi ad hoc (Linux)
 
 Gère le Wi-Fi via `nmcli` (sortie « terse » analysée) : lister les cartes et les réseaux,

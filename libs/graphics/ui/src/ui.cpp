@@ -57,12 +57,17 @@ bool Context::KeyPressed(sdl3::keyboard::Key k) const noexcept {
 	return KeyboardActive() && m_events->KeycodePressed(static_cast<SDL_Keycode>(k));
 }
 
-void Context::SetCursor(sdl3::SystemCursor cursor) noexcept {
-	const int id = static_cast<int>(cursor);
-	if (id != m_lastCursor) {
-		m_lastCursor = id;
-		sdl3::mouse::SetSystemCursor(cursor);
-	}
+void Context::WantCursor(sdl3::SystemCursor cursor, CursorRank rank) noexcept {
+	if (rank < m_cursorRank)
+		return;
+	m_cursorRank = rank;
+	m_cursorWanted = cursor;
+}
+
+void Context::SetCursor(sdl3::SystemCursor cursor, bool held) noexcept {
+	// Le widget tenu change lui-même son curseur : il garde la priorité de son geste.
+	const bool own = m_active != 0 && m_interacted == m_active;
+	WantCursor(cursor, held || own ? CursorRank::ExplicitHeld : CursorRank::Explicit);
 }
 
 void icons::RegisterAll() {
@@ -175,6 +180,8 @@ void Context::Begin(float dt) {
 		m_active = 0;
 	}
 	m_scrollStack.clear();
+	m_cursorRank = CursorRank::None;
+	m_interacted = 0;
 }
 
 void Context::End() {
@@ -192,8 +199,14 @@ void Context::End() {
 	}
 	if (!MouseDown(sdl3::MouseButton::Left))
 		m_active = 0;
+	if (m_popupHover) // la souris est sur la liste ouverte, pas sur ce qu'elle recouvre
+		m_cursorRank = CursorRank::None;
 	DrawChoicePopup(); // premier plan : au-dessus de tous les widgets de l'image
 	DrawMenuPopup();
+	if (m_cursorRank == CursorRank::None)
+		m_cursor.Release();
+	else
+		m_cursor.Request(m_cursorWanted, m_cursorRank >= CursorRank::Held ? CursorPriority::Held : CursorPriority::Hover);
 	if (!m_tooltip.empty()) {
 		// Infobulle multi-lignes (`\n`).
 		sdl3::Canvas &c = *m_canvas;
@@ -242,8 +255,10 @@ void Context::DrawChoicePopup() {
 	for (int i = p.first; i < std::min(n, p.first + visible); ++i) {
 		const Rect row{p.box.x + 3.f, p.box.y + float(i - p.first) * itemH, p.box.w - 6.f, itemH};
 		const bool over = row.Contains(MouseX(), MouseY());
-		if (over)
+		if (over) {
 			hovered = i;
+			WantCursor(sdl3::SystemCursor::POINTER, CursorRank::Hover);
+		}
 		if (i == p.current)
 			c.FillRoundRect(row.Inset(0, 2), m_theme.radius, sdl3::WithAlpha(m_theme.accent, over ? 255 : 200));
 		else if (over)
@@ -284,8 +299,10 @@ MenuChoice Context::MenuBar(const Rect &r, std::span<const BarMenu> menus) {
 			c.FillRoundRect(title, m_theme.radius, open ? m_theme.widgetActive : m_theme.widgetHover);
 		c.TextCentered(title, menus[m].title, m_theme.text, fs);
 		const bool switchTo = over && p.bar == bar && p.menu >= 0 && !open; // survol d'un titre voisin
-		if (over)
+		if (over) {
 			m_wantsMouse = true;
+			WantCursor(sdl3::SystemCursor::POINTER, CursorRank::Hover);
+		}
 		if ((over && MousePressed(sdl3::MouseButton::Left)) || switchTo) {
 			if (open) {
 				p = MenuPopup{};
@@ -358,7 +375,9 @@ void Context::DrawMenuPopup() {
 		}
 		const Rect row{p.box.x + 4.f, y, p.box.w - 8.f, itemH};
 		y += itemH;
-		const bool over = e.enabled && row.Contains(MouseX(), MouseY());
+		const bool inside = row.Contains(MouseX(), MouseY()), over = e.enabled && inside;
+		if (inside)
+			WantCursor(e.enabled ? sdl3::SystemCursor::POINTER : sdl3::SystemCursor::NOT_ALLOWED, CursorRank::Hover);
 		if (over) {
 			hovered = int(i);
 			c.FillRoundRect(row, m_theme.radius, sdl3::WithAlpha(m_theme.accent, 230));
@@ -391,8 +410,17 @@ bool Context::MouseIn(const Rect &r) const noexcept {
 	return true;
 }
 
-Context::Interaction Context::Interact(Id id, const Rect &r) {
+Context::Interaction Context::InteractIf(bool enabled, Id id, const Rect &r) {
+	if (enabled)
+		return Interact(id, r);
+	if (m_active == 0 && MouseIn(r))
+		WantCursor(sdl3::SystemCursor::NOT_ALLOWED, CursorRank::Hover);
+	return {};
+}
+
+Context::Interaction Context::Interact(Id id, const Rect &r, sdl3::SystemCursor cursor) {
 	Interaction it;
+	m_interacted = id;
 	if (m_blocked || m_popupHover)
 		return it; // arrière-plan d'un modal, ou sous une liste déroulante ouverte : aucune interaction
 	const bool inside = MouseIn(r);
@@ -426,6 +454,8 @@ Context::Interaction Context::Interact(Id id, const Rect &r) {
 		m_lastClickTime = m_time;
 	}
 	m_clickedThisFrame |= it.leftClicked;
+	if (it.hovered || it.held)
+		WantCursor(cursor, it.held ? CursorRank::Held : CursorRank::Hover);
 	return it;
 }
 
@@ -644,7 +674,7 @@ bool Context::Scrollbar(Id id, const Rect &bar, bool vertical, float &offset, fl
 	// Boutons fléchés : un pas au clic, puis répétition après 0,35 s de maintien.
 	if (o.arrows)
 		for (const int dir : {-1, +1}) {
-			const auto it = Interact(core::HashCombine(id, uint64_t(dir + 2)), dir < 0 ? g.back : g.forward);
+			const auto it = Interact(core::HashCombine(id, uint64_t(dir + 2)), dir < 0 ? g.back : g.forward, sdl3::SystemCursor::DEFAULT);
 			if (it.held && g.enabled) {
 				heldArrow = dir;
 				if (MousePressed(sdl3::MouseButton::Left)) {
@@ -658,7 +688,7 @@ bool Context::Scrollbar(Id id, const Rect &bar, bool vertical, float &offset, fl
 		}
 	// Piste : glisser le curseur ; un clic hors du curseur fait défiler d'une page vers le
 	// clic, répété tant que le bouton reste appuyé (comme dans le mode retenu).
-	const auto it = Interact(id, g.track);
+	const auto it = Interact(id, g.track, sdl3::SystemCursor::DEFAULT);
 	const float mouse = vertical ? MouseY() : MouseX();
 	const float thumbStart = vertical ? g.thumb.y : g.thumb.x, thumbLen = vertical ? g.thumb.h : g.thumb.w;
 	const float trackStart = vertical ? g.track.y : g.track.x, trackLen = vertical ? g.track.h : g.track.w;
@@ -799,7 +829,7 @@ void Context::Icon(const Rect &r, char32_t icon, Color c, float size) { m_canvas
 
 bool Context::IconButton(const Rect &r, char32_t icon, std::string_view tooltip, bool enabled, Color tint) {
 	const Id id = MakeId(std::format("##icon{}{}", uint32_t(icon), tooltip));
-	const Interaction it = enabled ? Interact(id, r) : Interaction{};
+	const Interaction it = InteractIf(enabled, id, r);
 	if (it.hovered || it.held)
 		m_canvas->FillRoundRect(r, m_theme.radius, it.held ? m_theme.widgetActive : m_theme.widgetHover);
 	const Color c = !enabled ? sdl3::WithAlpha(m_theme.textDim, 90) : (tint.a ? tint : (it.hovered ? m_theme.text : m_theme.textDim));
@@ -812,7 +842,7 @@ bool Context::IconButton(const Rect &r, char32_t icon, std::string_view tooltip,
 
 bool Context::ButtonAt(const Rect &r, std::string_view label, bool enabled, bool selected) {
 	const Id id = MakeId(label);
-	const Interaction it = enabled ? Interact(id, r) : Interaction{};
+	const Interaction it = InteractIf(enabled, id, r);
 	Color bg = selected ? m_theme.accent : m_theme.widget;
 	if (enabled && it.held)
 		bg = selected ? m_theme.accentHover : m_theme.widgetActive;
@@ -828,7 +858,7 @@ bool Context::ButtonAt(const Rect &r, std::string_view label, bool enabled, bool
 bool Context::Button(std::string_view label, bool enabled) { return ButtonAt(Next(), label, enabled); }
 
 bool Context::PrimaryButton(const Rect &r, std::string_view label, bool enabled) {
-	const Interaction it = enabled ? Interact(MakeId(label), r) : Interaction{};
+	const Interaction it = InteractIf(enabled, MakeId(label), r);
 	const Color bg = !enabled ? m_theme.widget : (it.held ? m_theme.accent : (it.hovered ? m_theme.accentHover : m_theme.accent));
 	m_canvas->FillRoundRect(r, m_theme.radius, bg);
 	if (enabled)
@@ -838,7 +868,7 @@ bool Context::PrimaryButton(const Rect &r, std::string_view label, bool enabled)
 }
 
 bool Context::DangerButton(const Rect &r, std::string_view label, bool enabled) {
-	const Interaction it = enabled ? Interact(MakeId(label), r) : Interaction{};
+	const Interaction it = InteractIf(enabled, MakeId(label), r);
 	m_canvas->FillRoundRect(r, m_theme.radius, it.hovered ? sdl3::Rgba(90, 30, 34) : sdl3::Rgba(46, 24, 28));
 	m_canvas->StrokeRoundRect(r, m_theme.radius, m_theme.danger, 1.5f);
 	m_canvas->TextCentered(r, Visible(label), enabled ? sdl3::Rgba(255, 120, 120) : m_theme.textDim, m_theme.fontSize);
@@ -891,7 +921,7 @@ bool Context::Toggle(const Rect &area, std::string_view id, bool &value) {
 }
 
 bool Context::SliderAt(const Rect &r, std::string_view id, float &value, float min, float max) {
-	const Interaction it = Interact(MakeId(id), r);
+	const Interaction it = Interact(MakeId(id), r, sdl3::SystemCursor::SIZE_EW);
 	// Course rentrée du rayon maximal du bouton : il reste entier aux deux extrémités.
 	const SliderTrack course = MakeSliderTrack(r, std::min(paint::kSliderThumbRadius, r.h * 0.5f)); // même course que le dessin
 	bool changed = false;
@@ -974,7 +1004,7 @@ bool Context::DragNumber(const Rect &r, std::string_view idText, float &value, f
 		if (m_numberEdit == id)
 			return false;
 	}
-	const Interaction it = Interact(id, r);
+	const Interaction it = Interact(id, r, sdl3::SystemCursor::SIZE_EW);
 	if (it.held && MousePressed(sdl3::MouseButton::Left)) {
 		m_dragStartX = MouseX();
 		m_dragStartValue = value;
@@ -1063,8 +1093,8 @@ bool Context::CodeEditor(const Rect &r, std::string_view idText, std::string &te
 	ed.Clamp(text);
 	const float size = options.fontSize > 0.f ? options.fontSize : m_theme.fontSize - 1.f;
 	CodeLayout layout = LayoutCode(c, r, text, ed, options, size);
-	const Interaction it = Interact(id, r);
 	const bool inText = layout.TextArea().Contains(MouseX(), MouseY());
+	const Interaction it = Interact(id, r, inText || m_active == id ? sdl3::SystemCursor::TEXT : sdl3::SystemCursor::DEFAULT); // marge : lignes entières
 	if (it.hovered && MousePressed(sdl3::MouseButton::Left)) {
 		const bool doubleClick = m_textClickId == id && m_time - m_textClickTime < 0.35;
 		m_textClickId = id;
@@ -1120,7 +1150,7 @@ bool Context::EditText(const Rect &r, Id id, std::string &value, bool multiline,
 	const auto measure = [&](std::string_view s) { return c.MeasureText(s, size); };
 	const float padX = 10.f, padY = multiline ? 6.f : (r.h - lh) * 0.5f;
 	const auto hit = [&] { return TextEdit::HitTest(value, MouseX() - (r.x + padX - ed.scrollX), MouseY() - (r.y + padY - ed.scrollY), lh, measure); };
-	const Interaction it = Interact(id, r);
+	const Interaction it = Interact(id, r, sdl3::SystemCursor::TEXT);
 	if (it.hovered && MousePressed(sdl3::MouseButton::Left)) {
 		// Appui : focus et curseur sous la souris (Maj : étend) ; double-clic : le mot.
 		const bool doubleClick = m_textClickId == id && m_time - m_textClickTime < 0.35;
@@ -1200,11 +1230,13 @@ void Context::SelectableText(std::string_view text, std::span<const TextLine> li
 		const TextLine &l = lines[best];
 		return l.start + TextEdit::HitTest(text.substr(l.start, l.length), MouseX() - l.x, 0.f, lh, measure);
 	};
-	if (!lines.empty() && MousePressed(sdl3::MouseButton::Left) && m_active == 0 && !m_staticPressed) {
+	if (!lines.empty() && m_active == 0 && !m_staticPressed) {
 		bool inside = false;
-		for (const TextLine &l : lines)
-			inside |= MouseIn({l.x - 2.f, l.y, measure(text.substr(l.start, l.length)) + 4.f, lh});
-		if (inside) {
+		for (const TextLine &l : lines) // la hauteur d'abord : la mesure ne sert qu'à la ligne survolée
+			inside = inside || (MouseY() >= l.y && MouseY() < l.y + lh && MouseIn({l.x - 2.f, l.y, measure(text.substr(l.start, l.length)) + 4.f, lh}));
+		if (inside && !sel.dragging)
+			WantCursor(sdl3::SystemCursor::TEXT, CursorRank::Text);
+		if (inside && MousePressed(sdl3::MouseButton::Left)) {
 			const bool doubleClick = sel.id == id && m_textClickId == id && m_time - m_textClickTime < 0.35;
 			m_textClickId = id;
 			m_textClickTime = doubleClick ? -1.0 : m_time;
@@ -1223,8 +1255,10 @@ void Context::SelectableText(std::string_view text, std::span<const TextLine> li
 	if (sel.id == id) {
 		sel.text.assign(text);
 		sel.edit.Clamp(sel.text);
-		if (sel.dragging && MouseDown())
+		if (sel.dragging && MouseDown()) {
 			sel.edit.MouseDrag(hit());
+			WantCursor(sdl3::SystemCursor::TEXT, CursorRank::Held);
+		}
 		const auto [a, b] = sel.edit.Range();
 		for (const TextLine &l : lines) { // fond de la sélection, ligne par ligne
 			const size_t s = std::max(a, l.start), e = std::min(b, l.start + l.length);
@@ -1583,7 +1617,8 @@ TabBarResult Context::TabBar(std::string_view idText, const Rect &area, std::spa
 		const bool isActive = int(i) == active;
 		const bool hovered = MouseIn(r) && !st.dragging;
 		PushId(t.id);
-		// Fond, puis boutons (ils captent le clic avant l'onglet).
+		// L'onglet d'abord, ses boutons ensuite : soumis après lui, ils sont au-dessus et gardent leurs clics.
+		const Interaction it = floating ? Interaction{} : Interact(MakeId("##tab"), r);
 		Color bg = isActive ? m_theme.background : (hovered ? m_theme.widgetHover : Mix(m_theme.background, m_theme.widget, 0.55f));
 		if (floating)
 			bg = Mix(m_theme.widgetHover, m_theme.widgetHover, 0.f, 245);
@@ -1621,7 +1656,6 @@ TabBarResult Context::TabBar(std::string_view idText, const Rect &area, std::spa
 			style.size = labelSize(t);
 		TextIn({left, r.y, std::max(0.f, right - left - 4), r.h}, t.label, style);
 		if (!floating) {
-			const auto it = Interact(MakeId("##tab"), r);
 			if (it.held && MousePressed(sdl3::MouseButton::Left)) {
 				st.pressIndex = int(i);
 				st.pressX = MouseX();
@@ -1652,6 +1686,7 @@ TabBarResult Context::TabBar(std::string_view idText, const Rect &area, std::spa
 		}
 		drawTab(d, dragX, true);
 		Interact(MakeId("##drag"), {area.x, area.y, area.w, area.h}); // conserve la capture de la souris
+		SetCursor(sdl3::SystemCursor::MOVE, true);
 		m_wantsMouse = true;
 	} else {
 		for (size_t i = 0; i < n; ++i)
@@ -1896,6 +1931,13 @@ void Context::Notify(std::string text, Color c, float seconds) {
 	m_toasts.push_back({std::move(text), c.a ? c : m_theme.accent, seconds});
 	if (m_toasts.size() > 6)
 		m_toasts.erase(m_toasts.begin());
+}
+
+std::vector<std::string> Context::Notifications() const {
+	std::vector<std::string> out;
+	for (const Toast &t : m_toasts)
+		out.push_back(t.text);
+	return out;
 }
 
 void Context::DrawNotifications(float dt, float topOffset) {

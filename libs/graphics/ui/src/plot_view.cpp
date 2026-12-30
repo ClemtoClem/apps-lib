@@ -188,6 +188,10 @@ bool PlotView::Draw(Context &u, const sdl3::FRect &r) {
 		}
 		m_drag = Drag::None;
 	}
+	if (m_drag != Drag::None)
+		u.SetCursor(m_drag == Drag::Pan ? sdl3::SystemCursor::MOVE : sdl3::SystemCursor::CROSSHAIR, true);
+	else if (over && (m_highlight >= 0 || inPlot))
+		u.SetCursor(m_highlight >= 0 ? sdl3::SystemCursor::POINTER : sdl3::SystemCursor::CROSSHAIR); // légende, ou lecture d'une valeur
 	m_lastX = mx;
 	m_lastY = my;
 

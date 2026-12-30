@@ -145,6 +145,10 @@ void DockLayout::Draw(Context &ctx, const sdl3::FRect &area, std::function<void(
 				m_dragSplitter = i;
 	}
 
+	for (int i = 0; i < 3; ++i)
+		if (m_dragSplitter == i || (m_dragSplitter < 0 && m_dragIndex < 0 && ctx.MouseOver(split[i])))
+			ctx.SetCursor(i == 2 ? sdl3::SystemCursor::SIZE_NS : sdl3::SystemCursor::SIZE_EW, m_dragSplitter == i);
+
 	// ── 3. Dépôt d'un onglet glissé (au relâchement) ────────────────────────
 	if (m_dragIndex >= 0 && !ctx.MouseDown(sdl3::MouseButton::Left)) {
 		Side target = Side::Count;
@@ -181,6 +185,8 @@ void DockLayout::Draw(Context &ctx, const sdl3::FRect &area, std::function<void(
 
 		if (!reg.visible) {
 			const bool hover = ctx.MouseIn(r);
+			if (hover)
+				ctx.SetCursor(sdl3::SystemCursor::POINTER);
 			c.FillRect(r, hover ? th.widgetHover : th.widget);
 			const char32_t icon = side == Side::Left ? icons::Codepoint(icons::MaterialIcons::CHEVRON_RIGHT) : side == Side::Right ? icons::Codepoint(icons::MaterialIcons::CHEVRON_LEFT) : icons::Codepoint(icons::MaterialIcons::ARROW_DROP_UP);
 			c.Icon(r, icon, th.textDim, 18);
@@ -235,6 +241,8 @@ void DockLayout::Draw(Context &ctx, const sdl3::FRect &area, std::function<void(
 				continue; // hors de la zone visible
 			const bool active = i == reg.active;
 			const bool hover = ctx.MouseIn(tr) && ctx.MouseIn(strip);
+			if (hover)
+				ctx.SetCursor(sdl3::SystemCursor::POINTER);
 			if (active || hover)
 				c.FillRoundRect(tr, 4, active ? th.widget : th.widgetHover);
 			if (t.icon)
@@ -280,6 +288,8 @@ void DockLayout::Draw(Context &ctx, const sdl3::FRect &area, std::function<void(
 			const sdl3::FRect bt{bar.Right() - 26, bar.y + 3, 22, kTabBarH - 6};
 			c.FillRect({bt.x - 3.f, bar.y + 5.f, 1.f, kTabBarH - 10.f}, th.panelBorder); // séparation onglets | bouton
 			const bool hover = ctx.MouseIn(bt);
+			if (hover)
+				ctx.SetCursor(sdl3::SystemCursor::POINTER);
 			c.FillRoundRect(bt, 4, hover ? th.widgetHover : th.title);
 			const char32_t icon = side == Side::Left ? icons::Codepoint(icons::MaterialIcons::CHEVRON_LEFT) : side == Side::Right ? icons::Codepoint(icons::MaterialIcons::CHEVRON_RIGHT) : icons::Codepoint(icons::MaterialIcons::EXPAND_MORE);
 			c.Icon(bt, icon, hover ? th.text : th.textDim, 16);
@@ -304,6 +314,9 @@ void DockLayout::Draw(Context &ctx, const sdl3::FRect &area, std::function<void(
 			const std::string label = from.tabs[size_t(m_dragIndex)].title;
 			const float w = c.MeasureText(label, 13) + 20;
 			const sdl3::FRect g{ctx.MouseX() + 8, ctx.MouseY() + 8, w, kTabBarH - 6};
+			// Encore sur son onglet : simple clic. Ailleurs : un dépôt n'est possible que sur une barre d'onglets.
+			if (!bars[size_t(m_dragFrom)].Contains(ctx.MouseX(), ctx.MouseY()))
+				ctx.SetCursor(std::ranges::any_of(bars, [&](const sdl3::FRect &b) { return b.Contains(ctx.MouseX(), ctx.MouseY()); }) ? sdl3::SystemCursor::MOVE : sdl3::SystemCursor::NOT_ALLOWED, true);
 			c.FillRoundRect(g, 4, sdl3::WithAlpha(th.widgetActive, 235));
 			c.StrokeRoundRect(g, 4, th.accent);
 			c.Text(g.x + 10, g.y + (g.h - c.LineHeight(13)) * 0.5f, label, th.text, 13);

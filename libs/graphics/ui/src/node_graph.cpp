@@ -497,8 +497,10 @@ bool NodeGraphEditor::DrawMenu(Context &u) {
 		}
 		const Rect row{box.x + 4.f, y, box.w - 8.f, itemH};
 		const bool hovered = row.Contains(u.MouseX(), u.MouseY());
-		if (hovered)
+		if (hovered) {
 			c.FillRoundRect(row, 5.f, th.widgetHover);
+			u.SetCursor(sdl3::SystemCursor::POINTER);
+		}
 		c.Text(row.x + 10.f, row.y + (itemH - c.LineHeight(fs)) * 0.5f, item.label, th.text, fs);
 		if (!item.shortcut.empty())
 			c.Text(row.Right() - 10.f - c.MeasureText(item.shortcut, fs), row.y + (itemH - c.LineHeight(fs)) * 0.5f, item.shortcut, th.textDim, fs);
@@ -679,6 +681,17 @@ bool NodeGraphEditor::Draw(Context &u, const Rect &area, NodeGraph &graph) {
 		}
 		break;
 	case Drag::None: break;
+	}
+	// Curseur : le geste en cours, sinon celui qu'un appui commencerait ici.
+	if (m_drag != Drag::None)
+		u.SetCursor(m_drag == Drag::Link || m_drag == Drag::Box ? sdl3::SystemCursor::CROSSHAIR : sdl3::SystemCursor::MOVE, true);
+	else if (hover && u.MouseOver(area)) {
+		if (space || (!PinAt(graph, mx, my) && NodeAt(graph, mx, my, true)))
+			u.SetCursor(sdl3::SystemCursor::MOVE);
+		else if (PinAt(graph, mx, my))
+			u.SetCursor(sdl3::SystemCursor::CROSSHAIR);
+		else if (NodeAt(graph, mx, my, false) || LinkAt(graph, mx, my))
+			u.SetCursor(sdl3::SystemCursor::POINTER);
 	}
 	m_lastX = mx;
 	m_lastY = my;

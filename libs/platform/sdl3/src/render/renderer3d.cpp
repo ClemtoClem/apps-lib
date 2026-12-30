@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 
 #include <core/log.hpp>
@@ -41,7 +42,7 @@ struct SkyBlock {
 /// Bloc d'uniforme du post-traitement (std140, 2 × vec4).
 struct PostBlock {
 	math::FVector4 a; // exposition, bloom, rayons, saturation
-	math::FVector4 b; // vignettage, gamma
+	math::FVector4 b; // vignettage, gamma, occlusion ambiante
 	math::FVector4 c; // taille d'un texel, FXAA, tramage
 };
 
@@ -83,10 +84,20 @@ MaterialBlock MakeMaterial(const Material &m) {
 	return {{m.color, m.opacity},
 			{m.metallic, m.roughness, m.unlit ? 1.f : 0.f, m.receiveShadow ? 1.f : 0.f},
 			{m.emissive, 0.f},
-			{m.uvScale.x, m.uvScale.y, 0.f, 0.f},
+			{m.uvScale.x, m.uvScale.y, m.triplanar || m.texture == 0 ? 0.f : m.bump, 0.f},
 			{m.waterSurface ? 1.f : 0.f, m.caustics ? 1.f : 0.f, m.triplanar ? (m.terrainAtlas ? 2.f : 1.f) : 0.f, m.translucency},
 			{m.additive && m.opacity < 1.f ? 1.f : 0.f, m.edgeFade ? 1.f : 0.f, m.rim ? 1.f : 0.f, m.nearFade},
 			{m.groundCover, 0.f}};
+}
+
+/// La boîte `bounds`, placée par `model`, touche-t-elle la sphère (`center`, `radius`) ?
+bool ReachedBy(const math::FAABB &bounds, const math::FMatrix4 &model, const math::FVector3 &center, float radius) noexcept {
+	const math::FVector3 half = (bounds.max - bounds.min) * 0.5f;
+	const math::FVector3 middle = model.TransformPoint((bounds.min + bounds.max) * 0.5f);
+	float reach = 0.f; // sphère englobante : plus grande échelle de la matrice
+	for (int c = 0; c < 3; ++c)
+		reach = std::max(reach, math::FVector3{model.m[c][0], model.m[c][1], model.m[c][2]}.LengthSq());
+	return (middle - center).Length() <= radius + half.Length() * std::sqrt(reach);
 }
 
 } // namespace
@@ -111,12 +122,16 @@ LightBlock PackLights(const Lighting &l, const math::FVector3 &cameraPos, bool s
 		const PointLight &p = l.points[i];
 		b.pointPos[i] = {p.position, std::max(p.range, 0.01f)};
 		b.pointColor[i] = {p.color * p.intensity, 0.f};
+		const bool bounded = p.box.max.x > p.box.min.x && p.box.max.y > p.box.min.y && p.box.max.z > p.box.min.z;
+		b.pointMin[i] = {p.box.min, bounded ? 1.f : 0.f};
+		b.pointMax[i] = {p.box.max, 0.f};
 	}
 	for (size_t i = 0; i < spots; ++i) {
 		const SpotLight &s = l.spots[i];
 		b.spotPos[i] = {s.position, std::max(s.range, 0.01f)};
 		b.spotDir[i] = {s.direction.Normalized(), std::cos(s.angle)};
 		b.spotColor[i] = {s.color * s.intensity, std::cos(s.angle * (1.f - std::clamp(s.penumbra, 0.f, 1.f)))};
+		b.spotMatrix[i] = SpotViewProjection(s); // ombre : activée par le rendu quand la carte existe
 	}
 	return b;
 }
@@ -259,20 +274,21 @@ bool Renderer3D::Init(sdl3::GpuDevice &device, uint32_t shadowMapSize) {
 
 	using namespace spirv;
 	auto meshVs = MakeShader(dev, k_mesh_vert, sizeof k_mesh_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2);
-	auto meshFs = MakeShader(dev, k_mesh_frag, sizeof k_mesh_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 2);
+	auto meshFs = MakeShader(dev, k_mesh_frag, sizeof k_mesh_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 2);
 	auto shadowVs = MakeShader(dev, k_shadow_vert, sizeof k_shadow_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2);
 	auto shadowFs = MakeShader(dev, k_shadow_frag, sizeof k_shadow_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
 	auto skyVs = MakeShader(dev, k_sky_vert, sizeof k_sky_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
 	auto skyFs = MakeShader(dev, k_sky_frag, sizeof k_sky_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 2);
-	auto lineVs = MakeShader(dev, k_line_vert, sizeof k_line_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+	auto lineVs = MakeShader(dev, k_line_vert, sizeof k_line_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 2);
 	auto lineFs = MakeShader(dev, k_line_frag, sizeof k_line_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
 	auto fsVs = MakeShader(dev, k_fullscreen_vert, sizeof k_fullscreen_vert, SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
 	auto bloomFs = MakeShader(dev, k_bloom_frag, sizeof k_bloom_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
 	auto bloomUpFs = MakeShader(dev, k_bloomup_frag, sizeof k_bloomup_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
 	auto raysFs = MakeShader(dev, k_rays_frag, sizeof k_rays_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
-	auto postFs = MakeShader(dev, k_post_frag, sizeof k_post_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
+	auto postFs = MakeShader(dev, k_post_frag, sizeof k_post_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 4, 1);
 	auto taaFs = MakeShader(dev, k_taa_frag, sizeof k_taa_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
-	if (!meshVs || !meshFs || !shadowVs || !shadowFs || !skyVs || !skyFs || !lineVs || !lineFs || !fsVs || !bloomFs || !bloomUpFs || !raysFs || !postFs ||
+	auto ambientFs = MakeShader(dev, k_ssao_frag, sizeof k_ssao_frag, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+	if (!ambientFs || !meshVs || !meshFs || !shadowVs || !shadowFs || !skyVs || !skyFs || !lineVs || !lineFs || !fsVs || !bloomFs || !bloomUpFs || !raysFs || !postFs ||
 		!taaFs) {
 		core::log::Error("sdl3 : shaders SPIR-V : {}", SDL_GetError());
 		return false;
@@ -355,6 +371,8 @@ bool Renderer3D::Init(sdl3::GpuDevice &device, uint32_t shadowMapSize) {
 	pp.fragment_shader = postFs.Get();
 	pp.target_info.color_target_descriptions = &ldr;
 	auto postPipe = device.CreateGraphicsPipeline(pp);
+	pp.fragment_shader = ambientFs.Get();
+	auto ambientPipe = device.CreateGraphicsPipeline(pp);
 
 	// Ombre : profondeur seule, biais de pente contre l'acné.
 	SDL_GPUGraphicsPipelineCreateInfo si = pi;
@@ -386,21 +404,24 @@ bool Renderer3D::Init(sdl3::GpuDevice &device, uint32_t shadowMapSize) {
 	auto skyPipe = device.CreateGraphicsPipeline(ki);
 
 	// Segments : testés en profondeur, sans l'écrire, mélangés.
-	const SDL_GPUVertexBufferDescription lineBuffer{0, sizeof(LineVertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
-	const SDL_GPUVertexAttribute lineAttrs[2] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0},
-												 {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, 12}};
+	const SDL_GPUVertexBufferDescription lineBuffer{0, sizeof(LineInstance), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0};
+	const SDL_GPUVertexAttribute lineAttrs[4] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(LineInstance, start)},
+												 {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(LineInstance, r)},
+												 {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(LineInstance, end)},
+												 {3, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT, offsetof(LineInstance, width)}};
 	SDL_GPUGraphicsPipelineCreateInfo li = pi;
+	li.target_info.color_target_descriptions = &blended; // `pi` vient de servir aux matériaux additifs
 	li.vertex_shader = lineVs.Get();
 	li.fragment_shader = lineFs.Get();
 	li.vertex_input_state.vertex_buffer_descriptions = &lineBuffer;
 	li.vertex_input_state.num_vertex_buffers = 1;
 	li.vertex_input_state.vertex_attributes = lineAttrs;
-	li.vertex_input_state.num_vertex_attributes = 2;
-	li.primitive_type = SDL_GPU_PRIMITIVETYPE_LINELIST;
+	li.vertex_input_state.num_vertex_attributes = 4;
+	li.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
 	auto linePipe = device.CreateGraphicsPipeline(li);
 
 	if (!opaquePipe || !twoSidedPipe || !transparentPipe || !additivePipe || !shadowPipe || !skyPipe || !linePipe ||
-		!bloomDown || !bloomUp || !raysPipe || !postPipe || !taaPipe) {
+		!bloomDown || !bloomUp || !raysPipe || !postPipe || !taaPipe || !ambientPipe) {
 		core::log::Error("sdl3 : pipelines : {}", SDL_GetError());
 		return false;
 	}
@@ -416,6 +437,7 @@ bool Renderer3D::Init(sdl3::GpuDevice &device, uint32_t shadowMapSize) {
 	m_rays = std::move(raysPipe.Value());
 	m_post = std::move(postPipe.Value());
 	m_taa = std::move(taaPipe.Value());
+	m_ambient = std::move(ambientPipe.Value());
 
 	SDL_GPUSamplerCreateInfo sci{};
 	sci.min_filter = SDL_GPU_FILTER_LINEAR;
@@ -465,6 +487,7 @@ bool Renderer3D::Init(sdl3::GpuDevice &device, uint32_t shadowMapSize) {
 	m_point = std::move(point.Value());
 	m_shadowMap = std::move(shadowMap.Value());
 	m_shadowSize = tci.width;
+	m_shadowFormat = shadowFormat;
 
 	static constexpr uint8_t white[4] = {255, 255, 255, 255};
 	return CreateTexture(white, 1, 1) == 0; // TextureId 0
@@ -511,14 +534,14 @@ math::FAABB Renderer3D::Bounds(MeshId mesh) const noexcept {
 	return mesh > 0 && mesh <= m_meshes.size() ? m_meshes[mesh - 1].bounds : math::FAABB{};
 }
 
-TextureId Renderer3D::CreateTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height) {
+sdl3::GpuTexture Renderer3D::MakeTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb) {
 	const uint32_t bytes = width * height * 4;
 	if (width == 0 || height == 0 || rgba.size() < bytes)
-		return 0;
+		return {};
 	const uint32_t levels = uint32_t(std::bit_width(std::max(width, height)));
 	SDL_GPUTextureCreateInfo ci{};
 	ci.type = SDL_GPU_TEXTURETYPE_2D;
-	ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+	ci.format = srgb ? SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 	ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET; // COLOR_TARGET : mipmaps
 	ci.width = width;
 	ci.height = height;
@@ -528,12 +551,12 @@ TextureId Renderer3D::CreateTexture(std::span<const uint8_t> rgba, uint32_t widt
 	auto staging = m_device->CreateTransferBuffer(SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bytes);
 	if (!texture || !staging) {
 		core::log::Error("sdl3 : texture {}x{} : {}", width, height, SDL_GetError());
-		return 0;
+		return {};
 	}
 	{
 		auto map = staging.Value().Map();
 		if (!map)
-			return 0;
+			return {};
 		std::memcpy(map.GetData(), rgba.data(), bytes);
 	}
 	auto cmd = m_device->AcquireCommandBuffer();
@@ -553,9 +576,39 @@ TextureId Renderer3D::CreateTexture(std::span<const uint8_t> rgba, uint32_t widt
 	if (levels > 1)
 		cmd.GenerateMipmaps(texture.Value());
 	if (!cmd.Submit())
+		return {};
+	return std::move(texture.Value());
+}
+
+TextureId Renderer3D::CreateTexture(std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb) {
+	sdl3::GpuTexture texture = MakeTexture(rgba, width, height, srgb);
+	if (!texture)
 		return 0;
-	m_textures.push_back(std::move(texture.Value()));
+	if (!m_freeTextures.empty()) {
+		const TextureId id = m_freeTextures.back();
+		m_freeTextures.pop_back();
+		m_textures[id] = std::move(texture);
+		return id;
+	}
+	m_textures.push_back(std::move(texture));
 	return TextureId(m_textures.size() - 1);
+}
+
+bool Renderer3D::ReplaceTexture(TextureId id, std::span<const uint8_t> rgba, uint32_t width, uint32_t height, bool srgb) {
+	if (id == 0 || id >= m_textures.size() || !m_textures[id])
+		return false;
+	sdl3::GpuTexture texture = MakeTexture(rgba, width, height, srgb);
+	if (!texture)
+		return false;
+	m_textures[id] = std::move(texture);
+	return true;
+}
+
+void Renderer3D::ReleaseTexture(TextureId id) {
+	if (id == 0 || id >= m_textures.size() || !m_textures[id])
+		return; // la texture blanche reste toujours disponible
+	m_textures[id] = {};
+	m_freeTextures.push_back(id);
 }
 
 void Renderer3D::Draw(MeshId mesh, const math::FMatrix4 &model, const Material &material, const math::FVector4 &tint) {
@@ -570,12 +623,20 @@ void Renderer3D::DrawInstances(MeshId mesh, const Material &material, std::span<
 	m_instances.insert(m_instances.end(), instances.begin(), instances.end());
 }
 
-void Renderer3D::Line(const math::FVector3 &a, const math::FVector3 &b, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha) {
-	m_lineVertices.push_back({a, r, g, bl, alpha});
-	m_lineVertices.push_back({b, r, g, bl, alpha});
+void Renderer3D::Line(const math::FVector3 &a, const math::FVector3 &b, const LineStyle &style) {
+	// Couleur d'écran → linéaire, comme les matériaux : la vue est calculée en linéaire.
+	static const std::array<uint8_t, 256> kLinear = [] {
+		std::array<uint8_t, 256> out{};
+		for (size_t i = 0; i < out.size(); ++i)
+			out[i] = uint8_t(std::lround(Srgb(uint8_t(i), 0, 0).x * 255.f));
+		return out;
+	}();
+	m_lineInstances.push_back({a, kLinear[style.r], kLinear[style.g], kLinear[style.b], style.a, b, style.onTop ? -style.width : style.width});
 }
 
-void Renderer3D::DashedLine(const math::FVector3 &a, const math::FVector3 &b, float dash, float gap, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha) {
+void Renderer3D::Line(const math::FVector3 &a, const math::FVector3 &b, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha) { Line(a, b, LineStyle{.r = r, .g = g, .b = bl, .a = alpha}); }
+
+void Renderer3D::DashedLine(const math::FVector3 &a, const math::FVector3 &b, float dash, float gap, const LineStyle &style) {
 	const float length = a.Distance(b), period = dash + gap;
 	if (length <= 0.f || dash <= 0.f || period <= 0.f)
 		return;
@@ -583,7 +644,11 @@ void Renderer3D::DashedLine(const math::FVector3 &a, const math::FVector3 &b, fl
 	const size_t count = std::min<size_t>(size_t(length / period) + 1, 4096); // borne : très longs axes
 	const float step = std::max(period, length / float(count));
 	for (float t = 0.f; t < length; t += step)
-		Line(a + dir * t, a + dir * std::min(t + dash * step / period, length), r, g, bl, alpha);
+		Line(a + dir * t, a + dir * std::min(t + dash * step / period, length), style);
+}
+
+void Renderer3D::DashedLine(const math::FVector3 &a, const math::FVector3 &b, float dash, float gap, uint8_t r, uint8_t g, uint8_t bl, uint8_t alpha) {
+	DashedLine(a, b, dash, gap, LineStyle{.r = r, .g = g, .b = bl, .a = alpha});
 }
 
 void Renderer3D::Grid(float halfSize, float step, float y, uint8_t gray, uint8_t alpha) {
@@ -602,24 +667,26 @@ void Renderer3D::Axes(const math::FVector3 &origin, float length) {
 	Line(origin, origin + math::FVector3{0.f, 0.f, length}, 90, 140, 240);
 }
 
-void Renderer3D::WireBox(const math::FAABB &box, const math::FMatrix4 &model, uint8_t r, uint8_t g, uint8_t b) {
+void Renderer3D::WireBox(const math::FAABB &box, const math::FMatrix4 &model, uint8_t r, uint8_t g, uint8_t b) { WireBox(box, model, LineStyle{.r = r, .g = g, .b = b}); }
+
+void Renderer3D::WireBox(const math::FAABB &box, const math::FMatrix4 &model, const LineStyle &style) {
 	math::FVector3 c[8];
 	for (int i = 0; i < 8; ++i)
 		c[i] = model.TransformPoint({i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z});
 	static constexpr int edges[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 	for (const auto &e : edges)
-		Line(c[e[0]], c[e[1]], r, g, b);
+		Line(c[e[0]], c[e[1]], style);
 }
 
 void Renderer3D::Clear() noexcept {
 	m_items.clear();
 	m_instances.clear();
-	m_lineVertices.clear();
+	m_lineInstances.clear();
 }
 
 bool Renderer3D::UploadFrameData(sdl3::GpuCommandBuffer &cmd) {
 	const uint32_t instanceBytes = uint32_t(m_instances.size() * sizeof(MeshInstance));
-	const uint32_t lineBytes = uint32_t(m_lineVertices.size() * sizeof(LineVertex));
+	const uint32_t lineBytes = uint32_t(m_lineInstances.size() * sizeof(LineInstance));
 	if (instanceBytes + lineBytes == 0)
 		return true;
 	const auto grow = [&](sdl3::GpuBuffer &buffer, uint32_t &capacity, uint32_t needed, SDL_GPUBufferUsageFlags usage) {
@@ -652,7 +719,7 @@ bool Renderer3D::UploadFrameData(sdl3::GpuCommandBuffer &cmd) {
 		if (instanceBytes)
 			std::memcpy(dst, m_instances.data(), instanceBytes);
 		if (lineBytes)
-			std::memcpy(dst + instanceBytes, m_lineVertices.data(), lineBytes);
+			std::memcpy(dst + instanceBytes, m_lineInstances.data(), lineBytes);
 	}
 	auto pass = cmd.BeginCopyPass();
 	if (instanceBytes)
@@ -671,8 +738,10 @@ void Renderer3D::DrawItems(sdl3::GpuRenderPass &pass, sdl3::GpuCommandBuffer &cm
 		cmd.PushVertexUniformData(1, MakeDraw(item->material));
 		if (!shadowPass) {
 			cmd.PushFragmentUniformData(0, MakeMaterial(item->material));
-			const TextureId tex = item->material.texture < m_textures.size() ? item->material.texture : 0;
-			const SDL_GPUTextureSamplerBinding samplers[2] = {{m_shadowMap.Get(), m_shadowSampler.Get()}, {m_textures[tex].Get(), m_linear.Get()}};
+			const TextureId tex = item->material.texture < m_textures.size() && m_textures[item->material.texture] ? item->material.texture : 0;
+			const SDL_GPUTextureSamplerBinding samplers[3] = {{m_shadowMap.Get(), m_shadowSampler.Get()},
+															  {m_textures[tex].Get(), m_linear.Get()},
+															  {m_spotShadows ? m_spotShadows.Get() : m_shadowMap.Get(), m_shadowSampler.Get()}};
 			pass.BindFragmentSamplers(0, samplers);
 		}
 		pass.DrawIndexedPrimitives(mesh.indexCount, item->instanceCount);
@@ -711,7 +780,49 @@ bool Renderer3D::ResizePost(int width, int height) {
 	if (!rays)
 		return false;
 	m_raysTex = std::move(rays.Value());
+	ci.format = kColorFormat;
+	auto ambient = m_device->CreateTexture(ci);
+	if (!ambient)
+		return false;
+	m_ambientTex = std::move(ambient.Value());
 	return true;
+}
+
+bool Renderer3D::EnsureSpotShadows() {
+	if (m_spotShadows)
+		return true;
+	SDL_GPUTextureCreateInfo ci{};
+	ci.type = SDL_GPU_TEXTURETYPE_2D;
+	ci.format = m_shadowFormat;
+	ci.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+	ci.width = ci.height = m_shadowSize;
+	ci.layer_count_or_depth = 1;
+	ci.num_levels = 1;
+	auto atlas = m_device->CreateTexture(ci);
+	if (!atlas) {
+		core::log::Error("sdl3 : atlas d'ombres des spots : {}", atlas.Error());
+		return false;
+	}
+	m_spotShadows = std::move(atlas.Value());
+	m_spotShadowSize = m_shadowSize;
+	return true;
+}
+
+void Renderer3D::Ambient(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, const Camera3D &camera, const AmbientOcclusion &ambient) {
+	SDL_GPUColorTargetInfo color{};
+	color.texture = m_ambientTex.Get();
+	color.load_op = SDL_GPU_LOADOP_DONT_CARE; // chaque pixel est réécrit
+	color.store_op = SDL_GPU_STOREOP_STORE;
+	color.cycle = false; // cibles de rendu : jamais cyclées (voir RenderTarget3D)
+	auto pass = cmd.BeginRenderPass(color);
+	pass.BindPipeline(m_ambient);
+	const SDL_GPUTextureSamplerBinding binding{target.Depth().Get(), m_point.Get()};
+	pass.BindFragmentSamplers(0, std::span(&binding, 1));
+	const math::FMatrix4 p = camera.Projection(target.Aspect());
+	const math::FVector4 block[2] = {{p.m[0][0], p.m[1][1], p.m[2][2], p.m[3][2]},
+									 {std::max(ambient.radius, 0.01f), ambient.strength, 1.f / float(target.Width()), 1.f / float(target.Height())}};
+	cmd.PushFragmentUniformData(0, block);
+	pass.DrawPrimitives(3);
 }
 
 void Renderer3D::Bloom(sdl3::GpuCommandBuffer &cmd, sdl3::GpuTexture &hdr, const Post &post) {
@@ -803,7 +914,7 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 		Clear();
 		return;
 	}
-	m_stats.lines = uint32_t(m_lineVertices.size() / 2);
+	m_stats.lines = uint32_t(m_lineInstances.size());
 
 	// Tri des dessins : ombre, opaques (une ou deux faces), transparents de l'arrière vers l'avant.
 	std::vector<const DrawItem *> casters, opaque, twoSided, transparent, additive;
@@ -825,6 +936,11 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 
 	const bool shadow = lighting.sun.castShadow && lighting.sun.intensity > 0.f && !casters.empty();
 	const Post &post = lighting.post;
+	const size_t spots = std::min(lighting.spots.size(), kMaxSpotLights);
+	const bool spotShadow = !casters.empty() &&
+							std::any_of(lighting.spots.begin(), lighting.spots.begin() + std::ptrdiff_t(spots), [](const SpotLight &l) { return l.castShadow; }) &&
+							EnsureSpotShadows();
+	const bool ambient = post.ambient.strength > 0.f && m_depthSampleable && !camera.orthographic;
 	const math::FMatrix4 viewProj = camera.ViewProjection(target.Aspect());
 	// Anticrénelage temporel : la scène est rendue avec une projection décalée d'une fraction
 	// de pixel, différente à chaque image.
@@ -837,6 +953,12 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 			JitterMatrix(TemporalJitter(target.m_taaFrame) * std::clamp(post.taa.jitter, 0.f, 2.f), target.Width(), target.Height()) * viewProj;
 	const FrameBlock frame{sceneViewProj, SunViewProjection(lighting.sun), {lighting.time, 0.f, 0.f, 0.f}};
 	LightBlock lights = PackLights(lighting, camera.position, shadow, 1.f / float(m_shadowSize));
+	if (spotShadow) {
+		lights.spotAtlas.x = 1.f / float(m_spotShadowSize);
+		float *active = &lights.spotShadow.x;
+		for (size_t i = 0; i < spots; ++i)
+			active[i] = lighting.spots[i].castShadow ? 1.f : 0.f;
+	}
 	if (temporal) // décale les motifs de tramage (fondu de proximité) : le TAA les moyenne
 		lights.counts.z = float(target.m_taaFrame % 64u);
 
@@ -854,6 +976,34 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 		cmd.PushVertexUniformData(0, frame);
 		DrawItems(pass, cmd, casters, true);
 	}
+	if (spotShadow) {
+		SDL_GPUDepthStencilTargetInfo depth{};
+		depth.texture = m_spotShadows.Get();
+		depth.clear_depth = 1.f;
+		depth.load_op = SDL_GPU_LOADOP_CLEAR;
+		depth.store_op = SDL_GPU_STOREOP_STORE;
+		depth.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+		depth.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+		depth.cycle = false; // cibles de rendu : jamais cyclées (voir RenderTarget3D)
+		auto pass = cmd.BeginRenderPass(std::span<const SDL_GPUColorTargetInfo>{}, &depth);
+		pass.BindPipeline(m_shadow);
+		const int half = int(m_spotShadowSize / 2);
+		for (size_t i = 0; i < spots; ++i) {
+			const SpotLight &spot = lighting.spots[i];
+			if (!spot.castShadow)
+				continue;
+			// Seuls les objets que la sphère de portée touche peuvent porter une ombre.
+			std::vector<const DrawItem *> near;
+			for (const DrawItem *item : casters)
+				if (item->instanceCount > 1 || ReachedBy(m_meshes[item->mesh - 1].bounds, m_instances[item->firstInstance].model, spot.position, spot.range))
+					near.push_back(item);
+			const int x = int(i & 1u) * half, y = int(i >> 1u) * half;
+			pass.SetViewport({float(x), float(y), float(half), float(half), 0.f, 1.f});
+			pass.SetScissor({x, y, half, half});
+			cmd.PushVertexUniformData(0, FrameBlock{sceneViewProj, lights.spotMatrix[i], {lighting.time, 0.f, 0.f, 0.f}});
+			DrawItems(pass, cmd, near, true);
+		}
+	}
 
 	// ── Scène → cible HDR (couleurs linéaires) ─────────────────────────────
 	const Environment &env = lighting.environment;
@@ -867,7 +1017,7 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 	depth.texture = target.Depth().Get();
 	depth.clear_depth = 1.f;
 	depth.load_op = SDL_GPU_LOADOP_CLEAR;
-	depth.store_op = temporal ? SDL_GPU_STOREOP_STORE : SDL_GPU_STOREOP_DONT_CARE; // relue par le TAA
+	depth.store_op = temporal || ambient ? SDL_GPU_STOREOP_STORE : SDL_GPU_STOREOP_DONT_CARE; // relue par le TAA et l'occlusion
 	depth.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
 	depth.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
 	depth.cycle = false; // cibles de rendu : jamais cyclées (voir RenderTarget3D)
@@ -890,11 +1040,14 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 		pass.BindPipeline(m_opaqueTwoSided);
 		DrawItems(pass, cmd, twoSided, false);
 	}
-	if (!m_lineVertices.empty()) {
+	if (!m_lineInstances.empty()) {
 		pass.BindPipeline(m_lines);
 		const SDL_GPUBufferBinding lines{m_lineBuffer.Get(), 0};
 		pass.BindVertexBuffer(0, lines);
-		pass.DrawPrimitives(uint32_t(m_lineVertices.size()));
+		// Décalage de 0,15 % de la distance ; en parallèle, une fraction de la profondeur équivalente.
+		const float bias = camera.orthographic ? 0.0015f * camera.orthoHeight / std::max(camera.zFar - camera.zNear, 1e-3f) : 0.0015f;
+		cmd.PushVertexUniformData(1, math::FVector4{float(target.Width()), float(target.Height()), bias, camera.orthographic ? 1.f : 0.f});
+		pass.DrawPrimitives(6, uint32_t(m_lineInstances.size()));
 	}
 	if (!transparent.empty()) {
 		pass.BindPipeline(m_transparent);
@@ -911,6 +1064,8 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 		Clear();
 		return;
 	}
+	if (ambient)
+		Ambient(cmd, target, camera, post.ambient);
 	// Scène résolue (TAA) : source du bloom, des rayons et du composite.
 	sdl3::GpuTexture &hdr = temporal ? Temporal(cmd, target, viewProj, post, lighting.exposure) : target.Hdr();
 	// Position écran du soleil (pour les rayons).
@@ -958,14 +1113,15 @@ void Renderer3D::Render(sdl3::GpuCommandBuffer &cmd, RenderTarget3D &target, con
 	out.cycle = false;
 	auto pp = cmd.BeginRenderPass(out);
 	pp.BindPipeline(m_post);
-	const SDL_GPUTextureSamplerBinding samplers[3] = {
+	const SDL_GPUTextureSamplerBinding samplers[4] = {
 		{hdr.Get(), m_clamp.Get()},
 		{m_bloom[0].Get(), m_clamp.Get()},
 		{m_raysTex.Get(), m_clamp.Get()},
+		{m_ambientTex.Get(), m_clamp.Get()}, // lue seulement si l'occlusion est active
 	};
 	pp.BindFragmentSamplers(0, samplers);
 	const PostBlock postBlock{{lighting.exposure, post.bloomStrength, post.raysStrength, post.saturation},
-							  {post.vignette, post.gamma, 0.f, 0.f},
+							  {post.vignette, post.gamma, ambient ? 1.f : 0.f, 0.f},
 							  {1.f / float(target.Width()), 1.f / float(target.Height()), post.fxaa ? 1.f : 0.f, post.dither ? 1.f : 0.f}};
 	cmd.PushFragmentUniformData(0, postBlock);
 	pp.DrawPrimitives(3);

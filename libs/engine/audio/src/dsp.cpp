@@ -72,7 +72,7 @@ void Oscillator::Render(std::span<float> out, float sampleRate, bool add) noexce
 
 void Oscillator::Reset() noexcept {
 	m_phase = 0.f;
-	m_triangle = 0.f;
+	m_triangle = -1.f;
 }
 
 // ── Analyse spectrale ───────────────────────────────────────────────────────
@@ -164,12 +164,14 @@ float ToDb(float amplitude, float floorDb) noexcept {
 	return amplitude > 0.f ? std::max(floorDb, 20.f * std::log10(amplitude)) : floorDb;
 }
 
+float FromDb(float db) noexcept { return std::pow(10.f, db * 0.05f); }
+
 // ── Filtres et effets ───────────────────────────────────────────────────────
 
-void BiQuad::Design(BiQuadKind kind, float sampleRate, float cutoffHz, float q) noexcept {
+void BiQuad::Design(BiQuadKind kind, float sampleRate, float cutoffHz, float q, float gainDb) noexcept {
 	const float f = std::clamp(cutoffHz, 1.f, sampleRate * 0.49f);
 	const float w0 = kTwoPi * f / sampleRate, cw = std::cos(w0), alpha = std::sin(w0) / (2.f * std::max(q, 0.01f));
-	float b0 = 0.f, b1 = 0.f, b2 = 0.f;
+	float b0 = 0.f, b1 = 0.f, b2 = 0.f, a0 = 1.f + alpha, a1 = -2.f * cw, a2 = 1.f - alpha;
 	switch (kind) {
 	case BiQuadKind::LowPass:
 		b0 = b2 = (1.f - cw) * 0.5f;
@@ -184,13 +186,37 @@ void BiQuad::Design(BiQuadKind kind, float sampleRate, float cutoffHz, float q) 
 		b1 = 0.f;
 		b2 = -alpha;
 		break;
+	case BiQuadKind::Notch:
+		b0 = b2 = 1.f;
+		b1 = -2.f * cw;
+		break;
+	case BiQuadKind::Peak: {
+		const float a = std::pow(10.f, gainDb / 40.f);
+		b0 = 1.f + alpha * a;
+		b1 = -2.f * cw;
+		b2 = 1.f - alpha * a;
+		a0 = 1.f + alpha / a;
+		a2 = 1.f - alpha / a;
+		break;
 	}
-	const float a0 = 1.f + alpha;
+	case BiQuadKind::LowShelf:
+	case BiQuadKind::HighShelf: {
+		const float a = std::pow(10.f, gainDb / 40.f), slope = 2.f * std::sqrt(a) * alpha;
+		const float s = kind == BiQuadKind::LowShelf ? 1.f : -1.f; // le plateau aigu est le miroir du grave
+		b0 = a * ((a + 1.f) - s * (a - 1.f) * cw + slope);
+		b1 = s * 2.f * a * ((a - 1.f) - s * (a + 1.f) * cw);
+		b2 = a * ((a + 1.f) - s * (a - 1.f) * cw - slope);
+		a0 = (a + 1.f) + s * (a - 1.f) * cw + slope;
+		a1 = -s * 2.f * ((a - 1.f) + s * (a + 1.f) * cw);
+		a2 = (a + 1.f) + s * (a - 1.f) * cw - slope;
+		break;
+	}
+	}
 	m_b0 = b0 / a0;
 	m_b1 = b1 / a0;
 	m_b2 = b2 / a0;
-	m_a1 = -2.f * cw / a0;
-	m_a2 = (1.f - alpha) / a0;
+	m_a1 = a1 / a0;
+	m_a2 = a2 / a0;
 }
 
 float BiQuad::Step(float x) noexcept {
@@ -205,6 +231,11 @@ float BiQuad::Step(float x) noexcept {
 void BiQuad::Process(std::span<float> samples) noexcept {
 	for (float &s : samples)
 		s = Step(s);
+}
+
+float BiQuad::ResponseDb(float sampleRate, float hz) const noexcept {
+	const Complex z1 = std::polar(1.f, -6.28318530718f * hz / sampleRate), z2 = z1 * z1;
+	return ToDb(std::abs((m_b0 + m_b1 * z1 + m_b2 * z2) / (1.f + m_a1 * z1 + m_a2 * z2)));
 }
 
 float SoftClip(float x, float threshold) noexcept {
@@ -239,6 +270,21 @@ void DelayLine::Process(std::span<float> samples) noexcept {
 }
 
 void DelayLine::Clear() noexcept { std::ranges::fill(m_buffer, 0.f); }
+
+void DelayLine::Write(float x) noexcept {
+	m_buffer[m_write] = x;
+	if (++m_write == m_buffer.size())
+		m_write = 0;
+}
+
+float DelayLine::Tap(float samples) const noexcept {
+	const size_t size = m_buffer.size();
+	const float d = std::clamp(samples, 0.f, float(size - 1));
+	const size_t whole = size_t(d);
+	const float t = d - float(whole);
+	const size_t a = (m_write + size * 2 - 1 - whole) % size, b = (a + size - 1) % size;
+	return t > 0.f ? m_buffer[a] + (m_buffer[b] - m_buffer[a]) * t : m_buffer[a];
+}
 
 RingBuffer::RingBuffer(size_t capacity) : m_data(std::max<size_t>(1, capacity), 0.f) {}
 

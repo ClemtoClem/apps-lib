@@ -38,7 +38,7 @@ float Ease(float t, Easing e) noexcept {
 
 // Champs héritables (typographie) — repris dans MergeInherited / ApplyInherited.
 #define UI_FOR_EACH_INHERITED(F)                                                                                       \
-	F(color) F(fontSize) F(fontWeight) F(fontStyle) F(underline) F(textAlign)
+	F(color) F(fontSize) F(fontWeight) F(fontStyle) F(fontFamily) F(underline) F(textAlign)
 
 #define UI_FOR_EACH_PROP(F)                                                                                            \
 	F(display) F(position) F(anchor)                                                                                    \
@@ -53,7 +53,7 @@ float Ease(float t, Easing e) noexcept {
 	F(flexDirection) F(flexWrap) F(justifyContent) F(alignItems) F(alignSelf)                                           \
 	F(flexGrow) F(flexShrink) F(gap) F(gridColumns)                                                                     \
 	F(overflowX) F(overflowY)                                                                                           \
-	F(color) F(fontSize) F(fontWeight) F(fontStyle) F(underline) F(textAlign)                                           \
+	F(color) F(fontSize) F(fontWeight) F(fontStyle) F(fontFamily) F(underline) F(textAlign)                                           \
 	F(cursor)                                                                                                           \
 	F(accentColor) F(widgetColor) F(widgetHoverColor) F(widgetActiveColor) F(titleColor)
 
@@ -592,6 +592,12 @@ bool SetDeclaration(StyleProps &props, std::string_view name, std::string_view v
 		if (value == "left") props.textAlign = TextAlign::Left;
 		else if (value == "center") props.textAlign = TextAlign::Center;
 		else if (value == "right") props.textAlign = TextAlign::Right;
+		else return false;
+		return true;
+	}
+	if (name == "font-family") {
+		if (value == "mono" || value == "monospace") props.fontFamily = FontFamily::Mono;
+		else if (value == "sans" || value == "sans-serif") props.fontFamily = FontFamily::Sans;
 		else return false;
 		return true;
 	}

@@ -1,0 +1,24 @@
+[module]
+name = "remote"
+version = "1.0.0"
+description = "JSON API of an application: typed method registry (validation, self-description), JSON-RPC 2.0 server on a per-user local socket polled from the main loop, blocking client and discovery of the running instances"
+type = "static"
+language = "c++"
+
+[sources]
+dirs = ["src"]
+
+[include]
+public = ["include"]
+private = ["src"]
+
+[dependencies]
+modules = ["foundation.core", "foundation.dataio"]
+pkg_config = []
+system = []
+
+[tests]
+dirs = ["tests"]
+
+[review]
+status = "requested"
