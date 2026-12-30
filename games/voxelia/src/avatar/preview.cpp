@@ -575,10 +575,10 @@ void AvatarPreview::Draw(sdl3::Canvas &c, const Appearance &appearance, const sd
 		for (const float r : {0.52f, 0.38f, 0.26f}) {
 			std::array<float, 48> xy{};
 			bool visible = true;
-			for (size_t i = 0; i < 24; ++i) {
+			for (size_t i = 0; i < 24 && visible; ++i) {
 				const float a = float(i) * 0.2617994f, g = m_instance.Model()->Rig().gs;
-				float x, y, z;
-				visible = visible && im.view.Project(im.view.ToView({std::cos(a) * r * g, -0.905f, std::sin(a) * r * g}), x, y, z);
+				float x = 0.f, y = 0.f, z = 0.f;
+				visible = im.view.Project(im.view.ToView({std::cos(a) * r * g, -0.905f, std::sin(a) * r * g}), x, y, z);
 				xy[i * 2] = area.x + x * toUi, xy[i * 2 + 1] = area.y + y * toUi;
 			}
 			if (visible)

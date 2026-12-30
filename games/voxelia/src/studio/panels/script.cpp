@@ -221,7 +221,7 @@ ui::WidgetBuilder ScriptPanel::Tabs() {
 		if (int(i) == m_active)
 			tab.Class("selected");
 		tab.Tooltip(d.path.string() + (d.errorMessage.empty() ? std::string() : "\n" + i18n::Localize(d.errorMessage)));
-		tab.OnMouseEvent([this, i](const ui::PointerEvent &e) {
+		tab.Cursor(sdl3::SystemCursor::POINTER).OnMouseEvent([this, i](const ui::PointerEvent &e) {
 			if (e.kind != ui::PointerEvent::Kind::Click)
 				return;
 			if (e.button == sdl3::MouseButton::Middle)

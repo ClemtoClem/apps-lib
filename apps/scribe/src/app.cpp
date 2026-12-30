@@ -3387,7 +3387,7 @@ private:
 						aligned.push_back(id);
 				Status status = aligned.empty() ? Success() : Active().SetNodes(aligned, PropertyId::HAlign, int64_t(HorizontalAlign::None));
 				if (status)
-					status = Active().SetSelected(info.id, value);
+					status = Active().SetSelected(info.id, std::move(value));
 				if (!status) {
 					(void)Active().History().Rollback();
 					Report(status);
@@ -3395,7 +3395,7 @@ private:
 					Report(Active().History().Commit());
 				return;
 			}
-			Report(Active().SetSelected(info.id, value));
+			Report(Active().SetSelected(info.id, std::move(value)));
 		});
 	}
 

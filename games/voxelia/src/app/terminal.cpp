@@ -593,7 +593,7 @@ bool Terminal::Draw(ui::Context &u, const Rect &area, Game &game, float dt) {
 		return r.start + ByteAtColumn(std::string_view(m_doc).substr(r.start, r.length), (x - body.x) / cw - r.x);
 	};
 	const float mx = u.MouseX(), my = u.MouseY();
-	const auto it = u.Interact(u.MakeId("##terminalbody"), body);
+	const auto it = u.Interact(u.MakeId("##terminalbody"), body, sdl3::SystemCursor::TEXT);
 	if (it.hovered && u.MousePressed(sdl3::MouseButton::Left)) {
 		const bool near = std::fabs(mx - m_clickX) + std::fabs(my - m_clickY) < 6.f && m_clickTimer > 0.f;
 		m_clicks = near ? m_clicks % 3 + 1 : 1;

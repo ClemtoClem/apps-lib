@@ -70,7 +70,7 @@ void AvatarWorkshop::DrawView(ui::Context &u) {
 		c.TextCentered(area, T("studio.avatar.loading"), u.Style().textDim, 14.f);
 		return;
 	}
-	const ui::Context::Interaction it = u.Interact(u.MakeId("##avatar_view"), area);
+	const ui::Context::Interaction it = u.Interact(u.MakeId("##avatar_view"), area, sdl3::SystemCursor::DEFAULT);
 	const float mx = u.MouseX(), my = u.MouseY();
 	const bool over = area.Contains(mx, my);
 	const bool voxels = m_mode == AvatarMode::View && doc.category == avatar::StudioCategory::Voxels && doc.Tab() == 0;

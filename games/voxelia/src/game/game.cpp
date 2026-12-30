@@ -765,9 +765,10 @@ void Game::TrackLanding(bool swimming, bool seated) {
 		if (fall > 0.6f) {
 			const int fx = math::FastFloor(t->position.x), fy = math::FastFloor(t->position.y - b->halfExtents.y - 0.1f), fz = math::FastFloor(t->position.z);
 			const Value self(double(m_player.Bits()));
+			const Value block(m_content.blocks.Get(m_world->GetBlock(fx, fy, fz)).name);
 			Emit("player_landed", Value(Map{{"player", self}, {"actor", self},
 															{"fall", Value(fall)},
-															{"block", Value(m_content.blocks.Get(m_world->GetBlock(fx, fy, fz)).name)},
+															{"block", block},
 															{"x", Value(t->position.x)}, {"y", Value(t->position.y)}, {"z", Value(t->position.z)}}));
 		}
 	}

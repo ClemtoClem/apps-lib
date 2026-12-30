@@ -359,7 +359,7 @@ ui::WidgetBuilder Shell::Region(Side side) {
 		tab.Child(ui::Text(std::string(ui::Tr(t.title))).FontSize(12.5f).PassThrough());
 		if (const Panel *panel = Find(t.id); panel && panel->Marked())
 			tab.Child(ui::Box().Class("dirty-dot").Width(7.f).Height(7.f).PassThrough());
-		tab.Draggable(t.id).OnMouseEvent([this, side, id = t.id](const ui::PointerEvent &e) {
+		tab.Cursor(sdl3::SystemCursor::POINTER).Draggable(t.id).OnMouseEvent([this, side, id = t.id](const ui::PointerEvent &e) {
 			if (e.kind != ui::PointerEvent::Kind::Click)
 				return;
 			if (e.button == sdl3::MouseButton::Middle)

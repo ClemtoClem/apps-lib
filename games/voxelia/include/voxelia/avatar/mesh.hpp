@@ -11,6 +11,7 @@
  * Le code de matière et la lumière ambiante voyagent dans la longueur de la normale (`PackSurface`) : le
  * shader des modèles ne les lit que quand `tint.a` ≥ 2 (`StyleTint`), les autres modèles n'en savent rien.
  */
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -104,7 +105,7 @@ public:
 	[[nodiscard]] const Appearance &Look() const noexcept { return m_look; }
 	[[nodiscard]] const RigGeom &Rig() const noexcept { return m_rig; }
 	[[nodiscard]] uint64_t Hash() const noexcept { return m_hash; }
-	[[nodiscard]] const BakedMesh &Mesh(int lod) const noexcept { return m_lods[size_t(lod < 0 ? 0 : lod >= m_built ? m_built - 1 : lod)]; }
+	[[nodiscard]] const BakedMesh &Mesh(int lod) const noexcept { return m_lods[size_t(std::clamp(lod, 0, std::max(m_built, 1) - 1))]; }
 	[[nodiscard]] std::span<const uint8_t> Atlas() const noexcept { return m_atlas; }
 	[[nodiscard]] int AtlasHeight() const noexcept { return m_height; }
 	[[nodiscard]] const std::array<LimbProfile, 7> &Limbs() const noexcept { return m_limbs; }

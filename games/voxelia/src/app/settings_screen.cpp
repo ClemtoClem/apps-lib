@@ -746,15 +746,15 @@ ui::WidgetBuilder BuildPluginsModal(App &app) {
 				app.selectedPlugin = id;
 				app.screen = Screen::PluginDetail;
 			};
-			std::vector<ui::MenuItem> menu{
-				Item(std::string(ui::Tr("ui.plugins.details")), details),
-				Item(std::string(ui::Tr("moddetail.config")), [&app, id] {
-					app.selectedPlugin = id;
-					app.pluginDraft = app.pluginSettings;
-					app.pluginReturn = Screen::Plugins;
-					app.screen = Screen::PluginSettings;
-				}),
-			};
+			std::vector<ui::MenuItem> menu;
+			menu.reserve(3);
+			menu.push_back(Item(std::string(ui::Tr("ui.plugins.details")), details));
+			menu.push_back(Item(std::string(ui::Tr("moddetail.config")), [&app, id] {
+				app.selectedPlugin = id;
+				app.pluginDraft = app.pluginSettings;
+				app.pluginReturn = Screen::Plugins;
+				app.screen = Screen::PluginSettings;
+			}));
 			if (style::PluginSwitchable(*m))
 				menu.push_back(Item(std::string(ui::Tr(on ? "ui.plugins.disable" : "ui.plugins.enable")), [&app, id, on] { app.TogglePlugin(id, !on); }));
 			// Entrée cliquable (détails) + interrupteur d'activation.

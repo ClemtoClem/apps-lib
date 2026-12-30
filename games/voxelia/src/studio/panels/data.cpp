@@ -513,7 +513,7 @@ private:
 			}
 		c.StrokeRect(board, th.panelBorder);
 		c.Text(area.x + 10, area.Bottom() - 22, c.Ellipsize(ui::Tr("studio.content.structure.hint"), area.w - 20, 12), th.textDim, 12);
-		const auto it = u.Interact(u.MakeId("##grid"), area);
+		const auto it = u.Interact(u.MakeId("##grid"), area, sdl3::SystemCursor::CROSSHAIR);
 		const int hx = int(std::floor((u.MouseX() - board.x) / cell)), hz = int(std::floor((u.MouseY() - board.y) / cell));
 		const bool inside = it.hovered && g.Contains(hx, y, hz);
 		if (inside) {

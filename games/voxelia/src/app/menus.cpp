@@ -65,7 +65,7 @@ void TurnSkin(App &app, const Rect &area, float dt, bool interactive) {
 	ui::Context &u = app.Ui();
 	App::SkinView &v = app.skinView;
 	if (interactive) {
-		const auto it = u.Interact(u.MakeId("##skin3d"), area);
+		const auto it = u.Interact(u.MakeId("##skin3d"), area, sdl3::SystemCursor::MOVE);
 		if (it.held) {
 			if (!v.dragging) {
 				v.dragging = true;

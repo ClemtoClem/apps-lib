@@ -913,7 +913,7 @@ void AvatarWorkshop::DrawTracks(ui::Context &u) {
 		u.PushId(uint64_t(t) + 1);
 		if (u.Interact(u.MakeId("name"), {line.x, line.y, kNames, line.h}).leftClicked && t < kTracks)
 			m_part = t, SetMode(AvatarMode::Pose);
-		if (const auto it = u.Interact(u.MakeId("lane"), {lane.x, line.y, lane.w, line.h}); it.doubleClicked && t < kTracks) {
+		if (const auto it = u.Interact(u.MakeId("lane"), {lane.x, line.y, lane.w, line.h}, sdl3::SystemCursor::DEFAULT); it.doubleClicked && t < kTracks) {
 			m_part = t, m_playhead = time(u.MouseX());
 			SetMode(AvatarMode::Pose);
 			SetPart(t, nullptr, nullptr);
@@ -933,7 +933,7 @@ void AvatarWorkshop::DrawTracks(ui::Context &u) {
 				continue;
 			const float kx = x(clip->keys[k].time), ky = r.y + kRuler + (float(i) + 0.5f) * row;
 			u.PushId(uint64_t(k) * 16 + uint64_t(t) + 1000);
-			const auto it = u.Interact(u.MakeId("key"), {kx - 6.f, ky - 6.f, 12.f, 12.f});
+			const auto it = u.Interact(u.MakeId("key"), {kx - 6.f, ky - 6.f, 12.f, 12.f}, sdl3::SystemCursor::SIZE_EW);
 			const float s = it.hovered || int(k) == m_key ? 6.5f : 5.f;
 			const float xy[8] = {kx, ky - s, kx + s, ky, kx, ky + s, kx - s, ky};
 			c.FillPolygon(xy, 4, int(k) == m_key ? Rgba(255, 214, 110) : t == kWhole ? Rgba(120, 200, 235) : Rgba(236, 160, 60));
@@ -949,7 +949,7 @@ void AvatarWorkshop::DrawTracks(ui::Context &u) {
 	for (size_t k = 0; k < clip->cues.size(); ++k) {
 		const float kx = x(clip->cues[k].time), ky = r.y + kRuler + (float(kTracks) + 0.5f) * row;
 		u.PushId(uint64_t(k) + 9000);
-		const auto it = u.Interact(u.MakeId("cue"), {kx - 7.f, ky - 7.f, 14.f, 14.f});
+		const auto it = u.Interact(u.MakeId("cue"), {kx - 7.f, ky - 7.f, 14.f, 14.f}, sdl3::SystemCursor::SIZE_EW);
 		c.FillCircle(kx, ky, it.hovered ? 6.5f : 5.f, Rgba(150, 220, 130));
 		c.Text(kx + 9.f, ky - 7.f, clip->cues[k].sound, th.textDim, 11.f);
 		if (it.hovered && u.MousePressed())

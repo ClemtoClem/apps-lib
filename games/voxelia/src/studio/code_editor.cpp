@@ -491,7 +491,7 @@ void CodeEditor::Draw(ui::Context &u, const Rect &area, CodeDocument &doc, const
 	};
 
 	// ── Souris : curseur, sélection par glissé, double-clic = mot ──
-	const auto it = u.Interact(u.MakeId("##text"), view);
+	const auto it = u.Interact(u.MakeId("##text"), view, sdl3::SystemCursor::TEXT);
 	if (u.MousePressed(sdl3::MouseButton::Left) && !u.MouseIn(area))
 		focus = false;
 	if (it.held && u.MousePressed(sdl3::MouseButton::Left)) {

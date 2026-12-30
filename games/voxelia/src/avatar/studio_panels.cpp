@@ -782,7 +782,7 @@ void SliceEditor(Studio *s, ui::Context &u) {
 		for (int i = 0; i <= nv; ++i)
 			c.Line(grid.x, grid.y + float(i) * cell, grid.Right(), grid.y + float(i) * cell, Rgba(255, 255, 255, 26), 1.f);
 	}
-	const ui::Context::Interaction it = u.Interact(u.MakeId("##voxel_slice"), grid);
+	const ui::Context::Interaction it = u.Interact(u.MakeId("##voxel_slice"), grid, sdl3::SystemCursor::CROSSHAIR);
 	const bool over = it.hovered && grid.Contains(u.MouseX(), u.MouseY());
 	const int hu = std::clamp(int((u.MouseX() - grid.x) / cell), 0, nu - 1), hv = std::clamp(int((u.MouseY() - grid.y) / cell), 0, nv - 1);
 	const bool cellOk = SliceToCell(g, axis, slice, hu, hv, x, y, z);

@@ -4906,7 +4906,7 @@ void ModelWorkshop::DrawTracks(ui::Context &u, const Rect &r) {
 		for (size_t pi = size_t(s.trackScroll); pi < m.parts.size(); ++pi) {
 			const Rect row{lane.x, tracks.y + rulerH + float(int(pi) - s.trackScroll) * rowH, lane.w, rowH};
 			u.PushId(uint64_t(pi) + 700);
-			if (row.Bottom() <= tracks.Bottom() && u.Interact(u.MakeId("##lane"), row).doubleClicked) {
+			if (row.Bottom() <= tracks.Bottom() && u.Interact(u.MakeId("##lane"), row, sdl3::SystemCursor::DEFAULT).doubleClicked) {
 				s.part = int(pi);
 				s.time = xToTime(u.MouseX());
 				s.mode = Impl::Mode::Animate;
@@ -4938,7 +4938,7 @@ void ModelWorkshop::DrawTracks(ui::Context &u, const Rect &r) {
 						const float kx = timeToX(list[k].time), ky = row.y + row.h * 0.5f + dy;
 						const Rect kr{kx - 5, ky - 5, 10, 10};
 						u.PushId(uint64_t(k) * 2 + (rotation ? 1 : 0) + 9000);
-						const auto kit = u.Interact(u.MakeId("##key"), kr);
+						const auto kit = u.Interact(u.MakeId("##key"), kr, sdl3::SystemCursor::SIZE_EW);
 						if (rotation)
 							c.FillCircle(kx, ky, kit.hovered ? 5.5f : 4.5f, col);
 						else
