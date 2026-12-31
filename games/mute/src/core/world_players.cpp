@@ -224,7 +224,7 @@ Aim MissionSimulation::Impl::AimFrom(uint16_t playerId) const {
 	const bool behind = !busy && from.z < -0.8f && std::abs(from.x) < 0.6f;
 	if (!busy)
 		Each<ItemC>(items, [&](uint16_t id, const TransformC &, const physics::Body &body, const ItemC &ic) {
-			if (ic.state == net::kItemWorld || (ic.state == net::kItemStored && !behind && Needed(ic.kind) == 1) || (ic.state == net::kItemHeld && Needed(ic.kind) > 1))
+			if (ic.state == net::kItemWorld || ic.state == net::kItemMounted || (ic.state == net::kItemStored && !behind && Needed(ic.kind) == 1) || (ic.state == net::kItemHeld && Needed(ic.kind) > 1))
 				offer(Aim::Kind::Item, id, RayBox(eye, dir, body.center - body.half - slack, body.center + body.half + slack));
 		});
 	Each<PlayerC>(players, [&](uint16_t id, const TransformC &, const physics::Body &body, const PlayerC &o) {
@@ -267,6 +267,19 @@ Aim MissionSimulation::Impl::AimFrom(uint16_t playerId) const {
 			}
 		}
 	}
+	if (busy && p->heldItem != 0) { // poser l'objet tenu sur une chaise roulante à portée
+		float nearest = wall ? wall->distance + 0.05f : kInteractRange;
+		for (size_t i = 0; i < level.props.size(); ++i)
+			if (const PropSpawn &o = level.props[i]; o.kind == PropKind::Wheelchair && FlatDistance(o.position, eye) < kInteractRange + 1.f) {
+				const FVector3 h = o.Half();
+				if (const float d = RayBox(eye, dir, o.position - FVector3{h.x, 0.f, h.z}, o.position + FVector3{h.x, 2.f * h.y, h.z}); d >= 0.f && d < nearest) {
+					nearest = d;
+					best.prop = int(i);
+					if (best.kind == Aim::Kind::None)
+						best = {Aim::Kind::Prop, uint16_t(i), d};
+				}
+			}
+	}
 	if (best.kind == Aim::Kind::None)
 		best.distance = 0.f;
 	return best;
@@ -285,6 +298,7 @@ void MissionSimulation::Impl::Interact(float dt) {
 			continue;
 		}
 		const bool moves = p.input.Has(net::kInputGrab) && (p.before & net::kInputGrab) == 0;
+		const bool usePressed = p.input.Has(net::kInputUse) && (p.before & net::kInputUse) == 0;
 		if (p.health > 0.f && p.nook >= 0) { // caché : sortir
 			p.action = 0.f;
 			if (pressed || (p.input.Has(net::kInputJump) && (p.before & net::kInputJump) == 0))
@@ -303,15 +317,77 @@ void MissionSimulation::Impl::Interact(float dt) {
 		}
 		if (p.health > 0.f && p.input.Has(net::kInputLetGo) && (p.before & net::kInputLetGo) == 0)
 			(void)DropTool(id);
-		if (p.health > 0.f && moves)
+		if (p.health > 0.f && moves && !p.turnedThisStep)
 			if (const uint16_t box = BoxAtHand(id, AimFrom(id)); box != 0) {
 				(void)UseToolbox(id, box);
 				continue;
 			}
-		if (p.health > 0.f && moves && !Busy(p)) {
+		if (p.health > 0.f && moves && !p.turnedThisStep && !Busy(p)) {
 			if (const Aim aim = AimFrom(id); aim.prop >= 0)
 				(void)Haul(id, size_t(aim.prop));
 			continue;
+		}
+		if (p.health > 0.f && usePressed) {
+			if (const Aim aim = AimFrom(id); aim.kind == Aim::Kind::Item) {
+				const ItemC &ic = *Of<ItemC>(items, aim.id);
+				if (ic.kind == ItemKind::Television || ic.kind == ItemKind::TVBox || ic.kind == ItemKind::DVDPlayer) {
+					(void)SetPlugged(aim.id, !ic.plugged, id);
+					continue;
+				}
+			}
+		}
+		// Objet maintenu (combiné ou caisse) : au relâchement on abandonne, après un temps on emporte.
+		if (p.holdItem != 0) {
+			p.holdTime += dt;
+			const uint16_t waiting = p.holdItem;
+			const ItemC *ic = Of<ItemC>(items, waiting);
+			if (!held) {
+				p.holdItem = 0;
+				p.holdTime = 0.f;
+				p.action = 0.f;
+				p.spent = false;
+				continue;
+			}
+			if (p.holdTime > 0.7f && ic && (ic->kind == ItemKind::CordedPhone || ic->kind == ItemKind::ToolChest)) {
+				p.holdItem = 0;
+				p.holdTime = 0.f;
+				if (ic->kind == ItemKind::ToolChest && p.openChest == waiting)
+					CloseChest(id);
+				if (!Busy(p))
+					(void)Grab(id, waiting);
+				p.spent = true;
+			}
+			continue;
+		}
+		// Livre abîmé : maintenu pour le déchirer, relâché tôt pour le ramasser.
+		if (p.tearItem != 0) {
+			const uint16_t target = p.tearItem;
+			ItemC *book = Of<ItemC>(items, target);
+			if (!held) {
+				const float spentTime = p.tearTime;
+				p.tearItem = 0;
+				p.tearTime = 0.f;
+				p.action = 0.f;
+				if (spentTime < 0.5f && book && book->kind == ItemKind::BookDamaged && book->state == net::kItemWorld && !Busy(p))
+					(void)Grab(id, target);
+				p.spent = true;
+				continue;
+			}
+			if (book && book->kind == ItemKind::BookDamaged && book->state == net::kItemWorld) {
+				p.tearTime += dt;
+				p.action = std::clamp(p.tearTime / 1.1f, 0.f, 1.f);
+				if (p.tearTime >= 1.1f) {
+					(void)TearBook(id, target);
+					p.tearItem = 0;
+					p.tearTime = 0.f;
+					p.action = 0.f;
+					p.spent = true;
+				}
+				continue;
+			}
+			p.tearItem = 0;
+			p.tearTime = 0.f;
+			p.action = 0.f;
 		}
 		if (p.health > 0.f && !held && p.action > 0.f && p.action < kTapShare && !Busy(p)) // appui bref sur un robot hors service
 			if (const Aim aim = AimFrom(id); aim.kind == Aim::Kind::Teammate && aim.distance <= kReviveRange)
@@ -331,6 +407,48 @@ void MissionSimulation::Impl::Interact(float dt) {
 		if (!held)
 			continue;
 		const Aim aim = AimFrom(id);
+		// Poser sur une chaise roulante ou en reprendre l'objet.
+		if (aim.prop >= 0 && size_t(aim.prop) < level.props.size() && level.props[size_t(aim.prop)].kind == PropKind::Wheelchair &&
+			(aim.kind == Aim::Kind::Prop || p.heldItem != 0)) {
+			if (pressed) {
+				p.spent = true;
+				if (p.heldItem != 0)
+					(void)PlaceOnWheelchair(id, uint16_t(aim.prop));
+				else
+					(void)TakeOffWheelchair(id, uint16_t(aim.prop));
+			}
+			continue;
+		}
+		if (aim.kind == Aim::Kind::Item) {
+			ItemC &target = *Of<ItemC>(items, aim.id);
+			// Livre abîmé : on commence l'appui maintenu ; le relâchement décide de ramasser ou déchirer.
+			if (pressed && p.heldItem == 0 && !Busy(p) && target.kind == ItemKind::BookDamaged && target.state == net::kItemWorld) {
+				p.tearItem = aim.id;
+				p.tearTime = 0.f;
+				p.action = 0.f;
+				p.spent = true;
+				continue;
+			}
+			// Combiné filaire : appui bref = décrocher/raccrocher, appui long = emporter la base.
+			if (pressed && p.heldItem == 0 && !Busy(p) && target.kind == ItemKind::CordedPhone && target.state == net::kItemWorld) {
+				(void)ToggleHandset(id, aim.id);
+				p.holdItem = aim.id;
+				p.holdTime = 0.f;
+				p.spent = true;
+				continue;
+			}
+			// Caisse à outils : E ouvre le menu ; appui long pour emporter la caisse.
+			if (pressed && p.heldItem == 0 && !Busy(p) && target.kind == ItemKind::ToolChest && target.state == net::kItemWorld) {
+				if (p.openChest == aim.id)
+					CloseChest(id);
+				else
+					(void)OpenChest(id, aim.id);
+				p.holdItem = aim.id;
+				p.holdTime = 0.f;
+				p.spent = true;
+				continue;
+			}
+		}
 		if (aim.kind == Aim::Kind::Teammate && aim.distance <= kReviveRange) {
 			if (p.spent) // il vient de le poser : le même appui ne le reprend pas
 				continue;
@@ -381,7 +499,11 @@ void MissionSimulation::Impl::Interact(float dt) {
 			CallLift(id, int(aim.id));
 		} else if (aim.kind == Aim::Kind::Container) {
 			const ContainerState &c = containers[aim.id];
-			if (CanStow(aim.id, p.heldItem))
+			const uint16_t prop = c.prop;
+			const PropKind fk = Furniture(aim.id).kind;
+			if (IsToolCabinet(fk) && p.heldItem == 0 && p.tools[p.slot] != 0) {
+				(void)StoreToolInCabinet(id, prop);
+			} else if (CanStow(aim.id, p.heldItem))
 				(void)Stow(id, aim.id);
 			else if (c.opening ? c.open > 0.9f : c.open < 0.1f)
 				UseContainer(aim.id, !c.opening, p.crouching, p.sprinting || p.input.Has(net::kInputSprint), id);
@@ -497,6 +619,12 @@ void MissionSimulation::Impl::Release(uint16_t playerId) {
 	PutDown(playerId);
 	LetGoProp(playerId);
 	Emerge(playerId);
+	if (PlayerC *p = Of<PlayerC>(players, playerId)) {
+		p->tearItem = p->holdItem = 0;
+		p->tearTime = p->holdTime = p->action = 0.f;
+		if (p->openChest != 0)
+			CloseChest(playerId);
+	}
 	if (cart.pusher == playerId)
 		LetGoCart();
 }

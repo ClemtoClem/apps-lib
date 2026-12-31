@@ -19,7 +19,7 @@ Key KeyForChar(char c) {
 	if (c >= 'a' && c <= 'z')
 		return static_cast<Key>(static_cast<uint32_t>(Key::A) + static_cast<uint32_t>(c - 'a'));
 	if (c >= '0' && c <= '9')
-		return static_cast<Key>(static_cast<uint32_t>(Key::_0) + static_cast<uint32_t>(c - '0'));
+		return static_cast<Key>(static_cast<uint32_t>(Key::Digit0) + static_cast<uint32_t>(c - '0'));
 	return c == ' ' ? Key::SPACE : Key::UNKNOWN;
 }
 
@@ -254,8 +254,8 @@ void SandboxApp::AddCommands() {
 
 	// ── Vue ──
 	static constexpr std::tuple<std::string_view, std::string_view, Key, StandardView> kViews[] = {
-		{"iso", "sandbox.iso", Key::_1, StandardView::Iso}, {"top", "sandbox.top", Key::_2, StandardView::Top}, {"front", "sandbox.front", Key::_3, StandardView::Front},
-		{"right", "sandbox.right", Key::_4, StandardView::Right}, {"back", "sandbox.back", Key::_5, StandardView::Back}, {"left", "sandbox.left", Key::_6, StandardView::Left}};
+		{"iso", "sandbox.iso", Key::Digit1, StandardView::Iso}, {"top", "sandbox.top", Key::Digit2, StandardView::Top}, {"front", "sandbox.front", Key::Digit3, StandardView::Front},
+		{"right", "sandbox.right", Key::Digit4, StandardView::Right}, {"back", "sandbox.back", Key::Digit5, StandardView::Back}, {"left", "sandbox.left", Key::Digit6, StandardView::Left}};
 	for (const auto &[id, title, key, view] : kViews)
 		Add("view." + std::string(id), title, MI::VIDEOCAM, {key}, [this, v = view] { SetView(v); }, editing);
 	Add("view.extents", "sandbox.zoom.extents", MI::CENTER_FOCUS_STRONG, {Key::Z, false, true}, [this] { m_editor.camera.ZoomExtents(m_editor.Doc().Bounds(), m_viewport.Aspect()); }, editing);
@@ -302,7 +302,7 @@ void SandboxApp::AddCommands() {
 	}, editing, [this] { return m_maximized.has_value(); });
 	Add("window.reset", "sandbox.reset.layout", MI::RESTART_ALT, {}, [this] { ResetLayout(); }, editing);
 	for (size_t i = 0; i < m_workspaces.size(); ++i)
-		Add("workspace." + m_workspaces[i].id, m_workspaces[i].title, MI::DASHBOARD, {static_cast<Key>(static_cast<uint32_t>(Key::_1) + uint32_t(i)), true}, [this, i] { SwitchWorkspace(i); }, editing, [this, i] { return i == m_workspaceIndex; });
+		Add("workspace." + m_workspaces[i].id, m_workspaces[i].title, MI::DASHBOARD, {static_cast<Key>(static_cast<uint32_t>(Key::Digit1) + uint32_t(i)), true}, [this, i] { SwitchWorkspace(i); }, editing, [this, i] { return i == m_workspaceIndex; });
 	for (const ui::DockTab &t : PanelCatalog()) {
 		Add("panel." + t.id, t.title, MI::DASHBOARD, {}, [this, id = t.id] { ShowPanel(id); }, editing, [this, id = t.id] { return m_dock.Find(id) != Side::Count; });
 		m_commands.back().icon = t.icon;

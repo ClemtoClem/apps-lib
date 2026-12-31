@@ -43,6 +43,7 @@
 
 // Input: Keyboard, Mouse, Cursor, Gamepad
 #include "sdl3/input/input.hpp"
+#include "sdl3/input/gamepad_store.hpp"
 
 // Audio: AudioStream, WavData
 #include "sdl3/input/audio.hpp"

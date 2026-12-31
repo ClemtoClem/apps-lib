@@ -221,6 +221,10 @@ std::vector<float> Impact(SurfaceMaterial material, uint64_t seed) {
 		t.Burst(0.f, 0.045f, 400.f, 4200.f, 0.5f);
 		t.Shower(7, 0.02f, 0.12f, [&](float at) { t.Burst(at, 0.012f, 900.f, 5000.f, 0.18f); });
 		break;
+	case SurfaceMaterial::Paper: // page posée : froissement sec et feutré
+		t.Air(0.f, 0.11f, 700.f, 5200.f, 0.75f, [](float s, float u) { return Smooth(s * 80.f) * std::pow(1.f - u, 1.5f); });
+		t.Burst(0.f, 0.025f, 400.f, 2400.f, 0.25f);
+		break;
 	default:
 		t.Struck(0.f, pitch, 1.f, {{205.f, 0.07f, 0.9f}, {890.f, 0.16f, 0.6f}, {1420.f, 0.13f, 0.4f}, {2450.f, 0.09f, 0.25f}});
 		t.Burst(0.f, 0.03f, 900.f, 7000.f, 0.5f);
@@ -273,6 +277,10 @@ std::vector<float> Break(SurfaceMaterial material, uint64_t seed) {
 		t.Shower(34, 0.f, 0.8f, [&](float at) { t.Burst(at, 0.04f, 350.f, 4000.f, 0.45f * (1.2f - at * 0.8f)); });
 		shards(12, 200.f, 1200.f, 0.07f, 0.3f);
 		break;
+	case SurfaceMaterial::Paper: // feuille déchirée : long crissement léger
+		t.Air(0.f, 0.55f, 900.f, 6000.f, 0.9f, [](float s, float u) { return Smooth(s * 30.f) * std::pow(1.f - u, 1.2f) * (0.65f + 0.35f * std::sin(kTau * 41.f * s)); });
+		t.Shower(10, 0.05f, 0.45f, [&](float at) { t.Burst(at, 0.012f, 1400.f, 6000.f, 0.16f); });
+		break;
 	default:
 		t.Burst(0.f, 0.22f, 700.f, 8000.f, 1.f);
 		t.Struck(0.f, 1.f, 0.8f, {{180.f, 0.1f, 1.f}, {760.f, 0.14f, 0.5f}});
@@ -323,6 +331,9 @@ std::vector<float> Slide(SurfaceMaterial material, uint64_t seed) {
 	case SurfaceMaterial::Concrete:
 		scrape(320.f, 5000.f, 0.8f, dragShape);
 		t.Shower(22, 0.02f, 0.55f, [&](float at) { t.Burst(at, 0.018f, 800.f, 5000.f, 0.24f); });
+		break;
+	case SurfaceMaterial::Paper: // feuille traînée : froissement continu
+		scrape(900.f, 6200.f, 0.42f, [](float s, float u) { return Smooth(s * 20.f) * Smooth((1.f - u) * 4.f) * (0.55f + 0.45f * std::sin(kTau * 11.f * s)); });
 		break;
 	default: scrape(300.f, 4000.f, 0.6f, dragShape); break;
 	}
@@ -700,6 +711,17 @@ std::vector<float> Make(SoundId id, size_t take) {
 			t.Tone(0.f, 0.11f, 196.f, 190.f, 0.7f, 0.005f, 0.6f);
 			t.Tone(0.13f, 0.13f, 165.f, 160.f, 0.7f, 0.005f, 0.6f);
 		});
+	case SoundId::PhoneTone:
+		return tape(0.55f, [](Tape &t) {
+			t.Tone(0.f, 0.5f, 440.f, 440.f, 0.7f, 0.012f, 0.35f);
+			t.Tone(0.f, 0.5f, 480.f, 480.f, 0.35f, 0.012f, 0.2f);
+		});
+	case SoundId::PhoneHangup:
+		return tape(0.22f, [](Tape &t) {
+			t.Struck(0.f, 1.f, 0.8f, {{620.f, 0.035f, 1.f}, {1250.f, 0.02f, 0.6f}, {190.f, 0.07f, 0.5f}});
+			t.Burst(0.f, 0.03f, 500.f, 3800.f, 0.35f);
+			t.Tone(0.06f, 0.12f, 196.f, 180.f, 0.25f, 0.01f, 0.2f);
+		});
 	case SoundId::Machine: {
 		Tape t(4.5f, seed);
 		t.Each(0.f, 4.5f, [&](float s) { // 50 Hz et ses harmoniques, arbre légèrement voilé
@@ -907,8 +929,12 @@ float Loudest(std::span<const float> samples) {
 float CeilingDb(SoundId id) {
 	if (id == SoundId::ImpactFabric)
 		return -12.f;
+	if (id == SoundId::ImpactPaper || id == SoundId::BreakPaper)
+		return -15.f;
 	if (id == SoundId::SlideMetal)
 		return -9.f; // celui qu'on redoute
+	if (id == SoundId::SlidePaper)
+		return -20.f;
 	if (id >= SoundId::SlideGlass && id <= SoundId::SlideConcrete)
 		return -17.f;
 	if (id >= SoundId::RepairHydraulic)
@@ -929,6 +955,15 @@ SoundBank::SoundBank() {
 	jobs::ParallelFor(0, work.size(), 1, [&](size_t i) {
 		std::vector<float> &take = m_takes[size_t(work[i].first)][work[i].second];
 		take = Make(work[i].first, work[i].second);
+		if (work[i].first == SoundId::ImpactPaper || work[i].first == SoundId::BreakPaper) {
+			float peak = 0.f;
+			for (const float v : take)
+				peak = std::max(peak, std::abs(v));
+			if (peak > 1e-6f)
+				for (float &v : take)
+					v *= 0.9f / peak;
+			return;
+		}
 		if (const float level = Loudest(take), most = std::pow(10.f, CeilingDb(work[i].first) / 20.f); level > most)
 			for (float &v : take)
 				v *= most / level;

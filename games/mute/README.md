@@ -49,11 +49,14 @@ est proposé ensuite. Le même serveur se lance depuis le menu *Serveur dédié*
 | `Espace` | sauter |
 | `E` ou clic gauche | prendre, poser, ouvrir, fermer ; pousser le chariot, y charger, y monter ; maintenir pour dégager des gravats ou redémarrer un équipier |
 | `G` ou clic droit | lancer l'objet porté ; tourner d'un quart le meuble que l'on traîne |
-| `T` | saisir un meuble pour le déplacer, puis le lâcher |
+| `T` | saisir un meuble pour le déplacer, puis le lâcher ; sur un objet tenu ou visé, quart de tour autour de Y |
+| `Maj+T` / `Ctrl+T` | quart de tour autour de X / Z (refusé pour les contenus fragiles : caisse à outils, livre neuf) |
 | `F` | lampe |
 | `V` | parler (inutile en transmission continue) |
 | `R` | radio : toute l'escouade entend, les créatures proches aussi |
 | `F3` | caméra : première personne, de dos, de face |
+| `Maj+T` / `Ctrl+T` | rotation d'objet selon X / Z (configurable dans *Réglages > Contrôles*) |
+| Manette | stick gauche déplacement, stick droit regard, `A` interagir, `B` lancer, `X` lampe, `Y` saisir, `LB/RB` courir/s'accroupir, croix et boutons configurables |
 | `Échap` | pause ; en ligne, la mission continue |
 
 Une mission : salon, trajet en camion (26 s, l'hôte peut l'écourter), fouille, quota atteint, départ
@@ -280,6 +283,8 @@ Tout est produit dans le dépôt, en pilotant ses deux éditeurs par [`pilot`](.
 | Quoi | Outil | Script | Résultat |
 |---|---|---|---|
 | Structures, mobilier, objets, créatures, camion, chariot | Sandbox | `tools/make_{structures,props,loot,characters,vehicle,cart}.py` | `assets/models` |
+| Nouveaux meubles et objets (armoire/caisse, TV, combiné, chaise, livres, médias) | Sandbox | `tools/make_props.py`, `tools/make_loot.py` | `assets/models/props.*`, `loot.*` |
+| Tables de butin contextuel par lieu | JSON | `assets/world/loot/*.json` | butin des compartiments |
 | Ambiances, musiques, jingles | DAW | `tools/make_music.py [nom]` | `assets/music` |
 
 Les projets d'origine sont dans `assets/projects`. Les bruitages (pas, portes, chocs, voix des
@@ -311,12 +316,39 @@ cpp-maker test platform.net engine.physics engine.audio graphics.ui
 `Runtime` et `Match` ouvrent de vraies connexions locales. `Interface` monte chaque écran en deux
 langues et deux tailles et refuse tout texte coupé, hors de l'écran ou non traduit.
 
+## Commandes et manette
+
+*Réglages > Contrôles* permet de choisir la disposition **AZERTY/QWERTY**, d'assigner une touche
+par action pour les gestes **simple, double et long**, et de configurer visuellement une manette :
+schéma interactif à partir des images SDL (face avant/arrière), liste de tous les boutons,
+directions de sticks et gâchettes à parcourir un par un, mode **Affectation** pour associer
+chaque élément à une action et à un geste, écoute d'un bouton physique, assistant
+**Redéfinir tous les boutons** inspiré de testcontroller (parcourt les 30 éléments SDL et
+demande un par un le bouton/axe à presser, met à jour le mapping SDL de la manette et le
+sauvegarde dans `gamepads.json`, navigation du menu à la manette suspendue pendant la
+capture), zone morte et sensibilité. Les profils de manette sont enregistrés par référence **GUID** dans le fichier
+partagé `~/.local/share/apps-lib/gamepads.json`, commun à toutes les applications apps-lib.
+Les menus se parcourent aussi à la croix/au stick et se valident avec `A` ; `B`/Retour revient
+en arrière. Voir [`docs/commandes_manette.md`](docs/commandes_manette.md).
+
+## Nouveaux systèmes
+
+Les outils peuvent être reposés dans une **armoire à outils** (4 emplacements) et une **caisse
+portative** (6 emplacements, menu `E`). Les meubles génèrent un butin contextuel par niveau
+(`assets/world/loot/*.json`) : livres neufs/abîmés, cassettes, DVD, disques, box TV, lecteurs,
+combiné filaire. Les livres neufs s'abîment au choc violent ; un livre abîmé se déchire en papier
+en maintenant `E`. Une télévision indépendante se pose sur son meuble TV, se débranche et
+bourdonne une fois branchée. Une chaise roulante (90 kg max, forme compatible) transporte un objet
+et bascule dans les escaliers au-delà de 30°. Le chariot conserve des slots physiques indépendants
+et l'orientation complète de chaque objet. Voir [`docs/nouveaux_systemes.md`](docs/nouveaux_systemes.md)
+pour l'architecture, le réseau, la calibration et les limites.
+
 ## Limites et hypothèses
 
 - Les sons et les musiques ont été contrôlés par la mesure (niveaux, saturation, raccords de boucle),
   jamais à l'oreille. Le mixage reste à juger en jouant.
 - Les parties réseau ont été essayées sur une seule machine, pas à travers Internet.
-- Pas de manette, et les touches ne se changent pas dans les réglages.
+- Les manettes n’ont pas été essayées avec un matériel physique dans cet environnement : la couche de saisie et les tests sont simulés ; la vibration dépend du pilote.
 - La voix n'utilise pas Opus : à qualité égale, elle demande plus de débit.
 - Aucun chiffrement ni compte : n'ouvrez vos ports qu'à des gens que vous connaissez.
 - Le bâtiment se construit pendant un fondu au noir ; sur une machine lente, ce noir dure plus longtemps.

@@ -8,6 +8,7 @@
 
 #include <core/core.hpp>
 #include "sdl3/render/render.hpp"
+#include "sdl3/core/guid.hpp"
 #include "sdl3/core/stdinc.hpp"
 
 namespace sdl3 {
@@ -40,16 +41,16 @@ enum class Key : Uint32 {
     MINUS = SDLK_MINUS,
     PERIOD = SDLK_PERIOD,
     SLASH = SDLK_SLASH,
-    _0 = SDLK_0,
-    _1 = SDLK_1,
-    _2 = SDLK_2,
-    _3 = SDLK_3,
-    _4 = SDLK_4,
-    _5 = SDLK_5,
-    _6 = SDLK_6,
-    _7 = SDLK_7,
-    _8 = SDLK_8,
-    _9 = SDLK_9,
+    Digit0 = SDLK_0,
+    Digit1 = SDLK_1,
+    Digit2 = SDLK_2,
+    Digit3 = SDLK_3,
+    Digit4 = SDLK_4,
+    Digit5 = SDLK_5,
+    Digit6 = SDLK_6,
+    Digit7 = SDLK_7,
+    Digit8 = SDLK_8,
+    Digit9 = SDLK_9,
     COLON = SDLK_COLON,
     SEMICOLON = SDLK_SEMICOLON,
     LESS = SDLK_LESS,
@@ -379,6 +380,8 @@ struct ButtonInput {
 struct ButtonGesture {
     ButtonEvent gesture = ButtonEvent::Press;
     int param = 0; ///< nombre de clics (Clic/DoubleClic/MultiClicks), durée en ms (Hold)
+    ButtonSource source = ButtonSource::Mouse; ///< source d'origine (renseignée par UpdateGestures)
+    int code = 0;                              ///< code du bouton d'origine
 };
 
 /// Reconnaissance des gestes de bouton (clics multiples, appui long),
@@ -404,6 +407,9 @@ public:
         bool moved;
     };
     [[nodiscard]] std::vector<Held> Update(uint64_t nowMs) const;
+    /// Gestes d'appui long : émet `ButtonEvent::Hold` une seule fois par appui dès que
+    /// `holdMs` est dépassé (param = durée écoulée en ms).
+    [[nodiscard]] std::vector<ButtonGesture> UpdateGestures(uint64_t nowMs);
     /// Nombre de clics de la série en cours pour ce bouton.
     [[nodiscard]] int ClickCount(ButtonSource source, int code) const noexcept;
     [[nodiscard]] bool IsDown(ButtonSource source, int code) const noexcept;
@@ -420,6 +426,7 @@ private:
         uint64_t lastClickMs = 0;
         FPoint lastClickPos{};
         int clicks = 0;
+        bool holdNotified = false;
     };
     State &StateOf(ButtonSource source, int code);
     std::vector<State> m_states;
@@ -635,15 +642,31 @@ public:
 
     [[nodiscard]] Sint16 Axis(GamepadAxis a) const noexcept;
     [[nodiscard]] bool Button(GamepadButton b) const noexcept;
+    /// Photographie de tous les boutons et axes normalisés (pratique pour un test visuel).
+    [[nodiscard]] std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> Buttons() const noexcept;
+    [[nodiscard]] std::array<float, SDL_GAMEPAD_AXIS_COUNT> Axes() const noexcept;
 
     [[nodiscard]] const char *Name() const noexcept { return mHandle ? SDL_GetGamepadName(mHandle) : ""; }
 
     [[nodiscard]] GamepadType Type() const noexcept;
 
     [[nodiscard]] JoystickID GetId() const noexcept { return mHandle ? SDL_GetGamepadID(mHandle) : 0; }
+    /// Référence stable du modèle de manette (GUID SDL), utilisée par `GamepadStore`.
+    [[nodiscard]] Guid GetGuid() const noexcept;
 
     /// Mapping SDL de cette manette (chaîne), ou chaîne vide si aucune.
     [[nodiscard]] String Mapping() const;
+
+    // ── Entrées brutes du joystick sous-jacent (pour lier un mapping SDL) ──────
+    /// Pointeur brut du joystick associé à la manette (ne pas détruire), ou nullptr.
+    [[nodiscard]] SDL_Joystick *RawJoystick() const noexcept;
+    [[nodiscard]] int RawButtonCount() const noexcept;
+    [[nodiscard]] int RawAxisCount() const noexcept;
+    [[nodiscard]] int RawHatCount() const noexcept;
+    [[nodiscard]] bool RawButton(int index) const noexcept;
+    [[nodiscard]] Sint16 RawAxis(int index) const noexcept;
+    [[nodiscard]] uint8_t RawHat(int index) const noexcept;
+    [[nodiscard]] bool RawAxisInitialState(int index, Sint16 &state) const noexcept;
 
     // ── LED / capteurs ───────────────────────────────────────────────────────
 
@@ -683,6 +706,23 @@ public:
     [[nodiscard]] float TriggerLeft() const noexcept { return AxisNorm(GamepadAxis::LEFT_TRIGGER); }
     [[nodiscard]] float TriggerRight() const noexcept { return AxisNorm(GamepadAxis::RIGHT_TRIGGER); }
 };
+
+/// Bouton de manette valide (filtre les codes reçus du réseau ou d'une configuration).
+[[nodiscard]] constexpr bool IsGamepadButton(GamepadButton b) noexcept {
+    return int(b) >= 0 && int(b) < SDL_GAMEPAD_BUTTON_COUNT;
+}
+/// Axe de manette valide (filtre les codes reçus du réseau ou d'une configuration).
+[[nodiscard]] constexpr bool IsGamepadAxis(GamepadAxis a) noexcept {
+    return int(a) >= 0 && int(a) < SDL_GAMEPAD_AXIS_COUNT;
+}
+/// Applique une zone morte radiale à un axe normalisé et renormalise la course restante.
+[[nodiscard]] inline float Deadzone(float value, float deadzone) noexcept {
+    const float a = value < 0.f ? -value : value;
+    if (a <= deadzone)
+        return 0.f;
+    const float scaled = (a - deadzone) / (1.f - deadzone > 0.01f ? 1.f - deadzone : 0.01f);
+    return value < 0.f ? -scaled : scaled;
+}
 
 // ============================================================================
 // Mappings de manettes (SDL_gamepad.h)

@@ -323,6 +323,8 @@ bool MissionSimulation::Impl::Store(uint16_t itemId, uint16_t playerId) {
 	std::vector<uint16_t> load = cart.load;
 	load.push_back(itemId);
 	const bool heavy = cart.weight + MassOf(ic) > rules[Rule::CartLoad] + 0.01f;
+	const FQuaternion orientation = ic.rotation;
+	const float savedYaw = ic.yaw;
 	if (heavy || !ArrangeCart(load, cart.riders))
 		return Refuse(playerId, itemId, uint8_t(ic.kind), heavy);
 	ReleaseItem(itemId);
@@ -344,7 +346,10 @@ bool MissionSimulation::Impl::Store(uint16_t itemId, uint16_t playerId) {
 	body.ignoreUser = physics::kWorld;
 	TransformC &t = *Of<TransformC>(items, itemId);
 	t.position = t.visual = at;
-	ic.yaw = WrapAngle(cart.yaw + (ic.turned ? kPi * 0.5f : 0.f));
+	// L'orientation du dépôt est conservée telle quelle : le slot ne fait que la rendre locale.
+	ic.rotation = orientation;
+	ic.yaw = savedYaw;
+	ic.localRotation = (FQuaternion::AxisAngle({0.f, 1.f, 0.f}, -cart.yaw) * orientation).Normalized();
 	const ItemDefinition &def = ItemDef(ic.kind);
 	SimEvent &ev = Emit(SimEvent::Type::Drop, cart.position + FVector3{0.f, 0.5f, 0.f}, 42.f);
 	ev.player = playerId;
@@ -559,34 +564,9 @@ void MissionSimulation::Impl::UpdateCargo(float dt, physics::Body &body) {
 		if (out && !broke)
 			fallen.push_back(id);
 	}
-	// Les objets se poussent entre eux, et s'abîment l'un contre l'autre.
+	// Les objets rangés dans des slots distincts ne fusionnent pas : chaque entité garde sa place,
+	// son orientation locale et sa masse ; ils ne s'entrechoquent pas entre eux.
 	const auto aboard = [&](uint16_t id) { return Of<ItemC>(items, id)->state == net::kItemStored; };
-	for (size_t i = 0; i < load.size(); ++i)
-		for (size_t j = i + 1; j < load.size() && aboard(load[i]); ++j) {
-			if (!aboard(load[j]))
-				continue;
-			ItemC &one = *Of<ItemC>(items, load[i]), &two = *Of<ItemC>(items, load[j]);
-			const FVector3 apart = two.slot - one.slot, reach = CargoHalf(one) + CargoHalf(two);
-			const FVector3 deep{reach.x - std::abs(apart.x), reach.y - std::abs(apart.y), reach.z - std::abs(apart.z)};
-			if (std::min({deep.x, deep.y, deep.z}) <= 0.004f)
-				continue;
-			if (deep.y <= std::min({deep.x, deep.z, 0.06f}))
-				continue; // l'un est posé sur l'autre
-			const int axis = deep.x <= deep.z ? 0 : 2;
-			const float side = apart[axis] >= 0.f ? 1.f : -1.f, m1 = MassOf(one), m2 = MassOf(two), share = m2 / (m1 + m2);
-			one.slot[axis] -= side * deep[axis] * share;
-			two.slot[axis] += side * deep[axis] * (1.f - share);
-			const float closing = (one.cargoVel[axis] - two.cargoVel[axis]) * side;
-			if (closing <= 0.f)
-				continue;
-			one.cargoVel[axis] -= side * 1.15f * closing * share;
-			two.cargoVel[axis] += side * 1.15f * closing * (1.f - share);
-			if (closing > 0.6f) {
-				const SurfaceMaterial first = ItemDef(one.kind).material, second = ItemDef(two.kind).material;
-				(void)Knock(load[i], closing, second);
-				(void)Knock(load[j], closing, first);
-			}
-		}
 	for (const uint16_t id : load) {
 		if (!aboard(id)) { // brisé en route
 			std::erase(cart.load, id);
@@ -595,7 +575,11 @@ void MissionSimulation::Impl::UpdateCargo(float dt, physics::Body &body) {
 		ItemC &ic = *Of<ItemC>(items, id);
 		const FVector3 at = CartPoint(ic.slot);
 		BodyOf(items, id)->center = Of<TransformC>(items, id)->position = at;
-		ic.yaw = WrapAngle(cart.yaw + (ic.turned ? kPi * 0.5f : 0.f));
+		ic.rotation = (FQuaternion::AxisAngle({0.f, 1.f, 0.f}, cart.yaw) * ic.localRotation).Normalized();
+		if (!ic.oriented)
+			ic.yaw = WrapAngle(cart.yaw + (ic.turned ? kPi * 0.5f : 0.f));
+		else
+			ic.yaw = WrapAngle(std::atan2(Rotate(ic.rotation, {0.f, 0.f, 1.f}).x, Rotate(ic.rotation, {0.f, 0.f, 1.f}).z));
 		if (std::find(fallen.begin(), fallen.end(), id) == fallen.end())
 			continue;
 		// Passé par-dessus bord, avec l'élan du chariot et le sien.

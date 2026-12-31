@@ -1,0 +1,73 @@
+{
+  "pristine_book_chance": 0.3,
+  "contexts": {
+    "desk_drawer": {
+      "cassette": 4,
+      "dvd_bundle": 3,
+      "storage_disk": 2,
+      "screwdriver": 2,
+      "wrench": 1.2,
+      "wire": 2,
+      "fuse": 1.2,
+      "paper": 4,
+      "book_damaged": 1
+    },
+    "office_cabinet": {
+      "storage_disk": 4,
+      "dvd_player": 3,
+      "tv_box": 4,
+      "dvd_bundle": 2,
+      "cassette": 2,
+      "book_damaged": 4,
+      "book_pristine": 2,
+      "screwdriver": 0.8
+    },
+    "bookshelf": {
+      "book_damaged": 9,
+      "book_pristine": 3,
+      "cassette": 0.8,
+      "storage_disk": 0.5
+    },
+    "tv_stand": {
+      "tv_box": 4,
+      "dvd_player": 3,
+      "cassette": 4,
+      "dvd_bundle": 5,
+      "paper": 0.5
+    },
+    "meeting_table": {
+      "corded_phone": 1,
+      "paper": 5,
+      "cassette": 1,
+      "dvd_bundle": 1
+    },
+    "nightstand": {
+      "book_pristine": 2,
+      "book_damaged": 2,
+      "cassette": 2,
+      "dvd_bundle": 1,
+      "clock": 1,
+      "jewels": 0.4
+    },
+    "general": {
+      "cassette": 2,
+      "dvd_bundle": 2,
+      "paper": 2,
+      "book_damaged": 2,
+      "rubber_duck": 1,
+      "clock": 1
+    }
+  },
+  "zones": {
+    "workshop": {
+      "desk_drawer": {
+        "wrench": 2.0,
+        "screwdriver": 2.0,
+        "wire": 2.0
+      },
+      "office_cabinet": {
+        "storage_disk": 1.5
+      }
+    }
+  }
+}

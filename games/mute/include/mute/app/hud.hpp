@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -56,6 +57,10 @@ public:
 	[[nodiscard]] uint64_t Key() const;
 	[[nodiscard]] ui::WidgetBuilder Build();
 
+	/// Actions du menu de caisse à outils, reliées par l'application (hôte ou solo).
+	std::function<void(uint16_t box, uint16_t tool)> onChestTake;
+	std::function<void(uint16_t box)> onChestDeposit;
+
 	[[nodiscard]] const HudState &State() const noexcept { return m_state; }
 	[[nodiscard]] const std::deque<Subtitle> &Subtitles() const noexcept { return m_subtitles; }
 	[[nodiscard]] const std::vector<Mate> &Squad() const noexcept { return m_squad; }
@@ -79,8 +84,11 @@ private:
 	[[nodiscard]] ui::WidgetBuilder RepairSheet() const;
 	[[nodiscard]] ui::WidgetBuilder ToolBar() const;
 	[[nodiscard]] ui::WidgetBuilder CartLine(bool detailed) const;
+	/// Libellé de la touche affectée à une action (reflète AZERTY/QWERTY et les remappages).
+	[[nodiscard]] std::string KeyOf(GameAction action) const;
 
 	HudState m_state;
+	ControlsConfig m_controls;
 	MicState m_mic;
 	std::vector<Mate> m_squad;
 	std::deque<Subtitle> m_subtitles;

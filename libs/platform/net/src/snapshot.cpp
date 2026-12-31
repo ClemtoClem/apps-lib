@@ -82,6 +82,7 @@ void WriteItemState(WriteBytes &w, const ItemState &i) {
 	WriteVec3(w, i.position);
 	WriteVec3(w, i.velocity);
 	w.F32(i.yaw).U16(i.integrity).U32(i.value).U8(i.state).U16(i.heldBy).U16(i.weightGrams);
+	w.F32(i.rotation.x).F32(i.rotation.y).F32(i.rotation.z).F32(i.rotation.w).U8(i.flags).U16(uint16_t(i.socketProp + 1));
 }
 
 bool ReadItemState(ReadBytes &r, ItemState &i) {
@@ -100,7 +101,12 @@ bool ReadItemState(ReadBytes &r, ItemState &i) {
 	auto state = r.U8();
 	auto heldBy = r.U16();
 	auto weight = r.U16();
-	if (!yaw || !integrity || !value || !state || !heldBy || !weight)
+	auto qx = r.F32(), qy = r.F32(), qz = r.F32(), qw = r.F32();
+	auto flags = r.U8();
+	auto socket = r.U16();
+	if (!yaw || !integrity || !value || !state || !heldBy || !weight || !qx || !qy || !qz || !qw || !flags || !socket)
+		return false;
+	if (!std::isfinite(*qx) || !std::isfinite(*qy) || !std::isfinite(*qz) || !std::isfinite(*qw))
 		return false;
 	i.yaw = *yaw;
 	i.integrity = *integrity;
@@ -108,6 +114,9 @@ bool ReadItemState(ReadBytes &r, ItemState &i) {
 	i.state = *state;
 	i.heldBy = *heldBy;
 	i.weightGrams = *weight;
+	i.rotation = math::FQuaternion{*qx, *qy, *qz, *qw}.Normalized();
+	i.flags = *flags;
+	i.socketProp = int16_t(int(*socket) - 1);
 	return true;
 }
 

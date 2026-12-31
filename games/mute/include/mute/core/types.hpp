@@ -13,9 +13,13 @@
 
 #include <math/math.hpp>
 
+#include "mute/core/controls.hpp"
+
 namespace mute {
 
+using math::FQuaternion;
 using math::FVector3;
+using math::Rotate;
 
 inline constexpr float kPi = 3.14159265358979323846f;
 inline constexpr float kSimHz = 60.f;
@@ -141,6 +145,8 @@ struct Settings {
 	bool fullscreen = false;
 	float brightness = 1.f;
 	int quality = 1; // 0 basse, 1 moyenne, 2 haute
+	// Commandes (clavier AZERTY/QWERTY, gestes et manette)
+	ControlsConfig controls;
 
 	/// Dossier de configuration (`$XDG_DATA_HOME/apps-lib/mute` ou `~/.local/share/...`).
 	[[nodiscard]] static std::filesystem::path Folder();

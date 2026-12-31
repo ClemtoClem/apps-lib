@@ -143,6 +143,36 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 		play(spec.id, spec.gain * 0.8f, spec.pitch * 1.1f, spec.lowPassHz);
 		break;
 	}
+	case Type::ToolStored: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain * 0.75f, spec.pitch * 1.12f, spec.lowPassHz);
+		break;
+	}
+	case Type::RotationStep: play(SoundId::Rattle, 0.9f, 0.92f + 0.06f * std::min(3.f, e.Material() == SurfaceMaterial::Metal ? 1.5f : 0.f)); break;
+	case Type::RotationRefused:
+		if (mine)
+			m_engine.Play(SoundId::UiDeny, m_ears.position, {.volume = 0.25f});
+		break;
+	case Type::BookTorn: play(SoundId::BreakPaper, 0.8f); break;
+	case Type::BookRuined: play(SoundId::ImpactPaper, 0.9f); break;
+	case Type::PhoneTone: play(SoundId::PhoneTone, 0.8f); break;
+	case Type::PhoneHangup: play(SoundId::PhoneHangup, 0.8f); break;
+	case Type::TelevisionPower: play(SoundId::LampClick, 1.1f, e.detail != 0 ? 1.f : 0.8f); break;
+	case Type::ChestOpen: play(SoundId::DrawerOpenMetal, 0.75f, 1.08f); break;
+	case Type::ChestClose: play(SoundId::DrawerShutMetal, 0.75f, 1.08f); break;
+	case Type::WheelchairLoad: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain * 0.8f, spec.pitch * 0.9f, spec.lowPassHz);
+		break;
+	}
+	case Type::WheelchairRefused:
+		if (mine)
+			m_engine.Play(SoundId::UiDeny, m_ears.position, {.volume = 0.25f});
+		break;
+	case Type::WheelchairTipped:
+		play(SoundId::Hit, 1.2f, 0.8f);
+		play(SoundId::Rattle, 1.f, 0.8f);
+		break;
 	case Type::ToolRefused:
 	case Type::RepairRefused:
 	case Type::LiftDead:
@@ -221,6 +251,10 @@ void WorldAudio::RefreshLoops(const MissionSimulation &sim, uint16_t self) {
 		const math::FAABB &b = level.rooms[pools[i].second].box;
 		offer(0x4000u + uint32_t(pools[i].second), SoundId::Drip, {(b.min.x + b.max.x) * 0.5f, b.min.y + 0.1f, (b.min.z + b.max.z) * 0.5f}, 0.16f, 14.f);
 	}
+	// Téléviseurs et boîtiers allumés : un bourdonnement électrique de près.
+	for (const ItemView &item : sim.Items())
+		if (item.plugged && item.powered && (item.kind == ItemKind::Television || item.kind == ItemKind::TVBox))
+			offer(0x3000u + item.id, SoundId::Hum, item.center, item.kind == ItemKind::Television ? 0.22f : 0.14f, 12.f, item.kind == ItemKind::Television ? 0.9f : 1.25f, 4200.f);
 	for (const MonsterView &m : sim.Monsters()) {
 		const SpeciesDefinition &def = SpeciesDef(m.species);
 		const bool hunting = m.state == AIState::Chase || m.state == AIState::Attack;

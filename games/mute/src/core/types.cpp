@@ -101,6 +101,34 @@ Settings Settings::Load() {
 	readBool("fullscreen", s.fullscreen);
 	readFloat("brightness", s.brightness, 0.6f, 1.8f);
 	readInt("quality", s.quality, 0, 2);
+	{
+		std::string layoutId = KeyboardLayoutId(s.controls.layout);
+		readString("keyboard_layout", layoutId);
+		s.controls.layout = KeyboardLayoutFromId(layoutId, s.controls.layout);
+		readBool("gamepad_enabled", s.controls.gamepadEnabled);
+		readFloat("gamepad_deadzone", s.controls.gamepadDeadzone, 0.f, 0.85f);
+		readFloat("gamepad_look_speed", s.controls.gamepadLookSpeed, 0.5f, 8.f);
+		readBool("invert_look_y", s.controls.invertLookY);
+		if (const dataio::NodePtr bindings = root->Get("bindings"); bindings && bindings->IsObject()) {
+			for (size_t a = 0; a < size_t(GameAction::Count); ++a) {
+				const dataio::NodePtr entry = bindings->Get(ActionId(GameAction(a)));
+				if (!entry || !entry->IsObject())
+					continue;
+				const dataio::NodePtr keys = entry->Get("keys");
+				if (keys && keys->IsArray())
+					for (size_t g = 0; g < kControlGestureCount && g < keys->GetSize(); ++g)
+						if (const dataio::NodePtr v = keys->At(g); v && v->IsString())
+							s.controls.actions[a].keys[g] = KeyChordFromString(std::string_view(v->AsString()));
+				const dataio::NodePtr pads = entry->Get("pad");
+				if (pads && pads->IsArray())
+					for (size_t g = 0; g < kControlGestureCount && g < pads->GetSize(); ++g)
+						if (const dataio::NodePtr v = pads->At(g); v && v->IsNumber()) {
+							const int code = int(v->AsInt(-1));
+							s.controls.actions[a].pad[g] = ToPadElement(code);
+						}
+			}
+		}
+	}
 	if (s.nickname.empty())
 		s.nickname = "Unite-07";
 	return s;
@@ -140,6 +168,25 @@ bool Settings::Save() const {
 	setBool("fullscreen", fullscreen);
 	setNum("brightness", brightness);
 	setInt("quality", quality);
+	setStr("keyboard_layout", KeyboardLayoutId(controls.layout));
+	setBool("gamepad_enabled", controls.gamepadEnabled);
+	setNum("gamepad_deadzone", controls.gamepadDeadzone);
+	setNum("gamepad_look_speed", controls.gamepadLookSpeed);
+	setBool("invert_look_y", controls.invertLookY);
+	{
+		dataio::NodePtr bindings = dataio::Node::MakeObject();
+		for (size_t a = 0; a < size_t(GameAction::Count); ++a) {
+			dataio::NodePtr entry = dataio::Node::MakeObject(), keys = dataio::Node::MakeArray(), pads = dataio::Node::MakeArray();
+			for (size_t g = 0; g < kControlGestureCount; ++g) {
+				keys->Push(dataio::Node::MakeString(KeyChordToString(controls.actions[a].keys[g])));
+				pads->Push(dataio::Node::MakeInt(int(controls.actions[a].pad[g])));
+			}
+			entry->Set("keys", keys);
+			entry->Set("pad", pads);
+			bindings->Set(ActionId(GameAction(a)), entry);
+		}
+		root->Set("bindings", bindings);
+	}
 	return dataio::SaveJsonFile(FilePath().string(), root, 1);
 }
 

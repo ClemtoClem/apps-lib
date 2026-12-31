@@ -56,7 +56,7 @@ float MissionSimulation::Impl::HaulKg(size_t prop) const {
 	float kg = PropDef(level.props[prop].kind).massKg;
 	for (const auto &entry : items) {
 		const ItemC &ic = *Of<ItemC>(items, entry.first);
-		if (ic.riding == int(prop) || (ic.state == net::kItemHidden && ic.container >= 0 && containers[size_t(ic.container)].prop == prop))
+		if (ic.riding == int(prop) || ic.wheelchair == int(prop) || (ic.state == net::kItemHidden && ic.container >= 0 && containers[size_t(ic.container)].prop == prop))
 			kg += ItemDef(ic.kind).massKg;
 	}
 	for (const auto &entry : players)
@@ -302,6 +302,27 @@ bool MissionSimulation::Impl::TurnProp(uint16_t playerId) {
 			const SurfaceMaterial ground = ContactMaterialOf(level.FloorAt(spawn.position + FVector3{0.f, 0.05f, 0.f}));
 			const float db = HaulNoiseDb(0.6f, HaulKg(prop), spawn.kind, PropMaterial(spawn.kind), ground) - (p.crouching ? 8.f : 0.f);
 			TellProp(SimEvent::Type::PropSlide, prop, std::max(26.f, db), 0.4f, playerId).value = 0.6f;
+			if (IsToolCabinet(spawn.kind)) {
+				int tools = 0;
+				for (size_t k = 0; k < CompartmentsOf(spawn.kind).size(); ++k) {
+					const int index = ContainerAt(int(prop), int(k));
+					if (index < 0)
+						continue;
+					const uint16_t occ = Occupant(size_t(index));
+					if (const ItemC *ic = Of<ItemC>(items, occ); ic && IsTool(ic->kind))
+						++tools;
+				}
+				const float rattleDb = std::clamp(34.f + 3.2f * float(tools), 30.f, 68.f) - (p.crouching ? 6.f : 0.f);
+				const FVector3 at = spawn.position + FVector3{0.f, 1.0f, 0.f};
+				MakeNoise(audio::NoiseSourceKind::Other, at, rattleDb, 0.25f, 5200.f, playerId);
+				SimEvent &rattle = Emit(SimEvent::Type::RotationStep, at, rattleDb);
+				rattle.player = playerId;
+				rattle.subject = uint16_t(prop);
+				rattle.kind = uint8_t(spawn.kind);
+				rattle.detail = uint8_t(SurfaceMaterial::Metal);
+				rattle.surface = uint8_t(SurfaceMaterial::Metal);
+				rattle.value = float(tools);
+			}
 			return true;
 		}
 	spawn.quarter = before;

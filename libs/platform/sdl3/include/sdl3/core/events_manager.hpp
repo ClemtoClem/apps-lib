@@ -35,6 +35,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
@@ -188,6 +189,8 @@ public:
 	[[nodiscard]] Trigger KeyScan(SDL_Scancode scan) const noexcept;
 	[[nodiscard]] Trigger MouseButton(uint8_t button) const noexcept;
 	[[nodiscard]] Trigger GamepadButton(SDL_GamepadButton button) const noexcept;
+	/// Valeur brute [-32768, 32767] du dernier état connu d'un axe de manette.
+	[[nodiscard]] Sint16 GamepadAxis(SDL_GamepadAxis axis) const noexcept;
 	[[nodiscard]] Trigger Device(DeviceType type) const noexcept;
 
 	[[nodiscard]] Trigger operator[](SDL_Keycode key) const noexcept { return Key(key); }
@@ -368,6 +371,7 @@ private:
 	std::unordered_set<SDL_Scancode> m_downScans, m_prevDownScans;
 	std::unordered_set<uint8_t> m_downMouse, m_prevDownMouse;
 	std::unordered_set<SDL_GamepadButton> m_downGamepad, m_prevDownGamepad;
+	std::array<Sint16, SDL_GAMEPAD_AXIS_COUNT> m_gamepadAxes{};
 
 	// État d'entrée continu (souris, modificateurs) et par-image (molette, texte…).
 	float m_mouseX = 0.f, m_mouseY = 0.f;

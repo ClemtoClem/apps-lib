@@ -87,6 +87,19 @@ struct SimEvent {
 		WaterDrained,	///< le sous-sol est vidé
 		PlatformStart,	///< la plateforme du camion se met en route ; `subject` : objets, `value` : leur valeur
 		PlatformEmpty,	///< bouton pressé, mais rien à vendre dessus
+		ToolStored,		///< outil reposé dans une armoire ; `subject` : outil, `kind` : son type, `detail` : emplacement
+		RotationStep,	///< un objet tourne d'un quart de tour ; `subject` : objet, `kind` : son type, `value` : bruit
+		RotationRefused,///< rotation interdite (contenu fragile) ; `subject` : objet, `detail` : axe
+		BookTorn,		///< un livre abîmé est déchiré en papier ; `subject` : livre, `value` : feuilles produites
+		BookRuined,		///< un livre neuf a subi un choc violent ; `subject` : livre
+		PhoneTone,		///< combiné décroché : tonalité ; `subject` : téléphone
+		PhoneHangup,	///< combiné raccroché ; `subject` : téléphone
+		TelevisionPower,///< télévision branchée ou éteinte ; `detail` : 1 allumée
+		ChestOpen,		///< caisse à outils ouverte ; `subject` : caisse
+		ChestClose,		///< caisse refermée
+		WheelchairLoad,	///< objet posé sur la chaise roulante ; `subject` : objet
+		WheelchairRefused, ///< `detail` : 0 forme incompatible, 1 trop lourd
+		WheelchairTipped, ///< la chaise a basculé dans une pente ou un escalier
 		Count,
 	};
 	Type type = Type::Impact;
@@ -151,6 +164,17 @@ struct ItemView {
 	uint16_t heldBy = 0;
 	int container = -1; ///< compartiment où il est caché (`Container`), −1 sinon
 	int tools = 0;		///< boîte : outils qu'elle contient
+	math::FQuaternion rotation{}; ///< orientation complète (lacet, tangage, roulis)
+	bool plugged = false;		  ///< télévision branchée
+	bool powered = false;		  ///< appareil allumé
+	bool handsetOff = false;	  ///< combiné filaire décroché
+	int socket = -1;			  ///< meuble porteur d'un emplacement (TV, téléphone)
+};
+
+struct CartSlotView {
+	uint16_t item = 0;
+	FVector3 local{};
+	math::FQuaternion rotation{};
 };
 
 /// Chariot de l'escouade.
@@ -163,6 +187,7 @@ struct CartView {
 	uint32_t value = 0;
 	float weight = 0.f, limit = 150.f; ///< kg
 	bool full = false;	///< limite de poids atteinte, ou dernier objet refusé car trop lourd
+	std::array<CartSlotView, kCartSlots> slots{}; ///< places physiques indépendantes, orientation locale comprise
 };
 
 struct MonsterView {
@@ -240,6 +265,16 @@ struct PlatformView {
 	uint32_t value = 0;
 };
 
+/// Chaise roulante et son chargement (un seul objet à la fois, forme compatible).
+struct WheelchairView {
+	uint16_t prop = 0;
+	uint16_t cargo = 0;
+	float loadKg = 0.f;
+	float tilt = 0.f; ///< inclinaison mesurée (rad)
+	bool tipped = false;
+	bool pushed = false;
+};
+
 /// Ce que vise un robot, et ce que ferait la commande d'interaction.
 struct Aim {
 	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop, System, Lift, Button, Partner };
@@ -303,6 +338,21 @@ struct HudState {
 	std::array<ToolView, kToolSlots> tools{};
 	uint8_t slot = 0;			///< outil en main
 	int boxTools = -1;			///< outils dans la boîte tenue ou visée, −1 : aucune boîte
+	bool chestOpen = false;		///< la caisse à outils portative est ouverte (menu)
+	uint16_t chestBox = 0;		///< caisse ouverte
+	std::array<ToolView, kToolChestSlots> chestTools{}; ///< contenu de la caisse ouverte
+	int chestCount = 0;
+	bool aimCabinet = false;	///< l'armoire à outils visée expose ses emplacements
+	std::array<ToolView, 4> cabinetTools{}; ///< outils rangés dans l'armoire visée
+	int cabinetUsed = 0;		///< emplacements occupés
+	bool aimWheelchair = false;
+	bool wheelchairAccepts = false; ///< l'objet tenu peut être posé sur la chaise visée
+	float wheelchairLoadKg = 0.f;
+	uint16_t wheelchairCargo = 0;
+	bool aimTelevisionPlugged = false;
+	bool aimPhoneOffHook = false;
+	float tearProgress = 0.f;	///< progression pour déchirer un livre abîmé
+	bool rotationRefused = false;
 	SystemKind aimSystem = SystemKind::Hydraulic; ///< installation visée
 	SystemEffect aimEffect = SystemEffect::DrainWater;
 	std::array<ItemKind, 2> aimTools{ItemKind::Wrench, ItemKind::Wrench}; ///< outils qu'elle demande
@@ -416,6 +466,28 @@ public:
 	[[nodiscard]] PlatformView Platform() const;
 	/// Outils d'une boîte.
 	[[nodiscard]] std::vector<ToolView> ToolsIn(uint16_t boxId) const;
+	/// Outils rangés dans les emplacements d'une armoire à outils.
+	[[nodiscard]] std::array<ToolView, 4> CabinetTools(uint16_t prop) const;
+	/// Menu de la caisse à outils portative : ouvrir, prendre, reposer, fermer.
+	bool OpenChest(uint16_t playerId, uint16_t boxId);
+	void CloseChest(uint16_t playerId);
+	bool ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId);
+	bool ChestDeposit(uint16_t playerId, uint16_t boxId);
+	/// Repose l'outil sélectionné dans le premier emplacement libre de l'armoire.
+	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop);
+	/// Tourne l'objet tenu ou visé (axe 0 X, 1 Y, 2 Z) ; degrés signés.
+	bool RotateObject(uint16_t playerId, int axis, float degrees);
+	/// Déchire un livre abîmé en papier.
+	bool TearBook(uint16_t playerId, uint16_t itemId);
+	/// Débranche / rallume une télévision ou une box.
+	bool SetItemPlugged(uint16_t itemId, bool plugged);
+	bool TogglePhoneHandset(uint16_t playerId, uint16_t itemId);
+	/// Pose un objet tenu sur la chaise roulante, ou l'en retire.
+	bool PlaceInWheelchair(uint16_t playerId, uint16_t prop);
+	bool RemoveFromWheelchair(uint16_t playerId, uint16_t prop);
+	/// Scénario : pose un objet du niveau sur la chaise, sans joueur.
+	bool LoadWheelchair(uint16_t prop, uint16_t itemId);
+	[[nodiscard]] std::optional<WheelchairView> Wheelchair(uint16_t prop) const;
 	[[nodiscard]] HudState Hud(uint16_t playerId) const;
 	[[nodiscard]] bool MissionActive() const noexcept;
 	[[nodiscard]] bool MissionEnded() const noexcept;
@@ -425,6 +497,8 @@ public:
 	uint16_t SpawnMonster(Species species, const FVector3 &feet);
 	void Teleport(uint16_t playerId, const FVector3 &feet);
 	void MoveCart(const FVector3 &feet, float yaw);
+	/// Déplace un objet au centre donné, sans bruit (tests, captures).
+	bool MoveItem(uint16_t itemId, const FVector3 &center);
 	/// Met un objet dans le chariot, sans passer par un robot ; faux s'il est refusé.
 	bool LoadCart(uint16_t itemId);
 	/// Force l'état d'un compartiment (tests, captures), sans bruit ni animation.

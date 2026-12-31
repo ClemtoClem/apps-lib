@@ -14,6 +14,8 @@ namespace mute {
 
 enum class ItemKind : uint8_t {
 	Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, RubberDuck,
+	// Objets du quotidien et multimédias, puis livres : extractibles, mais pas des outils de poche.
+	Cassette, DVDBundle, StorageDisk, TVBox, DVDPlayer, BookPristine, BookDamaged, CordedPhone, Television, ToolChest, Paper,
 	// Outils : un robot en porte quatre, à part de ce qu'il tient dans les bras.
 	Wrench, Screwdriver, Fuse, Wire, ValveKey, Multimeter, Plunger,
 	Count,
@@ -21,7 +23,19 @@ enum class ItemKind : uint8_t {
 inline constexpr int kTreasureKinds = int(ItemKind::Wrench); ///< objets à extraire : les premiers de la liste
 inline constexpr size_t kToolSlots = 4;						 ///< outils qu'un robot porte sur lui
 inline constexpr size_t kToolboxSlots = 20;					 ///< outils que contient une boîte
+inline constexpr size_t kToolChestSlots = 6;				 ///< outils que contient une caisse portative
+inline constexpr size_t kCartSlots = 24;					 ///< places physiques du chariot
 [[nodiscard]] constexpr bool IsTool(ItemKind kind) noexcept { return int(kind) >= kTreasureKinds && kind != ItemKind::Count; }
+/// Boîte à outils (20 emplacements) ou caisse à outils portative (6 emplacements).
+[[nodiscard]] constexpr bool IsToolBox(ItemKind kind) noexcept { return kind == ItemKind::Toolbox || kind == ItemKind::ToolChest; }
+[[nodiscard]] constexpr size_t BoxSlots(ItemKind kind) noexcept { return kind == ItemKind::ToolChest ? kToolChestSlots : kind == ItemKind::Toolbox ? kToolboxSlots : 0; }
+[[nodiscard]] constexpr bool IsBook(ItemKind kind) noexcept { return kind == ItemKind::BookPristine || kind == ItemKind::BookDamaged; }
+/// Axes interdits au retournement (0 = X, 1 = Y, 2 = Z) : contenu fragile ou outils qui s'échapperaient.
+[[nodiscard]] constexpr bool Returnable(ItemKind kind, int axis) noexcept {
+	if (axis == 1)
+		return true;
+	return kind != ItemKind::Toolbox && kind != ItemKind::ToolChest && kind != ItemKind::BookPristine;
+}
 /// Réparations qu'un outil supporte ; 0 pour les autres objets.
 [[nodiscard]] int ToolUses(ItemKind kind) noexcept;
 /// Fusible, fil : il reste dans la machine. Les autres outils s'usent et finissent par casser.
@@ -29,7 +43,7 @@ inline constexpr size_t kToolboxSlots = 20;					 ///< outils que contient une bo
 
 /// Matériau acoustique (choisit le son d'impact, le niveau de bruit et le passe-bas).
 /// Les cinq premières valeurs gardent leur rang dans les instantanés réseau.
-enum class SurfaceMaterial : uint8_t { Glass, Ceramic, Metal, Electronics, Wood, Plastic, Fabric, Concrete, Count };
+enum class SurfaceMaterial : uint8_t { Glass, Ceramic, Metal, Electronics, Wood, Plastic, Fabric, Concrete, Paper, Count };
 
 struct ItemDefinition {
 	ItemKind kind = ItemKind::Vase;

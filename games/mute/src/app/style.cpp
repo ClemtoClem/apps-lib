@@ -45,7 +45,9 @@ settingrow { padding: 9px 4px; border-bottom: 1px rgba(58, 66, 64, 0.55); }
 
 /* Entrée du menu principal */
 .entry { border-left: 3px transparent; border-radius: 0px; color: #b9c2ba; }
-.entry:hover { border-left: 3px #8fc9ae; background-color: rgba(143, 201, 174, 0.10); color: #ffffff; }
+.entry:hover, .entry:focus { border-left: 3px #8fc9ae; background-color: rgba(143, 201, 174, 0.10); color: #ffffff; }
+button:focus, toolbutton:focus, toggle:focus, switchbox:focus, combobox:focus, spinbox:focus, lineedit:focus, selectable:focus, menubutton:focus { border-color: #8fc9ae; background-color: #2b3432; }
+.segment:focus, .pick:focus, .tile:focus, .control-key:focus { border: 1px #8fc9ae; background-color: rgba(143, 201, 174, 0.16); color: #ffffff; }
 
 /* Listes à choix (lieux, parties, joueurs) */
 .pick { border-left: 3px transparent; }
@@ -60,6 +62,7 @@ settingrow { padding: 9px 4px; border-bottom: 1px rgba(58, 66, 64, 0.55); }
 .segment { border-radius: 1px; color: #88938d; }
 .segment:hover { background-color: rgba(255, 255, 255, 0.07); color: #ffffff; }
 .segment.selected { background-color: #2f4a40; color: #ffffff; }
+.control-key { border: 1px #3a4240; border-radius: 2px; background-color: #141918; padding: 5px 8px; justify-content: center; }
 
 /* HUD */
 .hud { background-color: rgba(9, 11, 11, 0.58); border-radius: 2px; }

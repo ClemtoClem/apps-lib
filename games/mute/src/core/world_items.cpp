@@ -31,6 +31,10 @@ void MissionSimulation::Impl::SpawnItem(const LootSpawn &spawn) {
 	item.kind = spawn.kind;
 	item.half = spawn.half;
 	item.yaw = spawn.yaw;
+	item.rotation = item.localRotation = FQuaternion::AxisAngle({0.f, 1.f, 0.f}, spawn.yaw);
+	item.plugged = spawn.plugged;
+	item.powered = spawn.plugged && (spawn.kind == ItemKind::Television || spawn.kind == ItemKind::TVBox);
+	item.socketProp = spawn.socketProp;
 	items[spawn.id] = ecs.Spawn(TransformC{spawn.center, spawn.center, 0.f, 0.f}, BodyC{physics.AddBody(body)}, item);
 	if (const int inside = ContainerAt(spawn.container, spawn.compartment); inside >= 0) {
 		PutInside(size_t(inside), spawn.id);
@@ -92,7 +96,8 @@ bool MissionSimulation::Impl::Grab(uint16_t playerId, uint16_t itemId) {
 	const bool joins = ic->state == net::kItemHeld && needed > 1 && ic->carriers.size() < 4;
 	const bool stored = ic->state == net::kItemStored && needed == 1; // à plusieurs, on ne ressort rien du bac
 	const bool hidden = ic->state == net::kItemHidden;
-	if (ic->state != net::kItemWorld && !joins && !stored && !hidden)
+	const bool mounted = ic->state == net::kItemMounted;
+	if (ic->state != net::kItemWorld && !joins && !stored && !hidden && !mounted)
 		return false;
 	physics::Body &body = *BodyOf(items, itemId);
 	const FVector3 eye = Of<TransformC>(players, playerId)->position + FVector3{0.f, EyeHeight(*p), 0.f};
@@ -100,6 +105,23 @@ bool MissionSimulation::Impl::Grab(uint16_t playerId, uint16_t itemId) {
 		return false;
 	if (IsTool(ic->kind))
 		return Pocket(playerId, itemId);
+	if (ic->socketProp >= 0) {
+		if (ic->kind == ItemKind::Television || ic->kind == ItemKind::TVBox)
+			if (ic->plugged)
+				SetPlugged(itemId, false, playerId);
+		ic->socketProp = -1;
+	}
+	if (ic->wheelchair >= 0) { // pris sur la chaise roulante : la contrainte est rompue
+		const uint16_t chair = uint16_t(ic->wheelchair);
+		if (auto it = wheelchairs.find(chair); it != wheelchairs.end() && it->second.cargo == itemId)
+			it->second.cargo = 0;
+		ic->wheelchair = -1;
+		ic->state = net::kItemWorld;
+		body.enabled = true;
+		body.velocity = {};
+	}
+	if (mounted)
+		ic->state = net::kItemWorld;
 	if (hidden) {
 		if (!TakeOut(playerId, itemId))
 			return false;
@@ -108,7 +130,8 @@ bool MissionSimulation::Impl::Grab(uint16_t playerId, uint16_t itemId) {
 		Unload(itemId);
 	}
 	if (ic->riding >= 0) { // pris sur un meuble qu'on traîne
-		std::erase_if(moved.at(uint16_t(ic->riding)).cargo, [&](const auto &c) { return c.first == itemId; });
+		if (auto it = moved.find(uint16_t(ic->riding)); it != moved.end())
+			std::erase_if(it->second.cargo, [&](const auto &c) { return c.first == itemId; });
 		ic->riding = -1;
 		body.enabled = true;
 	}
@@ -180,6 +203,11 @@ void MissionSimulation::Impl::ReleaseItem(uint16_t itemId) {
 	if (ic.state == net::kItemHeld) {
 		ic.state = net::kItemWorld;
 		ic.wasAirborne = true;
+	}
+	if (ic.wheelchair >= 0) {
+		if (auto it = wheelchairs.find(uint16_t(ic.wheelchair)); it != wheelchairs.end() && it->second.cargo == itemId)
+			it->second.cargo = 0;
+		ic.wheelchair = -1;
 	}
 	physics::Body &body = *BodyOf(items, itemId);
 	body.gravityScale = 1.f;
@@ -263,6 +291,11 @@ void MissionSimulation::Impl::Break(uint16_t itemId) {
 	ic.state = net::kItemBroken;
 	ic.container = -1;
 	ic.wasAirborne = false;
+	if (ic.wheelchair >= 0) {
+		if (auto it = wheelchairs.find(uint16_t(ic.wheelchair)); it != wheelchairs.end() && it->second.cargo == itemId)
+			it->second.cargo = 0;
+		ic.wheelchair = -1;
+	}
 	body.enabled = false;
 	Spill(itemId, body.center);
 	const ItemDefinition &def = ItemDef(ic.kind);
@@ -288,6 +321,11 @@ void MissionSimulation::Impl::Extract(uint16_t itemId) {
 	ic.state = net::kItemExtracted;
 	ic.container = -1;
 	ic.wasAirborne = false;
+	if (ic.wheelchair >= 0) {
+		if (auto it = wheelchairs.find(uint16_t(ic.wheelchair)); it != wheelchairs.end() && it->second.cargo == itemId)
+			it->second.cargo = 0;
+		ic.wheelchair = -1;
+	}
 	body.enabled = false;
 	Spill(itemId, body.center); // les outils ne se vendent pas : ils restent sur la plateforme
 	mission.collected += value;
@@ -306,7 +344,8 @@ void MissionSimulation::Impl::Extract(uint16_t itemId) {
 void MissionSimulation::Impl::UpdateItems(float dt) {
 	for (const auto &[id, entity] : items) {
 		ItemC &ic = *ecs.Get<ItemC>(entity);
-		if (ic.state == net::kItemBroken || ic.state == net::kItemExtracted || ic.state == net::kItemStored || ic.state == net::kItemPocket || ic.state == net::kItemPacked)
+		if (ic.state == net::kItemBroken || ic.state == net::kItemExtracted || ic.state == net::kItemStored || ic.state == net::kItemPocket || ic.state == net::kItemPacked ||
+			ic.state == net::kItemMounted)
 			continue;
 		physics::Body &body = physics.GetBody(ecs.Get<BodyC>(entity)->id);
 		if (body.center.y < -8.f && !level.playerSpawns.empty()) { // hors du monde : on le retrouve au camion
@@ -318,11 +357,16 @@ void MissionSimulation::Impl::UpdateItems(float dt) {
 			continue; // il suit le meuble (`SettleFurniture`)
 		if (ic.state == net::kItemHidden) {
 			FollowContainer(ic, body); // inerte, il suit son tiroir
+			ic.rotation = FQuaternion::AxisAngle({0.f, 1.f, 0.f}, ic.yaw);
 			ecs.Get<TransformC>(entity)->position = body.center;
 			continue;
 		}
-		if (const PlayerC *holder = Of<PlayerC>(players, ic.heldBy); holder && ic.state == net::kItemHeld)
-			ic.yaw = holder->input.yaw;
+		if (const PlayerC *holder = Of<PlayerC>(players, ic.heldBy); holder && ic.state == net::kItemHeld) {
+			if (!ic.oriented) {
+				ic.yaw = holder->input.yaw;
+				ic.rotation = FQuaternion::AxisAngle({0.f, 1.f, 0.f}, ic.yaw);
+			}
+		}
 		const ItemDefinition &def = ItemDef(ic.kind);
 		ic.cooldown = std::max(0.f, ic.cooldown - dt);
 		ic.slideClock = std::max(0.f, ic.slideClock - dt);
@@ -354,6 +398,12 @@ void MissionSimulation::Impl::UpdateItems(float dt) {
 			ic.struck = body.center;
 			const SurfaceMaterial surface = SurfaceAt(body);
 			const float before = ic.integrity, db = ContactNoiseDb(speed, def.massKg, def.material, surface) - 14.f;
+			if (ic.kind == ItemKind::BookPristine && speed > 3.2f) {
+				MakeNoise(audio::NoiseSourceKind::Impact, body.center, std::min(db, 60.f), 0.25f, 3600.f, author);
+				SpoilBook(id, body.center, db);
+				ic.wasAirborne = false;
+				continue;
+			}
 			ic.integrity = std::max(0.f, before - ContactDamage(speed, def.fragility, def.material, surface));
 			MakeNoise(audio::NoiseSourceKind::Impact, body.center, db, 0.3f, ContactLowPassHz(def.material, surface), author);
 			Contact(SimEvent::Type::Impact, id, body.center, db, surface).value = before - ic.integrity;

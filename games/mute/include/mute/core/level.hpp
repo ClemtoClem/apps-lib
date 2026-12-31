@@ -107,6 +107,8 @@ struct LootSpawn {
 	int room = -1;
 	int16_t container = -1;	 ///< meuble (rang dans `props`) où l'objet est caché, −1 : posé librement
 	uint8_t compartment = 0; ///< rang dans `CompartmentsOf`
+	bool plugged = false;	 ///< appareil branché sur son emplacement (télévision)
+	int16_t socketProp = -1; ///< meuble dont un emplacement porte l'objet (TV, téléphone)
 };
 
 struct LightSpawn {

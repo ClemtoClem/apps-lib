@@ -72,6 +72,11 @@ constexpr std::array<PropDefinition, size_t(K::Count)> kProps = {{
 	{K::Dresser, "dresser", {1.1f, 0.95f, 0.55f}, 0.f, 0.95f, 0.f, true, 40.f},
 	{K::CardboardBox, "cardboard_box", {0.56f, 0.42f, 0.44f}, 0.f, 0.42f, 0.f, true, 4.f},
 	{K::ToolLocker, "tool_locker", {0.95f, 1.8f, 0.45f}, 0.f, 0.f, 0.f, true},
+	{K::ToolCabinet, "tool_cabinet", {0.95f, 1.8f, 0.45f}, 0.f, 0.f, 0.f, true, 45.f},
+	{K::TVStand, "tv_stand", {1.5f, 0.55f, 0.45f}, 0.f, 0.55f, 0.f, true, 28.f},
+	{K::ConferenceTable, "conference_table", {2.6f, 0.78f, 1.2f}, kDeskUnder, 0.78f, 0.f, true, 60.f},
+	{K::Wheelchair, "wheelchair", {0.68f, 0.95f, 0.95f}, 0.f, 0.f, 0.f, true, 18.f, true},
+	{K::Nightstand, "nightstand", {0.5f, 0.52f, 0.42f}, 0.f, 0.52f, 0.f, true, 12.f},
 }};
 
 constexpr bool Ordered() {
@@ -112,6 +117,9 @@ SurfaceMaterial PropMaterial(PropKind kind) noexcept {
 	case K::CardboardBox:
 	case K::Workbench:
 	case K::Television:
+	case K::TVStand:
+	case K::ConferenceTable:
+	case K::Nightstand:
 	case K::Kiosk: return SurfaceMaterial::Wood;
 	case K::Planter:
 	case K::Pedestal:
@@ -173,6 +181,22 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 		{HingeLeft, {-0.29f, 0.24f, 0.18f}, 0.29f, 0.18f, {-0.288f, 0.235f, -0.01f}, {0.26f, 0.17f, 0.15f}, kWood},
 		{HingeRight, {0.29f, 0.24f, 0.18f}, 0.29f, 0.18f, {0.288f, 0.235f, -0.01f}, {0.26f, 0.17f, 0.15f}, kWood},
 	};
+	static constexpr Compartment kTVStand[] = {
+		{Drawer, {-0.48f, 0.275f, 0.228f}, 0.225f, 0.2f, {-0.48f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}, kWood, 0.34f},
+		{Drawer, {0.f, 0.275f, 0.228f}, 0.225f, 0.2f, {0.f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}, kWood, 0.34f},
+		{Drawer, {0.48f, 0.275f, 0.228f}, 0.225f, 0.2f, {0.48f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}, kWood, 0.34f},
+	};
+	static constexpr Compartment kNightstand[] = {
+		{Drawer, {0.f, 0.26f, 0.213f}, 0.23f, 0.16f, {0.f, 0.26f, -0.01f}, {0.21f, 0.14f, 0.19f}, kWood, 0.32f},
+	};
+	static constexpr Compartment kBookshelf[] = {
+		{Open, {0.f, 0.78f, 0.0f}, 0.46f, 0.34f, {0.f, 0.78f, -0.02f}, {0.44f, 0.32f, 0.15f}, kWood, 0.f, true},
+		{Open, {0.f, 1.55f, 0.0f}, 0.46f, 0.34f, {0.f, 1.55f, -0.02f}, {0.44f, 0.32f, 0.15f}, kWood, 0.f, true},
+	};
+	static constexpr Compartment kShopShelf[] = {
+		{Open, {0.f, 0.5f, 0.0f}, 0.92f, 0.2f, {0.f, 0.5f, 0.02f}, {0.9f, 0.18f, 0.24f}, kWood, 0.f, true},
+		{Open, {0.f, 0.96f, 0.0f}, 0.92f, 0.16f, {0.f, 0.96f, 0.02f}, {0.9f, 0.14f, 0.17f}, kWood, 0.f, true},
+	};
 	static constexpr Compartment kVending[] = {{HingeLeft, {0.f, 0.96f, 0.345f}, 0.465f, 0.87f, {0.f, 0.44f, 0.02f}, {0.4f, 0.28f, 0.26f}, kMetal}};
 	static constexpr Compartment kRack[] = {{HingeLeft, {0.f, 1.f, 0.47f}, 0.28f, 0.95f, {0.f, 0.41f, 0.08f}, {0.25f, 0.3f, 0.33f}, kMetal}};
 	static constexpr Compartment kDesk[] = {{Drawer, {0.47f, 0.595f, 0.31f}, 0.23f, 0.14f, {0.47f, 0.6f, 0.f}, {0.205f, 0.125f, 0.28f}, kMetal, 0.44f}};
@@ -184,11 +208,16 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 	case K::KitchenCounter: return kKitchen;
 	case K::FilingCabinet: return kFiling;
 	case K::Locker: return kLocker;
-	case K::ToolLocker: return kTools;
+	case K::ToolLocker:
+	case K::ToolCabinet: return kTools;
 	case K::ElectricCabinet: return kElectric;
 	case K::Showcase: return kShowcase;
 	case K::Dresser: return kDresser;
 	case K::Television: return kTelevision;
+	case K::TVStand: return kTVStand;
+	case K::Nightstand: return kNightstand;
+	case K::Bookshelf: return kBookshelf;
+	case K::ShopShelf: return kShopShelf;
 	case K::VendingMachine: return kVending;
 	case K::ServerRack: return kRack;
 	case K::Desk: return kDesk;
@@ -208,7 +237,55 @@ bool FitsIn(const Compartment &c, const math::FVector3 &half, bool *turned) noex
 }
 
 bool Hideable(const Compartment &c) noexcept {
-	return c.motion != LeafMotion::Drawer && !c.clear && c.room.x >= 0.2f && c.room.y >= 0.34f && c.room.z >= 0.19f && c.material != SurfaceMaterial::Glass;
+	return c.motion != LeafMotion::Drawer && c.motion != LeafMotion::Open && !c.clear && c.room.x >= 0.2f && c.room.y >= 0.34f && c.room.z >= 0.19f && c.material != SurfaceMaterial::Glass;
+}
+
+bool IsToolCabinet(PropKind kind) noexcept { return kind == PropKind::ToolCabinet || kind == PropKind::ToolLocker; }
+
+std::span<const PropSocket> SocketsOf(PropKind kind) noexcept {
+	static constexpr PropSocket kToolSockets[] = {
+		{"sock_tool_slot_0", {-0.235f, 1.32f, -0.01f}, {0.2f, 0.34f, 0.17f}},
+		{"sock_tool_slot_1", {0.235f, 1.32f, -0.01f}, {0.2f, 0.34f, 0.17f}},
+		{"sock_tool_slot_2", {-0.235f, 0.47f, -0.01f}, {0.2f, 0.34f, 0.17f}},
+		{"sock_tool_slot_3", {0.235f, 0.47f, -0.01f}, {0.2f, 0.34f, 0.17f}},
+	};
+	static constexpr PropSocket kTVSockets[] = {
+		{"sock_tv_top", {0.f, 0.55f, -0.02f}, {0.6f, 0.06f, 0.18f}},
+		{"sock_shelf_0", {-0.48f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}},
+		{"sock_shelf_1", {0.f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}},
+		{"sock_shelf_2", {0.48f, 0.275f, -0.01f}, {0.21f, 0.18f, 0.2f}},
+		{"sock_cable", {0.f, 0.2f, -0.23f}, {0.12f, 0.08f, 0.08f}},
+	};
+	static constexpr PropSocket kMeetingSockets[] = {
+		{"sock_phone", {0.f, 0.78f, 0.32f}, {0.18f, 0.06f, 0.16f}},
+		{"sock_notes", {-0.55f, 0.78f, 0.1f}, {0.22f, 0.03f, 0.16f}},
+		{"sock_notes_2", {0.55f, 0.78f, -0.1f}, {0.22f, 0.03f, 0.16f}},
+	};
+	switch (kind) {
+	case K::ToolCabinet:
+	case K::ToolLocker: return kToolSockets;
+	case K::TVStand: return kTVSockets;
+	case K::ConferenceTable:
+	case K::MeetingTable: return kMeetingSockets;
+	default: return {};
+	}
+}
+
+bool WheelchairFits(const math::FVector3 &half, float massKg) noexcept {
+	if (massKg <= 0.f || massKg > kWheelchairMaxKg)
+		return false;
+	if (half.x > kWheelchairSeatHalf.x + 0.001f || half.z > kWheelchairSeatHalf.z + 0.001f || 2.f * half.y > kWheelchairMaxHeight)
+		return false;
+	// Une planche très longue ou un objet transversal dépasse par sa forme.
+	const float small = std::min(half.x, half.z), large = std::max(half.x, half.z);
+	return large <= small * 2.4f + 0.02f;
+}
+
+const PropSocket *FindSocket(PropKind kind, std::string_view name) noexcept {
+	for (const PropSocket &s : SocketsOf(kind))
+		if (name == s.name)
+			return &s;
+	return nullptr;
 }
 
 math::FVector3 PropSpawn::Point(const math::FVector3 &local) const noexcept {

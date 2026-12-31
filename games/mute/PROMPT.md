@@ -145,6 +145,173 @@ Transformer certains `PropKind` en **« systèmes réparables »** avec une stru
 
 Cette mécanique renforce la coopération, le risque lié au bruit et l'exploration, tout en restant fidèle à l'esprit de MUTE (horreur, discrétion, extraction).
 
+[ ] ## 1. Système d'outils et de réparation (rappel et extensions)
+
+### 1.1 Inventaire d'outils (existant à consolider)
+- **Capacité** : 4 emplacements par robot (`std::array<ToolSlot, 4>` dans `PlayerC`).
+- **Actions** : sélection (touches `1`–`4`), dépôt au sol, transmission directe à un coéquipier (`E` maintenu en visant un allié).
+- **Chute** : en cas de heurt, jet de sauvegarde → un outil tombe, roule, et émet un bruit proportionnel au matériau (`SimEvent::Drop` avec niveau dB).
+
+### 1.2 **Nouveau : Armoire à outils et repose d'outils**
+- **Asset `ToolCabinet`** : placard mural ou armoire sur pied, avec des **emplacements dédiés** (sockets `sock_tool_slot_0..3`).
+- **Interaction** : viser l'armoire avec un outil sélectionné et maintenir `E` → l'outil est **reposé** dans le premier emplacement libre. Un `SimEvent::ToolStored` est émis (bruit faible, métallique).
+- **UI** : l'armoire expose un **panneau de contenu** (via `graphics.ui`) affichant les outils rangés (icône + nom + état d'usure). Le panneau s'ouvre avec `E` lorsque l'armoire est vide de main.
+- **Synchronisation réseau** : l'état des emplacements est répliqué (TCP fiable, car critique pour l'inventaire).
+
+### 1.3 **Nouveau : Menu de la caisse à outils**
+- **Asset `ToolChest`** (caisse à outils portative) : peut contenir jusqu'à 6 outils.
+- **Interaction** : `E` ouvre un **menu de type inventaire** (réutiliser les widgets `graphics.ui` existants) listant tous les outils présents (nom, icône, durabilité, type).
+- **Sélection** : cliquer sur un outil le **prend** (si le robot a un emplacement libre) ; un second clic (ou clic droit) le **repose** dans la caisse.
+- **Bruit** : l'ouverture/fermeture de la caisse émet un son métallique court ; **tourner** la caisse (voir §4) produit un **cliquetis** (outils qui s'entrechoquent), utilisable par les créatures.
+
+---
+
+## 2. **Nouveau : Génération procédurale d’objets dans les meubles**
+
+### 2.1 Système de « loot contextuel »
+- **Composant `ContainerC`** (déjà présent pour les casiers, à généraliser) : chaque meuble (tiroir, armoire, étagère, table de chevet, table de réunion, meuble TV) reçoit à la génération du niveau une **liste d’items** tirée aléatoirement.
+- **Tables de butin par type de meuble** :
+  - **Tiroirs de bureau** : fournitures, câbles, outils légers (tournevis, pinces), papiers, **cassettes audio**, **boîtiers DVD**.
+  - **Armoires de bureau** : dossiers, **disques de stockage**, **lecteurs DVD**, **box TV**, livres, parfois un outil.
+  - **Étagères de bibliothèque** : **livres non abîmés** (voir §3), magazines, classeurs.
+  - **Meubles TV** : **télévision** (voir §4), **box TV**, **lecteur DVD**, cassettes, DVD.
+  - **Tables de réunion** : **combiné filaire** (voir §5), stylos, blocs-notes, tasses.
+- **Probabilités** : configurables par zone (entrepôt → outils, laboratoire → électronique, bibliothèque → livres). Utiliser `foundation.math` (RNG) et un fichier de configuration JSON par niveau.
+- **Synchronisation** : le serveur autoritaire génère les contenus et les réplique aux clients (snapshot initial + événements de prise/dépôt).
+
+### 2.2 **Nouveau : Objets ajoutés au catalogue**
+Ajouter au registre d’items (`ItemKind` ou `ToolKind` étendu) :
+- **Cassette audio** (matériau `plastic`, valeur faible, peut être lue dans un lecteur).
+- **Boîtier DVD** (matériau `plastic`, valeur faible).
+- **Disque de stockage** (matériau `electronics`, valeur moyenne, fragile).
+- **Box TV** (matériau `electronics`, valeur moyenne, émet une lumière/faible bruit si branchée).
+- **Lecteur DVD** (matériau `electronics`, valeur moyenne, peut contenir un DVD).
+- **Livre non abîmé** (matériau `paper`, valeur moyenne, **ne doit pas être endommagé** pour être revendable — voir §3).
+- **Combiné filaire** (matériau `plastic` + `electronics`, valeur faible, émet une tonalité courte si décroché).
+
+---
+
+## 3. **Nouveau : Livres non abîmés dans les bibliothèques**
+
+- **Asset `BookPristine`** : livre à couverture rigide, état « neuf » (pas de pages déchirées, pas de taches).
+- **Règle de génération** : dans les bibliothèques et étagères, un **pourcentage configurable** (ex. 30 %) des livres générés sont `BookPristine` ; les autres sont des livres abîmés (valeur nulle ou très faible, matériau `paper` dégradé).
+- **Condition de valeur** : `BookPristine` conserve sa valeur tant qu’il **n’est pas soumis à un choc violent** (chute > seuil, impact avec force > X). Un livre abîmé perd sa valeur (devient `BookDamaged`).
+- **Interaction** : les livres sont **ramassables** comme tout objet ; les livres abîmés peuvent être **déchirés** (action `E` maintenu) pour produire du **papier** (craft/objet de moindre valeur, mais silencieux).
+
+---
+
+## 4. **Nouveau : Meuble TV et télévision indépendante**
+
+### 4.1 Asset `TVStand` (meuble TV)
+- **Meuble** : structure basse avec **étagère** (contenant box TV, lecteur DVD, cassettes) et un **plateau supérieur** où repose la télévision.
+- **Sockets** : `sock_tv_top` (emplacement de la TV), `sock_shelf_0..2` (étagère), `sock_cable` (arrière pour le branchement).
+
+### 4.2 Asset `Television` (télévision)
+- **Entité indépendante** : la TV est un **objet physique distinct** posé sur le meuble via `sock_tv_top` (contrainte d’attache).
+- **Détachement** : le joueur peut **saisir la TV** avec `E` (comme tout objet) ; la contrainte est rompue et la TV devient un **corps physique libre** (masse, points de collision, matériau `electronics`).
+- **Propriétés** : masse moyenne (ex. 8 kg), fragile (`hp` bas), émet un bruit **électrique** si allumée, peut être **débranchée** (action sur `sock_cable`).
+- **Contenu du meuble** : l’étagère du `TVStand` utilise la **table de butin « meuble TV »** (§2.1) pour générer box TV, lecteur DVD, cassettes.
+
+---
+
+## 5. **Nouveau : Combiné filaire sur les tables de réunion**
+
+- **Asset `ConferenceTable`** : table de réunion avec une **zone de pose** (`sock_phone`) au centre.
+- **Génération aléatoire** : à la création du niveau, une probabilité (ex. 40 %) place un **`CordedPhone`** (combiné filaire) sur la table.
+- **Asset `CordedPhone`** : base + combiné attaché par un **câble** (contrainte de distance).
+- **Interaction** :
+  - **Décrocher** (`E` sur le combiné) : le combiné se détache de la base, le câble reste attaché à la base (contrainte de longueur maximale). Émet une **tonalité** courte.
+  - **Raccrocher** : le combiné retourne sur la base.
+  - **Emporter** : la base peut être **ramassée** (avec le combiné attaché) ; l’ensemble devient un objet physique unique.
+- **Bruit** : la tonalité et le **raccrochage** émettent des sons discrets mais audibles par les créatures à proximité.
+
+---
+
+## 6. **Nouveau : Chaise roulante comme moyen de transport**
+
+### 6.1 Asset `Wheelchair`
+- **Physique** : corps rigide avec **4 roues** (friction, rotation), **dossier**, **assise**, **accoudoirs**, **repose-pieds**.
+- **Capacité de charge** : **90 kg maximum** (attribut `maxLoad`).
+- **Condition de pose** : un objet ne peut être **posé sur l’assise** que si sa **forme** est compatible :
+  - **Boîte englobante** (AABB) de l’objet ≤ dimensions de l’assise (largeur × profondeur).
+  - **Centre de gravité** de l’objet doit se projeter **dans** l’assise.
+  - Les objets **trop grands**, **trop hauts** ou **de forme irrégulière** (ex. échelle, planche longue) sont **refusés** (message HUD : « Forme incompatible »).
+- **Interaction** : `E` sur la chaise → **pose** de l’objet tenu (si compatible et < 90 kg). `E` sur l’objet posé → **reprise**.
+- **Physique en mouvement** : la chaise + son chargement forment un **ensemble** (contrainte d’attache) ; le joueur peut **pousser** la chaise (force appliquée) ou la **tirer** (si équipé d’une corde/attache).
+- **Escaliers** : si la chaise est poussée dans une **pente** ou des **escaliers** (détection par raycast vers le bas), elle **bascule** et **tombe** (physique libre, objets éjectés, bruit fort). Implémenter un **seuil d’inclinaison** (ex. > 30°) déclenchant la chute.
+
+---
+
+## 7. **Nouveau : Correction de la physique du chariot (objets indépendants)**
+
+### 7.1 Problème actuel
+Le chariot (`Cart`) utilise probablement un **conteneur unique** ou une **contrainte rigide** qui fusionne les objets posés, provoquant des disparitions ou des positions non conservées.
+
+### 7.2 Solution : « slots physiques indépendants »
+- **Composant `CartC`** : contient un **tableau de slots** (`std::array<CartSlot, N>`), chaque slot ayant :
+  - une **position locale** (relative au chariot),
+  - une **orientation locale** (quaternion),
+  - un **`EntityId`** optionnel (l’objet actuellement posé).
+- **Pose d’un objet** :
+  1. Le joueur dépose l’objet (relâche `E`) **au-dessus** du chariot.
+  2. Un **raycast** depuis l’objet vers le bas détecte le **slot le plus proche** (distance < seuil).
+  3. L’objet est **attaché** au slot via une **contrainte de position/orientation** (pas de fusion ECS), **mais** reste une **entité indépendante** avec son propre corps physique (masse, collisions).
+  4. **Conservation de l’orientation** : l’objet est placé **exactement** comme le joueur l’a orienté (utilisation du quaternion de l’objet au moment du dépôt).
+- **Stabilité** : les objets dans les slots **ne collisionnent pas entre eux** (filtrage de collision par groupe), mais **collisionnent** avec le décor et le chariot.
+- **Retrait** : `E` sur un objet du chariot le **détache** (redevient libre) ; le slot est libéré.
+- **Synchronisation réseau** : le serveur réplique l’état des slots (index, `EntityId`, position/orientation locales) ; les clients appliquent les contraintes localement pour un rendu fluide.
+
+---
+
+## 8. **Nouveau : Rotation manuelle des objets (T / Shift+T / Ctrl+T)**
+
+### 8.1 Commandes
+- **`T`** : rotation de **+90° autour de l’axe Y** (lacet, vue de dessus).
+- **`Shift + T`** : rotation de **+90° autour de l’axe X** (tangage, bascule avant/arrière).
+- **`Ctrl + T`** : rotation de **+90° autour de l’axe Z** (roulis, bascule latérale).
+- **Appui maintenu** : rotation **continue** (vitesse angulaire constante) tant que la touche est enfoncée ; relâcher **arrête** la rotation.
+- **Portée** : l’objet **tenu** (dans les mains) ou **visé** (si un mode « rotation à distance » est activé via un modificateur) est tourné.
+
+### 8.2 Contraintes de rotation
+- **Objets « non retournables »** : certains objets ont un attribut `rotatable = false` sur un ou plusieurs axes (ex. **caisse à outils** : ne peut pas être **retournée** (X/Z) car les outils s’en échapperaient ; **livre pristine** : ne peut pas être **retourné** (X/Z) pour ne pas **abîmer** le contenu).
+  - Si le joueur tente une rotation interdite, **l’objet ne tourne pas** et un **message HUD** explique pourquoi (« Contenu fragile — rotation limitée »).
+- **Bruit de rotation** : les objets **bruyants** (caisse à outils, armoire à outils, objets métalliques contenant d’autres objets) émettent un **son de cliquetis** à chaque pas de rotation (90°). Le niveau dB dépend du matériau et du contenu (`ToolChest` → bruit métallique modéré ; `ToolCabinet` → bruit plus fort si des outils sont à l’intérieur).
+
+### 8.3 Implémentation
+- **Système de rotation** : dans `world_players.cpp`, ajouter un **état de rotation** (`RotationState`) avec l’axe actif et la vitesse.
+- **Application** : modifier le **quaternion** de l’objet tenu (ou de la contrainte de slot si l’objet est dans un chariot) à chaque frame.
+- **Collision** : après rotation, vérifier les **collisions** avec le décor ; si l’objet tourné **pénètre** un mur, **annuler** la rotation (ou repousser l’objet).
+- **Synchronisation** : envoyer les **quaternions** mis à jour dans les snapshots réseau (UDP pour la fluidité, avec interpolation côté client).
+
+---
+
+## 9. Intégration réseau et persistance
+
+- **États critiques (TCP)** : contenu des armoires à outils, caisse à outils, états des slots de chariot, rotation des objets **non retournables**, valeur des livres `BookPristine`.
+- **Snapshots rapides (UDP)** : positions/orientations des objets en mouvement, rotations en cours, chutes d’outils.
+- **Autorité serveur** : toutes les actions de **prise/dépôt/repose/rotation** sont validées par le serveur ; les clients anticipent localement (prédiction) et corrigent en cas de rejet.
+
+---
+
+## 10. Tests et validation (`cpp-maker test`)
+
+Ajouter des tests unitaires et d’intégration pour :
+- **Génération de butin** : vérifier que chaque type de meuble produit des items de sa table, avec les bonnes probabilités (tests statistiques sur 1000 générations).
+- **Chaise roulante** : tests de compatibilité de forme (AABB, centre de gravité), limite de 90 kg, bascule dans les escaliers.
+- **Chariot** : pose de 3 objets, vérification qu’ils restent **entités indépendantes** et conservent leur orientation ; retrait et re-pose.
+- **Rotation** : tests des commandes `T`/`Shift+T`/`Ctrl+T`, refus de rotation pour `ToolChest`/`BookPristine`, émission de bruit.
+- **Réseau** : scénario client/serveur avec pose d’outil dans l’armoire, rotation d’objet, chute d’outil ; vérification de la convergence des états.
+
+---
+
+## 11. Livrables attendus
+
+1. **Plan d’architecture** : nouveaux composants (`ContainerC` étendu, `CartC`, `RotationState`), tables de butin JSON, contrats réseau pour les nouveaux événements.
+2. **Code C++23** : modifications dans `mute/core/props`, `world_players`, `world_containers`, `world_physics`, `mute/render` (HUD/panneaux), `mute/audio` (sons de rotation/outils), `mute/net` (synchronisation).
+3. **Assets 3D** (à créer dans `sandbox`) : `ToolCabinet`, `ToolChest`, `TVStand`, `Television`, `ConferenceTable`, `CordedPhone`, `Wheelchair`, `BookPristine`, `Cassette`, `DVDBundle`, `StorageDisk`, `TVBox`, `DVDPlayer`.
+4. **Tests** : suites `cpp-maker test` pour les points du §10.
+5. **Guide d’exécution** : commandes de build, lancement serveur + clients, calibration des probabilités de butin, limitations connues (ex. compatibilité de forme de la chaise roulante).
+
 [x] Mettre à jour les modèles 3D de l’environnement afin que tout élément doté de portes — comme des meubles, des casiers, des commodes ou des armoires électriques — puisse être ouvert. Des objets peuvent y être dissimulés.
 
 [x] Ajuster la physique du chariot : plus il est chargé, plus il demande d’efforts pour être mis en mouvement et plus il devient difficile à arrêter. Les objets placés dans le chariot sont en équilibre instable et peuvent bouger ou tomber. Les collisions et la chute d’objets génèrent des sons. Selon la nature de l’objet, une chute peut entraîner une perte de valeur ou une casse (par exemple, un canard en plastique restera intact, tandis qu’un vase en porcelaine se brisera sous l’effet d’un choc violent). Le son produit lorsqu’un objet est posé au sol — ou glissé sur une surface — varie en fonction du matériau de l’objet lui-même et de celui de la surface avec laquelle il entre en contact. Retirer un objet d’un casier métallique peut générer du bruit si l’action n’est pas effectuée avec précaution, et risque même d’endommager l’objet. Faire glisser un objet métallique sur une surface métallique produit un bruit important. Créer des effets sonores (SFX) spécifiques pour chaque type de matériau.

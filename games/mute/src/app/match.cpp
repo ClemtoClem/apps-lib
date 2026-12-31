@@ -209,4 +209,21 @@ MissionSetup NextMission(const MissionSetup &current, bool rotate) {
 	return next;
 }
 
+
+bool Match::ChestTake(uint16_t box, uint16_t tool) {
+	if (m_mode == GameMode::Solo && m_solo)
+		return m_solo->ChestTake(Self(), box, tool);
+	if (m_mode == GameMode::Host && m_host)
+		return m_host->Sim().ChestTake(Self(), box, tool);
+	return false;
+}
+
+bool Match::ChestDeposit(uint16_t box) {
+	if (m_mode == GameMode::Solo && m_solo)
+		return m_solo->ChestDeposit(Self(), box);
+	if (m_mode == GameMode::Host && m_host)
+		return m_host->Sim().ChestDeposit(Self(), box);
+	return false;
+}
+
 } // namespace mute

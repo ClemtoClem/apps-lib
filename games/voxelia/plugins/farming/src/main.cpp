@@ -84,8 +84,8 @@ void Init() {
 	for (const std::string &id : content::Ids("block", "ripe")) {
 		const Value def = content::Get("block", id);
 		const Value crop = def["crop"], drops = def["gameplay"]["drops"];
-		// Sans section « crop » (cultures de vanilla) : le premier stade porte le même nom, terminé par _0.
-		const std::string again = crop ? crop.Str("again") : id.substr(0, id.rfind('_')) + "_0";
+		// Sans section « crop » (cultures de vanilla) : le premier stade porte le même nom, terminé par Digit0.
+		const std::string again = crop ? crop.Str("again") : id.substr(0, id.rfind('_')) + "Digit0";
 		if (!world::Find(again))
 			continue;
 		fields.ripe[id] = {again, drops.Str("item"), int(drops.Num("count", 1))};

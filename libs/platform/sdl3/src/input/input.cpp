@@ -117,8 +117,30 @@ bool Gamepad::Button(GamepadButton b) const noexcept {
     return mHandle && SDL_GetGamepadButton(mHandle, SDL_GamepadButton(b));
 }
 
+std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> Gamepad::Buttons() const noexcept {
+    std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> out{};
+    if (!mHandle)
+        return out;
+    for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i)
+        out[size_t(i)] = SDL_GetGamepadButton(mHandle, static_cast<SDL_GamepadButton>(i));
+    return out;
+}
+
+std::array<float, SDL_GAMEPAD_AXIS_COUNT> Gamepad::Axes() const noexcept {
+    std::array<float, SDL_GAMEPAD_AXIS_COUNT> out{};
+    if (!mHandle)
+        return out;
+    for (int i = 0; i < SDL_GAMEPAD_AXIS_COUNT; ++i)
+        out[size_t(i)] = AxisNorm(static_cast<GamepadAxis>(i));
+    return out;
+}
+
 GamepadType Gamepad::Type() const noexcept {
     return mHandle ? GamepadType(SDL_GetGamepadType(mHandle)) : GamepadType::UNKNOWN;
+}
+
+Guid Gamepad::GetGuid() const noexcept {
+    return mHandle ? Guid(SDL_GetGamepadGUIDForID(GetId())) : Guid{};
 }
 
 bool Gamepad::Rumble(uint16_t lowHz, uint16_t highHz, uint32_t durationMs) noexcept {
@@ -138,6 +160,47 @@ String Gamepad::Mapping() const {
     String out(mapping);
     SDL_free(mapping);
     return out;
+}
+
+SDL_Joystick *Gamepad::RawJoystick() const noexcept {
+    return mHandle ? SDL_GetGamepadJoystick(mHandle) : nullptr;
+}
+
+int Gamepad::RawButtonCount() const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw ? SDL_GetNumJoystickButtons(raw) : 0;
+}
+
+int Gamepad::RawAxisCount() const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw ? SDL_GetNumJoystickAxes(raw) : 0;
+}
+
+int Gamepad::RawHatCount() const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw ? SDL_GetNumJoystickHats(raw) : 0;
+}
+
+bool Gamepad::RawButton(int index) const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw && index >= 0 && index < RawButtonCount() && SDL_GetJoystickButton(raw, index);
+}
+
+Sint16 Gamepad::RawAxis(int index) const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw && index >= 0 && index < RawAxisCount() ? SDL_GetJoystickAxis(raw, index) : 0;
+}
+
+uint8_t Gamepad::RawHat(int index) const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    return raw && index >= 0 && index < RawHatCount() ? SDL_GetJoystickHat(raw, index) : 0;
+}
+
+bool Gamepad::RawAxisInitialState(int index, Sint16 &state) const noexcept {
+    SDL_Joystick *raw = RawJoystick();
+    if (!raw || index < 0 || index >= RawAxisCount())
+        return false;
+    return SDL_GetJoystickAxisInitialState(raw, index, &state);
 }
 
 // ── Mappings de manettes ─────────────────────────────────────────────────────
@@ -289,11 +352,14 @@ std::vector<ButtonGesture> ButtonGestureTracker::Feed(const ButtonInput &in, boo
 		s.moved = false;
 		s.pressMs = in.timestampMs;
 		s.pressPos = in.position;
+		if (!in.repeat)
+			s.holdNotified = false;
 		out.push_back({ButtonEvent::Press, s.clicks + 1});
 		return out;
 	}
 	const bool wasDown = s.down;
 	s.down = false;
+	s.holdNotified = false;
 	out.push_back({ButtonEvent::Release, s.clicks});
 	if (!wasDown || !sameTarget || s.moved) {
 		s.clicks = 0;
@@ -324,6 +390,16 @@ std::vector<ButtonGestureTracker::Held> ButtonGestureTracker::Update(uint64_t no
 	for (const State &s : m_states)
 		if (s.down)
 			out.push_back({s.source, s.code, nowMs >= s.pressMs ? nowMs - s.pressMs : 0, s.moved});
+	return out;
+}
+
+std::vector<ButtonGesture> ButtonGestureTracker::UpdateGestures(uint64_t nowMs) {
+	std::vector<ButtonGesture> out;
+	for (State &s : m_states)
+		if (s.down && !s.moved && !s.holdNotified && nowMs >= s.pressMs && nowMs - s.pressMs >= holdMs) {
+			s.holdNotified = true;
+			out.push_back({ButtonEvent::Hold, int(nowMs - s.pressMs), s.source, s.code});
+		}
 	return out;
 }
 

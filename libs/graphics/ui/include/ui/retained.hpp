@@ -195,6 +195,13 @@ public:
 	/// Désactive toute interaction (survol, clic, défilement) tout en conservant
 	/// le dessin — utilisé par un modal pour « geler » l'interface en arrière-plan.
 	void SetBlocked(bool on) noexcept { m_blocked = on; }
+	/// Ignore la navigation/validation à la manette (souris et clavier restent actifs),
+	/// par exemple pendant la capture d'un bouton de manette dans les réglages.
+	void SetGamepadBlocked(bool on) noexcept {
+		if (m_gamepadBlocked && !on)
+			m_padResync = true; // ignore une direction encore maintenue à la fin de la capture
+		m_gamepadBlocked = on;
+	}
 	[[nodiscard]] bool Blocked() const noexcept { return m_blocked; }
 	/// Une liste déroulante ou un menu est ouvert : quand plusieurs `Ui` se partagent la fenêtre,
 	/// présenter celle-ci en dernier et bloquer les autres.
@@ -276,6 +283,12 @@ private:
 	/// Champ de saisie (LineEdit, TextArea) : sélection, texte, curseur, défilement.
 	void DrawEditableText(Node &node, const ComputedStyle &c, float size, sdl3::CanvasFont font, bool multiline);
 	void HandleWidgetInput(Node &node, Node *hit, Node *pressed);
+	/// Navigation à la manette : croix/stick gauche déplace le focus, Sud valide.
+	bool GamepadNavigate(float dt);
+	/// Active le widget au focus (bouton, ligne cliquable, interrupteur, etc.).
+	bool ActivateFocused();
+	/// Liste des widgets focusables visibles dans l'ordre de l'arbre.
+	void CollectVisibleFocusable(Node &node, std::vector<Node *> &out);
 	/// Widget visible le plus en avant ; `inactive` : les widgets désactivés comptent aussi.
 	void HitTest(Node &node, float x, float y, Node *&hit, bool inactive = false);
 	/// Pose (ou retire, `tr` nul) les traductions sur `node` et sa descendance.
@@ -345,7 +358,11 @@ private:
 	bool m_layoutSettling = false; ///< une mise en page de plus après un changement
 	uint64_t m_layoutKey = 0;	   ///< empreinte de la dernière mise en page
 	bool m_blocked = false;
+	bool m_gamepadBlocked = false;
 	Node *m_focus = nullptr;      ///< widget au focus clavier (champ de saisie…)
+	float m_padRepeat = 0.f;      ///< délai avant répétition de la navigation manette
+	int m_padDirX = 0, m_padDirY = 0; ///< direction manette de l'image précédente
+	bool m_padResync = false;     ///< attend le relâchement après une capture bloquée
 	// Widgets survolé / au focus à l'image précédente (callbacks OnMouseEnter/Leave,
 	// OnGainFocus/OnLoseFocus) — remis à zéro au remontage de l'arbre.
 	Node *m_prevHovered = nullptr;

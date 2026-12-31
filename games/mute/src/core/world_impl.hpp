@@ -24,6 +24,7 @@ inline constexpr float kRepairSeconds = 4.f; ///< remise en service au camion
 inline constexpr uint16_t kCartItem = 0xffff; ///< identifiant du chariot dans la liste d'objets d'un instantané
 inline constexpr uint16_t kContainerObjectBase = 0x8000; ///< bit des meubles dans les objets d'un instantané
 inline constexpr uint16_t kLiftObject = 0x7ff0, kGateObject = 0x7ff1, kWaterObject = 0x7ff2, kPlatformObject = 0x7ff3; ///< …et le reste des machines
+inline constexpr uint16_t kWheelchairObjectBase = 0x4000; ///< bit des chaises roulantes dans les objets d'un instantané
 inline constexpr uint16_t kFirstTool = 4000; ///< les outils sont numérotés après les objets du niveau
 inline constexpr float kPlatformRun = 1.1f;	 ///< la plateforme se met en route, puis enlève un objet après l'autre (s)
 
@@ -73,6 +74,15 @@ struct PlayerC {
 	uint8_t slot = 0;			 ///< celui qu'il a en main
 	FVector3 momentum{};		 ///< vitesse avant les chocs du pas
 	float bumped = 0.f;			 ///< temps avant de pouvoir être bousculé à nouveau (s)
+	uint8_t rotateAxis = 0;		 ///< 0 aucun, 1 X, 2 Y, 3 Z
+	float rotateTime = 0.f, rotateSector = 0.f; ///< rotation continue et dernier quart de tour sonore
+	uint16_t openChest = 0;		 ///< caisse à outils dont le menu est ouvert
+	uint16_t tearItem = 0;		 ///< livre abîmé en cours de déchirure
+	float tearTime = 0.f;
+	uint16_t holdItem = 0;		 ///< combiné ou caisse maintenu pour être emporté
+	float holdTime = 0.f;
+	bool turnedThisStep = false; ///< une rotation a déjà consommé la commande T ce pas
+	bool rotationRefused = false; ///< la dernière rotation a été refusée (contenu fragile)
 	net::PlayerTally tally;
 };
 
@@ -99,6 +109,14 @@ struct ItemC {
 	float emerging = 0.f;		///< il sort d'un meuble : l'image l'accompagne (s)
 	bool soft = false;			///< posé par un robot accroupi
 	bool wasAirborne = true;	///< l'objet doit encore se poser et faire entendre son contact
+	math::FQuaternion rotation{}; ///< orientation complète dans le monde
+	math::FQuaternion localRotation{}; ///< orientation relative au chariot quand il est rangé
+	bool oriented = false;		///< orienté à la main : ne plus aligner sur le regard du porteur
+	bool plugged = false, powered = false; ///< appareil électrique branché/allumé
+	bool handsetOff = false;	///< combiné filaire décroché
+	int16_t socketProp = -1;	///< meuble dont l'emplacement porte l'objet
+	int wheelchair = -1;		///< chaise roulante qui porte l'objet
+	uint16_t media = 0;			///< cassette ou DVD inséré dans un lecteur
 };
 
 struct MonsterC {
@@ -140,6 +158,14 @@ struct CartState {
 };
 
 /// Un compartiment ouvrable : le `compartment`-ième du meuble `level.props[prop]`.
+struct WheelchairState {
+	uint16_t cargo = 0; ///< objet posé sur l'assise, 0 : vide
+	float tilt = 0.f;	///< inclinaison mesurée (rad)
+	bool pushed = false;
+	bool tipped = false;
+	float sound = 0.f, tip = 0.f;
+};
+
 struct ContainerState {
 	uint16_t prop = 0;
 	uint8_t compartment = 0;
@@ -239,6 +265,7 @@ struct MissionSimulation::Impl {
 	std::vector<ContainerState> containers; ///< compartiments ouvrables, dans l'ordre de `level.props`
 	std::vector<int> firstContainer;		///< par meuble : rang de son premier compartiment, −1 s'il n'en a pas
 	std::map<uint16_t, MovedProp> moved;	///< par rang de meuble
+	std::map<uint16_t, WheelchairState> wheelchairs; ///< par rang de meuble
 	CartState cart;
 	std::vector<Noise> noises;
 	std::deque<std::pair<uint32_t, FVector3>> inputTrail; ///< client : positions prédites
@@ -363,6 +390,32 @@ struct MissionSimulation::Impl {
 	/// Ce qui est en poche ou en boîte suit son porteur.
 	void CarryTools();
 	bool RefuseTool(uint16_t playerId, ToolRefusal why, ItemKind kind = ItemKind::Count);
+	/// Ouvre un contenu (caisse/item, armoire) et range/prend un outil.
+	bool OpenChest(uint16_t playerId, uint16_t boxId);
+	void CloseChest(uint16_t playerId);
+	bool ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId);
+	bool ChestDeposit(uint16_t playerId, uint16_t boxId);
+	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop);
+
+	// ── world_extra.cpp ────────────────────────────────────────────────────
+	bool RotateObject(uint16_t playerId, int axis, float degrees);
+	void UpdateRotation(uint16_t playerId, float dt);
+	void Rattle(uint16_t itemId, float db, const FVector3 &at, uint16_t player = 0);
+	bool TearBook(uint16_t playerId, uint16_t itemId);
+	void SpoilBook(uint16_t itemId, const FVector3 &at, float db);
+	bool ToggleHandset(uint16_t playerId, uint16_t itemId);
+	void PhoneSound(uint16_t itemId, bool offHook, uint16_t player = 0);
+	bool SetPlugged(uint16_t itemId, bool plugged, uint16_t player = 0);
+	/// Télévision et appareils électriques allumés.
+	void UpdateDevices(float dt);
+	// Chaise roulante
+	bool WheelchairFits(uint16_t itemId) const noexcept;
+	bool PlaceOnWheelchair(uint16_t playerId, uint16_t prop);
+	bool TakeOffWheelchair(uint16_t playerId, uint16_t prop);
+	bool LoadWheelchair(uint16_t prop, uint16_t itemId);
+	void UpdateWheelchairs(float dt);
+	void TipWheelchair(size_t prop, const FVector3 &velocity);
+	[[nodiscard]] FVector3 WheelchairSeatPoint(size_t prop, const ItemC &ic) const noexcept;
 
 	// ── world_systems.cpp ──────────────────────────────────────────────────
 	void BuildSystems();
@@ -484,6 +537,8 @@ struct MissionSimulation::Impl {
 	void UpdateHauling(float dt);
 	void SettleFurniture(float dt);
 	SimEvent &TellProp(SimEvent::Type type, size_t prop, float db, float seconds, uint16_t player);
+	/// Roulement, bruit et inclinaison d'une chaise roulante en mouvement.
+	void UpdateWheelchairMotion(size_t prop, float dt);
 	/// Robot caché dans ce compartiment, 0 : personne.
 	[[nodiscard]] uint16_t Sitter(size_t index) const noexcept;
 	bool Enter(uint16_t playerId, size_t index);

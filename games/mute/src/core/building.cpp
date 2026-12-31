@@ -1,5 +1,6 @@
 // Définitions de mute/core/building.hpp
 #include "mute/core/building.hpp"
+#include "mute/core/loot.hpp"
 
 #include <algorithm>
 #include <array>
@@ -171,7 +172,7 @@ struct Flight {
 
 class Builder {
 public:
-	Builder(MapId map, uint64_t seed) : m_theme(ThemeOf(map)), m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull), m_fate(seed * 7368787ull + uint64_t(map) * 15485863ull + 3ull) {
+	Builder(MapId map, uint64_t seed) : m_theme(ThemeOf(map)), m_seed(seed), m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull), m_fate(seed * 7368787ull + uint64_t(map) * 15485863ull + 3ull) {
 		m_level.map = map;
 		m_level.seed = seed;
 		m_pitch = m_theme.height + kSlab;
@@ -847,6 +848,68 @@ private:
 		}
 	}
 
+	/// Ajoute un meuble des nouveaux systèmes contre un mur, sans consommer le hasard de la génération.
+	bool Accent(int room, PK kind) {
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(kind).size;
+		const float w = size.x, off = size.z * 0.5f + kWall + 0.05f;
+		for (int side = 0; side < 4; ++side) {
+			const bool alongX = side < 2;
+			const float from = alongX ? f.x0 : f.z0, to = alongX ? f.x1 : f.z1;
+			if (to - from < w + 0.8f)
+				continue;
+			const int quarter = side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3;
+			const float spots[] = {from + w * 0.5f + 0.35f, to - w * 0.5f - 0.35f, (from + to) * 0.5f};
+			for (const float s : spots) {
+				const float x = alongX ? s : (side == 2 ? f.x0 + off : f.x1 - off);
+				const float z = alongX ? (side == 0 ? f.z0 + off : f.z1 - off) : s;
+				if (Place(room, kind, x, z, quarter, 0.28f))
+					return true;
+			}
+		}
+		return false;
+	}
+
+	/// Les nouveaux meubles sont ajoutés après le mobilier historique, aux mêmes dimensions fixes.
+	void Accents(int room) {
+		const Room &r = m_level.rooms[size_t(room)];
+		switch (r.kind) {
+		case RK::Meeting:
+			(void)Accent(room, PK::TVStand);
+			(void)Accent(room, PK::Nightstand);
+			break;
+		case RK::Living:
+			(void)Accent(room, PK::TVStand);
+			(void)Accent(room, PK::Nightstand);
+			(void)Accent(room, PK::Wheelchair);
+			break;
+		case RK::Bedroom:
+			(void)Accent(room, PK::Nightstand);
+			break;
+		case RK::Office:
+		case RK::OpenSpace:
+			(void)Accent(room, PK::ToolCabinet);
+			(void)Accent(room, PK::Nightstand);
+			(void)Accent(room, PK::Wheelchair);
+			break;
+		case RK::Control:
+			(void)Accent(room, PK::TVStand);
+			(void)Accent(room, PK::ToolCabinet);
+			break;
+		case RK::Workshop:
+		case RK::Storage:
+		case RK::Lab:
+			(void)Accent(room, PK::ToolCabinet);
+			break;
+		case RK::Corridor:
+		case RK::Atrium:
+			if (r.storey == 0)
+				(void)Accent(room, PK::Wheelchair);
+			break;
+		default: break;
+		}
+	}
+
 	/// Table entourée de sièges.
 	void Dinette(int room, PK table, PK seat, float x, float z) {
 		if (!Place(room, table, x, z, 0, 0.7f))
@@ -868,6 +931,9 @@ private:
 			m_taken = m_reserved[i];
 			FurnishRoom(i);
 		}
+		for (PropSpawn &p : m_level.props) // même encombrement : la table de réunion devient une table à combiné
+			if (p.kind == PK::MeetingTable)
+				p.kind = PK::ConferenceTable;
 	}
 
 	void FurnishRoom(int i) {
@@ -1019,6 +1085,7 @@ private:
 			break;
 		case RK::Count: break;
 		}
+		Accents(i);
 	}
 
 	/// Accroche des éléments sans collision sur les murs, à la hauteur `y`.
@@ -1282,6 +1349,8 @@ private:
 		};
 		std::vector<Spot> spots;
 		for (const PropSpawn &p : m_level.props) {
+			if (p.kind == PK::TVStand || p.kind == PK::Nightstand || p.kind == PK::Wheelchair)
+				continue; // les nouveaux meubles ont leur butin contextuel, sans déplacer le tirage historique
 			const PropDefinition &def = PropDef(p.kind);
 			if (def.surface > 0.f && def.surface < 1.35f && p.room != m_bay)
 				spots.push_back({p.position + math::FVector3{0.f, def.surface, 0.f}, p.room, p.Yaw(), true, std::min(def.size.x, def.size.z)});
@@ -1329,47 +1398,96 @@ private:
 		const auto pick = [&](bool rich) {
 			if (rich)
 				return m_dice.Pick(std::vector<ItemKind>{ItemKind::GoldBar, ItemKind::Crystal, ItemKind::Safe, ItemKind::Jewels, ItemKind::Statue});
-			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, kTreasureKinds - 1));
+			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, int(ItemKind::RubberDuck)));
 		};
-		// Des objets cachés dans des compartiments tirés au sort : il faut ouvrir les meubles pour les trouver.
-		std::vector<std::pair<int, int>> hides;
-		for (size_t p = 0; p < m_level.props.size(); ++p) {
-			const PropSpawn &prop = m_level.props[p];
-			if (prop.room < 0 || prop.system >= 0 || IsPassage(prop.room) || prop.room == m_bay || m_level.rooms[size_t(prop.room)].annex != 0)
+		// Meubles TV et tables de réunion : la télévision est posée sur son emplacement, le combiné
+		// filaire sur la table une fois sur deux. Le reste de leur butin vient des compartiments.
+		Dice bonus(m_seed * 0x9e3779b97f4a7c15ull + uint64_t(m_level.map) * 0xbf58476d1ce4e5b9ull + 0x94d049bb133111ebull);
+		const auto socket_point = [&](const PropSpawn &p, int prop, const PropSocket &s, ItemKind kind) {
+			LootSpawn l;
+			l.kind = kind;
+			l.half = ItemDef(kind).half;
+			l.center = p.Point(s.local) + math::FVector3{0.f, l.half.y + 0.012f, 0.f};
+			l.yaw = p.Yaw();
+			l.room = p.room;
+			l.socketProp = int16_t(prop);
+			l.id = uint16_t(m_level.loots.size() + 1);
+			return l;
+		};
+		for (size_t pi = 0; pi < m_level.props.size(); ++pi) {
+			const PropSpawn &p = m_level.props[pi];
+			if (p.room < 0 || p.room == m_bay || IsPassage(p.room) || m_level.rooms[size_t(p.room)].annex != 0)
+				continue;
+			if (p.kind == PK::TVStand) {
+				if (const PropSocket *top = FindSocket(p.kind, "sock_tv_top")) {
+					LootSpawn l = socket_point(p, int(pi), *top, ItemKind::Television);
+					l.plugged = true;
+					m_level.loots.push_back(l);
+				}
+			} else if (p.kind == PK::ConferenceTable || p.kind == PK::MeetingTable) {
+				if (const PropSocket *phone = FindSocket(p.kind, "sock_phone"); phone && bonus.Chance(0.4f))
+					m_level.loots.push_back(socket_point(p, int(pi), *phone, ItemKind::CordedPhone));
+				if (const PropSocket *notes = FindSocket(p.kind, "sock_notes"); notes && bonus.Chance(0.35f))
+					m_level.loots.push_back(socket_point(p, int(pi), *notes, ItemKind::Paper));
+			}
+		}
+		// Une caisse à outils portative près de l'établi du quai (elle se remplit au déploiement).
+		for (const PropSpawn &p : m_level.props)
+			if (p.kind == PK::Workbench && p.room == m_bay) {
+				LootSpawn l;
+				l.kind = ItemKind::ToolChest;
+				l.half = ItemDef(l.kind).half;
+				l.center = p.Point({-0.55f, PropDef(p.kind).surface + l.half.y + 0.012f, 0.12f});
+				l.yaw = p.Yaw();
+				l.room = p.room;
+				l.id = uint16_t(m_level.loots.size() + 1);
+				m_level.loots.push_back(l);
+				break;
+			}
+		// Les compartiments accessibles reçoivent des objets tirés de la table de butin de leur meuble,
+		// répartis entre les pièces pour rester lisibles et ne pas surcharger les niveaux.
+		std::vector<int> stowed(m_level.rooms.size(), 0);
+		size_t contextual = 0;
+		const size_t contextualGoal = std::max<size_t>(6, size_t(m_theme.loot / 4));
+		for (size_t pi = 0; pi < m_level.props.size() && contextual < contextualGoal; ++pi) {
+			const PropSpawn &prop = m_level.props[pi];
+			const auto shapes = CompartmentsOf(prop.kind);
+			if (shapes.empty() || prop.room < 0 || prop.system >= 0 || IsPassage(prop.room) || prop.room == m_bay || m_level.rooms[size_t(prop.room)].annex != 0)
+				continue;
+			const LootContext context = LootContextOf(prop.kind);
+			if (context == LootContext::General)
 				continue;
 			const math::FVector3 before = prop.Point({0.f, 0.f, PropDef(prop.kind).size.z * 0.5f + 0.45f}), near = m_level.nav.Nearest(before, 1.f);
 			if (!m_level.nav.Walkable(near) || std::hypot(near.x - before.x, near.z - before.z) > 0.6f || std::abs(near.y - before.y) > 0.5f)
 				continue; // on ne peut pas se tenir devant
-			for (size_t k = 0; k < CompartmentsOf(prop.kind).size(); ++k)
-				hides.emplace_back(int(p), int(k));
-		}
-		const size_t hidden = std::min(hides.size(), size_t(std::max(3, m_theme.loot / 5)));
-		std::vector<int> stowed(m_level.rooms.size(), 0);
-		size_t done = 0;
-		for (size_t left = hides.size(); left > 0 && done < hidden; --left) {
-			std::swap(hides[left - 1], hides[size_t(m_dice.Int(0, int(left) - 1))]);
-			const PropSpawn &p = m_level.props[size_t(hides[left - 1].first)];
-			if (stowed[size_t(p.room)] >= 2)
-				continue;
-			const Compartment &c = CompartmentsOf(p.kind)[size_t(hides[left - 1].second)];
-			LootSpawn l;
-			l.kind = ItemKind::Count;
-			for (int tries = 0; tries < 16 && l.kind == ItemKind::Count; ++tries)
-				if (const ItemKind kind = pick(m_level.rooms[size_t(p.room)].treasure || m_dice.Chance(0.3f)); kind != ItemKind::Safe && FitsIn(c, ItemDef(kind).half))
-					l.kind = kind;
-			if (l.kind == ItemKind::Count)
-				l.kind = m_dice.Chance(0.5f) ? ItemKind::Jewels : ItemKind::RubberDuck; // un tiroir ne contient que de petites choses
-			if (!FitsIn(c, ItemDef(l.kind).half))
-				continue;
-			l.half = ItemDef(l.kind).half;
-			l.center = p.Point(c.inside);
-			l.room = p.room;
-			l.container = int16_t(hides[left - 1].first);
-			l.compartment = uint8_t(hides[left - 1].second);
-			l.id = uint16_t(m_level.loots.size() + 1);
-			m_level.loots.push_back(l);
-			++stowed[size_t(p.room)];
-			++done;
+			const float chance = prop.kind == PK::Bookshelf || prop.kind == PK::ShopShelf ? 0.6f : 0.72f;
+			for (size_t k = 0; k < shapes.size() && contextual < contextualGoal; ++k) {
+				if (stowed[size_t(prop.room)] >= 2 || !bonus.Chance(chance))
+					continue;
+				const Compartment &c = shapes[k];
+				ItemKind chosen = ItemKind::Count;
+				for (int tries = 0; tries < 24 && chosen == ItemKind::Count; ++tries) {
+					const ItemKind candidate = SampleLoot(m_level.map, context, bonus, m_level.rooms[size_t(prop.room)].kind);
+					// Les outils de réparation restent sur le quai : les autres meubles n'en cachent pas.
+					if (IsTool(candidate) || candidate == ItemKind::Count || candidate == ItemKind::Television)
+						continue;
+					if (FitsIn(c, ItemDef(candidate).half))
+						chosen = candidate;
+				}
+				if (chosen == ItemKind::Count)
+					continue;
+				LootSpawn l;
+				l.kind = chosen;
+				l.half = ItemDef(chosen).half;
+				l.center = prop.Point(c.inside);
+				l.room = prop.room;
+				l.container = int16_t(pi);
+				l.compartment = uint8_t(k);
+				l.id = uint16_t(m_level.loots.size() + 1);
+				m_level.loots.push_back(l);
+				++stowed[size_t(prop.room)];
+				++contextual;
+			}
 		}
 		std::vector<int> order(spots.size());
 		std::iota(order.begin(), order.end(), 0);
@@ -1387,7 +1505,7 @@ private:
 					const math::FVector3 at{m_fate.Range(f.x0 + 0.5f, f.x1 - 0.5f), m_level.rooms[size_t(i)].box.min.y, m_fate.Range(f.z0 + 0.5f, f.z1 - 0.5f)};
 					prizes[annex] += place({at, i, 0.f, false, 2.f}, tries < 40 ? ItemKind::Safe : ItemKind::Jewels);
 				}
-		const int extra = int(done) + std::accumulate(prizes.begin(), prizes.end(), 0, [](int sum, const auto &p) { return sum + p.second; });
+		const int extra = int(contextual) + std::accumulate(prizes.begin(), prizes.end(), 0, [](int sum, const auto &p) { return sum + p.second; });
 		// D'abord les pièces murées, puis le reste, au plus trois objets par pièce.
 		for (const int k : order)
 			if (m_level.rooms[size_t(spots[size_t(k)].room)].treasure && perRoom[size_t(spots[size_t(k)].room)] < 2)
@@ -1583,6 +1701,7 @@ private:
 	}
 
 	const Theme &m_theme;
+	uint64_t m_seed = 0;
 	Dice m_dice;
 	Dice m_fate; ///< dés des installations en panne
 	LevelData m_level;

@@ -219,7 +219,7 @@ uint16_t MissionSimulation::Impl::BoxAtHand(uint16_t playerId, const Aim &aim) c
 	const PlayerC *p = Of<PlayerC>(players, playerId);
 	const auto box = [&](uint16_t id) {
 		const ItemC *ic = Of<ItemC>(items, id);
-		return ic && ic->kind == ItemKind::Toolbox && ic->state != net::kItemBroken && ic->state != net::kItemExtracted;
+		return ic && IsToolBox(ic->kind) && ic->state != net::kItemBroken && ic->state != net::kItemExtracted;
 	};
 	if (p && box(p->heldItem))
 		return p->heldItem;
@@ -261,7 +261,7 @@ bool MissionSimulation::Impl::UseToolbox(uint16_t playerId, uint16_t boxId) {
 	uint16_t moved_ = hand;
 	const bool into = hand != 0;
 	if (into) {
-		if (box.tools.size() >= kToolboxSlots)
+		if (box.tools.size() >= BoxSlots(box.kind))
 			return RefuseTool(playerId, ToolRefusal::BoxFull);
 		hand = 0;
 		Pack(boxId, moved_);
@@ -405,7 +405,9 @@ void MissionSimulation::Impl::StockTools() {
 	// Une boîte trouvée sur place contient toujours quelque chose.
 	std::vector<uint16_t> boxes;
 	Each<ItemC>(items, [&](uint16_t id, const TransformC &, const physics::Body &, const ItemC &ic) {
-		if (ic.kind == ItemKind::Toolbox)
+		// Les caisses portatives et les boîtes de dépannage (premiers objets du niveau) arrivent garnies ;
+		// une boîte isolée dans un bâtiment généré reste à remplir par l'escouade.
+		if (IsToolBox(ic.kind) && (ic.kind == ItemKind::ToolChest || id <= 2))
 			boxes.push_back(id);
 	});
 	for (const uint16_t box : boxes)
@@ -445,10 +447,166 @@ uint16_t MissionSimulation::GiveTool(uint16_t playerId, ItemKind kind, float int
 bool MissionSimulation::PackTool(uint16_t boxId, ItemKind kind) {
 	Impl &im = *m_impl;
 	const ItemC *box = im.Of<ItemC>(im.items, boxId);
-	if (!box || box->kind != ItemKind::Toolbox || box->tools.size() >= kToolboxSlots || !IsTool(kind))
+	if (!box || !IsToolBox(box->kind) || box->tools.size() >= BoxSlots(box->kind) || !IsTool(kind))
 		return false;
 	im.Pack(boxId, im.MakeTool(kind, im.BodyOf(im.items, boxId)->center));
 	return true;
 }
+
+// ── Menus et emplacements d'outils ───────────────────────────────────────────
+
+std::array<ToolView, 4> MissionSimulation::CabinetTools(uint16_t prop) const {
+	std::array<ToolView, 4> out{};
+	if (size_t(prop) >= m_impl->level.props.size() || !IsToolCabinet(m_impl->level.props[prop].kind))
+		return out;
+	for (size_t k = 0; k < 4; ++k) {
+		const int index = m_impl->ContainerAt(int(prop), int(k));
+		if (index < 0)
+			continue;
+		if (const uint16_t id = m_impl->Occupant(size_t(index)); id != 0) {
+			const ItemC &ic = *m_impl->Of<ItemC>(m_impl->items, id);
+			if (IsTool(ic.kind))
+				out[k] = m_impl->ToolInfo(id);
+		}
+	}
+	return out;
+}
+
+bool MissionSimulation::Impl::OpenChest(uint16_t playerId, uint16_t boxId) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	ItemC *box = Of<ItemC>(items, boxId);
+	if (!p || !box || !IsToolBox(box->kind) || box->state == net::kItemBroken || box->state == net::kItemExtracted)
+		return false;
+	const FVector3 at = BodyOf(items, boxId)->center;
+	const TransformC &t = *Of<TransformC>(players, playerId);
+	if (boxId != p->heldItem && at.Distance(t.position + FVector3{0.f, EyeHeight(*p), 0.f}) > kInteractRange + 1.f)
+		return false;
+	if (p->openChest == boxId)
+		return true;
+	if (p->openChest != 0)
+		CloseChest(playerId);
+	p->openChest = boxId;
+	const float db = std::clamp(ContactNoiseDb(0.55f, 8.f, SurfaceMaterial::Metal, SurfaceMaterial::Metal) - (p->crouching ? 44.f : 30.f), 24.f, 48.f);
+	MakeNoise(audio::NoiseSourceKind::Impact, at, db, 0.18f, 4500.f, playerId);
+	SimEvent &ev = Emit(SimEvent::Type::ChestOpen, at, db);
+	ev.player = playerId;
+	ev.subject = boxId;
+	ev.kind = uint8_t(box->kind);
+	ev.detail = ev.surface = uint8_t(SurfaceMaterial::Metal);
+	return true;
+}
+
+void MissionSimulation::Impl::CloseChest(uint16_t playerId) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	if (!p || p->openChest == 0)
+		return;
+	const uint16_t boxId = std::exchange(p->openChest, uint16_t(0));
+	const ItemC *box = Of<ItemC>(items, boxId);
+	if (!box)
+		return;
+	const FVector3 at = BodyOf(items, boxId)->center;
+	const float db = std::clamp(ContactNoiseDb(0.45f, 8.f, SurfaceMaterial::Metal, SurfaceMaterial::Metal) - (p->crouching ? 46.f : 32.f), 22.f, 44.f);
+	MakeNoise(audio::NoiseSourceKind::Impact, at, db, 0.15f, 4000.f, playerId);
+	SimEvent &ev = Emit(SimEvent::Type::ChestClose, at, db);
+	ev.player = playerId;
+	ev.subject = boxId;
+	ev.kind = uint8_t(box->kind);
+	ev.detail = ev.surface = uint8_t(SurfaceMaterial::Metal);
+}
+
+bool MissionSimulation::Impl::ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	ItemC *box = Of<ItemC>(items, boxId);
+	ItemC *tool = Of<ItemC>(items, toolId);
+	if (!p || !box || !tool || !IsToolBox(box->kind) || tool->state != net::kItemPacked || tool->heldBy != boxId)
+		return false;
+	if (!std::ranges::contains(box->tools, toolId))
+		return false;
+	const int slot = FreePocket(*p);
+	if (slot < 0)
+		return RefuseTool(playerId, ToolRefusal::PocketsFull, tool->kind);
+	Unpack(boxId, toolId);
+	tool->state = net::kItemPocket;
+	tool->heldBy = tool->lastHolder = playerId;
+	p->tools[size_t(slot)] = toolId;
+	const FVector3 at = BodyOf(items, boxId)->center;
+	const ItemDefinition &def = ItemDef(tool->kind);
+	const float db = std::clamp(ContactNoiseDb(0.6f, def.massKg, def.material, SurfaceMaterial::Metal) - (p->crouching ? 44.f : 32.f), 24.f, 48.f);
+	MakeNoise(audio::NoiseSourceKind::Impact, at, db, 0.22f, ContactLowPassHz(def.material, SurfaceMaterial::Metal), playerId);
+	SimEvent &ev = Emit(SimEvent::Type::ToolPacked, at, db);
+	ev.player = playerId;
+	ev.subject = boxId;
+	ev.kind = uint8_t(def.kind);
+	ev.detail = uint8_t(def.material);
+	ev.surface = uint8_t(SurfaceMaterial::Metal);
+	ev.value = 0.f;
+	return true;
+}
+
+bool MissionSimulation::Impl::ChestDeposit(uint16_t playerId, uint16_t boxId) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	ItemC *box = Of<ItemC>(items, boxId);
+	if (!p || !box || !IsToolBox(box->kind))
+		return false;
+	const uint16_t toolId = p->tools[p->slot];
+	const ItemC *tool = Of<ItemC>(items, toolId);
+	if (!tool)
+		return RefuseTool(playerId, ToolRefusal::NothingHeld);
+	if (box->tools.size() >= BoxSlots(box->kind))
+		return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
+	p->tools[p->slot] = 0;
+	Pack(boxId, toolId);
+	const FVector3 at = BodyOf(items, boxId)->center;
+	const ItemDefinition &def = ItemDef(tool->kind);
+	const float db = std::clamp(ContactNoiseDb(0.6f, def.massKg, def.material, SurfaceMaterial::Metal) - (p->crouching ? 44.f : 32.f), 24.f, 48.f);
+	MakeNoise(audio::NoiseSourceKind::Impact, at, db, 0.22f, ContactLowPassHz(def.material, SurfaceMaterial::Metal), playerId);
+	SimEvent &ev = Emit(SimEvent::Type::ToolPacked, at, db);
+	ev.player = playerId;
+	ev.subject = boxId;
+	ev.kind = uint8_t(def.kind);
+	ev.detail = uint8_t(def.material);
+	ev.surface = uint8_t(SurfaceMaterial::Metal);
+	ev.value = 1.f;
+	return true;
+}
+
+bool MissionSimulation::Impl::StoreToolInCabinet(uint16_t playerId, uint16_t prop) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	if (!p || prop >= level.props.size() || !IsToolCabinet(level.props[prop].kind))
+		return false;
+	const uint16_t toolId = p->tools[p->slot];
+	ItemC *tool = Of<ItemC>(items, toolId);
+	if (!tool)
+		return RefuseTool(playerId, ToolRefusal::NothingHeld);
+	for (size_t k = 0; k < CompartmentsOf(level.props[prop].kind).size(); ++k) {
+		const int index = ContainerAt(int(prop), int(k));
+		if (index < 0 || Occupant(size_t(index)) != 0 || !FitsIn(Shape(size_t(index)), ItemDef(tool->kind).half))
+			continue;
+		p->tools[p->slot] = 0;
+		tool->lastHolder = playerId;
+		tool->heldBy = 0;
+		tool->carriers.clear();
+		tool->wasAirborne = false;
+		PutInside(size_t(index), toolId);
+		const FVector3 at = BodyOf(items, toolId)->center;
+		const ItemDefinition &def = ItemDef(tool->kind);
+		const float db = std::clamp(ContactNoiseDb(0.5f, def.massKg, def.material, SurfaceMaterial::Metal) - (p->crouching ? 48.f : 36.f), 22.f, 46.f);
+		MakeNoise(audio::NoiseSourceKind::Impact, at, db, 0.22f, ContactLowPassHz(def.material, SurfaceMaterial::Metal), playerId);
+		SimEvent &ev = Emit(SimEvent::Type::ToolStored, at, db);
+		ev.player = playerId;
+		ev.subject = toolId;
+		ev.kind = uint8_t(tool->kind);
+		ev.detail = uint8_t(k);
+		ev.surface = uint8_t(SurfaceMaterial::Metal);
+		return true;
+	}
+	return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
+}
+
+bool MissionSimulation::OpenChest(uint16_t playerId, uint16_t boxId) { return m_impl->OpenChest(playerId, boxId); }
+void MissionSimulation::CloseChest(uint16_t playerId) { m_impl->CloseChest(playerId); }
+bool MissionSimulation::ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId) { return m_impl->ChestTake(playerId, boxId, toolId); }
+bool MissionSimulation::ChestDeposit(uint16_t playerId, uint16_t boxId) { return m_impl->ChestDeposit(playerId, boxId); }
+bool MissionSimulation::StoreToolInCabinet(uint16_t playerId, uint16_t prop) { return m_impl->StoreToolInCabinet(playerId, prop); }
 
 } // namespace mute

@@ -20,7 +20,7 @@
 
 namespace net {
 
-inline constexpr uint16_t kProtocolVersion = 6;
+inline constexpr uint16_t kProtocolVersion = 7;
 inline constexpr size_t kMaxPlayersInSnapshot = 16;
 inline constexpr size_t kMaxItemsInSnapshot = 256;
 inline constexpr size_t kMaxEnemiesInSnapshot = 64;
@@ -42,6 +42,9 @@ enum InputFlags : uint16_t {
 	kInputJump = 1u << 8,
 	kInputLamp = 1u << 9, ///< lampe allumée (état, pas un appui)
 	kInputLetGo = 1u << 10, ///< se défait de ce qu'il a en poche, à l'emplacement actif
+	kInputRotateY = 1u << 11, ///< T : quart de tour autour de Y (ou maintenu : rotation continue)
+	kInputRotateX = 1u << 12, ///< Maj+T : quart de tour autour de X
+	kInputRotateZ = 1u << 13, ///< Ctrl+T : quart de tour autour de Z
 };
 
 enum PlayerFlags : uint8_t {
@@ -55,7 +58,8 @@ enum PlayerFlags : uint8_t {
 	kPlayerLamp = 1u << 7,
 };
 
-enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans le chariot */, kItemHidden = 5 /* dissimulé dans un meuble */, kItemPocket = 6 /* sur un joueur */, kItemPacked = 7 /* dans un autre objet (`heldBy`) */ };
+enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans le chariot */, kItemHidden = 5 /* dissimulé dans un meuble */, kItemPocket = 6 /* sur un joueur */, kItemPacked = 7 /* dans un autre objet (`heldBy`) */, kItemMounted = 8 /* posé sur une chaise roulante (`heldBy`) */ };
+enum ItemFlags : uint8_t { kItemPlugged = 1u << 0, kItemPowered = 1u << 1, kItemHandsetOff = 1u << 2 };
 enum MissionPhases : uint8_t { kPhaseLobby = 0, kPhaseDeployed = 1, kPhaseExtraction = 2, kPhaseSuccess = 3, kPhaseFailed = 4, kPhaseTransit = 5 /* en route vers le lieu */ };
 
 struct PlayerInput {
@@ -102,6 +106,9 @@ struct ItemState {
 	uint8_t state = kItemWorld;
 	uint16_t heldBy = 0;
 	uint16_t weightGrams = 1000;
+	math::FQuaternion rotation{}; ///< orientation complète
+	uint8_t flags = 0;			  ///< `ItemFlags`
+	int16_t socketProp = -1;	  ///< meuble dont un emplacement porte l'objet, −1 sinon
 };
 
 struct EnemyState {

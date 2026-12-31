@@ -30,6 +30,7 @@ void MissionSimulation::Impl::Build(LevelData built) {
 	noises.clear();
 	inputTrail.clear();
 	moved.clear();
+	wheelchairs.clear();
 	events.clear();
 	recent.clear();
 	result = {};
@@ -55,6 +56,9 @@ void MissionSimulation::Impl::Build(LevelData built) {
 	field.SetSurfaceLoss(kPropUser, 5.f);
 	BuildObstacles();
 	BuildContainers();
+	for (size_t i = 0; i < level.props.size(); ++i)
+		if (level.props[i].kind == PropKind::Wheelchair)
+			wheelchairs[uint16_t(i)] = {};
 	BuildSystems();
 	RefreshBars();
 	for (const LootSpawn &spawn : level.loots)
@@ -150,6 +154,7 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 		UpdateSources(dt);
 		if (PlayerC *p = Of<PlayerC>(players, localPlayer); p && Active()) {
 			MovePlayer(localPlayer, *Of<TransformC>(players, localPlayer), *BodyOf(players, localPlayer), *p, dt);
+			UpdateRotation(localPlayer, dt);
 			UpdateSystems(dt);
 			physics.Step(dt, gravity);
 			SyncPlayers();
@@ -157,6 +162,7 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 		CarryRiders();
 		CarryTools();
 		UpdateContainers(dt);
+		UpdateWheelchairs(dt);
 		if (platform.clock >= 0.f)
 			platform.clock += dt;
 		// L'avancement d'une remise en service se déduit de la position : il ne voyage pas.
@@ -168,6 +174,7 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 	mission.elapsedSeconds += dt;
 	UpdateSources(dt);
 	Each<PlayerC>(players, [&](uint16_t id, TransformC &t, physics::Body &body, PlayerC &p) { MovePlayer(id, t, body, p, dt); });
+	Each<PlayerC>(players, [&](uint16_t id, TransformC &, physics::Body &, PlayerC &) { UpdateRotation(id, dt); });
 	Reboot(dt);
 	Interact(dt);
 	CarryItems(dt);
@@ -187,6 +194,8 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 	CarryTools();
 	SettleFurniture(dt);
 	SettleCart(dt);
+	UpdateWheelchairs(dt);
+	UpdateDevices(dt);
 	UpdatePlatform(dt);
 	Repair(dt);
 	Each<PlayerC>(players, [&](uint16_t, TransformC &, physics::Body &, PlayerC &p) { p.before = p.input.flags; });
@@ -498,7 +507,8 @@ std::vector<ItemView> MissionSimulation::Items() const {
 	std::vector<ItemView> out;
 	out.reserve(m_impl->items.size());
 	m_impl->Each<ItemC>(m_impl->items, [&](uint16_t id, const TransformC &t, const physics::Body &body, const ItemC &ic) {
-		out.push_back({id, ic.kind, t.position, t.visual, body.velocity, ic.half, ic.yaw, ic.integrity, CurrentValue(ItemDef(ic.kind), ic.integrity), ic.state, ic.heldBy, int16_t(ic.container), int(ic.tools.size())});
+		out.push_back({id, ic.kind, t.position, t.visual, body.velocity, ic.half, ic.yaw, ic.integrity, CurrentValue(ItemDef(ic.kind), ic.integrity), ic.state, ic.heldBy, int16_t(ic.container), int(ic.tools.size()),
+					   ic.rotation, ic.plugged, ic.powered, ic.handsetOff, ic.socketProp});
 	});
 	return out;
 }
@@ -520,7 +530,24 @@ std::vector<MonsterView> MissionSimulation::Monsters() const {
 
 CartView MissionSimulation::Cart() const {
 	const CartState &c = m_impl->cart;
-	return {c.position, c.visual, c.yaw, c.speed, c.pusher, c.count, c.riders, c.value, c.weight, m_impl->rules[Rule::CartLoad], m_impl->CartFull()};
+	CartView v{c.position, c.visual, c.yaw, c.speed, c.pusher, c.count, c.riders, c.value, c.weight, m_impl->rules[Rule::CartLoad], m_impl->CartFull()};
+	const float a = c.yaw + kPi, ca = std::cos(a), sa = std::sin(a);
+	size_t slot = 0;
+	const auto add = [&](uint16_t id, const ItemC &ic, const TransformC &t) {
+		if (ic.state != net::kItemStored || slot >= v.slots.size())
+			return;
+		const FVector3 delta = t.position - c.position;
+		const FVector3 local{delta.x * ca - delta.z * sa, delta.y, delta.x * sa + delta.z * ca};
+		const FQuaternion localRot = (FQuaternion::AxisAngle({0.f, 1.f, 0.f}, -c.yaw) * ic.rotation).Normalized();
+		v.slots[slot++] = {id, local, localRot};
+	};
+	for (const uint16_t id : c.load)
+		if (const auto it = m_impl->items.find(id); it != m_impl->items.end())
+			add(id, *m_impl->ecs.Get<ItemC>(it->second), *m_impl->ecs.Get<TransformC>(it->second));
+	for (const auto &[id, entity] : m_impl->items)
+		if (std::ranges::find(c.load, id) == c.load.end())
+			add(id, *m_impl->ecs.Get<ItemC>(entity), *m_impl->ecs.Get<TransformC>(entity));
+	return v;
 }
 
 std::vector<DoorView> MissionSimulation::Doors() const {
@@ -626,6 +653,10 @@ HudState MissionSimulation::Hud(uint16_t playerId) const {
 		h.aimValue = CurrentValue(ItemDef(ic.kind), ic.integrity);
 		h.aimKg = im.MassOf(ic);
 		h.aimNeeds = im.Needed(ic.kind);
+		if (ic.kind == ItemKind::Television || ic.kind == ItemKind::TVBox || ic.kind == ItemKind::DVDPlayer)
+			h.aimTelevisionPlugged = ic.plugged;
+		if (ic.kind == ItemKind::CordedPhone)
+			h.aimPhoneOffHook = ic.handsetOff;
 	} else if (h.aim.kind == Aim::Kind::Door) {
 		for (size_t i = 0; i < im.doors.size(); ++i)
 			if (im.level.doors[i].id == h.aim.id)
@@ -699,6 +730,42 @@ HudState MissionSimulation::Hud(uint16_t playerId) const {
 		h.shelter = im.Furniture(size_t(p->nook)).kind;
 		h.shelterYaw = WrapAngle(im.Furniture(size_t(p->nook)).Yaw() + kPi);
 	}
+	if (p->openChest != 0)
+		if (const ItemC *box = im.Of<ItemC>(im.items, p->openChest); box && IsToolBox(box->kind)) {
+			h.chestOpen = true;
+			h.chestBox = p->openChest;
+			h.chestTools = {};
+			h.chestCount = 0;
+			for (const uint16_t id : box->tools) {
+				if (h.chestCount >= int(kToolChestSlots))
+					break;
+				h.chestTools[size_t(h.chestCount++)] = im.ToolInfo(id);
+			}
+		}
+	if (h.aim.kind == Aim::Kind::Container && h.aim.id < im.containers.size()) {
+		const uint16_t prop = im.containers[h.aim.id].prop;
+		if (prop < im.level.props.size() && IsToolCabinet(im.level.props[prop].kind)) {
+			h.aimCabinet = true;
+			h.cabinetTools = CabinetTools(prop);
+			for (const ToolView &tool : h.cabinetTools)
+				h.cabinetUsed += tool.id != 0;
+		}
+	}
+	const int wp = h.aim.prop;
+	if (wp >= 0 && size_t(wp) < im.level.props.size() && im.level.props[size_t(wp)].kind == PropKind::Wheelchair) {
+		h.aimWheelchair = true;
+		bool tipped = false;
+		if (const auto view = Wheelchair(uint16_t(wp))) {
+			h.wheelchairLoadKg = view->loadKg;
+			h.wheelchairCargo = view->cargo;
+			tipped = view->tipped;
+		}
+		if (p->heldItem != 0)
+			h.wheelchairAccepts = im.WheelchairFits(p->heldItem) && h.wheelchairCargo == 0 && !tipped;
+	}
+	if (p->tearItem != 0)
+		h.tearProgress = std::clamp(p->tearTime, 0.f, 1.f);
+	h.rotationRefused = p->rotationRefused;
 	im.Each<PlayerC>(im.players, [&](uint16_t, const TransformC &, const physics::Body &, const PlayerC &o) { h.standing += o.health > 0.f; });
 	return h;
 }
@@ -751,6 +818,18 @@ void MissionSimulation::MoveCart(const FVector3 &feet, float yaw) {
 		if (TransformC *t = im.Of<TransformC>(im.items, id))
 			t->position = t->visual = im.CartPoint(ic.slot);
 	}
+}
+
+bool MissionSimulation::MoveItem(uint16_t itemId, const FVector3 &center) {
+	Impl &im = *m_impl;
+	physics::Body *body = im.BodyOf(im.items, itemId);
+	TransformC *t = im.Of<TransformC>(im.items, itemId);
+	if (!body || !t)
+		return false;
+	body->center = center;
+	body->velocity = {};
+	t->position = t->visual = center;
+	return true;
 }
 
 bool MissionSimulation::LoadCart(uint16_t itemId) {

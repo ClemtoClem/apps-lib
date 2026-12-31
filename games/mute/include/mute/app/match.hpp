@@ -67,6 +67,9 @@ public:
 	void SetVoice(float db, bool active);
 	void SendVoice(std::span<const uint8_t> packet);
 	void SendChat(const std::string &text);
+	/// Menu de caisse à outils (hôte ou solo) : prise et repose de l'outil sélectionné.
+	bool ChestTake(uint16_t box, uint16_t tool);
+	bool ChestDeposit(uint16_t box);
 
 	// ── Salon ──────────────────────────────────────────────────────────────
 	[[nodiscard]] std::vector<Member> Roster() const;

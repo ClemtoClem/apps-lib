@@ -255,6 +255,10 @@ void EventsManager::Poll() {
 			if (e.drop.data)
 				m_droppedText.emplace_back(e.drop.data);
 			break;
+		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+			if (e.gaxis.axis < SDL_GAMEPAD_AXIS_COUNT)
+				m_gamepadAxes[size_t(e.gaxis.axis)] = e.gaxis.value;
+			break;
 		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
 			m_downGamepad.insert(static_cast<SDL_GamepadButton>(e.gbutton.button));
 			break;
@@ -447,6 +451,12 @@ Trigger EventsManager::MouseButton(uint8_t button) const noexcept {
 
 Trigger EventsManager::GamepadButton(SDL_GamepadButton button) const noexcept {
 	return ComputeState(m_prevDownGamepad.contains(button), m_downGamepad.contains(button));
+}
+
+Sint16 EventsManager::GamepadAxis(SDL_GamepadAxis axis) const noexcept {
+	if (axis < 0 || axis >= SDL_GAMEPAD_AXIS_COUNT)
+		return 0;
+	return m_gamepadAxes[size_t(axis)];
 }
 
 Trigger EventsManager::Device(DeviceType type) const noexcept {

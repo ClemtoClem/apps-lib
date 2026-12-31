@@ -28,7 +28,7 @@ void MissionSimulation::Impl::BuildContainers() {
 			continue;
 		firstContainer[i] = int(containers.size());
 		for (size_t k = 0; k < count; ++k)
-			containers.push_back({uint16_t(i), uint8_t(k)});
+			containers.push_back(ContainerState{uint16_t(i), uint8_t(k)});
 	}
 }
 
@@ -51,8 +51,8 @@ uint16_t MissionSimulation::Impl::Occupant(size_t index) const noexcept {
 
 bool MissionSimulation::Impl::CanStow(size_t index, uint16_t itemId) const noexcept {
 	const ItemC *ic = Of<ItemC>(items, itemId);
-	return ic && containers[index].opening && containers[index].open > 0.9f && ic->state == net::kItemHeld && Needed(ic->kind) == 1 && Occupant(index) == 0 && Sitter(index) == 0 &&
-		   FitsIn(Shape(index), ItemDef(ic->kind).half);
+	return ic && (IsOpenShelf(Shape(index)) || (containers[index].opening && containers[index].open > 0.9f)) && ic->state == net::kItemHeld && Needed(ic->kind) == 1 &&
+		   Occupant(index) == 0 && Sitter(index) == 0 && FitsIn(Shape(index), ItemDef(ic->kind).half);
 }
 
 /// Range l'objet dans le compartiment ; il en suit ensuite le mouvement.
@@ -110,16 +110,18 @@ bool MissionSimulation::Impl::Stow(uint16_t playerId, size_t index) {
 bool MissionSimulation::Impl::TakeOut(uint16_t playerId, uint16_t itemId) {
 	ItemC &ic = *Of<ItemC>(items, itemId);
 	const size_t index = size_t(ic.container);
-	if (ic.container < 0 || index >= containers.size() || containers[index].open < kReachIn)
+	if (ic.container < 0 || index >= containers.size())
+		return false;
+	const Compartment &c = Shape(index);
+	if (!IsOpenShelf(c) && containers[index].open < kReachIn)
 		return false;
 	const PlayerC &p = *Of<PlayerC>(players, playerId);
-	const Compartment &c = Shape(index);
 	const PropSpawn &where = Furniture(index);
 	const ItemDefinition &def = ItemDef(ic.kind);
 	physics::Body &body = *BodyOf(items, itemId);
 	// Le meuble est un bloc pour la physique : l'objet y reparaît devant, et l'image l'accompagne.
 	const float depth = ic.turned ? def.half.x : def.half.z;
-	body.center = where.Point({c.inside.x, c.inside.y - c.room.y + def.half.y + 0.03f, PropDef(where.kind).size.z * 0.5f + depth + 0.04f});
+	body.center = where.Point({c.inside.x, c.inside.y - c.room.y + def.half.y + 0.03f, std::max(c.front.z, PropDef(where.kind).size.z * 0.5f) + depth + 0.04f});
 	body.enabled = true;
 	body.velocity = {};
 	ic.container = -1;
@@ -150,6 +152,11 @@ bool MissionSimulation::Impl::TakeOut(uint16_t playerId, uint16_t itemId) {
 
 void MissionSimulation::Impl::UseContainer(size_t index, bool open, bool quiet, bool slam, uint16_t player) {
 	ContainerState &c = containers[index];
+	if (Shape(index).motion == LeafMotion::Open) {
+		c.opening = true;
+		c.open = c.goal = 1.f;
+		return;
+	}
 	if (c.opening == open)
 		return;
 	c.opening = open;
@@ -241,6 +248,10 @@ void MissionSimulation::Impl::AimAtContainers(const FVector3 &eye, const FVector
 				shown = own ? std::min(d, wall->distance) : d;
 			};
 			const float z = c.front.z + c.travel * open;
+			if (c.motion == LeafMotion::Open) {
+				offer(RayBox(from, way, {c.inside.x - c.room.x, c.inside.y - c.room.y, c.inside.z - c.room.z}, {c.inside.x + c.room.x, c.inside.y + c.room.y, c.inside.z + c.room.z}), true);
+				continue;
+			}
 			if (c.motion == LeafMotion::Drawer) {
 				offer(RayBox(from, way, {c.front.x - c.halfWidth, c.front.y - c.halfHeight, z - 0.02f}, {c.front.x + c.halfWidth, c.front.y + c.halfHeight, z + 0.04f}), false);
 				if (open > kReachIn)

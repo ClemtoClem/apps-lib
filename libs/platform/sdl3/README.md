@@ -11,7 +11,7 @@ Espace de noms `sdl3`.
 | Dossier | Contenu |
 |---|---|
 | `sdl3/core/` | `SdlContext`, `Window`, `EventsManager`, `time`, `thread`, `system`, `power`, `locale`, `log`… |
-| `sdl3/input/` | `input` (clavier/souris), `audio` (`AudioStream`, `AudioDecoder`), `mixer`, `joystick`, `touch`… |
+| `sdl3/input/` | `input` (clavier/souris/manette), `gamepad_store` (registre partagé des manettes par GUID), `audio` (`AudioStream`, `AudioDecoder`), `mixer`, `joystick`, `touch`… |
 | `sdl3/io/` | `filesystem`, `iostream`, `process` (création de processus), `command_runner` (suite de commandes en arrière-plan), `net`, `storage`, `dialog`, `tray`… |
 | `sdl3/render/` | `render` (`Renderer`), `canvas` (`Canvas`, atlas de glyphes), `gpu` (`GpuDevice`), `render3d` / `renderer3d` / `scene3d` / `mesh3d` (rendu 3D), `ttf`, `image`, `svg`… |
 
@@ -38,6 +38,21 @@ sdl3::Canvas canvas(renderer);
 canvas.FillRect({0, 0, 1280, 720}, sdl3::Rgba(20, 24, 32));
 canvas.Text({10, 10}, font, 16, sdl3::Rgba(255, 255, 255), "Bonjour");
 canvas.Present(dt);
+```
+
+## Manettes et registre partagé
+
+`sdl3::Gamepad` expose les boutons, les axes normalisés et le GUID stable du modèle.
+`sdl3::GamepadStore` enregistre chaque manette utilisée par sa référence GUID dans le fichier
+commun à toutes les applications apps-lib `$XDG_DATA_HOME/apps-lib/gamepads.json` (par défaut
+`~/.local/share/apps-lib/gamepads.json`) : nom, type, mapping SDL de la manette et profils
+JSON par application (`SetProfile` / `Profile`). Les applications retrouvent ainsi la
+configuration d’une manette déjà utilisée ailleurs.
+
+```cpp
+sdl3::GamepadStore store;
+store.Remember(gamepad);                                  // GUID, nom, type, mapping SDL
+store.SetProfile(gamepad.GetGuid(), "mon-app", R"({"deadzone":0.25})");
 ```
 
 ## Lecture audio

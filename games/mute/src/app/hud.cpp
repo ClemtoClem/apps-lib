@@ -148,6 +148,35 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 		if (mine)
 			Say(i18n::Fmt("mute.say.tool.worn", ItemName(e.Item())), true);
 		return;
+	case Type::ToolStored:
+		if (mine)
+			Say(i18n::Fmt("mute.say.tool.stored", ItemName(e.Item())));
+		return;
+	case Type::RotationRefused:
+		if (mine)
+			Say(T("mute.say.rotation.refused"), true);
+		return;
+	case Type::BookTorn:
+		if (mine)
+			Say(T("mute.say.book.torn"));
+		return;
+	case Type::BookRuined:
+		if (mine)
+			Say(i18n::Fmt("mute.say.book.ruined", ItemName(e.Item())), true);
+		return;
+	case Type::TelevisionPower:
+		if (mine)
+			Say(T(e.detail != 0 ? "mute.say.tv.on" : "mute.say.tv.off"));
+		return;
+	case Type::WheelchairRefused:
+		if (mine)
+			Say(T(e.detail != 0 ? "mute.say.wheelchair.heavy" : "mute.say.wheelchair.shape"), true);
+		return;
+	case Type::WheelchairTipped: Say(T("mute.say.wheelchair.tipped"), true); return;
+	case Type::WheelchairLoad:
+		if (mine)
+			Say(i18n::Fmt("mute.say.wheelchair.load", ItemName(e.Item())));
+		return;
 	case Type::RepairRefused:
 		if (mine)
 			Say(e.detail == 1 ? T("mute.say.repair.power") : i18n::Fmt(e.detail == 0 ? "mute.say.repair.missing" : "mute.say.repair.hand", ItemName(ItemKind(e.surface))), true);
@@ -219,12 +248,23 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 			say(T("mute.sub.repair"));
 		break;
 	case Type::LiftMove: say(T("mute.sub.lift")); break;
+	case Type::RotationStep: say(i18n::Fmt("mute.sub.rattle", ItemName(e.Item()))); break;
+	case Type::BookTorn: say(T("mute.sub.book.torn")); break;
+	case Type::BookRuined: say(i18n::Fmt("mute.sub.crack", ItemName(e.Item()))); break;
+	case Type::PhoneTone: say(T("mute.sub.phone.tone")); break;
+	case Type::PhoneHangup: say(T("mute.sub.phone.hangup")); break;
+	case Type::TelevisionPower: say(T(e.detail != 0 ? "mute.sub.tv.on" : "mute.sub.tv.off")); break;
+	case Type::ChestOpen:
+	case Type::ChestClose: say(T(e.type == Type::ChestOpen ? "mute.sub.chest.open" : "mute.sub.chest.close")); break;
+	case Type::WheelchairLoad: say(i18n::Fmt("mute.sub.place", ItemName(e.Item()))); break;
+	case Type::WheelchairTipped: say(T("mute.sub.wheelchair.tipped")); break;
 	default: break;
 	}
 }
 
 void Hud::Update(const MissionSimulation &sim, uint16_t self, const Settings &settings, const MicState &mic, float dt) {
 	m_state = sim.Hud(self);
+	m_controls = settings.controls;
 	if (m_facing) {
 		m_state.threatAngle = WrapAngle(m_state.threatAngle + kPi);
 		m_state.extractionAngle = WrapAngle(m_state.extractionAngle + kPi);
@@ -377,6 +417,18 @@ std::string Hud::AimName() const {
 }
 
 std::string Hud::AimHint() const {
+	if (m_state.aimWheelchair) {
+		if (m_state.heldItem != 0)
+			return T("mute.hud.wheelchair.place");
+		if (m_state.wheelchairCargo != 0)
+			return T("mute.hud.wheelchair.take");
+	}
+	if (m_state.aim.kind == Aim::Kind::Item && m_state.aimKind == ItemKind::BookDamaged)
+		return T("mute.hud.book.tear");
+	if (m_state.aim.kind == Aim::Kind::Item && m_state.aimKind == ItemKind::ToolChest)
+		return T("mute.hud.chest.open");
+	if (m_state.aim.kind == Aim::Kind::Container && m_state.aimCabinet && m_state.heldItem == 0 && m_state.tools[m_state.slot].id != 0)
+		return i18n::Fmt("mute.hud.cabinet.store", ItemName(m_state.tools[m_state.slot].kind));
 	switch (m_state.aim.kind) {
 	case Aim::Kind::Item: return T("mute.hud.take");
 	case Aim::Kind::Cart: return T(m_state.heldItem != 0 ? "mute.hud.cart.load" : m_state.carriedMate != 0 ? "mute.hud.cart.mate" : m_state.aim.id == kCartHandle ? "mute.hud.cart.push" : "mute.hud.cart.ride");
@@ -404,6 +456,13 @@ std::string Hud::Where() const {
 std::string Hud::AimFault() const {
 	using Reach = HudState::Reach;
 	const HudState &h = m_state;
+	if (h.aimWheelchair && h.heldItem != 0 && !h.wheelchairAccepts) {
+		if (h.wheelchairCargo != 0)
+			return T("mute.hud.wheelchair.busy");
+		if (h.heldKg > kWheelchairMaxKg)
+			return i18n::Fmt("mute.hud.wheelchair.heavy", int(kWheelchairMaxKg));
+		return T("mute.hud.wheelchair.shape");
+	}
 	switch (h.aim.kind) {
 	case Aim::Kind::Door:
 		if (h.aimLocked)
@@ -429,8 +488,10 @@ std::string Hud::BoxHint() const {
 	const HudState &h = m_state;
 	if (h.boxTools < 0)
 		return {};
+	const ItemKind kind = h.aim.kind == Aim::Kind::Item && h.boxTools >= 0 ? h.aimKind : h.heldKind;
+	const int slots = int(BoxSlots(kind));
 	if (const ToolView &tool = h.tools[h.slot]; tool.id != 0)
-		return h.boxTools < int(kToolboxSlots) ? i18n::Fmt("mute.hud.box.pack", ItemName(tool.kind)) : std::string{};
+		return h.boxTools < slots ? i18n::Fmt("mute.hud.box.pack", ItemName(tool.kind)) : std::string{};
 	return h.boxTools > 0 ? T("mute.hud.box.take") : std::string{};
 }
 
@@ -513,11 +574,22 @@ WidgetBuilder Hud::ToolBar() const {
 	return ui::Column().Id("tools").Class("hud").Width(236.f).Padding(12.f).Gap(5.f).BindShown([&h] { return !h.downed; }).Children({
 		ui::Row().Gap(8.f).AlignItems(ui::Align::Center).BindShown([chosen] { return chosen().id != 0; }).Children({
 			ui::Text("").FontSize(13.f).Ellipsis().Grow().MinWidth(0.f).BindText([chosen] { return chosen().id != 0 ? ItemName(chosen().kind) : std::string{}; }),
-			Hint("X", [chosen] { return chosen().id != 0 ? T("mute.hud.let") : std::string{}; }),
+			Hint(KeyOf(GameAction::LetGo), [chosen] { return chosen().id != 0 ? T("mute.hud.let") : std::string{}; }),
 		}),
 		std::move(slots), std::move(numbers),
 		ui::Text("").Class("dim").FontSize(11.f).BindText([chosen] { return chosen().id != 0 ? UsesText(chosen()) : std::string{}; }).BindShown([chosen] { return chosen().id != 0; }),
 	});
+}
+
+std::string Hud::KeyOf(GameAction action) const {
+	const ActionBinding &b = m_controls.actions[size_t(action)];
+	for (const KeyChord &key : b.keys)
+		if (!key.Empty())
+			return KeyChordLabel(key, m_controls.layout);
+	for (const PadElement element : b.pad)
+		if (IsPadElement(element))
+			return PadElementLabel(element);
+	return PadElementLabel(PadElement::Invalid);
 }
 
 WidgetBuilder Hud::Build() {
@@ -583,20 +655,25 @@ WidgetBuilder Hud::Build() {
 		RepairSheet(),
 		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.pending", h.pendingCount, style::Number(h.pendingValue)); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Button && h.pendingCount > 0; }),
 		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return UsesText({1, h.aimKind, h.aimIntegrity, int(std::ceil(h.aimIntegrity * 0.01f * float(ToolUses(h.aimKind)) - 0.01f))}); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && IsTool(h.aimKind); }),
-		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.boxTools, kToolboxSlots); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.boxTools >= 0; }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.boxTools, int(BoxSlots(h.aim.kind == Aim::Kind::Item ? h.aimKind : h.heldKind))); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.boxTools >= 0; }),
 		ui::Row().Gap(9.f).AlignItems(ui::Align::Center).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && !IsTool(h.aimKind); }).Children({
 			Meter([&h] { return h.aimIntegrity / 100.f; }, [&h] { return style::Gauge(1.f - h.aimIntegrity / 100.f); }, 90.f, 4.f), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(IntegrityLabel(h.aimIntegrity)); }),
 			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{:.3g} kg", double(h.aimKg)); }),
 		}),
 		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.needs", h.aimNeeds); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.aimNeeds > 1; }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(h.aimTelevisionPlugged ? "mute.hud.tv.plugged" : "mute.hud.tv.unplugged"); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && (h.aimKind == ItemKind::Television || h.aimKind == ItemKind::TVBox || h.aimKind == ItemKind::DVDPlayer); }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(h.aimPhoneOffHook ? "mute.hud.phone.offhook" : "mute.hud.phone.onhook"); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.aimKind == ItemKind::CordedPhone; }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.wheelchair.state", int(std::lround(h.wheelchairLoadKg)), int(kWheelchairMaxKg)); }).BindShown([&h] { return h.aimWheelchair; }),
+		Meter([&h] { return h.tearProgress; }, [] { return style::kAccent; }, 180.f, 5.f).BindShown([&h] { return h.tearProgress > 0.f; }),
+		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return T(h.wheelchairAccepts ? "mute.hud.wheelchair.ok" : "mute.hud.wheelchair.shape"); }).BindShown([&h] { return h.aimWheelchair && h.heldItem != 0 && !h.wheelchairAccepts; }),
 		CartLine(true),
 		ui::Text("").Class("rust").FontSize(12.f).WordWrap().TextAlign(ui::TextAlign::Center).Width(370.f).BindText([this] { return AimFault(); }).BindShown([this] { return !AimFault().empty(); }),
-		ui::Row().Gap(18.f).Children({Hint("E", [this] { return AimHint(); }), Hint("T", [this, &h] { return h.boxTools >= 0 ? BoxHint() : !h.aimMovable ? std::string{} : h.aim.kind == Aim::Kind::Item ? i18n::Fmt("mute.hud.move.this", PropName(h.movable)) : T("mute.hud.move"); })}),
+		ui::Row().Gap(18.f).Children({Hint(KeyOf(GameAction::Interact), [this] { return AimHint(); }), Hint(KeyOf(GameAction::Grab), [this, &h] { return h.boxTools >= 0 ? BoxHint() : !h.aimMovable ? std::string{} : h.aim.kind == Aim::Kind::Item ? i18n::Fmt("mute.hud.move.this", PropName(h.movable)) : T("mute.hud.move"); })}),
 	});
 	root.Child(Pinned(ui::Column().Id("aim").Width(420.f).Top(ui::Length::Pct(58.f)).AlignItems(ui::Align::Center), ui::Anchor::Top)
 				   .BindShown([this] { return !m_state.downed && !Laden() && m_state.aim.kind != Aim::Kind::None; })
 				   .Child(std::move(aim)));
-	root.Child(Pinned(Hint("E", [this] { return Laden() && UsableLaden(m_state.aim.kind) ? AimHint() : std::string{}; }).Top(ui::Length::Pct(56.f)), ui::Anchor::Top));
+	root.Child(Pinned(Hint(KeyOf(GameAction::Interact), [this] { return Laden() && UsableLaden(m_state.aim.kind) ? AimHint() : std::string{}; }).Top(ui::Length::Pct(56.f)), ui::Anchor::Top));
 
 	// Objet porté.
 	root.Child(Pinned(ui::Column().Id("held").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.heldItem != 0; }).Children({
@@ -608,27 +685,27 @@ WidgetBuilder Hud::Build() {
 			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{:.3g} kg", double(h.heldKg)); }),
 			ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt(h.heldHands < h.heldNeeds ? "mute.hud.hands.wait" : "mute.hud.hands", h.heldHands, h.heldNeeds); }).BindShown([&h] { return h.heldNeeds > 1; }),
 		}),
-		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.boxTools, kToolboxSlots); }).BindShown([&h] { return h.boxTools >= 0; }),
-		Hint("T", [this] { return BoxHint(); }),
-		ui::Row().Gap(18.f).Children({Hint("E", [&h] { return UsableLaden(h.aim.kind) ? std::string{} : T(h.heldHands < h.heldNeeds ? "mute.hud.let" : "mute.hud.put"); }), Hint("G", [&h] { return h.heldNeeds > 1 ? std::string{} : T("mute.hud.throw"); })}),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.boxTools, int(BoxSlots(h.aim.kind == Aim::Kind::Item ? h.aimKind : h.heldKind))); }).BindShown([&h] { return h.boxTools >= 0; }),
+		Hint(KeyOf(GameAction::Grab), [this] { return BoxHint(); }),
+		ui::Row().Gap(18.f).Children({Hint(KeyOf(GameAction::Interact), [&h] { return UsableLaden(h.aim.kind) ? std::string{} : T(h.heldHands < h.heldNeeds ? "mute.hud.let" : "mute.hud.put"); }), Hint(KeyOf(GameAction::Throw), [&h] { return h.heldNeeds > 1 ? std::string{} : T("mute.hud.throw"); })}),
 	}));
 
 	// Chariot en main.
 	root.Child(Pinned(ui::Row().Id("cart").Class("hud").Padding(12.f).Gap(16.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && (m_state.pushing || m_state.riding); }).Children({
 		CartLine(false),
-		Hint("E", [&h] { return T(h.riding ? "mute.hud.cart.leave" : "mute.hud.let"); }),
+		Hint(KeyOf(GameAction::Interact), [&h] { return T(h.riding ? "mute.hud.cart.leave" : "mute.hud.let"); }),
 	}));
 
 	// Meuble traîné.
 	root.Child(Pinned(ui::Column().Id("haul").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.hauling; }).Children({
 		ui::Row().AlignItems(ui::Align::End).Children({ui::Text("").FontSize(16.f).BindText([&h] { return PropName(h.hauled); }), ui::Spacer(), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{} kg", int(std::lround(h.hauledKg))); })}),
-		ui::Row().Gap(18.f).Children({Hint("T", [] { return T("mute.hud.let"); }), Hint("G", [] { return T("mute.hud.turn"); })}),
+		ui::Row().Gap(18.f).Children({Hint(KeyOf(GameAction::Grab), [] { return T("mute.hud.let"); }), Hint(KeyOf(GameAction::Throw), [] { return T("mute.hud.turn"); })}),
 	}));
 
 	// Caché dans un meuble.
 	root.Child(Pinned(ui::Column().Id("nook").Class("hud").Padding(12.f).Gap(7.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.inside; }).Children({
 		ui::Text("").FontSize(15.f).BindText([&h] { return i18n::Fmt(h.hidden ? "mute.hud.nook.in" : h.lamp ? "mute.hud.nook.lamp" : "mute.hud.nook.seen", PropName(h.shelter)); }),
-		Hint("E", [] { return T("mute.hud.nook.out"); }),
+		Hint(KeyOf(GameAction::Interact), [] { return T("mute.hud.nook.out"); }),
 	}));
 
 	// Coéquipier transporté.
@@ -636,7 +713,7 @@ WidgetBuilder Hud::Build() {
 		ui::Text("").FontSize(16.f).BindText([this] { return i18n::Fmt("mute.hud.mate", m_mateName); }),
 		ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return T(h.repair > 0.f ? "mute.hud.repair" : "mute.hud.mate.bring"); }),
 		Meter([&h] { return h.repair; }, [] { return style::kAccent; }, 306.f, 4.f).BindShown([&h] { return h.repair > 0.f; }),
-		Hint("E", [&h] { return h.aim.kind == Aim::Kind::Cart ? std::string{} : T("mute.hud.put"); }),
+		Hint(KeyOf(GameAction::Interact), [&h] { return h.aim.kind == Aim::Kind::Cart ? std::string{} : T("mute.hud.put"); }),
 	}));
 
 	// Bruit et micro.
@@ -668,6 +745,60 @@ WidgetBuilder Hud::Build() {
 			ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return h.mode == GameMode::Solo ? i18n::Fmt("mute.hud.spares", h.spares) : std::string{}; }),
 		}),
 	})));
+
+	// Caisse à outils portative ouverte : liste des six emplacements, icône, nom et usure.
+	{
+		WidgetBuilder chest = Pinned(ui::Column().Id("chest").Class("hud").Width(320.f).Padding(12.f).Gap(5.f), ui::Anchor::Center)
+								  .BindShown([&h] { return !h.downed && h.chestOpen; });
+		chest.Child(ui::Row().AlignItems(ui::Align::Center).Children({
+			ui::Text("").FontSize(15.f).BindText([&h] { return T("mute.hud.chest.title"); }),
+			ui::Spacer(), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.chestCount, int(kToolChestSlots)); }),
+		}));
+		for (size_t i = 0; i < kToolChestSlots; ++i) {
+			const auto tool = [this, i]() -> const ToolView * { return i < kToolChestSlots && int(i) < m_state.chestCount ? &m_state.chestTools[i] : nullptr; };
+			WidgetBuilder row = ui::Row().Height(30.f).Gap(8.f).AlignItems(ui::Align::Center).Padding(math::Sides{4.f, 1.f, 4.f, 1.f}).Cursor(sdl3::SystemCursor::POINTER)
+									.BindShown([tool] { return tool() != nullptr; });
+			row.Children({
+				ui::Custom([tool](sdl3::Canvas &c, const sdl3::FRect &r) { if (const ToolView *t = tool()) DrawToolIcon(c, r, t->kind, t->uses <= 0 ? style::kRust : style::kText); }).Width(24.f).Height(24.f),
+				ui::Text("").FontSize(13.f).Grow().BindText([tool] { return tool() ? ItemName(tool()->kind) : std::string{}; }),
+				ui::Text("").Class("dim").FontSize(11.f).BindText([tool] { return tool() ? UsesText(*tool()) : std::string{}; }),
+			});
+			row.OnClick([this, tool] {
+				if (const ToolView *t = tool(); t && onChestTake)
+					onChestTake(m_state.chestBox, t->id);
+			});
+			row.OnMouseEvent([this](const ui::PointerEvent &ev) {
+				if (ev.kind == ui::PointerEvent::Kind::Click && ev.button == sdl3::MouseButton::Right && onChestDeposit)
+					onChestDeposit(m_state.chestBox);
+			});
+			chest.Child(std::move(row));
+		}
+		chest.Child(ui::Text("").Class("dim").FontSize(11.f).BindText([this] { return T("mute.hud.chest.hint"); }));
+		root.Child(std::move(chest));
+	}
+	// Armoire à outils visée : quatre emplacements et leur contenu.
+	{
+		WidgetBuilder cabinet = Pinned(ui::Column().Id("cabinet").Class("hud").Width(292.f).Padding(12.f).Gap(5.f), ui::Anchor::Right)
+									.BindShown([&h] { return !h.downed && h.aimCabinet && !h.chestOpen; });
+		cabinet.Child(ui::Row().AlignItems(ui::Align::Center).Children({
+			ui::Text("").FontSize(15.f).BindText([&h] { return T("mute.hud.cabinet.title"); }),
+			ui::Spacer(), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.box", h.cabinetUsed, 4); }),
+		}));
+		for (size_t i = 0; i < 4; ++i) {
+			const auto tool = [this, i]() -> const ToolView * { return i < 4 && m_state.cabinetTools[i].id != 0 ? &m_state.cabinetTools[i] : nullptr; };
+			cabinet.Child(ui::Row().Height(30.f).Gap(8.f).AlignItems(ui::Align::Center).Padding(math::Sides{4.f, 1.f, 4.f, 1.f}).Children({
+				ui::Custom([i, tool](sdl3::Canvas &c, const sdl3::FRect &r) {
+					if (const ToolView *t = tool())
+						DrawToolIcon(c, r, t->kind, t->uses <= 0 ? style::kRust : style::kText);
+					else
+						c.FillRect({r.x + 6.f, r.y + 6.f, r.w - 12.f, r.h - 12.f}, sdl3::WithAlpha(style::kText, 28));
+				}).Width(24.f).Height(24.f),
+				ui::Text("").FontSize(13.f).Grow().BindText([tool] { return tool() ? ItemName(tool()->kind) : T("mute.hud.cabinet.empty"); }),
+				ui::Text("").Class("dim").FontSize(11.f).BindText([tool] { return tool() ? UsesText(*tool()) : std::string{}; }),
+			}));
+		}
+		root.Child(std::move(cabinet));
+	}
 
 	// Sous-titres.
 	WidgetBuilder captions = Pinned(ui::Column().Id("captions").Width(460.f).Bottom(136.f).Gap(4.f).AlignItems(ui::Align::Center), ui::Anchor::Bottom);

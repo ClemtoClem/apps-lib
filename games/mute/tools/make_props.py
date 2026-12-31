@@ -342,6 +342,100 @@ def _(m):
     m.part("")
 
 
+@prop("tool_cabinet", 8)
+def _(m):
+    # Armoire fixe à outils : quatre portes pleines, étagères intérieures, tôle grise et liseré rouge.
+    m.mat("PaintGrey")
+    for x in (-0.465, 0.0, 0.465):
+        m.box((x, 0.9, -0.02), (0.016 if x == 0 else 0.022, 1.72, 0.41), 0.003)
+    for y in (0.04, 0.895, 1.76):
+        m.box((0, y, -0.02), (0.95, 0.024, 0.42), 0.004)
+    m.box((0, 0.9, -0.218), (0.93, 1.72, 0.012))
+    m.mat("PaintRed").box((0, 1.782, 0.196), (0.8, 0.026, 0.004))
+    m.mat("DarkSteel")
+    for x in (-0.235, 0.235):
+        for y in (0.06, 0.91):
+            m.box((x, y, -0.02), (0.43, 0.008, 0.36))
+    for k, (side, s, y) in enumerate((("l", -1, 1.32), ("r", 1, 1.32), ("l", -1, 0.47), ("r", 1, 0.47))):
+        x = s * 0.235
+        m.part(f"door_{side}_{k}", pivot=(s * 0.46, y, 0.2))
+        m.mat("PaintGrey").box((x, y, 0.2), (0.45, 0.835, 0.016), 0.004)
+        m.mat("PaintRed").box((x, y + 0.34, 0.209), (0.39, 0.05, 0.003))
+        m.mat("DarkSteel")
+        for j in range(5):
+            m.box((x, y + 0.08 + 0.045 * j, 0.21), (0.27, 0.012, 0.006))
+        m.mat("Steel").box((x - s * 0.17, y, 0.216), (0.028, 0.11, 0.022), 0.004).box((x - s * 0.17, y - 0.06, 0.228), (0.012, 0.02, 0.01))
+        m.mat("PaintYellow").box((x, y + 0.02, 0.2095), (0.16, 0.05, 0.003))
+    m.part("")
+
+
+@prop("tv_stand")
+def _(m):
+    # Meuble bas à trois tiroirs, plateau pour la télévision et goulotte de câble à l'arrière.
+    m.mat("DarkWood")
+    carcass(m, 1.5, 0.54, 0.42, z=-0.015, t=0.03, y=0.01)
+    m.mat("Laminate").box((0, 0.535, -0.015), (1.5, 0.035, 0.44), 0.008)
+    m.mat("DarkSteel")
+    for x in (-0.48, 0.0, 0.48):
+        drawer(m, int(round((x + 0.48) / 0.48)), (x, 0.275, 0.228), 0.45, 0.4, 0.19, "Laminate", "DarkSteel", papers="Paper")
+    for x in (-0.7, 0.7):
+        m.box((x, 0.02, -0.02), (0.06, 0.04, 0.38))
+    m.mat("Plastic").box((0, 0.26, -0.228), (0.18, 0.12, 0.03), 0.006)
+
+
+@prop("conference_table")
+def _(m):
+    # Grande table de réunion : plateau sombre, piétement central et trappe de câbles.
+    m.mat("DarkWood").box((0, 0.755, 0), (2.6, 0.045, 1.2), 0.015)
+    m.box((0, 0.705, 0), (2.2, 0.055, 0.5), 0.01)
+    m.mat("DarkSteel")
+    for x in (-0.75, 0.75):
+        m.cylinder((x, 0.02, 0), (x, 0.73, 0), 0.055, n=12)
+        m.box((x, 0.02, 0), (0.42, 0.04, 0.72), 0.01)
+        m.cylinder((x, 0.73, 0), (x, 0.745, 0), 0.15, 0.12, 12)
+    m.mat("Plastic").box((0, 0.782, 0.32), (0.18, 0.012, 0.14), 0.004)
+    m.mat("DarkSteel").box((0, 0.79, 0.32), (0.14, 0.004, 0.1), 0.002)
+    m.mat("Paper").box((-0.55, 0.781, 0.1), (0.22, 0.004, 0.16), 0.0).box((0.55, 0.781, -0.1), (0.22, 0.004, 0.16), 0.0)
+
+
+@prop("wheelchair")
+def _(m):
+    # Fauteuil roulant manuel : assise à 0,48 m, deux grandes roues, roulettes et repose-pieds.
+    m.mat("Steel")
+    for x in (-0.3, 0.3):
+        m.cylinder((x, 0.03, -0.05), (x, 0.6, -0.36), 0.018, n=8)
+        m.tube([(x, 0.6, -0.36), (x, 0.9, -0.38), (x, 0.92, -0.44)], 0.016, 8)
+        m.tube([(x * 0.95, 0.45, 0.28), (x * 0.95, 0.45, -0.2), (x * 0.95, 0.54, -0.3), (x * 0.95, 0.68, -0.3)], 0.016, 8)
+    m.tube([(-0.28, 0.16, 0.34), (-0.2, 0.1, 0.42), (0.2, 0.1, 0.42), (0.28, 0.16, 0.34)], 0.015, 8)
+    m.mat("FabricRed").box((0, 0.455, 0.0), (0.5, 0.05, 0.52), 0.02).box((0, 0.66, -0.33), (0.48, 0.48, 0.04), 0.02)
+    m.mat("Rubber")
+    for s in (-1, 1):
+        m.cylinder((s * 0.3, 0.3, -0.05), (s * 0.32, 0.3, -0.05), 0.3, n=24, bevel=0.02)
+        m.box((s * 0.31, 0.3, -0.05), (0.02, 0.58, 0.06), 0.01)
+        m.box((s * 0.31, 0.3, 0.22), (0.02, 0.42, 0.06), 0.01)
+        m.box((s * 0.31, 0.3, -0.32), (0.02, 0.42, 0.06), 0.01)
+        m.cylinder((s * 0.29, 0.08, 0.36), (s * 0.31, 0.08, 0.36), 0.035, n=12)
+        m.box((s * 0.2, 0.09, 0.43), (0.18, 0.02, 0.16), 0.008)
+    m.mat("PaintGrey").box((0, 0.7, 0.24), (0.48, 0.035, 0.045), 0.01).box((0, 0.7, -0.24), (0.48, 0.035, 0.045), 0.01)
+    for s in (-1, 1):
+        m.cylinder((s * 0.29, 0.68, 0.24), (s * 0.29, 0.7, 0.24), 0.02, n=8)
+
+
+@prop("nightstand")
+def _(m):
+    # Chevet à un tiroir, plateau dépassant légèrement.
+    m.mat("DarkWood").box((0, 0.505, 0), (0.5, 0.03, 0.42), 0.008)
+    for x in (-0.235, 0.235):
+        m.box((x, 0.25, -0.005), (0.03, 0.49, 0.4), 0.005)
+    m.box((0, 0.245, -0.2), (0.44, 0.48, 0.015))
+    m.box((0, 0.03, -0.005), (0.44, 0.03, 0.38))
+    m.mat("DarkSteel")
+    for x in (-0.21, 0.21):
+        for z in (-0.17, 0.15):
+            m.box((x, 0.03, z), (0.035, 0.06, 0.035))
+    drawer(m, 0, (0, 0.26, 0.213), 0.46, 0.32, 0.19, "DarkWood", "DarkWood", handle="Brass")
+
+
 @prop("television")
 def _(m):
     m.mat("Laminate")

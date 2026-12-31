@@ -7,6 +7,7 @@
  * Les écrans décrivent `Shell` et n'agissent sur rien : un clic dépose une `Command`, que
  * l'application exécute entre deux images. Un écran se teste donc avec un `Shell` rempli à la main.
  */
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -23,6 +24,8 @@
 
 namespace mute {
 
+struct PadImageCache;
+
 enum class Page : uint8_t { Boot, Main, Join, Lobby, Server, Settings, Credits, Transit, Game, Pause, Report, Modes, Count };
 
 struct Command {
@@ -38,6 +41,8 @@ struct Command {
 		Replay,		  ///< `value` : 1 autre bâtiment, 0 le même
 		StartServer, StopServer,
 		Settings,	  ///< `Shell::settings` a changé
+		Controls,	  ///< commandes ou disposition clavier modifiées
+		GamepadRefresh, ///< relire les manettes et faire vibrer celle qui est détectée
 		OpenMicrophone,
 		Language,	  ///< `text` : code
 		// Modes de difficulté (`Shell::modes`)
@@ -65,6 +70,28 @@ struct Shell {
 	Page page = Page::Boot;
 	Settings settings;
 	int settingsTab = 0;
+	int controlsTab = 0; ///< dans Réglages > Contrôles : 0 clavier, 1 manette
+	int captureAction = -1; ///< rang de l'action dont on attend une touche/un bouton
+	int captureGesture = 0; ///< index dans `kControlGestures` (`sdl3::ButtonEvent`)
+	bool capturePad = false; ///< capture un bouton de manette plutôt qu'une touche
+	int padSelected = -1;   ///< `PadElement` sélectionné dans l'écran manette
+	int padMode = 0;        ///< manette : 0 test, 1 affectation
+	int padView = 0;        ///< manette : 0 par élément (image + liste), 1 par action
+	int padBindAction = int(GameAction::Interact); ///< action à affecter en mode affectation
+	int padBindGesture = 0; ///< geste à affecter en mode affectation
+	bool padBack = false;   ///< montre l'arrière de la manette (palettes)
+	bool padListen = false; ///< attend un élément physique pour le sélectionner
+	bool padRemap = false;  ///< assistant SDL : redéfinir tous les boutons de la manette
+	int padRemapStep = 0;   ///< élément courant dans `kPadElementOrder`
+	bool padRemapDone = false; ///< assistant terminé (conserve le nouveau mapping)
+	std::string padRemapBinding; ///< liaison SDL actuelle de l'élément affiché
+	bool gamepadConnected = false;
+	std::string gamepadName;
+	int gamepadType = 0;
+	std::shared_ptr<PadImageCache> padImages; ///< textures du schéma de manette (chargées à la demande)
+	float padImageX = 0.f, padImageY = 0.f, padImageW = 0.f, padImageH = 0.f; ///< dernière boîte peinte de l'image
+	std::array<bool, size_t(sdl3::GamepadButton::COUNT)> padDown{};
+	std::array<float, size_t(sdl3::GamepadAxis::COUNT)> padAxes{}; ///< G x/y, D x/y, gâchette G/D
 	std::string notice; ///< message d'erreur ou d'information, déjà traduit
 	bool noticeBad = false;
 

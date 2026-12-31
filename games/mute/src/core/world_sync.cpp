@@ -39,9 +39,12 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.yaw = ic.yaw;
 		s.integrity = uint16_t(std::clamp(std::lround(ic.integrity * 10.f), 0l, 1000l));
 		s.value = CurrentValue(ItemDef(ic.kind), ic.integrity);
-		s.state = ic.state;
-		s.heldBy = ic.state == net::kItemHidden ? uint16_t(ic.container) : ic.heldBy;
+		s.state = ic.wheelchair >= 0 ? uint8_t(net::kItemMounted) : ic.state;
+		s.heldBy = ic.state == net::kItemHidden ? uint16_t(ic.container) : ic.wheelchair >= 0 ? uint16_t(ic.wheelchair) : ic.heldBy;
 		s.weightGrams = uint16_t(std::min(im.MassOf(ic) * 1000.f, 65535.f));
+		s.rotation = ic.rotation;
+		s.flags = uint8_t((ic.plugged ? net::kItemPlugged : 0) | (ic.powered ? net::kItemPowered : 0) | (ic.handsetOff ? net::kItemHandsetOff : 0));
+		s.socketProp = ic.socketProp;
 		snap.items.push_back(s);
 	});
 	net::ItemState trolley; // le chariot voyage avec les objets
@@ -79,6 +82,17 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		snap.objects.push_back({kWaterObject, uint8_t(im.water.drained >= 1.f), uint8_t(std::lround(im.water.drained * 255.f))});
 	if (im.platform.clock >= 0.f)
 		snap.objects.push_back({kPlatformObject, 1, uint8_t(std::min(255.f, im.platform.clock * 10.f))});
+	// Chaises roulantes : inclinaison, bascule et poussée en cours.
+	for (size_t i = 0; i < im.level.props.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i) {
+		if (im.level.props[i].kind != PropKind::Wheelchair)
+			continue;
+		const WheelchairState *state = nullptr;
+		if (const auto it = im.wheelchairs.find(uint16_t(i)); it != im.wheelchairs.end())
+			state = &it->second;
+		const uint8_t flags = uint8_t((state && state->tipped ? 1 : 0) | (state && state->pushed ? 2 : 0));
+		const float tilt = state ? std::clamp(state->tilt / (kPi * 0.5f), 0.f, 1.f) : 0.f;
+		snap.objects.push_back({uint16_t(kWheelchairObjectBase | uint16_t(i)), flags, uint8_t(std::lround(tilt * 255.f))});
+	}
 	// Un compartiment absent est fermé.
 	for (size_t i = 0; i < im.containers.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i)
 		if (im.containers[i].opening || im.containers[i].open > 0.f)
@@ -191,6 +205,15 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			RemovePlayer(id);
 	}
 
+	im.cart.load.clear();
+	for (size_t i = 0; i < im.level.props.size(); ++i)
+		if (im.level.props[i].kind == PropKind::Wheelchair) {
+			WheelchairState &state = im.wheelchairs[uint16_t(i)];
+			state.cargo = 0;
+			state.tipped = false;
+			state.tilt = 0.f;
+			state.pushed = false;
+		}
 	for (const net::ItemState &s : snapshot.items) {
 		if (s.id == kCartItem) {
 			im.cart.position = s.position;
@@ -204,12 +227,13 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			body.ignoreUser = s.heldBy != 0 ? kPlayerUser + s.heldBy : physics::kWorld;
 			continue;
 		}
-		if (s.id >= kFirstTool && s.id < kHeldProp && IsTool(ItemKind(s.kind)) && !im.items.contains(s.id)) { // l'hôte a garni les casiers
+		if (s.id >= kFirstTool && s.id < kHeldProp && s.kind < uint8_t(ItemKind::Count) && !im.items.contains(s.id)) { // outils, papier ou objets créés en jeu
 			LootSpawn spawn;
 			spawn.id = s.id;
 			spawn.kind = ItemKind(s.kind);
 			spawn.half = ItemDef(spawn.kind).half;
 			spawn.center = s.position;
+			spawn.yaw = s.yaw;
 			im.SpawnItem(spawn);
 		}
 		ItemC *ic = im.Of<ItemC>(im.items, s.id);
@@ -220,14 +244,32 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		ic->yaw = s.yaw;
 		ic->integrity = float(s.integrity) * 0.1f;
 		ic->state = s.state;
+		ic->rotation = s.rotation;
+		if (!(s.rotation == math::FQuaternion{}))
+			ic->oriented = true;
+		ic->plugged = (s.flags & net::kItemPlugged) != 0;
+		ic->powered = (s.flags & net::kItemPowered) != 0;
+		ic->handsetOff = (s.flags & net::kItemHandsetOff) != 0;
+		ic->socketProp = s.socketProp;
 		// Caché, un objet voyage avec le rang de son compartiment à la place du porteur.
 		const bool hidden = s.state == net::kItemHidden;
-		ic->heldBy = hidden ? uint16_t(0) : s.heldBy;
+		const bool mounted = s.state == net::kItemMounted;
+		ic->heldBy = hidden || mounted ? uint16_t(0) : s.heldBy;
 		ic->container = hidden && s.heldBy < im.containers.size() ? int(s.heldBy) : -1;
+		ic->wheelchair = mounted ? int(s.heldBy) : -1;
+		if (mounted && s.heldBy < im.level.props.size() && im.level.props[s.heldBy].kind == PropKind::Wheelchair)
+			im.wheelchairs[s.heldBy].cargo = s.id;
+		if (s.state == net::kItemStored) {
+			im.cart.load.push_back(s.id);
+			const float a = im.cart.yaw + kPi, ca = std::cos(a), sa = std::sin(a);
+			const FVector3 delta = s.position - im.cart.position;
+			ic->slot = {delta.x * ca - delta.z * sa, delta.y, delta.x * sa + delta.z * ca};
+			ic->localRotation = (FQuaternion::AxisAngle({0.f, 1.f, 0.f}, -im.cart.yaw) * s.rotation).Normalized();
+		}
 		physics::Body &body = *im.BodyOf(im.items, s.id);
 		body.center = s.position;
 		body.velocity = s.state == net::kItemWorld ? s.velocity : FVector3{};
-		// Un objet tenu, rangé ou caché ne gêne pas le robot prédit qui le porte.
+		// Un objet tenu, rangé, caché ou porté par une chaise ne gêne pas le robot prédit qui le porte.
 		body.enabled = s.state == net::kItemWorld;
 	}
 
@@ -285,6 +327,16 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			running = true;
 			if (const float t = float(o.progress) * 0.1f; std::abs(im.platform.clock - t) > 0.4f)
 				im.platform.clock = t;
+			continue;
+		}
+		if (o.id >= kWheelchairObjectBase && o.id < kContainerObjectBase) {
+			const size_t prop = size_t(o.id & uint16_t(~kWheelchairObjectBase));
+			if (prop < im.level.props.size() && im.level.props[prop].kind == PropKind::Wheelchair) {
+				WheelchairState &state = im.wheelchairs[uint16_t(prop)];
+				state.tipped = (o.state & 1) != 0;
+				state.pushed = (o.state & 2) != 0;
+				state.tilt = share * kPi * 0.5f;
+			}
 			continue;
 		}
 		if (const int system = im.SystemAt(o.id); system >= 0) {

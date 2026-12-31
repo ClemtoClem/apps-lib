@@ -6,6 +6,7 @@
 #include <format>
 
 #include <i18n/i18n.hpp>
+#include <sdl3/render/image.hpp>
 #include <ui/icons.hpp>
 #include <ui/tool_style.hpp>
 
@@ -15,6 +16,36 @@
 namespace mute {
 
 using namespace parts;
+
+/// Textures du schéma de manette, chargées depuis `assets/textures/gamepad/` (images SDL test).
+struct PadImageCache {
+	sdl3::Renderer *renderer = nullptr;
+	std::optional<sdl3::Texture> front, back, face_abxy, face_axby, face_bayx, face_sony;
+	std::optional<sdl3::Texture> button, axis, wired, wireless;
+
+	void Ensure(sdl3::Renderer &ren) {
+		if (renderer == &ren)
+			return;
+		renderer = &ren;
+		front.reset(); back.reset(); face_abxy.reset(); face_axby.reset(); face_bayx.reset(); face_sony.reset();
+		button.reset(); axis.reset(); wired.reset(); wireless.reset();
+		const auto load = [&](std::optional<sdl3::Texture> &slot, const char *name) {
+			const std::string path = ResolveAsset(std::string("textures/gamepad/") + name).string();
+			if (auto loaded = sdl3::ImgLoadTexture(ren, String(path)); loaded.IsOk())
+				slot.emplace(std::move(loaded.Value()));
+		};
+		load(front, "gamepad_front.png");
+		load(back, "gamepad_back.png");
+		load(face_abxy, "gamepad_face_abxy.png");
+		load(face_axby, "gamepad_face_axby.png");
+		load(face_bayx, "gamepad_face_bayx.png");
+		load(face_sony, "gamepad_face_sony.png");
+		load(button, "gamepad_button.png");
+		load(axis, "gamepad_axis.png");
+		load(wired, "gamepad_wired.png");
+		load(wireless, "gamepad_wireless.png");
+	}
+};
 
 namespace {
 
@@ -444,13 +475,569 @@ WidgetBuilder PlaySettings(Shell &s) {
 	});
 }
 
+std::string ControlActionName(GameAction action) { return T(std::string("mute.control.") + ActionId(action)); }
+std::string ControlGestureName(sdl3::ButtonEvent gesture) { return T(std::string("mute.control.gesture.") + GestureId(gesture)); }
+std::string ControlPadName(PadElement element) { return PadElementLabel(element); }
+
+PadElement CurrentPadElement(const Shell &s) {
+	const PadElement selected = ToPadElement(s.padSelected);
+	if (IsPadElement(selected))
+		return selected;
+	return kPadElementOrder.front();
+}
+
+std::string PadElementSummary(const ControlsConfig &cfg, PadElement element) {
+	std::string out;
+	for (size_t g = 0; g < kControlGestureCount; ++g)
+		for (size_t a = 0; a < size_t(GameAction::Count); ++a)
+			if (cfg.actions[a].pad[g] == element) {
+				if (!out.empty())
+					out += " / ";
+				out += ControlActionName(GameAction(a));
+				break;
+			}
+	return out;
+}
+
+std::string PadElementBindingsText(const Shell &s, PadElement element) {
+	const ControlsConfig &cfg = s.settings.controls;
+	std::string out;
+	for (size_t g = 0; g < kControlGestureCount; ++g) {
+		std::string actions;
+		for (size_t a = 0; a < size_t(GameAction::Count); ++a)
+			if (cfg.actions[a].pad[g] == element) {
+				if (!actions.empty())
+					actions += ", ";
+				actions += ControlActionName(GameAction(a));
+			}
+		if (!actions.empty()) {
+			if (!out.empty())
+				out += "\n";
+			out += ControlGestureName(GestureAt(g)) + " : " + actions;
+		}
+	}
+	return out.empty() ? T("mute.controls.gamepad.unbound") : out;
+}
+
+WidgetBuilder ControlCell(Shell &s, GameAction action, size_t gesture, bool pad) {
+	const uint64_t id = (uint64_t(pad) << 24) | (uint64_t(int(action)) << 8) | uint64_t(int(gesture));
+	const auto capturing = [&s, action, gesture, pad] {
+		return s.captureAction == int(action) && s.captureGesture == int(gesture) && s.capturePad == pad;
+	};
+	WidgetBuilder cell = ui::Row().Id(std::format("ctl.{}", id)).Class("control-key").Height(28.f).Width(126.f).Shrink(0.f).AlignItems(ui::Align::Center).Justify(ui::Justify::Center)
+							  .Cursor(sdl3::SystemCursor::POINTER).OnClick([&s, action, gesture, pad] {
+								  s.captureAction = int(action);
+								  s.captureGesture = int(gesture);
+								  s.capturePad = pad;
+								  s.padListen = false;
+								  s.Do(Command::Kind::Controls);
+							  });
+	cell.Child(ui::Text("").FontSize(12.f).Ellipsis().PassThrough().BindText([&s, action, gesture, pad, capturing] {
+		if (capturing())
+			return T("mute.controls.wait");
+		const ActionBinding &b = s.settings.controls.actions[size_t(action)];
+		return pad ? ControlPadName(b.pad[gesture]) : KeyChordLabel(b.keys[gesture], s.settings.controls.layout);
+	}));
+	return cell;
+}
+
+WidgetBuilder ControlTable(Shell &s, bool pad) {
+	WidgetBuilder table = ui::Column().Gap(3.f).Width(ui::Length::Pct(100.f));
+	table.Child(ui::Row().Gap(6.f).AlignItems(ui::Align::Center).Padding(math::Sides{2.f, 0.f, 2.f, 4.f}).Children({
+		ui::Text("mute.controls.action").Class("dim").FontSize(12.f).Grow().MinWidth(0.f),
+		ui::Text("mute.controls.simple").Class("dim").FontSize(12.f).Width(126.f).TextAlign(ui::TextAlign::Center),
+		ui::Text("mute.controls.double").Class("dim").FontSize(12.f).Width(126.f).TextAlign(ui::TextAlign::Center),
+		ui::Text("mute.controls.long").Class("dim").FontSize(12.f).Width(126.f).TextAlign(ui::TextAlign::Center),
+	}));
+	for (size_t a = 0; a < size_t(GameAction::Count); ++a) {
+		const GameAction action = GameAction(a);
+		table.Child(ui::Row().Gap(6.f).Height(32.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("").FontSize(13.f).Grow().MinWidth(0.f).Ellipsis().BindText([action] { return ControlActionName(action); }),
+			ControlCell(s, action, 0, pad),
+			ControlCell(s, action, 1, pad),
+			ControlCell(s, action, 2, pad),
+		}));
+	}
+	return table;
+}
+
+WidgetBuilder PadImageWidget(Shell &s) {
+	return ui::Custom([&s](sdl3::Canvas &c, const sdl3::FRect &r) {
+		if (!s.padImages)
+			s.padImages = std::make_shared<PadImageCache>();
+		PadImageCache &img = *s.padImages;
+		img.Ensure(c.Renderer());
+		c.FillRect(r, sdl3::WithAlpha(style::kInk, 120));
+		const float scale = std::min(r.w / 512.f, r.h / 317.f);
+		const float w = 512.f * scale, h = 317.f * scale;
+		const float ox = r.x + (r.w - w) * 0.5f, oy = r.y + (r.h - h) * 0.5f;
+		s.padImageX = ox;
+		s.padImageY = oy;
+		s.padImageW = w;
+		s.padImageH = h;
+		const auto px = [&](float x) { return ox + x * scale; };
+		const auto py = [&](float y) { return oy + y * scale; };
+		const auto rect = [&](float x, float y, float rw, float rh) { return sdl3::FRect{px(x), py(y), rw * scale, rh * scale}; };
+		const bool front = !s.padBack;
+		const PadElement selected = CurrentPadElement(s);
+		const float dz = s.settings.controls.gamepadDeadzone;
+		const sdl3::Color bodyTint = sdl3::Rgba(214, 220, 212, 235);
+		const sdl3::Color activeTint = sdl3::Rgba(120, 232, 164, 255);
+		const sdl3::Color selectedTint = sdl3::Rgba(143, 201, 174, 190);
+		auto &body = front ? img.front : img.back;
+		if (body && *body) {
+			c.Image(*body, {ox, oy, w, h}, bodyTint);
+		} else { // repli si les images ne sont pas disponibles
+			c.FillRoundRect({px(30), py(40), 452.f * scale, 230.f * scale}, 24.f * scale, sdl3::WithAlpha(style::kPlate, 230));
+			c.StrokeRoundRect({px(30), py(40), 452.f * scale, 230.f * scale}, 24.f * scale, style::kEdge, 1.5f);
+		}
+		if (front) {
+			std::optional<sdl3::Texture> *face = &img.face_abxy;
+			switch (s.gamepadType) {
+			case SDL_GAMEPAD_TYPE_PS3:
+			case SDL_GAMEPAD_TYPE_PS4:
+			case SDL_GAMEPAD_TYPE_PS5: face = &img.face_sony; break;
+			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+			case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: face = &img.face_bayx; break;
+			default: break;
+			}
+			if (*face && **face)
+				c.Image(**face, rect(363.f, 118.f, 103.f, 80.f));
+		}
+		for (const PadElement element : PadElementOrder()) {
+			const PadElementImageAnchor anchor = PadElementImage(element);
+			if (anchor.front != front)
+				continue;
+			const float cx = px(anchor.x), cy = py(anchor.y);
+			const bool active = PadElementActive(element, s.padDown, s.padAxes, dz);
+			const bool isSelected = element == selected;
+			if (IsPadButton(element)) {
+				if (img.button && *img.button) {
+					if (active || isSelected)
+						c.Image(*img.button, {cx - 25.f * scale, cy - 25.f * scale, 50.f * scale, 50.f * scale}, active ? activeTint : selectedTint);
+				} else {
+					c.FillCircle(cx, cy, 14.f * scale, active ? style::kAccent : isSelected ? style::kAmber : sdl3::WithAlpha(style::kDim, 140));
+				}
+			} else if (img.axis && *img.axis) {
+				if (active || isSelected) {
+					c.PushRotation(anchor.angle, cx, cy);
+					c.Image(*img.axis, {cx - 25.f * scale, cy - 25.f * scale, 50.f * scale, 50.f * scale}, active ? activeTint : selectedTint);
+					c.PopRotation();
+				}
+			}
+			if (isSelected)
+				c.StrokeRoundRect({cx - 28.f * scale, cy - 28.f * scale, 56.f * scale, 56.f * scale}, 5.f * scale, style::kAccent, 2.f);
+			else if (active && !IsPadButton(element) && !(img.axis && *img.axis))
+				c.StrokeRoundRect({cx - 22.f * scale, cy - 22.f * scale, 44.f * scale, 44.f * scale}, 4.f * scale, style::kAccent, 1.5f);
+		}
+		if (s.gamepadConnected) {
+			auto &link = img.wired;
+			if (link && *link)
+				c.Image(*link, rect(486.f, 8.f, 17.f, 16.f), style::kAccent);
+		}
+	}).Id("pad.image").Width(512.f).Height(317.f).AlignSelf(ui::Align::Center).Cursor(sdl3::SystemCursor::POINTER)
+		.OnMouseEvent([&s](const ui::PointerEvent &e) {
+			if (e.kind != ui::PointerEvent::Kind::Click && e.kind != ui::PointerEvent::Kind::Press)
+				return;
+			if (s.padImageW <= 0.f || s.padImageH <= 0.f)
+				return;
+			const float x = (e.position.x - s.padImageX) / s.padImageW * 512.f;
+			const float y = (e.position.y - s.padImageY) / s.padImageH * 317.f;
+			const PadElement hit = PadElementAtImagePoint(x, y, !s.padBack);
+			if (IsPadElement(hit) && s.padSelected != int(hit)) {
+				s.padSelected = int(hit);
+				s.padListen = false;
+				s.Do(Command::Kind::Controls);
+			}
+		});
+}
+
+WidgetBuilder PadElementChip(Shell &s, PadElement element) {
+	const bool selected = CurrentPadElement(s) == element;
+	WidgetBuilder chip = ui::Row().Id(std::format("pad.el.{}", int(element))).Class("pick").Height(28.f).Grow().MinWidth(0.f)
+							.Padding(math::Sides{7.f, 0.f, 7.f, 0.f}).Gap(6.f).AlignItems(ui::Align::Center).Cursor(sdl3::SystemCursor::POINTER)
+							.OnClick([&s, element] {
+								s.padSelected = int(element);
+								s.padListen = false;
+								s.Do(Command::Kind::Controls);
+							});
+	if (selected)
+		chip.Class("selected");
+	chip.Children({
+		ui::Text("").Class("dim").FontSize(10.f).PassThrough().BindText([&s, element] {
+			return PadElementActive(element, s.padDown, s.padAxes, s.settings.controls.gamepadDeadzone) ? std::string("●") : std::string("○");
+		}),
+		ui::Text("").FontSize(12.f).Grow().MinWidth(0.f).Ellipsis().PassThrough().BindText([element] { return PadElementLabel(element); }),
+		ui::Text("").Class("dim").FontSize(11.f).Width(100.f).TextAlign(ui::TextAlign::Right).Ellipsis().PassThrough().BindText([&s, element] {
+			return PadElementSummary(s.settings.controls, element);
+		}),
+	});
+	return chip;
+}
+
+WidgetBuilder PadElementGrid(Shell &s) {
+	WidgetBuilder grid = ui::Column().Gap(3.f).Width(ui::Length::Pct(100.f));
+	const auto &order = kPadElementOrder;
+	for (size_t i = 0; i < order.size(); i += 3) {
+		WidgetBuilder row = ui::Row().Gap(4.f).Width(ui::Length::Pct(100.f));
+		for (size_t c = 0; c < 3; ++c) {
+			if (i + c < order.size())
+				row.Child(PadElementChip(s, order[i + c]));
+			else
+				row.Child(ui::Box().Grow().MinWidth(0.f));
+		}
+		grid.Child(std::move(row));
+	}
+	return grid;
+}
+
+WidgetBuilder PadElementPanel(Shell &s) {
+	ControlsConfig &cfg = s.settings.controls;
+	const PadElement selected = CurrentPadElement(s);
+	WidgetBuilder panel = ui::Column().Gap(8.f).Width(ui::Length::Pct(100.f)).Padding(math::Sides{12.f, 10.f, 12.f, 10.f}).Class("plate");
+	panel.Child(ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+		ui::Button("◀").Id("pad.prev").Width(44.f).OnClick([&s, selected] {
+			s.padSelected = int(StepPadElement(selected, -1));
+			s.padListen = false;
+			s.Do(Command::Kind::Controls);
+		}),
+		ui::Text("").FontSize(14.f).Grow().MinWidth(0.f).Ellipsis().TextAlign(ui::TextAlign::Center).BindText([&s] {
+			return i18n::Fmt("mute.controls.gamepad.element", PadElementLabel(CurrentPadElement(s)));
+		}),
+		ui::Button("▶").Id("pad.next").Width(44.f).OnClick([&s, selected] {
+			s.padSelected = int(StepPadElement(selected, 1));
+			s.padListen = false;
+			s.Do(Command::Kind::Controls);
+		}),
+	}));
+	panel.Child(ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("").Class("dim").FontSize(12.f).Grow().MinWidth(0.f).Ellipsis().BindText([&s] {
+			const PadElement e = CurrentPadElement(s);
+			return i18n::Fmt("mute.controls.gamepad.value", PadElementValue(e, s.padDown, s.padAxes));
+		}),
+		ui::Button("").Id("pad.listen").BindText([&s] {
+			return s.padListen ? T("mute.controls.gamepad.listening.short") : T("mute.controls.gamepad.listen");
+		}).OnClick([&s] {
+			s.padListen = !s.padListen;
+			s.captureAction = -1;
+			s.Do(Command::Kind::Controls);
+		}),
+	}));
+	panel.Child(ui::Text("").FontSize(12.f).BindText([&s] {
+		return PadElementBindingsText(s, CurrentPadElement(s));
+	}).WordWrap());
+	if (s.padMode == 0) {
+		panel.Child(ui::Text("mute.controls.gamepad.test.text").Class("dim").FontSize(11.f).WordWrap());
+	} else {
+		const int actionCount = int(GameAction::Count);
+		const int actionIndex = std::clamp(s.padBindAction, 0, actionCount - 1);
+		const auto stepAction = [&s, actionCount](int delta) {
+			s.padBindAction = ((s.padBindAction + delta) % actionCount + actionCount) % actionCount;
+			s.Do(Command::Kind::Controls);
+		};
+		panel.Child(ui::Text("mute.controls.gamepad.bind.text").Class("dim").FontSize(11.f).WordWrap());
+		panel.Child(ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.controls.gamepad.bind.action").Class("dim").FontSize(12.f).Width(170.f),
+			ui::Button("◀").Id("pad.action.prev").Width(40.f).OnClick([stepAction] { stepAction(-1); }),
+			ui::Text("").FontSize(13.f).Grow().MinWidth(0.f).Ellipsis().TextAlign(ui::TextAlign::Center).BindText([&s] {
+				return ControlActionName(GameAction(size_t(std::clamp(s.padBindAction, 0, int(GameAction::Count) - 1))));
+			}),
+			ui::Button("▶").Id("pad.action.next").Width(40.f).OnClick([stepAction] { stepAction(1); }),
+		}));
+		panel.Child(ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.controls.gamepad.bind.gesture").Class("dim").FontSize(12.f).Width(170.f),
+			ui::Segments("pad.gesture", {{"mute.controls.simple"}, {"mute.controls.double"}, {"mute.controls.long"}}, s.padBindGesture, [&s](int i) {
+				s.padBindGesture = std::clamp(i, 0, int(kControlGestureCount) - 1);
+				s.Do(Command::Kind::Controls);
+			}).Width(260.f),
+		}));
+		panel.Child(ui::Row().Gap(6.f).AlignItems(ui::Align::Center).Children({
+			ui::PrimaryButton("mute.controls.gamepad.bind.assign").Id("pad.assign").OnClick([&s, selected] {
+				const GameAction action = GameAction(size_t(std::clamp(s.padBindAction, 0, int(GameAction::Count) - 1)));
+				const size_t gesture = size_t(std::clamp(s.padBindGesture, 0, int(kControlGestureCount) - 1));
+				BindPadElement(s.settings.controls, selected, action, gesture);
+				s.padSelected = int(StepPadElement(selected, 1));
+				s.padListen = false;
+				s.Do(Command::Kind::Controls);
+			}),
+			ui::Button("mute.controls.gamepad.bind.skip").Id("pad.skip").OnClick([&s, selected] {
+				s.padSelected = int(StepPadElement(selected, 1));
+				s.Do(Command::Kind::Controls);
+			}),
+			ui::Button("mute.controls.gamepad.bind.clear").Id("pad.clear").OnClick([&s, selected] {
+				ClearPadElement(s.settings.controls, selected);
+				s.Do(Command::Kind::Controls);
+			}),
+		}));
+		(void)actionIndex;
+		(void)cfg;
+	}
+	return panel;
+}
+
+void SetPadRemapElement(Shell &s) {
+	if (kPadElementOrder.empty()) {
+		s.padSelected = -1;
+		return;
+	}
+	const PadElement element = kPadElementOrder[size_t(std::clamp(s.padRemapStep, 0, int(kPadElementOrder.size()) - 1))];
+	s.padSelected = int(element);
+	s.padBack = !PadElementImage(element).front;
+}
+
+void StopPadRemap(Shell &s) {
+	s.padRemap = false;
+	s.padRemapStep = 0;
+	s.padRemapDone = false;
+	s.padRemapBinding.clear();
+	s.Do(Command::Kind::Controls);
+}
+
+void StartPadRemap(Shell &s) {
+	s.padRemap = true;
+	s.padRemapStep = 0;
+	s.padRemapDone = false;
+	s.padRemapBinding.clear();
+	s.captureAction = -1;
+	s.padListen = false;
+	SetPadRemapElement(s);
+	s.Do(Command::Kind::Controls);
+}
+
+void AdvancePadRemap(Shell &s, int delta) {
+	if (!s.padRemap)
+		return;
+	const int next = s.padRemapStep + delta;
+	if (next < 0)
+		return;
+	if (next >= int(kPadElementOrder.size())) {
+		// Fin de l'assistant : le mapping courant est conservé.
+		s.padRemap = false;
+		s.padRemapStep = 0;
+		s.padRemapDone = true;
+		s.padRemapBinding.clear();
+		s.Do(Command::Kind::Controls);
+		return;
+	}
+	s.padRemapStep = next;
+	SetPadRemapElement(s);
+	s.Do(Command::Kind::Controls);
+}
+
+WidgetBuilder PadRemapPanel(Shell &s) {
+	const int total = int(kPadElementOrder.size());
+	const int step = std::clamp(s.padRemapStep, 0, std::max(0, total - 1));
+	const PadElement element = kPadElementOrder[size_t(step)];
+	const bool button = IsPadButton(element);
+	const bool trigger = element == PadElement::AxisLeftTrigger || element == PadElement::AxisRightTrigger;
+	WidgetBuilder panel = ui::Column().Class("plate").Padding(math::Sides{14.f, 10.f, 14.f, 10.f}).Gap(8.f).Width(ui::Length::Pct(100.f));
+	panel.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("").Class("accent").FontSize(13.f).BindText([&s, total] {
+			return i18n::Fmt("mute.controls.gamepad.remap.progress", std::min(s.padRemapStep + 1, total), total);
+		}),
+		ui::Text("mute.controls.gamepad.remap.navblocked").Class("dim").FontSize(11.f).Grow().MinWidth(0.f).WordWrap(),
+	}));
+	panel.Child(ui::Text("").FontSize(16.f).BindText([&s, step, button, trigger] {
+		const PadElement current = kPadElementOrder[size_t(step)];
+		if (button) {
+			if (current == PadElementOf(sdl3::GamepadButton::LEFT_STICK))
+				return i18n::Fmt("mute.controls.gamepad.remap.press.stick", T("mute.controls.gamepad.remap.stick.left"));
+			if (current == PadElementOf(sdl3::GamepadButton::RIGHT_STICK))
+				return i18n::Fmt("mute.controls.gamepad.remap.press.stick", T("mute.controls.gamepad.remap.stick.right"));
+			return i18n::Fmt("mute.controls.gamepad.remap.press", PadElementLabel(current));
+		}
+		if (trigger)
+			return T(current == PadElement::AxisLeftTrigger ? "mute.controls.gamepad.remap.pull.left" : "mute.controls.gamepad.remap.pull.right");
+		const bool right = current == PadElement::AxisRightXNegative || current == PadElement::AxisRightXPositive ||
+						   current == PadElement::AxisRightYNegative || current == PadElement::AxisRightYPositive;
+		const char *const stick = right ? "mute.controls.gamepad.remap.stick.right" : "mute.controls.gamepad.remap.stick.left";
+		const char *direction = "mute.controls.gamepad.remap.dir.up";
+		switch (current) {
+		case PadElement::AxisLeftXNegative:
+		case PadElement::AxisRightXNegative: direction = "mute.controls.gamepad.remap.dir.left"; break;
+		case PadElement::AxisLeftXPositive:
+		case PadElement::AxisRightXPositive: direction = "mute.controls.gamepad.remap.dir.right"; break;
+		case PadElement::AxisLeftYNegative:
+		case PadElement::AxisRightYNegative: direction = "mute.controls.gamepad.remap.dir.up"; break;
+		case PadElement::AxisLeftYPositive:
+		case PadElement::AxisRightYPositive: direction = "mute.controls.gamepad.remap.dir.down"; break;
+		default: break;
+		}
+		return i18n::Fmt("mute.controls.gamepad.remap.move", T(stick), T(direction));
+	}).WordWrap());
+	panel.Child(ui::Text("").Class("dim").FontSize(12.f).BindText([&s] {
+		return i18n::Fmt("mute.controls.gamepad.remap.current", s.padRemapBinding.empty() ? std::string("—") : s.padRemapBinding);
+	}).WordWrap());
+	panel.Child(ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+		ui::Button("mute.controls.gamepad.remap.prev").Id("pad.remap.prev").OnClick([&s] { AdvancePadRemap(s, -1); }),
+		ui::Button("mute.controls.gamepad.remap.skip").Id("pad.remap.skip").OnClick([&s] { AdvancePadRemap(s, 1); }),
+		ui::Spacer(),
+		ui::Button("mute.controls.gamepad.remap.cancel").Id("pad.remap.cancel").OnClick([&s] { StopPadRemap(s); }),
+	}));
+	return panel;
+}
+
+WidgetBuilder ControlsGamepad(Shell &s) {
+	ControlsConfig &cfg = s.settings.controls;
+	WidgetBuilder page = ui::Column().Gap(8.f).Width(ui::Length::Pct(100.f));
+	if (s.padRemap) {
+		page.Child(PadRemapPanel(s));
+		page.Child(PadImageWidget(s));
+		page.Child(ui::Text("").Class("dim").FontSize(12.f).AlignSelf(ui::Align::Center).BindText([&s] {
+			return i18n::Fmt("mute.controls.gamepad.live", s.padAxes[0], s.padAxes[1], s.padAxes[2], s.padAxes[3], std::clamp(s.padAxes[4], 0.f, 1.f), std::clamp(s.padAxes[5], 0.f, 1.f));
+		}));
+		page.Child(ui::Text("mute.controls.gamepad.elements").Class("dim").FontSize(12.f));
+		page.Child(PadElementGrid(s));
+		return page;
+	}
+	page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+		Icon(MI::GAMEPAD, 20.f).Class(s.gamepadConnected ? "accent" : "dim").Width(20.f).Height(20.f),
+		ui::Text("").FontSize(14.f).Grow().MinWidth(0.f).Ellipsis().BindText([&s] {
+			return s.gamepadConnected ? i18n::Fmt("mute.controls.gamepad.connected", s.gamepadName) : T("mute.controls.gamepad.none");
+		}),
+		ui::Button("mute.controls.gamepad.refresh").OnClick([&s] { s.Do(Command::Kind::GamepadRefresh); }),
+	}));
+	page.Child(ui::Row().Gap(12.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("mute.controls.gamepad.enabled").Class("dim").Grow(),
+		ui::Switch().BindChecked([&s] { return s.settings.controls.gamepadEnabled; }, [&s](bool on) {
+			s.settings.controls.gamepadEnabled = on;
+			s.Do(Command::Kind::Controls);
+		}),
+	}));
+	page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("mute.controls.gamepad.deadzone").Class("dim").Width(190.f),
+		ui::Slider(0.f, 0.6f).Id("controls.deadzone").Step(0.05f).ShowValue(0, " %").Width(210.f)
+			.BindValue([&s] { return s.settings.controls.gamepadDeadzone * 100.f; }, [&s](float v) {
+				s.settings.controls.gamepadDeadzone = v / 100.f;
+				s.Do(Command::Kind::Controls);
+			}),
+		ui::Text("mute.controls.gamepad.look").Class("dim").Width(150.f),
+		ui::Slider(0.5f, 8.f).Id("controls.look").Step(0.1f).ShowValue(1).Width(170.f)
+			.BindValue([&s] { return s.settings.controls.gamepadLookSpeed; }, [&s](float v) {
+				s.settings.controls.gamepadLookSpeed = v;
+				s.Do(Command::Kind::Controls);
+			}),
+	}));
+	page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("mute.controls.gamepad.invert").Class("dim").Grow(),
+		ui::Switch().BindChecked([&s] { return s.settings.controls.invertLookY; }, [&s](bool on) {
+			s.settings.controls.invertLookY = on;
+			s.Do(Command::Kind::Controls);
+		}),
+	}));
+	page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+		ui::Text("mute.controls.gamepad.remap.text").Class("dim").FontSize(12.f).Grow().MinWidth(0.f).WordWrap(),
+		ui::PrimaryButton("mute.controls.gamepad.remap").Id("pad.remap").Disabled(!s.gamepadConnected).OnClick([&s] { StartPadRemap(s); }),
+	}));
+	page.Child(ui::Segments("pad.view", {{"mute.controls.gamepad.byelement"}, {"mute.controls.gamepad.byaction"}}, s.padView, [&s](int i) {
+		s.padView = std::clamp(i, 0, 1);
+		s.captureAction = -1;
+		s.padListen = false;
+		s.Do(Command::Kind::Controls);
+	}).Width(ui::Length::Pct(100.f)));
+	if (s.padView == 0) {
+		page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+			ui::Segments("pad.mode", {{"mute.controls.gamepad.test"}, {"mute.controls.gamepad.bind"}}, s.padMode, [&s](int i) {
+				s.padMode = std::clamp(i, 0, 1);
+				s.padListen = false;
+				s.captureAction = -1;
+				if (s.padMode == 1 && !IsPadElement(ToPadElement(s.padSelected)))
+					s.padSelected = int(kPadElementOrder.front());
+				s.Do(Command::Kind::Controls);
+			}).Width(320.f),
+			ui::Spacer(),
+			ui::Button("").Id("pad.side").BindText([&s] {
+				return s.padBack ? T("mute.controls.gamepad.side.back") : T("mute.controls.gamepad.side.front");
+			}).OnClick([&s] {
+				s.padBack = !s.padBack;
+				s.Do(Command::Kind::Controls);
+			}),
+		}));
+		page.Child(PadImageWidget(s));
+		page.Child(ui::Text("").Class("dim").FontSize(12.f).AlignSelf(ui::Align::Center).BindText([&s] {
+			return i18n::Fmt("mute.controls.gamepad.live", s.padAxes[0], s.padAxes[1], s.padAxes[2], s.padAxes[3], std::clamp(s.padAxes[4], 0.f, 1.f), std::clamp(s.padAxes[5], 0.f, 1.f));
+		}));
+		page.Child(PadElementPanel(s));
+		page.Child(ui::Text("mute.controls.gamepad.elements").Class("dim").FontSize(12.f));
+		page.Child(PadElementGrid(s));
+	} else {
+		page.Child(ui::Text("mute.controls.gamepad.mapping").Class("dim").FontSize(12.f).WordWrap());
+		page.Child(ControlTable(s, true));
+	}
+	(void)cfg;
+	return page;
+}
+
+WidgetBuilder ControlsScreen(Shell &s) {
+	ControlsConfig &cfg = s.settings.controls;
+	WidgetBuilder banner = ui::Row().Class("alarm").Padding(math::Sides{14.f, 7.f, 14.f, 8.f}).Gap(8.f).BindShown([&s] { return s.captureAction >= 0 || s.padListen; }).Children({
+		ui::Text("").FontSize(13.f).BindText([&s] {
+			if (s.padListen)
+				return T("mute.controls.gamepad.listening");
+			if (s.captureAction < 0 || size_t(s.captureAction) >= size_t(GameAction::Count))
+				return std::string{};
+			const std::string action = ControlActionName(GameAction(s.captureAction));
+			const std::string gesture = ControlGestureName(GestureAt(size_t(std::clamp(s.captureGesture, 0, int(kControlGestureCount) - 1))));
+			return i18n::Fmt(s.capturePad ? "mute.controls.capture.pad" : "mute.controls.capture.key", action, gesture);
+		}),
+	});
+	WidgetBuilder tabs = ui::Segments("controls.tabs", {{"mute.controls.tab.keyboard", ui::icons::Codepoint(MI::KEYBOARD)}, {"mute.controls.tab.gamepad", ui::icons::Codepoint(MI::GAMEPAD)}}, s.controlsTab,
+									 [&s](int i) {
+										 s.controlsTab = i;
+										 s.captureAction = -1;
+										 s.padListen = false;
+										 s.padRemap = false;
+										 s.padRemapStep = 0;
+										 s.padRemapDone = false;
+										 s.padRemapBinding.clear();
+										 s.Do(Command::Kind::Controls);
+									 }).Width(ui::Length::Pct(100.f));
+	WidgetBuilder page = ui::Column().Gap(8.f).Width(ui::Length::Pct(100.f));
+	if (s.controlsTab == 0) {
+		const KeyboardLayout current = cfg.layout;
+		page.Child(ui::Row().Gap(10.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.controls.layout").Class("dim").Grow(),
+			ui::Segments("controls.layout", {{"AZERTY"}, {"QWERTY"}}, int(current), [&s](int i) {
+				s.settings.controls.layout = i == 1 ? KeyboardLayout::Qwerty : KeyboardLayout::Azerty;
+				s.Do(Command::Kind::Controls);
+			}).Width(220.f),
+			ui::Button("mute.controls.reset").OnClick([&s] {
+				s.settings.controls.ResetDefaults();
+				s.captureAction = -1;
+				s.padListen = false;
+				s.padRemap = false;
+				s.padRemapStep = 0;
+				s.padRemapDone = false;
+				s.padRemapBinding.clear();
+				s.Do(Command::Kind::Controls);
+			}),
+		}));
+		page.Child(ui::Text("mute.controls.keyboard.text").Class("dim").FontSize(12.f).WordWrap());
+		page.Child(ControlTable(s, false));
+	} else {
+		page.Child(ControlsGamepad(s));
+	}
+	page.Child(ui::Text("mute.controls.hint").Class("dim").FontSize(11.f).WordWrap());
+	return ui::Column().Gap(10.f).Width(ui::Length::Pct(100.f)).Children({std::move(banner), std::move(tabs), std::move(page)});
+}
+
 WidgetBuilder SettingsScreen(Shell &s) {
-	WidgetBuilder page = s.settingsTab == 0 ? AudioSettings(s) : s.settingsTab == 1 ? NetworkSettings(s) : PlaySettings(s);
+	WidgetBuilder page = s.settingsTab == 0 ? AudioSettings(s) : s.settingsTab == 1 ? NetworkSettings(s) : s.settingsTab == 2 ? PlaySettings(s) : ControlsScreen(s);
 	return ui::Column().Children({
 		TopBar(s, "mute.menu.settings", "mute.back"),
 		ui::Column().Grow().MinHeight(0.f).Padding(20.f).Gap(12.f).AlignItems(ui::Align::Center).Children({
-			ui::Segments("tabs", {{"mute.set.tab.audio", ui::icons::Codepoint(MI::HEADPHONES)}, {"mute.set.tab.network", ui::icons::Codepoint(MI::LAN)}, {"mute.set.tab.play", ui::icons::Codepoint(MI::SPORTS_ESPORTS)}}, s.settingsTab,
-						 [&s](int i) { s.settingsTab = i; }).Width(ui::Length::Pct(100.f)).MaxWidth(820.f),
+			ui::Segments("tabs", {{"mute.set.tab.audio", ui::icons::Codepoint(MI::HEADPHONES)}, {"mute.set.tab.network", ui::icons::Codepoint(MI::LAN)}, {"mute.set.tab.play", ui::icons::Codepoint(MI::SPORTS_ESPORTS)},
+								  {"mute.set.tab.controls", ui::icons::Codepoint(MI::GAMEPAD)}}, s.settingsTab,
+						 [&s](int i) {
+							 s.settingsTab = i;
+							 s.captureAction = -1;
+							 s.padListen = false;
+							 s.padRemap = false;
+							 s.padRemapStep = 0;
+							 s.Do(Command::Kind::Controls);
+						 }).Width(ui::Length::Pct(100.f)).MaxWidth(820.f),
 			ui::Scroll().Id("settings").Class("plate").Width(ui::Length::Pct(100.f)).MaxWidth(820.f).Grow().MinHeight(0.f).Padding(math::Sides{22.f, 14.f, 22.f, 14.f}).Child(std::move(page)),
 		}),
 	});
@@ -592,7 +1179,12 @@ uint64_t ScreenKey(const Shell &s) {
 			k.Add(g.advert.sessionId).Add(g.advert.name).Add(g.advert.info).Add(int(g.advert.players)).Add(g.advert.started).Add(g.address);
 		break;
 	case Page::Server: k.Add(s.serverRunning).Add(s.serverLog.size()).Add(s.serverPlayers).Add(s.serverLog.empty() ? std::string{} : s.serverLog.back()); break;
-	case Page::Settings: k.Add(s.settingsTab).Add(s.settings.micEnabled).Add(int(s.settings.voiceMode)).Add(s.settings.voiceBitrateKbps).Add(s.settings.quality).Add(s.settings.microphoneDevice).Add(s.microphones.size()); break;
+	case Page::Settings:
+		k.Add(s.settingsTab).Add(s.settings.micEnabled).Add(int(s.settings.voiceMode)).Add(s.settings.voiceBitrateKbps).Add(s.settings.quality).Add(s.settings.microphoneDevice).Add(s.microphones.size());
+		k.Add(s.controlsTab).Add(s.captureAction).Add(s.captureGesture).Add(s.capturePad).Add(int(s.settings.controls.layout)).Add(s.gamepadConnected);
+		k.Add(s.padSelected).Add(s.padMode).Add(s.padView).Add(s.padBindAction).Add(s.padBindGesture).Add(s.padBack).Add(s.padListen);
+		k.Add(s.padRemap).Add(s.padRemapStep).Add(s.padRemapDone);
+		break;
 	case Page::Report: k.Add(s.result.collected).Add(s.result.players.size()).Add(int(s.mission.seed)); break;
 	default: break;
 	}

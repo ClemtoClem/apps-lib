@@ -16,6 +16,9 @@
 
 #include "mute/app/dedicated.hpp"
 #include "mute/app/hud.hpp"
+#include "mute/app/input.hpp"
+#include <sdl3/input/gamepad_store.hpp>
+
 #include "mute/app/match.hpp"
 #include "mute/app/screens.hpp"
 #include "mute/app/style.hpp"
@@ -51,6 +54,23 @@ std::string LocalAddress() {
 		best = text;
 	}
 	return best;
+}
+
+PadRawState ReadRawPadState(const sdl3::Gamepad &pad) {
+	PadRawState raw;
+	const int buttons = std::max(0, pad.RawButtonCount());
+	const int axes = std::max(0, pad.RawAxisCount());
+	const int hats = std::max(0, pad.RawHatCount());
+	raw.buttons.resize(size_t(buttons));
+	raw.axes.resize(size_t(axes));
+	raw.hats.resize(size_t(hats));
+	for (int i = 0; i < buttons; ++i)
+		raw.buttons[size_t(i)] = pad.RawButton(i);
+	for (int i = 0; i < axes; ++i)
+		raw.axes[size_t(i)] = pad.RawAxis(i);
+	for (int i = 0; i < hats; ++i)
+		raw.hats[size_t(i)] = pad.RawHat(i);
+	return raw;
 }
 
 /// Regard et déplacements du joueur.
@@ -108,6 +128,18 @@ struct MuteApp::Impl {
 	size_t seenMembers = 0;
 	float missionTimer = 0.f, saveTimer = 0.f, joinTimer = 0.f, endTimer = 0.f, noticeTimer = 0.f;
 	bool missionDirty = false, grabbed = false;
+	InputMapper input;
+	std::unique_ptr<sdl3::Gamepad> gamepad;
+	sdl3::GamepadStore gamepadStore; ///< registre partagé des manettes (GUID -> profils)
+	std::string gamepadProfileGuid; ///< référence de la manette dont le profil est actif
+	PadBindingTracker padTracker;   ///< détection des entrées brutes pour le mapping SDL
+	bool padRemapSession = false;
+	int padRemapTrackedStep = -1;
+	std::string padRemapMapping, padRemapOriginalMapping; ///< mapping SDL en cours / d'origine
+	float gamepadScan = 0.f;
+	std::array<bool, kPadElementCount> padPrev{};
+	bool inputCaptured = false;
+	bool blockMenuGamepad = false;
 	float fade = 0.f;  ///< 1 : noir
 	float eye = kEyeHeight, bob = 0.f, roll = 0.f;
 	sdl3::Camera3D camera;
@@ -136,6 +168,8 @@ struct MuteApp::Impl {
 	void Backdrop(const MissionSetup &setup);
 	void AimShot();
 	void ReadControls(float dt);
+	void UpdateGamepad(float dt);
+	void UpdateInput(float dt);
 	void Speak(uint64_t now);
 	void Listen(float dt);
 	void Frame(float dt);
@@ -143,11 +177,15 @@ struct MuteApp::Impl {
 	void SetupRemote();
 	[[nodiscard]] bool InMission() const { return match && match->Started() && !match->Travelling(); }
 	/// Enregistre les réglages ; un pseudo donné par `--name` ne vaut que pour ce lancement.
-	void SaveSettings() const {
+	void SaveSettings() {
 		Settings kept = shell.settings;
 		if (!options.nickname.empty() && kept.nickname == options.nickname)
 			kept.nickname = storedNickname;
 		(void)kept.Save();
+		if (!gamepadProfileGuid.empty()) {
+			const sdl3::Guid guid = sdl3::Guid::FromString(String(gamepadProfileGuid));
+			(void)gamepadStore.SetProfile(guid, "mute", GamepadProfileToJson(kept.controls));
+		}
 	}
 	[[nodiscard]] bool OverGame() const { return shell.page == Page::Game || shell.page == Page::Pause || (shell.page == Page::Settings && settingsFrom == Page::Pause); }
 	[[nodiscard]] bool Playing() const { return shell.page == Page::Game && match && match->Sim().MissionActive(); }
@@ -468,7 +506,20 @@ void MuteApp::Impl::Execute(const Command &c) {
 		s.serverLog.push_back(T("mute.server.stopped"));
 		s.address.clear();
 		break;
+	case Kind::Controls:
+		input.Reset();
+		saveTimer = 1.f;
+		break;
+	case Kind::GamepadRefresh:
+		gamepad.reset();
+		gamepadScan = 0.f;
+		UpdateGamepad(0.5f);
+		if (gamepad)
+			(void)gamepad->Rumble(0x8000, 0x4000, 140);
+		Say(shell.gamepadConnected ? i18n::Fmt("mute.controls.gamepad.connected", shell.gamepadName) : T("mute.controls.gamepad.none"), false);
+		break;
 	case Kind::Settings:
+		input.Reset();
 		sound.ApplySettings(s.settings);
 		sender.Configure(48000, net::audio::kDefaultFrameSamples, s.settings.voiceBitrateKbps > 64 ? net::audio::VoiceCodec::Pcm16 : net::audio::VoiceCodec::AdpcmIma);
 		if (match)
@@ -695,36 +746,317 @@ void MuteApp::Impl::FollowMatch(float dt) {
 
 // ── Commandes du joueur ──────────────────────────────────────────────────────
 
+void MuteApp::Impl::UpdateGamepad(float dt) {
+	Shell &s = shell;
+	if (gamepadScan > 0.f)
+		gamepadScan -= dt;
+	if (gamepadScan <= 0.f) {
+		gamepadScan = 0.5f;
+		const std::vector<sdl3::JoystickID> ids = sdl3::Gamepad::Enumerated();
+		if (gamepad && (ids.empty() || std::ranges::find(ids, gamepad->GetId()) == ids.end())) {
+			gamepad.reset();
+			padPrev.fill(false);
+		}
+		if (!gamepad && !ids.empty()) {
+			auto opened = sdl3::Gamepad::Open(ids.front());
+			if (opened.IsOk()) {
+				gamepad = std::make_unique<sdl3::Gamepad>(std::move(opened.Value()));
+				const sdl3::Guid guid = gamepad->GetGuid();
+				const std::string savedMapping = gamepadStore.Mapping(guid);
+				if (!savedMapping.empty())
+					(void)sdl3::gamepad::SetMapping(gamepad->GetId(), savedMapping.c_str());
+				const std::string currentMapping = savedMapping.empty() ? std::string(gamepad->Mapping()) : savedMapping;
+				(void)gamepadStore.Remember(guid, gamepad->Name() ? std::string_view(gamepad->Name()) : std::string_view{}, int(gamepad->Type()), currentMapping);
+				const std::string key = sdl3::GamepadStore::Key(gamepad->GetGuid());
+				if (key != gamepadProfileGuid) {
+					gamepadProfileGuid = key;
+					const std::string profile = gamepadStore.Profile(gamepad->GetGuid(), "mute");
+					if (!profile.empty() && GamepadProfileFromJson(shell.settings.controls, profile)) {
+						input.Reset();
+						saveTimer = 1.f;
+					} else {
+						(void)gamepadStore.SetProfile(gamepad->GetGuid(), "mute", GamepadProfileToJson(shell.settings.controls));
+					}
+				}
+				(void)gamepad->Rumble(0x4000, 0x2000, 90);
+			}
+		}
+	}
+	s.gamepadConnected = gamepad != nullptr;
+	s.gamepadType = gamepad ? int(gamepad->Type()) : 0;
+	if (gamepad) {
+		s.gamepadName = gamepad->Name() ? gamepad->Name() : "";
+		s.padDown = gamepad->Buttons();
+		const auto axes = gamepad->Axes();
+		for (size_t i = 0; i < axes.size() && i < s.padAxes.size(); ++i)
+			s.padAxes[i] = axes[i];
+	} else {
+		s.gamepadName.clear();
+		s.padDown.fill(false);
+		s.padAxes.fill(0.f);
+	}
+}
+
+void MuteApp::Impl::UpdateInput(float dt) {
+	Shell &s = shell;
+	inputCaptured = false;
+	blockMenuGamepad = false;
+	// L'assistant de redéfinition ne vit que dans Réglages > Contrôles > Manette.
+	if (s.padRemap && (s.page != Page::Settings || s.settingsTab != 3 || s.controlsTab != 1)) {
+		s.padRemap = false;
+		s.padRemapStep = 0;
+		s.padRemapDone = false;
+		s.padRemapBinding.clear();
+	}
+	const bool remapping = s.padRemap;
+	const PadElement currentRemapElement = kPadElementOrder.empty()
+		? PadElement::Invalid
+		: kPadElementOrder[size_t(std::clamp(s.padRemapStep, 0, int(kPadElementOrder.size()) - 1))];
+	PadRawState raw;
+	if (gamepad && (remapping || padRemapSession))
+		raw = ReadRawPadState(*gamepad);
+
+	// ── Assistant SDL : liaison des entrées brutes (comme testcontroller.c) ─────
+	if (remapping && !padRemapSession) {
+		padRemapSession = true;
+		padRemapTrackedStep = s.padRemapStep;
+		padRemapMapping = gamepad ? std::string(gamepad->Mapping()) : std::string{};
+		padRemapOriginalMapping = padRemapMapping;
+		if (gamepad)
+			padTracker.Reset(raw);
+		if (IsPadElement(currentRemapElement)) {
+			s.padSelected = int(currentRemapElement);
+			s.padBack = !PadElementImage(currentRemapElement).front;
+			s.padRemapBinding = PadMappingBindingFor(padRemapMapping, currentRemapElement);
+		}
+	} else if (remapping && (padRemapTrackedStep != s.padRemapStep)) {
+		padRemapTrackedStep = s.padRemapStep;
+		if (gamepad)
+			padTracker.Reset(raw);
+		if (IsPadElement(currentRemapElement)) {
+			s.padSelected = int(currentRemapElement);
+			s.padBack = !PadElementImage(currentRemapElement).front;
+			s.padRemapBinding = PadMappingBindingFor(padRemapMapping, currentRemapElement);
+		}
+	}
+	if (remapping) {
+		// Chaque appui est consommé par la liaison courante et jamais transmis au menu.
+		blockMenuGamepad = true;
+		inputCaptured = true;
+		if (app.Events().KeycodeJustPressed(SDLK_ESCAPE)) {
+			s.padRemap = false;
+			s.padRemapStep = 0;
+			s.padRemapDone = false;
+			s.padRemapBinding.clear();
+			input.Reset();
+			sound.PlayLocal(SoundId::UiMove, 0.3f);
+		} else if (gamepad && IsPadElement(currentRemapElement) && !padRemapMapping.empty()) {
+			if (const std::optional<std::string> rawBinding = padTracker.Update(raw); rawBinding.has_value()) {
+				const std::string nextMapping = PadMappingBindRaw(padRemapMapping, currentRemapElement, *rawBinding);
+				padRemapMapping = nextMapping;
+				(void)sdl3::gamepad::SetMapping(gamepad->GetId(), padRemapMapping.c_str());
+				(void)gamepadStore.Remember(gamepad->GetGuid(), gamepad->Name() ? std::string_view(gamepad->Name()) : std::string_view{}, int(gamepad->Type()), padRemapMapping);
+				saveTimer = 0.6f;
+				input.Reset();
+				sound.PlayLocal(SoundId::UiConfirm, 0.3f);
+				const int next = s.padRemapStep + 1;
+				if (next >= int(kPadElementOrder.size())) {
+					s.padRemap = false;
+					s.padRemapStep = 0;
+					s.padRemapDone = true;
+					s.padRemapBinding.clear();
+				} else {
+					s.padRemapStep = next;
+					padRemapTrackedStep = next;
+					const PadElement nextElement = kPadElementOrder[size_t(next)];
+					s.padSelected = int(nextElement);
+					s.padBack = !PadElementImage(nextElement).front;
+					s.padRemapBinding = PadMappingBindingFor(padRemapMapping, nextElement);
+					padTracker.Reset(raw);
+				}
+			}
+		}
+	} else if (padRemapSession) {
+		// Fin / annulation : annuler restaure le mapping d'origine, terminer le conserve.
+		if (!s.padRemapDone && gamepad && !padRemapOriginalMapping.empty()) {
+			(void)sdl3::gamepad::SetMapping(gamepad->GetId(), padRemapOriginalMapping.c_str());
+			(void)gamepadStore.Remember(gamepad->GetGuid(), gamepad->Name() ? std::string_view(gamepad->Name()) : std::string_view{}, int(gamepad->Type()), padRemapOriginalMapping);
+		}
+		padRemapSession = false;
+		padRemapTrackedStep = -1;
+		padRemapMapping.clear();
+		padRemapOriginalMapping.clear();
+		s.padRemapDone = false;
+		s.padRemapBinding.clear();
+	}
+
+	// ── Capture d'une action MUTE (clavier, bouton, élément) ──────────────────
+	const float captureThreshold = std::max(s.settings.controls.gamepadDeadzone, 0.5f);
+	std::array<bool, kPadElementCount> padActive{};
+	for (size_t i = 0; i < kPadElementCount; ++i)
+		padActive[i] = PadElementActive(static_cast<PadElement>(i), s.padDown, s.padAxes, captureThreshold);
+	const auto findNewElement = [&]() -> PadElement {
+		for (const PadElement element : kPadElementOrder)
+			if (IsPadButton(element) && padActive[size_t(element)] && !padPrev[size_t(element)])
+				return element;
+		for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i)
+			if (padActive[size_t(i)] && !padPrev[size_t(i)])
+				return static_cast<PadElement>(i);
+		PadElement best = PadElement::Invalid;
+		float bestValue = 0.f;
+		for (int i = SDL_GAMEPAD_BUTTON_COUNT; i < int(PadElement::Count); ++i) {
+			if (!padActive[size_t(i)] || padPrev[size_t(i)])
+				continue;
+			const float value = PadElementValue(static_cast<PadElement>(i), s.padDown, s.padAxes);
+			if (value > bestValue) {
+				bestValue = value;
+				best = static_cast<PadElement>(i);
+			}
+		}
+		return best;
+	};
+	const PadElement newElement = findNewElement();
+	if (!remapping) {
+		// Mode « écouter un bouton » de l'écran manette : le prochain élément physique devient
+		// l'élément sélectionné à affecter.
+		if (s.padListen) {
+			blockMenuGamepad = true;
+			inputCaptured = true;
+			if (app.Events().KeycodeJustPressed(SDLK_ESCAPE)) {
+				s.padListen = false;
+				sound.PlayLocal(SoundId::UiMove, 0.3f);
+			} else if (IsPadElement(newElement)) {
+				s.padSelected = int(newElement);
+				s.padListen = false;
+				saveTimer = 0.6f;
+				sound.PlayLocal(SoundId::UiConfirm, 0.3f);
+				input.Reset();
+			}
+		}
+		if (s.captureAction >= 0 && size_t(s.captureAction) < size_t(GameAction::Count)) {
+			const size_t gesture = size_t(std::clamp(s.captureGesture, 0, int(kControlGestureCount) - 1));
+			ActionBinding &binding = s.settings.controls.actions[size_t(s.captureAction)];
+			bool assigned = false, cancelled = false;
+			if (s.capturePad) {
+				blockMenuGamepad = true;
+				if (app.Events().KeycodeJustPressed(SDLK_ESCAPE))
+					cancelled = true;
+				else if (IsPadElement(newElement)) {
+					BindPadElement(s.settings.controls, newElement, GameAction(s.captureAction), gesture);
+					assigned = true;
+				}
+			} else {
+				for (sdl3::Keycode kc : app.Events().PressedKeycodes()) {
+					if (!app.Events().KeycodeJustPressed(kc))
+						continue;
+					if (kc == SDLK_ESCAPE) {
+						cancelled = true;
+						break;
+					}
+					if (kc == SDLK_DELETE || kc == SDLK_BACKSPACE) {
+						binding.keys[gesture] = {};
+						assigned = true;
+						break;
+					}
+					const KeyChord chord = CaptureKeyChord(app.Events(), kc);
+					if (chord.Empty())
+						continue;
+					binding.keys[gesture] = chord;
+					assigned = true;
+					break;
+				}
+			}
+			if (assigned || cancelled) {
+				s.captureAction = -1;
+				s.captureGesture = 0;
+				s.capturePad = false;
+				input.Reset();
+				if (assigned)
+					saveTimer = 0.6f;
+				sound.PlayLocal(assigned ? SoundId::UiConfirm : SoundId::UiMove, 0.3f);
+				inputCaptured = true;
+			} else {
+				inputCaptured = true;
+			}
+		}
+	}
+	padPrev = padActive;
+	input.Update(s.settings.controls, app.Events(), gamepad.get(), dt);
+}
+
 void MuteApp::Impl::ReadControls(float dt) {
 	const sdl3::EventsManager &e = app.Events();
 	const bool active = Playing() && e.WindowFocused(app.Window().GetId());
+	const bool padActive = Playing() && shell.settings.controls.gamepadEnabled && gamepad != nullptr;
+	const bool useInput = active || padActive;
 	Grab(active || (grabbed && Playing()));
 	PlayerSimInput in;
-	if (active) {
-		const auto key = [&](SDL_Scancode k) { return e.KeyScan(k).IsPressed(); };
-		const auto hit = [&](SDL_Scancode k) { return e.KeyScan(k).IsJustPressed(); };
-		if (grabbed) {
-			const float turn = shell.settings.mouseSensitivity * kPi / 180.f;
-			controls.yaw = WrapAngle(controls.yaw - e.MouseRelX() * turn);
-			controls.pitch = std::clamp(controls.pitch - e.MouseRelY() * turn, -1.45f, 1.45f);
+	const auto flag = [&](bool on, uint16_t bit) { in.flags = uint16_t(on ? in.flags | bit : in.flags); };
+	if (active && grabbed) {
+		const float turn = shell.settings.mouseSensitivity * kPi / 180.f;
+		controls.yaw = WrapAngle(controls.yaw - e.MouseRelX() * turn);
+		controls.pitch = std::clamp(controls.pitch - e.MouseRelY() * turn, -1.45f, 1.45f);
+	}
+	if (padActive && gamepad) {
+		const float dz = shell.settings.controls.gamepadDeadzone;
+		const auto dead = [dz](float v) {
+			const float a = std::abs(v);
+			if (a <= dz)
+				return 0.f;
+			return std::copysign((a - dz) / std::max(0.01f, 1.f - dz), v);
+		};
+		const float lx = dead(shell.padAxes[0]), ly = dead(shell.padAxes[1]);
+		const float rx = dead(shell.padAxes[2]), ry = dead(shell.padAxes[3]);
+		in.moveRight += lx;
+		in.moveForward -= ly;
+		const float speed = shell.settings.controls.gamepadLookSpeed * dt * 1.6f;
+		controls.yaw = WrapAngle(controls.yaw - rx * speed);
+		controls.pitch = std::clamp(controls.pitch - (shell.settings.controls.invertLookY ? -ry : ry) * speed, -1.45f, 1.45f);
+	}
+	if (useInput) {
+		if (active) { // flèches historiques en plus des touches configurées
+			const auto key = [&](SDL_Scancode k) { return e.KeyScan(k).IsPressed(); };
+			in.moveForward += float(key(SDL_SCANCODE_UP)) - float(key(SDL_SCANCODE_DOWN));
+			in.moveRight += float(key(SDL_SCANCODE_RIGHT)) - float(key(SDL_SCANCODE_LEFT));
 		}
-		if (hit(SDL_SCANCODE_F))
+		in.moveForward += float(input.Down(GameAction::Forward)) - float(input.Down(GameAction::Back));
+		in.moveRight += float(input.Down(GameAction::Right)) - float(input.Down(GameAction::Left));
+		in.moveForward = std::clamp(in.moveForward, -1.f, 1.f);
+		in.moveRight = std::clamp(in.moveRight, -1.f, 1.f);
+		if (input.Pressed(GameAction::Lamp))
 			controls.lamp = !controls.lamp;
-		if (hit(SDL_SCANCODE_C))
+		if (input.Pressed(GameAction::CrouchToggle))
 			controls.crouched = !controls.crouched;
-		in.moveForward = float(key(SDL_SCANCODE_W) || key(SDL_SCANCODE_UP)) - float(key(SDL_SCANCODE_S) || key(SDL_SCANCODE_DOWN));
-		in.moveRight = float(key(SDL_SCANCODE_D) || key(SDL_SCANCODE_RIGHT)) - float(key(SDL_SCANCODE_A) || key(SDL_SCANCODE_LEFT));
-		const auto flag = [&](bool on, uint16_t bit) { in.flags = uint16_t(on ? in.flags | bit : in.flags); };
-		flag(key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT), net::kInputSprint);
-		flag(controls.crouched || key(SDL_SCANCODE_LCTRL), net::kInputCrouch);
-		flag(key(SDL_SCANCODE_SPACE), net::kInputJump);
-		flag(key(SDL_SCANCODE_E) || (grabbed && e.MouseButton(SDL_BUTTON_LEFT).IsPressed()), net::kInputInteract);
-		flag(key(SDL_SCANCODE_G) || (grabbed && e.MouseButton(SDL_BUTTON_RIGHT).IsPressed()), net::kInputDrop);
-		flag(key(SDL_SCANCODE_R), net::kInputRadio);
-		flag(key(SDL_SCANCODE_T), net::kInputGrab);
-		flag(key(SDL_SCANCODE_X), net::kInputLetGo);
-		for (int i = 0; i < int(kToolSlots); ++i)
-			if (hit(SDL_Scancode(SDL_SCANCODE_1 + i)))
+		flag(input.Down(GameAction::Sprint), net::kInputSprint);
+		flag(controls.crouched || input.Down(GameAction::CrouchHeld), net::kInputCrouch);
+		flag(input.Down(GameAction::Jump), net::kInputJump);
+		flag(input.Down(GameAction::Interact) || (active && grabbed && e.MouseButton(SDL_BUTTON_LEFT).IsPressed()), net::kInputInteract);
+		flag(input.Down(GameAction::Throw) || (active && grabbed && e.MouseButton(SDL_BUTTON_RIGHT).IsPressed()), net::kInputDrop);
+		flag(input.Down(GameAction::Radio), net::kInputRadio);
+		// T tourne l'objet tenu ou visé ; sur un meuble, T garde la prise/dépose.
+		// Si la même touche/le même bouton sert aux deux, le contexte tranche.
+		const HudState &hs = hud.State();
+		const bool rotating = hs.heldItem != 0 || (hs.aim.kind == Aim::Kind::Item && hs.aimKind != ItemKind::Toolbox);
+		const ActionBinding &grabB = shell.settings.controls.actions[size_t(GameAction::Grab)];
+		const ActionBinding &rotB = shell.settings.controls.actions[size_t(GameAction::RotateY)];
+		const bool sharedKey = !grabB.keys[0].Empty() && grabB.keys[0] == rotB.keys[0];
+		const bool sharedPad = IsPadElement(grabB.pad[0]) && grabB.pad[0] == rotB.pad[0];
+		bool grabDown = input.Down(GameAction::Grab);
+		bool rotY = input.Down(GameAction::RotateY);
+		if (sharedKey || sharedPad) {
+			if (rotating)
+				grabDown = false;
+			else
+				rotY = false;
+		}
+		flag(rotating && rotY, net::kInputRotateY);
+		flag(rotating && input.Down(GameAction::RotateX), net::kInputRotateX);
+		flag(rotating && input.Down(GameAction::RotateZ), net::kInputRotateZ);
+		flag(grabDown, net::kInputGrab);
+		flag(input.Down(GameAction::LetGo), net::kInputLetGo);
+		const std::array slots = {GameAction::Slot1, GameAction::Slot2, GameAction::Slot3, GameAction::Slot4};
+		for (size_t i = 0; i < slots.size(); ++i)
+			if (input.Pressed(slots[i]))
 				controls.slot = uint8_t(i);
 		if (in.moveForward != 0.f || in.flags & net::kInputSprint)
 			controls.crouched = controls.crouched && !(in.flags & net::kInputSprint);
@@ -761,7 +1093,7 @@ void MuteApp::Impl::Speak(uint64_t now) {
 		return;
 	const sdl3::EventsManager &e = app.Events();
 	const bool typing = menuUi && menuUi->Typing(), online = match && !s.joining && s.page != Page::Settings;
-	const bool radio = online && !typing && InMission() && e.KeyScan(SDL_SCANCODE_R).IsPressed();
+	const bool radio = online && !typing && InMission() && input.Down(GameAction::Radio);
 	const bool talk = online && (radio || s.settings.voiceMode == VoiceMode::Continuous || (!typing && e.KeyScan(SDL_SCANCODE_V).IsPressed()));
 	std::vector<VoicePacketOut> packets;
 	mic.Poll(s.settings, sender, talk, radio, now, packets);
@@ -930,9 +1262,17 @@ void MuteApp::Impl::Frame(float dt) {
 	Follow(dt);
 	Listen(dt);
 	if (match && OverGame()) {
-		const MicState state{.open = mic.IsOpen(), .talking = mic.Speaking(), .radio = app.Events().KeyScan(SDL_SCANCODE_R).IsPressed(), .db = mic.LevelDb()};
+		const MicState state{.open = mic.IsOpen(), .talking = mic.Speaking(), .radio = input.Down(GameAction::Radio), .db = mic.LevelDb()};
 		hud.FaceRobot(viewpoint == Viewpoint::Front && ShowsSelf());
 		hud.Update(match->Sim(), match->Self(), s.settings, state, dt);
+		hud.onChestTake = [this](uint16_t box, uint16_t tool) {
+			if (match)
+				(void)match->ChestTake(box, tool);
+		};
+		hud.onChestDeposit = [this](uint16_t box) {
+			if (match)
+				(void)match->ChestDeposit(box);
+		};
 	}
 	if (buildPending && ++bootFrames >= 3) {
 		buildPending = false;
@@ -969,14 +1309,20 @@ void MuteApp::OnUpdate(double frameSeconds) {
 		return;
 	}
 	Shell &s = im.shell;
+	const float dt = float(std::min(frameSeconds, 0.25));
+	im.UpdateGamepad(dt);
+	im.UpdateInput(dt);
 	const sdl3::WindowID focus = im.options.remote ? 0 : Window().GetId(); // piloté, le jeu n'a pas forcément le clavier
-	if (s.page == Page::Game && Events().KeyScan(SDL_SCANCODE_F3, focus).IsJustPressed()) {
+	if (s.page == Page::Game && (im.input.Pressed(GameAction::Camera) || Events().KeyScan(SDL_SCANCODE_F3, focus).IsJustPressed())) {
 		im.viewpoint = Viewpoint((int(im.viewpoint) + 1) % int(Viewpoint::Count));
 		im.arm = 0.f;
 		im.sound.PlayLocal(SoundId::UiMove, 0.2f);
 	}
-	// Échap : ce que ferait le bouton de retour.
-	if (Events().KeyScan(SDL_SCANCODE_ESCAPE, focus).IsJustPressed() && !im.menuUi->PopupOpen() && !im.menuUi->Typing()) {
+	// Manette : B / Retour est le bouton de retour hors du jeu.
+	const bool padBack = Events().GamepadButton(SDL_GAMEPAD_BUTTON_EAST).IsJustPressed() || Events().GamepadButton(SDL_GAMEPAD_BUTTON_BACK).IsJustPressed();
+	// Échap / Pause : ce que ferait le bouton de retour.
+	const bool back = im.input.Pressed(GameAction::Pause) || (padBack && s.page != Page::Game);
+	if (back && !im.inputCaptured && !im.menuUi->PopupOpen() && !im.menuUi->Typing()) {
 		if (s.page == Page::Game)
 			im.Go(Page::Pause);
 		else if (s.page == Page::Pause)
@@ -984,7 +1330,7 @@ void MuteApp::OnUpdate(double frameSeconds) {
 		else if (s.page == Page::Join || s.page == Page::Server || s.page == Page::Credits || s.page == Page::Settings || s.page == Page::Lobby || s.page == Page::Modes)
 			s.Do(s.asking ? Command::Kind::Stay : Command::Kind::Back);
 	}
-	im.Frame(float(std::min(frameSeconds, 0.25)));
+	im.Frame(dt);
 }
 
 void MuteApp::OnOffscreen() {
@@ -1044,6 +1390,7 @@ void MuteApp::OnRender(const sdl3::FRect &area, double) {
 	const float black = std::max(im.fade, arriving ? std::clamp(1.f - (1.f - s.missionState.evacuation) * kTransitSeconds / kFadeSeconds, 0.f, 1.f) : 0.f);
 	if (black > 0.f)
 		c.FillRect(area, sdl3::WithAlpha(style::kInk, uint8_t(255.f * black)));
+	im.menuUi->SetGamepadBlocked(im.blockMenuGamepad);
 	im.menuUi->Rebuild(ScreenKey(s), [&] { return BuildScreen(s); });
 	im.menuUi->Present(dt, area);
 }

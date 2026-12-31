@@ -10,6 +10,7 @@
  */
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include <math/math.hpp>
@@ -25,7 +26,7 @@ enum class PropKind : uint8_t {
 	TrashBin, Crate, Pallet, Barrel, Turbine, Generator, ControlPanel, ElectricCabinet, Tank, Pump,
 	LabBench, ServerRack, CryoPod, Pedestal, Showcase, StoneStatue, WallPainting, Workbench, Basin, PipeRack,
 	Toilet, Sink, Television, Debris, CeilingLamp, ExitSign, HangingCables, Vines, BoardedWindow, Truck,
-	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, ToolLocker, Count,
+	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, ToolLocker, ToolCabinet, TVStand, ConferenceTable, Wheelchair, Nightstand, Count,
 };
 
 struct PropDefinition {
@@ -47,7 +48,8 @@ struct PropDefinition {
 [[nodiscard]] SurfaceMaterial PropMaterial(PropKind kind) noexcept;
 
 /// Façon dont s'ouvre un compartiment ; gauche et droite vues par qui fait face au meuble.
-enum class LeafMotion : uint8_t { HingeLeft, HingeRight, Drawer };
+/// `Open` : étagère sans porte, toujours accessible.
+enum class LeafMotion : uint8_t { HingeLeft, HingeRight, Drawer, Open };
 
 /**
  * Compartiment d'un meuble, derrière sa porte ou dans son tiroir : chacun s'ouvre séparément.
@@ -75,6 +77,24 @@ inline constexpr float kLeafAngle = 1.75f; ///< ouverture complète d'une porte 
 
 /// Un robot replié tient-il derrière cette porte ?
 [[nodiscard]] bool Hideable(const Compartment &compartment) noexcept;
+
+/// Emplacement nommé d'un meuble (`sock_tool_slot_0..3`, `sock_tv_top`, `sock_shelf_0..2`, `sock_cable`, `sock_phone`).
+struct PropSocket {
+	const char *name = "";
+	math::FVector3 local{}; ///< dans le repère du meuble, sol au centre, avant vers +z
+	math::FVector3 half{};  ///< volume utile autour du point
+};
+/// Emplacements d'un meuble, dans l'ordre stable de ses sockets.
+[[nodiscard]] std::span<const PropSocket> SocketsOf(PropKind kind) noexcept;
+[[nodiscard]] const PropSocket *FindSocket(PropKind kind, std::string_view name) noexcept;
+/// Matière principale d'un meuble : boule de neige pour les tables, métal pour les casiers, etc.
+[[nodiscard]] bool IsToolCabinet(PropKind kind) noexcept;
+[[nodiscard]] inline bool IsOpenShelf(const Compartment &compartment) noexcept { return compartment.motion == LeafMotion::Open; }
+/// Limite de charge de la chaise roulante (kg) et hauteur d'assise.
+inline constexpr float kWheelchairMaxKg = 90.f, kWheelchairSeat = 0.48f, kWheelchairMaxHeight = 0.50f;
+inline constexpr math::FVector3 kWheelchairSeatHalf{0.24f, 0.035f, 0.26f};
+/// L'objet (sa boîte englobante et sa masse) tient-il sur l'assise ?
+[[nodiscard]] bool WheelchairFits(const math::FVector3 &half, float massKg) noexcept;
 
 /// Un meuble posé : `position` au sol, au centre ; `quarter` quarts de tour (0 : l'avant vers +z).
 struct PropSpawn {

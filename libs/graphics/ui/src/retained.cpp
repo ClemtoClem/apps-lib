@@ -103,6 +103,8 @@ WidgetKind KindOf(const Node &n) {
 [[nodiscard]] bool IsFocusable(const Node &n) noexcept {
 	if (n.disabled || !n.IsVisible())
 		return false;
+	if (KindOf(n) == WidgetKind::Box && (n.onClick || n.onKeyEnter))
+		return true;
 	switch (KindOf(n)) {
 	case WidgetKind::LineEdit:
 	case WidgetKind::TextArea:
@@ -1292,6 +1294,157 @@ bool Ui::Focus(std::string_view id) {
 		return false;
 	m_focus = it->second.get();
 	return true;
+}
+
+void Ui::CollectVisibleFocusable(Node &node, std::vector<Node *> &out) {
+	if (!node.IsVisible())
+		return;
+	if (IsFocusable(node))
+		out.push_back(&node);
+	if (KindOf(node) == WidgetKind::TabWidget) {
+		if (node.selectedIndex >= 0 && size_t(node.selectedIndex) < node.children.size())
+			CollectVisibleFocusable(*node.children[size_t(node.selectedIndex)], out);
+		return;
+	}
+	for (NodePtr &ch : node.children)
+		CollectVisibleFocusable(*ch, out);
+}
+
+bool Ui::ActivateFocused() {
+	if (!m_focus)
+		return false;
+	Node &n = *m_focus;
+	if (n.disabled || !n.IsVisible())
+		return false;
+	const WidgetKind kind = KindOf(n);
+	if (kind == WidgetKind::LineEdit || kind == WidgetKind::TextArea || kind == WidgetKind::CodeEditor)
+		return false;
+	if (n.onClick) {
+		if (kind == WidgetKind::Toggle || kind == WidgetKind::Switch || kind == WidgetKind::Checkbox)
+			n.checked = !n.checked;
+		else if (kind == WidgetKind::Radio)
+			n.checked = true;
+		else if (kind == WidgetKind::ComboBox) {
+			n.open = !n.open;
+			m_openCombo = n.open ? &n : nullptr;
+		}
+		n.onClick();
+		return true;
+	}
+	if (n.onKeyEnter) {
+		n.onKeyEnter();
+		return true;
+	}
+	return false;
+}
+
+bool Ui::GamepadNavigate(float dt) {
+	if (!m_events || !m_root)
+		return false;
+	// Un champ de saisie garde le clavier pour lui : la manette n'y déplace pas le focus.
+	if (Typing())
+		return false;
+	const auto btn = [&](SDL_GamepadButton b) { return m_events->GamepadButton(b).IsPressed(); };
+	float sx = float(m_events->GamepadAxis(SDL_GAMEPAD_AXIS_LEFTX)) / 32767.f;
+	float sy = float(m_events->GamepadAxis(SDL_GAMEPAD_AXIS_LEFTY)) / 32767.f;
+	int dx = (btn(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || sx > 0.55f ? 1 : 0) - (btn(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || sx < -0.55f ? 1 : 0);
+	int dy = (btn(SDL_GAMEPAD_BUTTON_DPAD_DOWN) || sy > 0.55f ? 1 : 0) - (btn(SDL_GAMEPAD_BUTTON_DPAD_UP) || sy < -0.55f ? 1 : 0);
+	if (dx != 0 && dy != 0) {
+		if (std::abs(sx) > std::abs(sy))
+			dy = 0;
+		else
+			dx = 0;
+	}
+	if (m_padResync) { // une direction maintenue pendant une capture ne doit pas naviguer
+		m_padDirX = dx;
+		m_padDirY = dy;
+		m_padRepeat = 0.f;
+		if (dx == 0 && dy == 0)
+			m_padResync = false;
+		return false;
+	}
+	const bool changedDir = dx != m_padDirX || dy != m_padDirY;
+	m_padDirX = dx;
+	m_padDirY = dy;
+	if (dx == 0 && dy == 0)
+		m_padRepeat = 0.f;
+	const bool move = (dx != 0 || dy != 0) && (changedDir || (m_padRepeat -= dt) <= 0.f);
+	if (move) {
+		if (changedDir)
+			m_padRepeat = 0.32f;
+		else
+			m_padRepeat = 0.12f;
+		// Un curseur ou une liste au focus se règle horizontalement avant de déplacer le focus.
+		if (m_focus && dy == 0 && dx != 0) {
+			const WidgetKind kind = KindOf(*m_focus);
+			if (kind == WidgetKind::Slider || kind == WidgetKind::Knob || kind == WidgetKind::SpinBox) {
+				Node &f = *m_focus;
+				const float span = f.valueMax - f.valueMin;
+				const float step = f.step > 0.f ? f.step : std::max(0.01f, span / 20.f);
+				const float value = std::clamp(f.value + float(dx) * step, f.valueMin, f.valueMax);
+				if (value != f.value) {
+					f.value = value;
+					if (f.onChanged)
+						f.onChanged(value);
+				}
+				return true;
+			}
+			if (kind == WidgetKind::ComboBox && !m_focus->options.empty()) {
+				Node &f = *m_focus;
+				const int next = std::clamp(f.selectedIndex + dx, 0, int(f.options.size()) - 1);
+				if (next != f.selectedIndex) {
+					f.selectedIndex = next;
+					if (f.onIndexChanged)
+						f.onIndexChanged(next);
+				}
+				return true;
+			}
+		}
+		std::vector<Node *> order;
+		CollectVisibleFocusable(*m_root, order);
+		if (!order.empty()) {
+			const auto centerOf = [](Node *n) { return sdl3::FPoint{n->bounds.x + n->bounds.w * 0.5f, n->bounds.y + n->bounds.h * 0.5f}; };
+			if (!m_focus || std::find(order.begin(), order.end(), m_focus) == order.end()) {
+				m_focus = order.front();
+			} else {
+				const sdl3::FPoint from = centerOf(m_focus);
+				Node *best = nullptr;
+				float bestScore = 1e30f;
+				for (Node *candidate : order) {
+					if (candidate == m_focus)
+						continue;
+					const sdl3::FPoint to = centerOf(candidate);
+					const float vx = to.x - from.x, vy = to.y - from.y;
+					const float along = vx * float(dx) + vy * float(dy);
+					if (along <= 1.f)
+						continue;
+					const float aside = std::abs(vx * float(dy) - vy * float(dx));
+					const float score = along + aside * 2.5f;
+					if (score < bestScore) {
+						bestScore = score;
+						best = candidate;
+					}
+				}
+				if (best)
+					m_focus = best;
+			}
+			if (m_focus)
+				(void)Reveal(*m_focus);
+		}
+	}
+	// A / Croix : valider le widget au focus ; B / Cercle est laissé à l'écran (retour).
+	if (m_events->GamepadButton(SDL_GAMEPAD_BUTTON_SOUTH).IsJustPressed() && !m_blocked) {
+		if (!m_focus || !m_focus->IsVisible()) {
+			std::vector<Node *> order;
+			CollectVisibleFocusable(*m_root, order);
+			if (!order.empty()) {
+				m_focus = order.front();
+				return true;
+			}
+		}
+		(void)ActivateFocused();
+	}
+	return false;
 }
 
 bool Ui::OpenMenu(std::string_view id, sdl3::FPoint at) {
@@ -4552,6 +4705,10 @@ void Ui::Present(float dt, const sdl3::FRect &viewport) {
 			m_hovered->onMouseEnter();
 		m_prevHovered = m_hovered;
 	}
+
+	// 1a. Manette : la croix ou le stick gauche déplace le focus, A valide.
+	if (!m_blocked && !m_gamepadBlocked && m_events)
+		(void)GamepadNavigate(dt);
 
 	// 1bis. Cycle de focus clavier (Tab / Maj+Tab) puis saisie de texte. Un widget au focus
 	// qui écoute les touches (`OnKeyEvent`) reçoit Tab lui-même (complétion de console, éditeur…).

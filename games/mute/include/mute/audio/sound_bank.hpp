@@ -28,6 +28,7 @@ enum class SoundId : uint8_t {
 	// Chocs puis bris, dans l'ordre de `SurfaceMaterial`.
 	ImpactGlass, ImpactCeramic, ImpactMetal, ImpactElectronics, ImpactWood, ImpactPlastic, ImpactFabric, ImpactConcrete,
 	BreakGlass, BreakCeramic, BreakMetal, BreakElectronics, BreakWood, BreakPlastic, BreakFabric, BreakConcrete,
+	ImpactPaper, BreakPaper,
 	Crack,
 	DoorCreakWood, DoorCreakSteel, DoorClose, DoorSlam, RubbleHit, RubbleFall,
 	// Créatures, dans l'ordre de `Species`.
@@ -41,7 +42,8 @@ enum class SoundId : uint8_t {
 	Machine, Hum, Drip, Engine, ///< boucles ; `Engine` : le camion, entendu de la caisse
 	FarGroan, FarBang, FarCreak, ///< vie lointaine du bâtiment
 	Rattle, ///< cahot : la caisse et son chargement tressautent
-	SlideGlass, SlideCeramic, SlideMetal, SlideElectronics, SlideWood, SlidePlastic, SlideFabric, SlideConcrete,
+	SlideGlass, SlideCeramic, SlideMetal, SlideElectronics, SlideWood, SlidePlastic, SlideFabric, SlideConcrete, SlidePaper,
+	PhoneTone, PhoneHangup,
 	// Meubles : ouverture puis fermeture, dans l'ordre de `FurnitureSound`.
 	CabinetOpenWood, CabinetOpenMetal, CabinetOpenGlass, FridgeOpen, DrawerOpenWood, DrawerOpenMetal,
 	CabinetShutWood, CabinetShutMetal, CabinetShutGlass, FridgeShut, DrawerShutWood, DrawerShutMetal,
@@ -70,10 +72,13 @@ constexpr SoundId ImpactSound(SurfaceMaterial material) noexcept {
 	case SurfaceMaterial::Plastic: return SoundId::ImpactPlastic;
 	case SurfaceMaterial::Fabric: return SoundId::ImpactFabric;
 	case SurfaceMaterial::Concrete: return SoundId::ImpactConcrete;
+	case SurfaceMaterial::Paper: return SoundId::ImpactPaper;
 	default: return SoundId::ImpactCeramic;
 	}
 }
 constexpr SoundId BreakSound(SurfaceMaterial material) noexcept {
+	if (material == SurfaceMaterial::Paper)
+		return SoundId::BreakPaper;
 	return SoundId(uint8_t(ImpactSound(material)) + uint8_t(SoundId::BreakGlass) - uint8_t(SoundId::ImpactGlass));
 }
 constexpr SoundId SlideSound(SurfaceMaterial material) noexcept {
@@ -86,6 +91,7 @@ constexpr SoundId SlideSound(SurfaceMaterial material) noexcept {
 	case SurfaceMaterial::Plastic: return SoundId::SlidePlastic;
 	case SurfaceMaterial::Fabric: return SoundId::SlideFabric;
 	case SurfaceMaterial::Concrete: return SoundId::SlideConcrete;
+	case SurfaceMaterial::Paper: return SoundId::SlidePaper;
 	default: return SoundId::SlideCeramic;
 	}
 }

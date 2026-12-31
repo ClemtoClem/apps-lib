@@ -27,6 +27,17 @@ constexpr std::array<ItemDefinition, size_t(ItemKind::Count)> kItems = {{
 	{ItemKind::Specimen, "specimen", "mute.item.specimen", 1350, 3.2f, 1.0f, SurfaceMaterial::Glass, {0.16f, 0.3f, 0.16f}, 0x86e0a0},
 	{ItemKind::Toolbox, "toolbox", "mute.item.toolbox", 340, 9.0f, 0.1f, SurfaceMaterial::Metal, {0.3f, 0.16f, 0.15f}, 0xb03a2a},
 	{ItemKind::RubberDuck, "rubber_duck", "mute.item.rubber_duck", 120, 0.25f, 0.0f, SurfaceMaterial::Plastic, {0.14f, 0.13f, 0.18f}, 0xf2c230},
+	{ItemKind::Cassette, "cassette", "mute.item.cassette", 80, 0.12f, 0.3f, SurfaceMaterial::Plastic, {0.10f, 0.018f, 0.065f}, 0x2a2f36},
+	{ItemKind::DVDBundle, "dvd_bundle", "mute.item.dvd_bundle", 75, 0.16f, 0.3f, SurfaceMaterial::Plastic, {0.14f, 0.022f, 0.10f}, 0x334455},
+	{ItemKind::StorageDisk, "storage_disk", "mute.item.storage_disk", 430, 0.55f, 0.65f, SurfaceMaterial::Electronics, {0.11f, 0.045f, 0.16f}, 0x4a5560},
+	{ItemKind::TVBox, "tv_box", "mute.item.tv_box", 360, 1.3f, 0.45f, SurfaceMaterial::Electronics, {0.16f, 0.055f, 0.12f}, 0x1f2328},
+	{ItemKind::DVDPlayer, "dvd_player", "mute.item.dvd_player", 470, 2.4f, 0.55f, SurfaceMaterial::Electronics, {0.26f, 0.055f, 0.22f}, 0x202428},
+	{ItemKind::BookPristine, "book_pristine", "mute.item.book_pristine", 280, 0.65f, 0.9f, SurfaceMaterial::Paper, {0.13f, 0.025f, 0.18f}, 0x7a3f2a},
+	{ItemKind::BookDamaged, "book_damaged", "mute.item.book_damaged", 0, 0.65f, 0.4f, SurfaceMaterial::Paper, {0.13f, 0.025f, 0.18f}, 0x4d3a2f},
+	{ItemKind::CordedPhone, "corded_phone", "mute.item.corded_phone", 140, 1.4f, 0.55f, SurfaceMaterial::Plastic, {0.12f, 0.05f, 0.11f}, 0x2e2e2e},
+	{ItemKind::Television, "television", "mute.item.television", 720, 8.0f, 0.8f, SurfaceMaterial::Electronics, {0.55f, 0.35f, 0.12f}, 0x161a1e},
+	{ItemKind::ToolChest, "tool_chest", "mute.item.tool_chest", 220, 4.5f, 0.15f, SurfaceMaterial::Metal, {0.34f, 0.18f, 0.20f}, 0xb03a2a},
+	{ItemKind::Paper, "paper", "mute.item.paper", 8, 0.02f, 0.05f, SurfaceMaterial::Paper, {0.11f, 0.02f, 0.15f}, 0xe8e0cc},
 	{ItemKind::Wrench, "wrench", "mute.item.wrench", 0, 1.1f, 0.f, SurfaceMaterial::Metal, {0.17f, 0.025f, 0.05f}, 0x8d9399},
 	{ItemKind::Screwdriver, "screwdriver", "mute.item.screwdriver", 0, 0.25f, 0.f, SurfaceMaterial::Metal, {0.14f, 0.025f, 0.025f}, 0xc8402c},
 	{ItemKind::Fuse, "fuse", "mute.item.fuse", 0, 0.15f, 0.f, SurfaceMaterial::Ceramic, {0.07f, 0.03f, 0.03f}, 0xe6ddc4},
@@ -90,8 +101,30 @@ ItemKind ItemKindFromName(std::string_view name) {
 		return ItemKind::Specimen;
 	if (has("RubberDuck") || has("Duck"))
 		return ItemKind::RubberDuck;
+	if (has("ToolChest"))
+		return ItemKind::ToolChest;
 	if (has("Toolbox"))
 		return ItemKind::Toolbox;
+	if (has("Cassette"))
+		return ItemKind::Cassette;
+	if (has("DVDBundle") || has("DVDCase"))
+		return ItemKind::DVDBundle;
+	if (has("StorageDisk"))
+		return ItemKind::StorageDisk;
+	if (has("TVBox") || has("TvBox"))
+		return ItemKind::TVBox;
+	if (has("DVDPlayer"))
+		return ItemKind::DVDPlayer;
+	if (has("BookPristine"))
+		return ItemKind::BookPristine;
+	if (has("BookDamaged"))
+		return ItemKind::BookDamaged;
+	if (has("CordedPhone") || has("Phone"))
+		return ItemKind::CordedPhone;
+	if (has("Television"))
+		return ItemKind::Television;
+	if (has("Paper"))
+		return ItemKind::Paper;
 	return ItemKind::Vase;
 }
 
@@ -105,6 +138,7 @@ const char *SurfaceMaterialId(SurfaceMaterial material) {
 	case SurfaceMaterial::Plastic: return "plastic";
 	case SurfaceMaterial::Fabric: return "fabric";
 	case SurfaceMaterial::Concrete: return "concrete";
+	case SurfaceMaterial::Paper: return "paper";
 	default: return "ceramic";
 	}
 }
@@ -126,6 +160,7 @@ float SurfaceBaseDb(SurfaceMaterial material) {
 	case SurfaceMaterial::Plastic: return 68.f;
 	case SurfaceMaterial::Fabric: return 56.f;
 	case SurfaceMaterial::Concrete: return 80.f;
+	case SurfaceMaterial::Paper: return 58.f;
 	default: return 75.f;
 	}
 }
@@ -140,6 +175,7 @@ float SurfaceLowPassHz(SurfaceMaterial material) {
 	case SurfaceMaterial::Plastic: return 3800.f;
 	case SurfaceMaterial::Fabric: return 1800.f;
 	case SurfaceMaterial::Concrete: return 5200.f;
+	case SurfaceMaterial::Paper: return 3600.f;
 	default: return 8000.f;
 	}
 }
@@ -154,6 +190,7 @@ float ImpactSafeSpeed(SurfaceMaterial material) {
 	case SurfaceMaterial::Plastic: return 4.8f;
 	case SurfaceMaterial::Fabric: return 4.0f;
 	case SurfaceMaterial::Concrete: return 2.4f;
+	case SurfaceMaterial::Paper: return 5.0f;
 	default: return 2.f;
 	}
 }
@@ -179,6 +216,7 @@ float ContactDamage(float speed, float fragility, SurfaceMaterial object, Surfac
 	case SurfaceMaterial::Plastic: factor = 0.78f; break;
 	case SurfaceMaterial::Electronics: factor = 0.9f; break;
 	case SurfaceMaterial::Fabric: factor = 0.5f; break;
+	case SurfaceMaterial::Paper: factor = 0.55f; break;
 	default: break;
 	}
 	return ImpactDamage(speed, fragility, object) * factor;
@@ -209,6 +247,7 @@ float ContactNoiseDb(float speed, float massKg, SurfaceMaterial object, SurfaceM
 	case SurfaceMaterial::Plastic: offset = -2.f; break;
 	case SurfaceMaterial::Fabric: offset = -11.f; break;
 	case SurfaceMaterial::Concrete: offset = 3.f; break;
+	case SurfaceMaterial::Paper: offset = -6.f; break;
 	default: break;
 	}
 	// Deux métaux qui se rencontrent sonnent : le métal glissé sur le métal est le cas le plus bruyant.
@@ -232,6 +271,7 @@ float ContactLowPassHz(SurfaceMaterial object, SurfaceMaterial surface) noexcept
 	case SurfaceMaterial::Plastic: hz = std::min(hz, 6000.f); break;
 	case SurfaceMaterial::Concrete: hz = std::min(hz, 7000.f); break;
 	case SurfaceMaterial::Metal: hz = std::min(hz, 12000.f); break;
+	case SurfaceMaterial::Paper: hz = std::min(hz, 3800.f); break;
 	default: break;
 	}
 	return hz;
