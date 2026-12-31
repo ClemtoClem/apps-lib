@@ -84,6 +84,76 @@ Idées d'ajout :
 - Réactiver un ascenseur pour atteindre un étage autrement inaccessible.
 - Réparer un système hydraulique afin de vider l’eau accumulée dans une pièce, permettant ainsi d’accéder à cette zone, puis à d’autres parties de la carte auparavant inaccessibles.
 
-[-] Mettre à jour les modèles 3D de l’environnement afin que tout élément doté de portes — comme des meubles, des casiers, des commodes ou des armoires électriques — puisse être ouvert. Des objets peuvent y être dissimulés.
+Les boites à outils que l'on trouve peuvent permettre de trouver et stocker des ouitls. Une boites à outils peut trasporter jusqu'à 20 outils, mais son poids augmente plus elle contient d'outils. Comme les boites à outils peuvent aussi être vendues, créer un zone explicite comme une plaforme avec une animation pour réccupérer les objets du chariot et un bouton pour activer cette récuppération. Tout les objets qui ne sont pas sur cette plateforme ne seront pas vendus.
 
-[-] Ajuster la physique du chariot : plus il est chargé, plus il demande d’efforts pour être mis en mouvement et plus il devient difficile à arrêter. Les objets placés dans le chariot sont en équilibre instable et peuvent bouger ou tomber. Les collisions et la chute d’objets génèrent des sons. Selon la nature de l’objet, une chute peut entraîner une perte de valeur ou une casse (par exemple, un canard en plastique restera intact, tandis qu’un vase en porcelaine se brisera sous l’effet d’un choc violent). Le son produit lorsqu’un objet est posé au sol — ou glissé sur une surface — varie en fonction du matériau de l’objet lui-même et de celui de la surface avec laquelle il entre en contact. Retirer un objet d’un casier métallique peut générer du bruit si l’action n’est pas effectuée avec précaution, et risque même d’endommager l’objet. Faire glisser un objet métallique sur une surface métallique produit un bruit important. Créer des effets sonores (SFX) spécifiques pour chaque type de matériau.
+Créer une nouvelle catégorie d'objets : **`ToolKind`** (ou enrichir `ItemKind`), avec des propriétés spécifiques :
+
+- **Type** : `Wrench` (clé), `Screwdriver` (tournevis), `Fuse` (fusible), `Wire` (fil), `ValveKey` (clé de vanne), `Multimeter` (multimètre), `Plunger` (ventouse), etc.
+- **Encombrement** : 1 emplacement par outil (le robot peut en porter jusqu'à 4).
+- **Durabilité** (optionnelle) : chaque utilisation consomme 1 point ; à 0, l'outil devient inutilisable (ou doit être réparé).
+- **Affichage** : icône dans le HUD (via `graphics.ui`), nom et état.
+
+**Stockage par le robot** : ajouter un champ `std::array<ToolSlot, 4> tools` dans `PlayerC`. Les outils ne sont pas des objets physiques lourds ; ils sont « rangés » et n'affectent pas la vitesse. Un appui sur une touche (par exemple `1`–`4`) permet de sélectionner l'outil actif.
+
+**Dépôt et transmission** : un outil peut être déposé au sol (touche dédiée) et pris par un autre joueur avec `E`, exactement comme un objet normal. Il peut aussi être « donné » directement à un coéquipier à proximité (appui maintenu sur `E` en visant un allié).
+
+**Chute en cas de heurt** : si le robot est percuté (par un autre robot, un objet lancé ou une créature), appliquer un **jet de sauvegarde** basé sur l'impulsion du choc. En cas d'échec, un outil aléatoire tombe au sol avec une petite vélocité, déclenchant un événement sonore (`SimEvent::Type::Drop` avec un niveau dB proportionnel au matériau de l'outil). L'outil peut rouler un peu avant de s'arrêter, comme le prévoit votre idée.
+
+Casiers métalliques et génération d'outils
+
+- Les `Locker` existants sont déjà des compartiments ouvrables. Les placer dans la **zone sécurisée du camion** (le `Truck` est déjà un prop) et y pré-générer 2 à 4 outils au début de la mission, selon la difficulté et le nombre de joueurs.
+- L'ouverture du casier suit la logique existante (`E` pour ouvrir le compartiment).
+- Pour éviter la frustration, garantir que chaque type d'outil nécessaire à une réparation est disponible en au moins un exemplaire dans la zone sécurisée (ou dans des casiers disséminés).
+
+Systèmes réparables et effets
+
+Transformer certains `PropKind` en **« systèmes réparables »** avec une structure de données dédiée (`RepairableSystem`) :
+
+| Champ | Description |
+|---|---|
+| `systemType` | `Hydraulic`, `Electrical`, `Electronic` |
+| `requiredTools` | Liste d'outils requis (ex. `ValveKey` + `Wrench` pour l'hydraulique ; `Screwdriver` + `Fuse` pour l'électrique ; `Multimeter` + `Wire` pour l'électronique) |
+| `repairDuration` | Durée de l'interaction prolongée (ex. 3–5 s) |
+| `effect` | Effet à déclencher : `OpenElevator`, `DrainWater`, `UnlockDoor`, `RestorePower`… |
+| `noiseLevel` | Bruit émis pendant la réparation (pour attirer les créatures) |
+
+**Interaction** : lorsque le joueur vise le système avec l'outil requis sélectionné et maintient `E`, une barre de progression s'affiche. À la fin, l'effet est appliqué et un `SimEvent::Type::Repair` est émis.
+
+**Effets concrets** :
+
+- **Ascenseur** : le système réparé active un `Elevator` (entité cinématique) qui se déplace entre les étages. Cela peut être implémenté en modifiant la position de la plateforme et en mettant à jour la navigation (`nav`).
+- **Vidange d'eau** : une `WaterVolume` (volume d'eau) est supprimée ou abaissée, ce qui libère le passage. Cela peut être un simple changement d'état dans le niveau (`level`) et une mise à jour des collisions.
+- **Déverrouillage de porte** : un `Door` passe de `locked` à `unlocked`.
+
+Équilibrage et considérations de gameplay
+
+- **Limite de 4 outils** : cela force des choix et de la coordination (un joueur peut être le « technicien » qui porte les outils, mais il devient vulnérable aux chutes).
+- **Usure** : chaque réparation consomme l'outil (ou le dégrade). Les outils deviennent des ressources rares, ce qui incite à l'exploration.
+- **Bruit** : réparer un système émet du bruit (cliquetis, grincements), ce qui peut attirer les créatures — un risque à gérer.
+- **Chute d'outil** : le bruit de la chute peut alerter les créatures, créant un moment de tension.
+- **Dépendances** : certains systèmes peuvent nécessiter une séquence (réparer l'électrique pour alimenter la pompe hydraulique, puis réparer la pompe pour vider l'eau). Cela crée des puzzles coopératifs.
+- **Multijoueur** : la transmission d'outils encourage la communication et la coordination. Le serveur autoritaire doit valider les réparations pour éviter les triches.
+
+- **Usine (centrale électrique)** : un `ElectricCabinet` (armoire électrique) est en panne. Il faut un `Screwdriver` et un `Fuse` pour le réparer. Une fois réparé, l'ascenseur de service s'active, permettant d'accéder au sous-sol.
+- **Station d'épuration** : un `Pump` (pompe) est bloqué. Il faut une `ValveKey` et une `Wrench`. La réparation déclenche la vidange d'une pièce inondée, ouvrant l'accès à une zone contenant des objets de valeur.
+- **Centre de recherche** : un `ServerRack` (baie serveur) nécessite un `Multimeter` et un `Wire` pour être réparé, ce qui déverrouille une porte de sécurité.
+
+1. Un **inventaire d'outils** par joueur (max 4) avec dépôt, transmission et chute.
+2. Des **casiers** dans la zone sécurisée générant les outils.
+3. Des **systèmes réparables** parmi les props existants (`Generator`, `Pump`, etc.) avec des prérequis d'outils et des effets de déblocage.
+4. La **synchronisation réseau** de ces nouveaux états.
+
+Cette mécanique renforce la coopération, le risque lié au bruit et l'exploration, tout en restant fidèle à l'esprit de MUTE (horreur, discrétion, extraction).
+
+[x] Mettre à jour les modèles 3D de l’environnement afin que tout élément doté de portes — comme des meubles, des casiers, des commodes ou des armoires électriques — puisse être ouvert. Des objets peuvent y être dissimulés.
+
+[x] Ajuster la physique du chariot : plus il est chargé, plus il demande d’efforts pour être mis en mouvement et plus il devient difficile à arrêter. Les objets placés dans le chariot sont en équilibre instable et peuvent bouger ou tomber. Les collisions et la chute d’objets génèrent des sons. Selon la nature de l’objet, une chute peut entraîner une perte de valeur ou une casse (par exemple, un canard en plastique restera intact, tandis qu’un vase en porcelaine se brisera sous l’effet d’un choc violent). Le son produit lorsqu’un objet est posé au sol — ou glissé sur une surface — varie en fonction du matériau de l’objet lui-même et de celui de la surface avec laquelle il entre en contact. Retirer un objet d’un casier métallique peut générer du bruit si l’action n’est pas effectuée avec précaution, et risque même d’endommager l’objet. Faire glisser un objet métallique sur une surface métallique produit un bruit important. Créer des effets sonores (SFX) spécifiques pour chaque type de matériau.
+
+[ ] Ajouter des cabines téléphonique qui permettent d'appeler une autre cabine téléphonique positionnée sur la map afin de pouvoir communiquer avec un autre joueur sur des map qui sont trop grande.
+La sonnerie du téléphone peut attirer les créatures. Les cabines téléphonique ont une porte qui ce ferme, ce qui permet de ce protéger des créatures.
+
+[ ] Le réseau filaire des cabines peut-être défectueux, avec des outils il est possible de réparer un boitier relais qui relie les cabines téléphonique.
+
+[ ] Choisir la taille de la map: Petite (taille actuelle) (durée de jeu: 20 min + 5 min en solo en mode normal), Moyenne (durée de jeu: 40 min + 10 min en solo en mode normal), Grande (durée de jeu: 1h20 + 20 min en solo en mode normal). Le nombre d'étages peut varier aléatoirement en fonction de la taille de la map.
+
+[ ] Customiser son robot (couleur du capot, modif, couleur de la lumière)

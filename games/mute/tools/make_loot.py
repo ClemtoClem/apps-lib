@@ -256,6 +256,90 @@ def _(m):
     m.mat("PaintYellow").box((0, 0.12, 0.131), (0.22, 0.04, 0.004))
 
 
+@loot("wrench")
+def _(m):
+    # Clé à molette, couchée : manche, mâchoire fixe, mâchoire mobile.
+    m.mat("Steel").box((-0.035, 0.022, 0), (0.22, 0.016, 0.03), 0.006)
+    m.box((0.098, 0.023, 0.0), (0.06, 0.03, 0.06), 0.012)
+    with m.at((0.128, 0.023, 0.026), ry=-18):
+        m.box((0.008, 0, 0), (0.062, 0.028, 0.022), 0.006)
+    m.mat("DarkSteel")
+    with m.at((0.128, 0.023, -0.022), ry=-10):
+        m.box((0.006, 0, 0), (0.05, 0.024, 0.02), 0.005)
+    m.cylinder((0.098, 0.023, -0.008), (0.098, 0.023, 0.014), 0.0165, n=12)
+    m.mat("PaintRed").box((-0.09, 0.022, 0), (0.12, 0.021, 0.035), 0.007)
+    m.mat("DarkSteel").cylinder((-0.158, 0.014, 0), (-0.158, 0.03, 0), 0.013, n=12)
+
+
+@loot("screwdriver")
+def _(m):
+    m.mat("PaintRed")
+    with m.at((-0.138, 0.025, 0), rz=-90):
+        m.lathe([(0.012, 0), (0.021, 0.008), (0.022, 0.05), (0.017, 0.075), (0.021, 0.098), (0.012, 0.108)], 12)
+    m.mat("PaintYellow")
+    with m.at((-0.14, 0.025, 0), rz=-90):
+        m.lathe([(0.0125, -0.0005), (0.0128, 0.003), (0, 0.003)], 12)
+    m.mat("Steel").cylinder((-0.032, 0.025, 0), (0.115, 0.025, 0), 0.0045, n=8).box((0.126, 0.025, 0), (0.026, 0.003, 0.011), 0.001)
+
+
+@loot("fuse")
+def _(m):
+    # Fusible à couteaux : corps de porcelaine, deux capuchons, deux lames.
+    m.mat("Porcelain").cylinder((-0.034, 0.03, 0), (0.034, 0.03, 0), 0.026, n=18)
+    m.mat("Brass")
+    for s in (-1, 1):
+        m.cylinder((s * 0.03, 0.03, 0), (s * 0.05, 0.03, 0), 0.029, n=18, bevel=0.003).box((s * 0.06, 0.03, 0), (0.022, 0.034, 0.005), 0.001)
+    m.mat("PaintBlue").cylinder((-0.012, 0.03, 0), (0.012, 0.03, 0), 0.0265, n=18)
+
+
+@loot("wire")
+def _(m):
+    # Rouleau de fil : quelques spires décalées, liées par un collier, un bout dénudé.
+    m.mat("PaintRed")
+    for k in range(6):
+        r, y = 0.085 + 0.008 * (k % 3), 0.012 + 0.0095 * k
+        loop = [(r * math.cos(a * math.tau / 20 + k), y, r * math.sin(a * math.tau / 20 + k)) for a in range(21)]
+        m.tube(loop, 0.0062, 6)
+    m.mat("PaintBlue")
+    for k in range(2):
+        r, y = 0.078, 0.02 + 0.026 * k
+        m.tube([(r * math.cos(a * math.tau / 20), y, r * math.sin(a * math.tau / 20)) for a in range(21)], 0.0062, 6)
+    m.mat("Plastic").box((0.089, 0.036, 0), (0.038, 0.066, 0.014), 0.004).box((-0.089, 0.036, 0), (0.038, 0.066, 0.014), 0.004)
+    m.mat("Brass").tube([(0.03, 0.066, 0.086), (0.0, 0.066, 0.07), (-0.02, 0.064, 0.05)], 0.0035, 5)
+
+
+@loot("valve_key")
+def _(m):
+    # Clé de vanne : une barre, un carré femelle, une poignée en T.
+    m.mat("PaintRed").cylinder((-0.16, 0.03, 0), (0.14, 0.03, 0), 0.013, n=10)
+    m.cylinder((-0.17, 0.03, -0.095), (-0.17, 0.03, 0.095), 0.0125, n=10)
+    m.mat("Rubber")
+    for s in (-1, 1):
+        m.cylinder((-0.17, 0.03, s * 0.045), (-0.17, 0.03, s * 0.098), 0.017, n=10, bevel=0.004)
+    m.mat("DarkSteel").box((0.16, 0.03, 0), (0.055, 0.052, 0.052), 0.008)
+    m.mat("Rubber").box((0.1885, 0.03, 0), (0.002, 0.026, 0.026))
+
+
+@loot("multimeter")
+def _(m):
+    m.mat("PaintYellow").box((0, 0.024, 0), (0.115, 0.044, 0.19), 0.014)
+    m.mat("Plastic").box((0, 0.045, 0.0), (0.094, 0.008, 0.17), 0.003)
+    m.mat("Screen").box((0, 0.0498, -0.048), (0.076, 0.002, 0.044))
+    m.mat("DarkSteel").cylinder((0, 0.048, 0.022), (0, 0.056, 0.022), 0.026, n=18)
+    m.mat("PaintWhite").box((0, 0.0568, 0.01), (0.005, 0.002, 0.022))
+    for x, mat in ((-0.025, "PaintRed"), (0.025, "Rubber")):
+        m.mat(mat).cylinder((x, 0.047, 0.07), (x, 0.055, 0.07), 0.008, n=10)
+        m.tube([(x, 0.056, 0.07), (x * 1.6, 0.058, 0.088), (x * 2.35, 0.03, 0.08), (x * 2.38, 0.012, 0.0), (x * 2.3, 0.012, -0.07)], 0.0035, 5)
+
+
+@loot("plunger")
+def _(m):
+    m.mat("Pine").cylinder((-0.19, 0.045, 0), (0.09, 0.062, 0), 0.0125, n=10, bevel=0.004)
+    m.mat("PaintRed")
+    with m.at((0.08, 0.063, 0), rz=-90):
+        m.lathe([(0.018, 0), (0.024, 0.012), (0.034, 0.03), (0.058, 0.06), (0.064, 0.09), (0.062, 0.118), (0.055, 0.116), (0.05, 0.085), (0, 0.05)], 22)
+
+
 def main():
     with Sandbox() as sandbox:
         sandbox.new_project("loot")

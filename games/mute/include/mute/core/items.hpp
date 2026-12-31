@@ -1,8 +1,9 @@
 #pragma once
 /**
  * @file items.hpp
- * @brief Catalogue des objets extractibles fragiles : valeur, masse, fragilité, matériau
- *        acoustique et formules de dégâts / valeur courante.
+ * @brief Catalogue des objets : ceux qu'on vient extraire, fragiles et précieux, puis les outils de
+ *        réparation, sans valeur mais qui s'usent. Masse, fragilité, matériau acoustique, formules de
+ *        dégâts et de valeur courante.
  */
 #include <cstdint>
 #include <string_view>
@@ -11,7 +12,20 @@
 
 namespace mute {
 
-enum class ItemKind : uint8_t { Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, RubberDuck, Count };
+enum class ItemKind : uint8_t {
+	Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, RubberDuck,
+	// Outils : un robot en porte quatre, à part de ce qu'il tient dans les bras.
+	Wrench, Screwdriver, Fuse, Wire, ValveKey, Multimeter, Plunger,
+	Count,
+};
+inline constexpr int kTreasureKinds = int(ItemKind::Wrench); ///< objets à extraire : les premiers de la liste
+inline constexpr size_t kToolSlots = 4;						 ///< outils qu'un robot porte sur lui
+inline constexpr size_t kToolboxSlots = 20;					 ///< outils que contient une boîte
+[[nodiscard]] constexpr bool IsTool(ItemKind kind) noexcept { return int(kind) >= kTreasureKinds && kind != ItemKind::Count; }
+/// Réparations qu'un outil supporte ; 0 pour les autres objets.
+[[nodiscard]] int ToolUses(ItemKind kind) noexcept;
+/// Fusible, fil : il reste dans la machine. Les autres outils s'usent et finissent par casser.
+[[nodiscard]] constexpr bool Consumable(ItemKind kind) noexcept { return kind == ItemKind::Fuse || kind == ItemKind::Wire; }
 
 /// Matériau acoustique (choisit le son d'impact, le niveau de bruit et le passe-bas).
 /// Les cinq premières valeurs gardent leur rang dans les instantanés réseau.

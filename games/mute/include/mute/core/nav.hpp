@@ -4,7 +4,7 @@
  * @brief Grille de navigation à étages (A*) des créatures : cellules de 0,5 m par étage, chacune
  *        avec sa hauteur de sol. Un escalier est une suite de cellules dont la hauteur monte ; deux
  *        cellules voisines communiquent si leur dénivelé reste franchissable, y compris d'un
- *        étage à l'autre. Les gravats ferment des cellules tant qu'ils ne sont pas dégagés ; un meuble
+ *        étage à l'autre. Les gravats, et les installations en panne, ferment des cellules tant qu'ils ne sont pas dégagés ; un meuble
  *        déplaçable occupe les siennes (`crowd`) et une porte qu'il bloque est barrée (`SetBarred`).
  */
 #include <cstdint>
@@ -27,6 +27,7 @@ public:
 		uint16_t rubble = 0;  ///< gravats qui bouchent la cellule tant qu'ils ne sont pas dégagés
 		uint8_t crowd = 0;	  ///< blocs de meubles déplaçables qui l'occupent
 		bool sealed = false;  ///< libre, mais enfermée par des meubles : personne n'y va
+		bool shaft = false;	  ///< gaine d'un monte-charge : communique avec la même cellule de l'étage voisin
 	};
 	struct Ref {
 		int storey = 0, x = 0, z = 0;

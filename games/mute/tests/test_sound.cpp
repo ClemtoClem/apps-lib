@@ -76,7 +76,7 @@ TEST(SoundBank, EverySoundIsCleanAndLoopsJoin) {
 			CHECK(finite);
 			CHECK_LT(top, 0.92f);
 			// Matières et meubles sont en plus ramenés à un niveau moyen commun.
-			const bool evened = (id >= SoundId::ImpactGlass && id <= SoundId::BreakConcrete) || (id >= SoundId::SlideGlass && id <= SoundId::DrawerShutMetal);
+			const bool evened = (id >= SoundId::ImpactGlass && id <= SoundId::BreakConcrete) || id >= SoundId::SlideGlass;
 			CHECK_GT(top, evened ? 0.2f : 0.88f);
 			CHECK(std::abs(sum / double(data.size())) < 0.06); // pas de composante continue
 			if (IsLoop(id)) { // le raccord ne saute pas plus que le signal lui-même

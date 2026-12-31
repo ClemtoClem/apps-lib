@@ -476,7 +476,7 @@ WidgetBuilder Transit(Shell &s) {
 		ui::Text("mute.map." + id + ".brief").Class("dim").WordWrap(),
 		ui::Text("").Class("amber").BindText([&s] { return i18n::Fmt("mute.transit.quota", style::Number(s.missionState.quota)); }),
 		std::move(line),
-		ui::Row().AlignItems(ui::Align::Center).Children({Dim(std::format("mute.tip.{}", s.mission.seed % 10u)).WordWrap().Grow().MinWidth(0.f)}),
+		ui::Row().AlignItems(ui::Align::Center).Children({Dim(std::format("mute.tip.{}", s.mission.seed % 14u)).WordWrap().Grow().MinWidth(0.f)}),
 	});
 	if (s.Leads())
 		card.Child(ui::Row().Children({ui::Spacer(), ui::Button("mute.transit.skip").Id("arrive").OnClick([&s] { s.Do(Kind::Arrive); })}));
@@ -560,6 +560,8 @@ void Shell::SetPlan(const LevelData &site) {
 	storeys = 1;
 	float height = 0.f;
 	for (const Room &room : site.rooms) {
+		if (room.storey < 0) // les sous-sols se découvrent sur place
+			continue;
 		plan.push_back({room.box, room.storey, room.kind == RoomKind::Atrium || room.kind == RoomKind::Corridor || room.kind == RoomKind::Stairs, room.Contains(site.extractionCenter)});
 		storeys = std::max(storeys, room.storey + 1);
 		height = std::max(height, room.box.max.z - site.Bounds().min.z);

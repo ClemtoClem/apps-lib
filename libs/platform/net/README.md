@@ -55,7 +55,8 @@ host.Value()->SendVoice(voicePacket);                          // routé par pro
 
 - **Hôte qui ne joue pas** : avec `SessionConfig::hostPlays = false` (serveur dédié), l'hôte figure dans la
   liste avec `PeerInfo::playing` faux ; l'application ne lui donne pas de personnage.
-- **Version du protocole** : `kProtocolVersion` (5). Un client d'une autre version est refusé à la connexion.
+- **Version du protocole** : `kProtocolVersion` (6). Un client d'une autre version est refusé à la connexion.
+  Chaque joueur a `kPockets` (4) petits objets sur lui (`PlayerState::pockets`) et un emplacement actif (`slot`).
   Les évènements du monde portent aussi la matière de la surface touchée (`surface`).
   La mission passe par `kPhaseTransit` (trajet) entre le salon et l'arrivée.
 - **`lan.hpp`** : parties du réseau local. `lan::Announcer` diffuse une annonce par seconde (nom, détail,

@@ -65,7 +65,7 @@ void MissionSimulation::Impl::FitLoot() {
 		const int hidden = ContainerAt(spawn.container, spawn.compartment);
 		ItemKind best = ItemKind::Jewels;
 		float gap = 1e9f;
-		for (size_t k = 0; k < size_t(ItemKind::Count); ++k) {
+		for (size_t k = 0; k < size_t(kTreasureKinds); ++k) {
 			const ItemDefinition &def = ItemDef(ItemKind(k));
 			const float d = std::abs(float(def.baseValue) - float(was.baseValue));
 			if (Needed(def.kind) <= squad && std::max(def.half.x, def.half.z) <= std::max(was.half.x, was.half.z) + 0.06f && d < gap &&
@@ -86,7 +86,7 @@ void MissionSimulation::Impl::FitLoot() {
 bool MissionSimulation::Impl::Grab(uint16_t playerId, uint16_t itemId) {
 	PlayerC *p = Of<PlayerC>(players, playerId);
 	ItemC *ic = Of<ItemC>(items, itemId);
-	if (!Active() || !p || !ic || p->health <= 0.f || Busy(*p))
+	if (!Active() || !p || !ic || p->health <= 0.f || (Busy(*p) && !IsTool(ic->kind)))
 		return false;
 	const int needed = Needed(ic->kind);
 	const bool joins = ic->state == net::kItemHeld && needed > 1 && ic->carriers.size() < 4;
@@ -98,6 +98,8 @@ bool MissionSimulation::Impl::Grab(uint16_t playerId, uint16_t itemId) {
 	const FVector3 eye = Of<TransformC>(players, playerId)->position + FVector3{0.f, EyeHeight(*p), 0.f};
 	if (body.center.Distance(eye) > kInteractRange + body.half.Length())
 		return false;
+	if (IsTool(ic->kind))
+		return Pocket(playerId, itemId);
 	if (hidden) {
 		if (!TakeOut(playerId, itemId))
 			return false;
@@ -155,7 +157,7 @@ bool MissionSimulation::Impl::Drop(uint16_t playerId, bool throwIt, bool forced)
 	ic->soft = p->crouching && !throwIt && !forced;
 	const TransformC &t = *Of<TransformC>(players, playerId);
 	if (throwIt && Needed(ic->kind) == 1) {
-		body.velocity = LookDirection(t.yaw, t.pitch) * (5.5f / std::max(1.f, ItemDef(ic->kind).massKg * 0.12f)) + FVector3{0.f, 1.2f, 0.f};
+		body.velocity = LookDirection(t.yaw, t.pitch) * (5.5f / std::max(1.f, MassOf(*ic) * 0.12f)) + FVector3{0.f, 1.2f, 0.f};
 	}
 	else if (!forced) { // posé : la main accompagne l'objet jusqu'au sol
 		body.velocity *= 0.25f;
@@ -219,7 +221,7 @@ void MissionSimulation::Impl::CarryItems(float dt) {
 			continue;
 		}
 		// Un objet lourd suit avec retard : tourner vite le cogne contre les murs.
-		const float heavy = std::clamp(ItemDef(ic.kind).massKg / float(ic.carriers.size()) / 45.f, 0.f, 1.f);
+		const float heavy = std::clamp(MassOf(ic) / float(ic.carriers.size()) / 45.f, 0.f, 1.f);
 		FVector3 wish = delta * (12.f - 6.f * heavy);
 		if (const float len = wish.Length(), top = 8.f - 3.f * heavy; len > top)
 			wish *= top / len;
@@ -262,6 +264,7 @@ void MissionSimulation::Impl::Break(uint16_t itemId) {
 	ic.container = -1;
 	ic.wasAirborne = false;
 	body.enabled = false;
+	Spill(itemId, body.center);
 	const ItemDefinition &def = ItemDef(ic.kind);
 	++mission.brokenItems;
 	mission.brokenValue += def.baseValue;
@@ -286,6 +289,7 @@ void MissionSimulation::Impl::Extract(uint16_t itemId) {
 	ic.container = -1;
 	ic.wasAirborne = false;
 	body.enabled = false;
+	Spill(itemId, body.center); // les outils ne se vendent pas : ils restent sur la plateforme
 	mission.collected += value;
 	++mission.extractedItems;
 	if (PlayerC *p = Of<PlayerC>(players, ic.lastHolder)) {
@@ -302,9 +306,13 @@ void MissionSimulation::Impl::Extract(uint16_t itemId) {
 void MissionSimulation::Impl::UpdateItems(float dt) {
 	for (const auto &[id, entity] : items) {
 		ItemC &ic = *ecs.Get<ItemC>(entity);
-		if (ic.state == net::kItemBroken || ic.state == net::kItemExtracted || ic.state == net::kItemStored)
+		if (ic.state == net::kItemBroken || ic.state == net::kItemExtracted || ic.state == net::kItemStored || ic.state == net::kItemPocket || ic.state == net::kItemPacked)
 			continue;
 		physics::Body &body = physics.GetBody(ecs.Get<BodyC>(entity)->id);
+		if (body.center.y < -8.f && !level.playerSpawns.empty()) { // hors du monde : on le retrouve au camion
+			body.center = level.extractionCenter + FVector3{0.f, body.half.y + 0.1f, 0.f};
+			body.velocity = {};
+		}
 		ecs.Get<TransformC>(entity)->position = body.center;
 		if (ic.riding >= 0)
 			continue; // il suit le meuble (`SettleFurniture`)
@@ -377,13 +385,8 @@ void MissionSimulation::Impl::UpdateItems(float dt) {
 		}
 		// Lâché au-dessus du chariot : il tombe dedans.
 		if (ic.state == net::kItemWorld && ic.carriers.empty() && mission.elapsedSeconds > 0.5f && body.center.y > cart.position.y + 0.5f &&
-			std::find(body.touching.begin(), body.touching.end(), kCartUser) != body.touching.end() && ItemDef(ic.kind).massKg + cart.weight <= rules[Rule::CartLoad] && Store(id, 0))
+			std::find(body.touching.begin(), body.touching.end(), kCartUser) != body.touching.end() && !IsTool(ic.kind) && MassOf(ic) + cart.weight <= rules[Rule::CartLoad] && Store(id, 0))
 			continue;
-		// Posé dans la zone du camion : il est embarqué.
-		const bool resting = ic.state == net::kItemWorld && ic.carriers.empty() && level.InExtraction(body.center) && body.velocity.Length() < 0.6f;
-		ic.settle = resting ? ic.settle + dt : 0.f;
-		if (ic.settle > 0.4f)
-			Extract(id);
 	}
 }
 

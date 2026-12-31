@@ -17,8 +17,12 @@ using PartSink = std::function<void(const ModelMesh &mesh, const math::FMatrix4 
 
 class Rigs {
 public:
+	/// Repères où accrocher ce que porte un robot : paume droite, ceinture.
+	struct Grip {
+		math::FMatrix4 hand, belt;
+	};
 	/// Avance les cycles de marche ; à appeler une fois par image et par personnage.
-	void DrawRobot(const Model &model, const PlayerView &player, bool holding, float dt, const PartSink &sink);
+	Grip DrawRobot(const Model &model, const PlayerView &player, bool holding, float dt, const PartSink &sink);
 	/// Robot assis en `feet`, tourné vers `yaw` ; `sway` : ballottement du véhicule (rad).
 	static void DrawSeated(const Model &model, uint16_t id, const math::FVector3 &feet, float yaw, float time, float sway, const PartSink &sink);
 	void DrawMonster(const Model &model, const MonsterView &monster, float time, float dt, const PartSink &sink);

@@ -12,6 +12,7 @@ namespace {
 constexpr float kSprint = 1.56f, kCrouch = 0.5f; ///< par rapport à la marche
 constexpr float kRebootSeconds = 7.f;
 constexpr float kReviveSeconds = 3.f, kReviveRange = 2.4f;
+constexpr float kGiveSeconds = 0.6f;
 constexpr float kTapShare = 0.12f; ///< part de l'effort en deçà de laquelle l'appui était bref (0,36 s)
 
 } // namespace
@@ -79,6 +80,8 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	put(net::kPlayerRadio, in.Has(net::kInputRadio) && p.voice);
 	t.yaw = WrapAngle(in.yaw);
 	t.pitch = in.pitch;
+	p.slot = std::min<uint8_t>(in.slot, uint8_t(kToolSlots - 1));
+	p.momentum = body.velocity;
 	SetPosture(p, body, down || p.seat != 0 || p.nook >= 0 || in.Has(net::kInputCrouch));
 	put(net::kPlayerCrouching, p.crouching);
 	if (down) {
@@ -130,7 +133,7 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	else if (p.hauling >= 0 && size_t(p.hauling) < level.props.size())
 		speed *= HaulPace(p, t.position, wish);
 	if (const ItemC *held = Of<ItemC>(items, p.heldItem); held && held->state == net::kItemHeld) {
-		const float mass = ItemDef(held->kind).massKg / float(std::max(1, CarriersOf(p.heldItem)));
+		const float mass = MassOf(*held) / float(std::max(1, CarriersOf(p.heldItem)));
 		speed *= std::clamp(1.f - std::max(0.f, mass - 6.f) * rules.Of(RobotTrait::Strength) * 0.01f, 0.4f, 1.f);
 		if (mass > 20.f && moving)
 			effort += 4.f;
@@ -236,6 +239,7 @@ Aim MissionSimulation::Impl::AimFrom(uint16_t playerId) const {
 		if (!inside)
 			offer(Aim::Kind::Cart, behind ? kCartHandle : kCartBed, RayBox(from, way, {-0.45f, 0.05f, -0.74f}, {0.45f, busy || behind ? 1.f : 0.7f, 0.74f}));
 		AimAtContainers(eye, dir, wall, !busy, best);
+		AimAtMachines(playerId, eye, dir, !busy, best);
 	}
 	if (best.kind == Aim::Kind::None && wall) {
 		if (wall->user >= kDoorUser && wall->user < kRubbleUser)
@@ -297,6 +301,13 @@ void MissionSimulation::Impl::Interact(float dt) {
 			p.spent = held;
 			continue;
 		}
+		if (p.health > 0.f && p.input.Has(net::kInputLetGo) && (p.before & net::kInputLetGo) == 0)
+			(void)DropTool(id);
+		if (p.health > 0.f && moves)
+			if (const uint16_t box = BoxAtHand(id, AimFrom(id)); box != 0) {
+				(void)UseToolbox(id, box);
+				continue;
+			}
 		if (p.health > 0.f && moves && !Busy(p)) {
 			if (const Aim aim = AimFrom(id); aim.prop >= 0)
 				(void)Haul(id, size_t(aim.prop));
@@ -335,7 +346,22 @@ void MissionSimulation::Impl::Interact(float dt) {
 			}
 			continue;
 		}
+		if (aim.kind == Aim::Kind::Partner) { // tendre l'outil un instant : on ne le donne pas par mégarde
+			if (p.spent)
+				continue;
+			p.action += dt / kGiveSeconds;
+			if (p.action >= 1.f) {
+				p.action = 0.f;
+				p.spent = true;
+				(void)Give(id, aim.id);
+			}
+			continue;
+		}
 		p.action = 0.f;
+		if (aim.kind == Aim::Kind::System) {
+			Mend(id, aim.id, dt, pressed);
+			continue;
+		}
 		if (aim.kind == Aim::Kind::Rubble) {
 			for (size_t i = 0; i < rubble.size(); ++i)
 				if (level.rubble[i].id == aim.id)
@@ -349,6 +375,10 @@ void MissionSimulation::Impl::Interact(float dt) {
 			for (size_t i = 0; i < doors.size(); ++i)
 				if (level.doors[i].id == aim.id)
 					UseDoor(i, !doors[i].opening, p.crouching, p.sprinting, id);
+		} else if (aim.kind == Aim::Kind::Button) {
+			(void)RunPlatform(id);
+		} else if (aim.kind == Aim::Kind::Lift) {
+			CallLift(id, int(aim.id));
 		} else if (aim.kind == Aim::Kind::Container) {
 			const ContainerState &c = containers[aim.id];
 			if (CanStow(aim.id, p.heldItem))
@@ -385,8 +415,12 @@ bool MissionSimulation::Impl::Hurt(uint16_t playerId, float damage, const FVecto
 	SimEvent &hit = Emit(SimEvent::Type::Hit, Of<TransformC>(players, playerId)->position, 66.f);
 	hit.player = playerId;
 	hit.value = damage;
-	if (p->health > 0.f)
+	const FVector3 way = Of<TransformC>(players, playerId)->position - from;
+	if (p->health > 0.f) {
+		Jolt(playerId, damage * 5.f, way);
 		return false;
+	}
+	Scatter(playerId);
 	++p->tally.downs;
 	Emit(SimEvent::Type::Downed, from, 70.f).player = playerId;
 	if (players.size() == 1 && p->spares > 0) {

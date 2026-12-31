@@ -390,7 +390,7 @@ void MissionSimulation::Impl::SettleFurniture(float dt) {
 			if (!last || !last->enabled || !last->Bounds().Intersects(body.Bounds()))
 				body.ignoreUser = physics::kWorld;
 		}
-		m.rest = body.grounded && speed < kLooseSpeed ? m.rest + dt : 0.f;
+		m.rest = body.grounded && speed < kLooseSpeed && !(lift.Moving() && OnLift(p.position)) ? m.rest + dt : 0.f;
 		if (m.rest < kLooseSeconds)
 			continue;
 		// Il ne se fige pas à travers quelqu'un.
@@ -468,12 +468,12 @@ void MissionSimulation::Impl::Emerge(uint16_t playerId) {
 	body.velocity = {};
 	physics::Body tried = body;
 	const physics::BodyId self = Of<BodyC>(players, playerId)->id;
-	const FVector3 lift{0.f, body.half.y + 0.03f, 0.f};
-	body.center = level.nav.Nearest(step, 6.f) + lift; // muré dans son meuble : là où il reste de la place
+	const FVector3 up{0.f, body.half.y + 0.03f, 0.f};
+	body.center = level.nav.Nearest(step, 6.f) + up; // muré dans son meuble : là où il reste de la place
 	bool found = false;
 	for (const float ahead : {0.f, 0.15f, 0.4f, 0.7f})
 		for (const float across : {0.f, 0.3f, -0.3f, 0.6f, -0.6f}) {
-			tried.center = step + out * ahead + side * across + lift;
+			tried.center = step + out * ahead + side * across + up;
 			if (!found && !physics.Blocked(tried, self)) {
 				body.center = tried.center;
 				found = true;

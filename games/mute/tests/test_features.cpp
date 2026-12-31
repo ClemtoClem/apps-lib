@@ -536,7 +536,7 @@ TEST(Cart, CarefulDrivingKeepsTheLoadHastyDrivingDoesNot) {
 	const auto noises = [](const std::vector<SimEvent> &events) { return Count(events, T::Impact) + Count(events, T::Slide); };
 	CHECK_EQ(careful.Cart().count, 7);
 	for (const ItemView &i : careful.Items())
-		CHECK_GT(i.integrity, 97.f);
+		CHECK(IsTool(i.kind) || i.integrity > 97.f); // une boîte contient des outils déjà usés
 	CHECK_GT(noises(rough), noises(calm));
 	CHECK_GE(Count(rough, T::Impact), 5);
 	CHECK(hasty.Cart().count < 7);

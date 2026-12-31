@@ -52,13 +52,19 @@ TEST(Level, EveryBuildingCanBePlayed) {
 			CHECK(level.InExtraction(level.extractionCenter));
 			for (const FVector3 &spawn : level.playerSpawns)
 				CHECK(level.nav.Walkable(spawn));
-			// Une fois les gravats dégagés, chaque objet se rejoint depuis le camion.
+			// Une fois les gravats dégagés et les pannes réparées, chaque objet se rejoint depuis le camion,
+			// ou depuis le bas du monte-charge.
 			NavGrid nav = level.nav;
 			for (const Rubble &r : level.rubble)
 				nav.ClearRubble(r.id);
+			for (const RepairSystem &s : level.systems)
+				if (s.effect != SystemEffect::OpenElevator)
+					nav.ClearRubble(s.id);
 			for (const LootSpawn &loot : level.loots) {
 				const float floor = loot.room >= 0 ? level.rooms[size_t(loot.room)].box.min.y : 0.f;
-				CHECK(nav.PathLength(level.extractionCenter, nav.Nearest({loot.center.x, floor, loot.center.z}, 2.f)) >= 0.f);
+				const bool below = level.elevator && loot.room >= 0 && level.rooms[size_t(loot.room)].annex == level.elevator->id;
+				const FVector3 from = below ? level.elevator->gate - FVector3{0.f, level.elevator->drop, 0.8f} : level.extractionCenter;
+				CHECK(nav.PathLength(from, nav.Nearest({loot.center.x, floor, loot.center.z}, 2.f)) >= 0.f);
 			}
 			for (const FVector3 &spawn : level.enemySpawns)
 				CHECK(nav.PathLength(spawn, level.extractionCenter) >= 0.f);
@@ -67,7 +73,7 @@ TEST(Level, EveryBuildingCanBePlayed) {
 				for (float x = room.box.min.x + 0.25f; x < room.box.max.x; x += 0.5f)
 					for (float z = room.box.min.z + 0.25f; z < room.box.max.z; z += 0.5f)
 						any = any || nav.Walkable({x, room.box.min.y, z});
-				CHECK(any || room.kind == RoomKind::Stairs);
+				CHECK(any || room.kind == RoomKind::Stairs || room.kind == RoomKind::Lift);
 			}
 		}
 }

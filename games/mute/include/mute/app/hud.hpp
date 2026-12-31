@@ -70,6 +70,14 @@ private:
 	/// Les mains prises : objet, chariot ou coéquipier.
 	[[nodiscard]] bool Laden() const noexcept;
 	[[nodiscard]] std::string CartWeight() const;
+	/// Où se trouve l'installation dont dépend ce qui est visé : « Local technique, 1 étage plus bas ».
+	[[nodiscard]] std::string Where() const;
+	/// Pourquoi ce qui est visé ne marche pas, vide si tout va bien.
+	[[nodiscard]] std::string AimFault() const;
+	/// Ce que ferait la commande de la boîte à outils : ranger l'outil choisi, ou en prendre un.
+	[[nodiscard]] std::string BoxHint() const;
+	[[nodiscard]] ui::WidgetBuilder RepairSheet() const;
+	[[nodiscard]] ui::WidgetBuilder ToolBar() const;
 	[[nodiscard]] ui::WidgetBuilder CartLine(bool detailed) const;
 
 	HudState m_state;

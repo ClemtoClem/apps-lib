@@ -9,6 +9,7 @@
  * même niveau à partir de (`MapId`, graine) : le réseau ne transporte jamais la géométrie.
  */
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@
 #include "mute/core/items.hpp"
 #include "mute/core/nav.hpp"
 #include "mute/core/props.hpp"
+#include "mute/core/systems.hpp"
 #include "mute/core/types.hpp"
 
 namespace mute {
@@ -34,7 +36,9 @@ enum class Wear : uint8_t { None, Rust, Overgrown, Flooded, Burnt, Count };
 
 enum class RoomKind : uint8_t {
 	Bay, Corridor, Stairs, Atrium, Office, OpenSpace, Meeting, Archive, Server, Reception, Living, Bedroom, Kitchen, Bathroom,
-	Shop, Clothing, Grocery, Storage, Cafe, Gallery, Exhibit, Turbine, Control, Electrical, Workshop, Lab, Cryo, Filter, Pumps, Chemical, Count,
+	Shop, Clothing, Grocery, Storage, Cafe, Gallery, Exhibit, Turbine, Control, Electrical, Workshop, Lab, Cryo, Filter, Pumps, Chemical,
+	Lift, ///< gaine du monte-charge
+	Count,
 };
 /// Identifiant stable (« open_space »), clé i18n `mute.room.<id>`.
 [[nodiscard]] const char *RoomName(RoomKind kind) noexcept;
@@ -53,6 +57,7 @@ struct Room {
 	FloorKind steps = FloorKind::Hard;
 	Wear wear = Wear::None;
 	bool treasure = false;	///< fermée par des gravats, mieux dotée
+	uint16_t annex = 0;		///< hors d'atteinte tant qu'une installation est en panne : ce qui la ferme, 0 sinon
 	float light = 0.1f;		///< éclairement moyen 0..1 (vision des créatures)
 	[[nodiscard]] bool Contains(const math::FVector3 &p) const noexcept {
 		return p.x >= box.min.x && p.x <= box.max.x && p.z >= box.min.z && p.z <= box.max.z && p.y >= box.min.y - 0.3f && p.y <= box.max.y + 0.3f;
@@ -82,6 +87,7 @@ struct Door {
 	int8_t swing = 1; ///< côté vers lequel elle s'ouvre
 	int8_t hinge = 1; ///< gond à droite (+1) ou à gauche (−1) sur l'axe du mur
 	Surface surface = Surface::Wood;
+	uint16_t lock = 0; ///< installation qui la tient verrouillée, 0 : aucune
 };
 
 /// Passage bouché : à dégager bloc par bloc (bruyant).
@@ -137,9 +143,13 @@ struct LevelData {
 	std::vector<int> spotOf;			///< par meuble : rang de sa cachette, −1 s'il n'en offre pas
 	std::vector<LightSpawn> lights;
 	std::vector<MachineSpawn> machines;
+	std::vector<RepairSystem> systems;
+	std::optional<Elevator> elevator;
+	std::optional<Flood> flood;
 	math::FVector3 extractionCenter{};
 	math::FVector3 extractionHalf{2.1f, 0.5f, 1.5f};
 	math::FVector3 cartPosition{};
+	math::FVector3 console{}; ///< pied du pupitre de la plateforme, au bord de la zone
 	NavGrid nav;
 
 	[[nodiscard]] bool InExtraction(const math::FVector3 &feet, float margin = 0.f) const noexcept;
@@ -148,7 +158,7 @@ struct LevelData {
 	[[nodiscard]] FloorKind FloorAt(const math::FVector3 &p) const noexcept;
 	/// `p` (pieds d'un robot replié) est-il dans une cachette ?
 	[[nodiscard]] bool Hidden(const math::FVector3 &p) const noexcept;
-	/// Valeur totale des objets intacts en vue ; ceux que cachent les meubles sont un supplément.
+	/// Valeur totale des objets intacts en vue ; ceux que cachent les meubles, ou que ferme une panne, sont un supplément.
 	[[nodiscard]] uint32_t LootValue() const noexcept;
 	[[nodiscard]] math::FAABB Bounds() const noexcept;
 };
@@ -160,6 +170,8 @@ struct LevelData {
 /// Niveau d'une mission : le dépôt, ou un bâtiment assemblé d'après la graine.
 [[nodiscard]] LevelData MakeLevel(MapId map, uint64_t seed);
 
+/// Dresse le pupitre au bord de la plateforme, là où il ne gêne rien ; à appeler avant `BlockNavigation`.
+void PlaceConsole(LevelData &level);
 /// Ajoute les cachettes et les machines du mobilier (`props`).
 void IndexProps(LevelData &level);
 /// Marque dans `nav` ce que boîtes et meubles rendent infranchissable, puis portes et gravats.

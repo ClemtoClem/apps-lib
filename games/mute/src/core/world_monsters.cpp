@@ -328,7 +328,7 @@ void MissionSimulation::Impl::Walk(MonsterC &m, TransformC &t, physics::Body &bo
 			const float d = std::hypot(to.x, to.z);
 			if (d > 1.15f || std::abs(to.y) > 1.f || doors[i].open > 0.6f || (d > 0.4f && to.Dot(wish) < 0.35f * d * intent.speed))
 				continue;
-			if (!doors[i].opening && Obstacle(i) >= 0)
+			if (Locked(level.doors[i]) || (!doors[i].opening && Obstacle(i) >= 0))
 				continue; // bloquée : elle passera ailleurs
 			UseDoor(i, true, false, m.brain.Hunting(), 0);
 			wish = {};

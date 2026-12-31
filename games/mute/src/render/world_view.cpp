@@ -55,6 +55,14 @@ struct Builder {
 	}
 };
 
+/// Nappe horizontale couvrant une pièce à l'altitude `y`.
+Builder Surfaced(const math::FAABB &b, float y) {
+	Builder sheet;
+	const float u = (b.max.x - b.min.x) / 2.2f, v = (b.max.z - b.min.z) / 2.2f;
+	sheet.Quad({{{b.min.x, y, b.max.z}, {b.max.x, y, b.max.z}, {b.max.x, y, b.min.z}, {b.min.x, y, b.min.z}}}, {0.f, 1.f, 0.f}, {{{0.f, v}, {u, v}, {u, 0.f}, {0.f, 0.f}}});
+	return sheet;
+}
+
 SurfaceRole RoleOf(int face) { return face == 2 ? SurfaceRole::Floor : face == 3 ? SurfaceRole::Ceiling : SurfaceRole::Wall; }
 
 /// Coins (sens direct vu de l'extérieur) et normale d'une face : 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z.
@@ -66,27 +74,6 @@ std::pair<std::array<FVector3, 4>, FVector3> FaceOf(const FVector3 &a, const FVe
 	case 3: return {{{{a.x, a.y, a.z}, {b.x, a.y, a.z}, {b.x, a.y, b.z}, {a.x, a.y, b.z}}}, {0.f, -1.f, 0.f}};
 	case 4: return {{{{a.x, a.y, b.z}, {b.x, a.y, b.z}, {b.x, b.y, b.z}, {a.x, b.y, b.z}}}, {0.f, 0.f, 1.f}};
 	default: return {{{{b.x, a.y, a.z}, {a.x, a.y, a.z}, {a.x, b.y, a.z}, {b.x, b.y, a.z}}}, {0.f, 0.f, -1.f}};
-	}
-}
-
-/// Chiffres de l'écran du chariot : sept rangées de cinq points, de haut en bas.
-std::array<uint8_t, 7> Glyph(char c) {
-	switch (c) {
-	case '0': return {14, 17, 19, 21, 25, 17, 14};
-	case '1': return {4, 12, 4, 4, 4, 4, 14};
-	case '2': return {14, 17, 1, 2, 4, 8, 31};
-	case '3': return {31, 2, 4, 2, 1, 17, 14};
-	case '4': return {2, 6, 10, 18, 31, 2, 2};
-	case '5': return {31, 16, 30, 1, 1, 17, 14};
-	case '6': return {6, 8, 16, 30, 17, 17, 14};
-	case '7': return {31, 1, 2, 4, 8, 8, 8};
-	case '8': return {14, 17, 17, 14, 17, 17, 14};
-	case '9': return {14, 17, 17, 15, 1, 2, 12};
-	case '/': return {1, 1, 2, 4, 8, 16, 16};
-	case '$': return {4, 15, 20, 14, 5, 30, 4};
-	case 'k': return {16, 16, 18, 20, 24, 20, 18};
-	case 'g': return {0, 0, 15, 17, 15, 1, 14};
-	default: return {};
 	}
 }
 
@@ -124,7 +111,7 @@ std::unique_ptr<WorldView> WorldView::Create(sdl3::GpuDevice &device, std::strin
 			*error = "Renderer3D";
 		return nullptr;
 	}
-	for (const char *set : {"props", "structures", "loot", "characters", "vehicle", "cart"})
+	for (const char *set : {"props", "structures", "loot", "characters", "vehicle", "cart", "machines"})
 		if (const std::string why = view->m_models.Load(*view->m_renderer, set); !why.empty()) {
 			if (error)
 				*error = why;
@@ -148,6 +135,10 @@ void WorldView::ReleaseLevel() {
 			m_renderer->Release(chunk.mesh);
 	for (const sdl3::TextureId id : m_levelTextures)
 		m_renderer->ReleaseTexture(id);
+	for (const Sheet &sheet : m_sheets)
+		m_renderer->Release(sheet.mesh);
+	m_sheets.clear();
+	m_ghosts.clear();
 	m_rooms.clear();
 	m_levelTextures.clear();
 	m_lamps.clear();
@@ -180,7 +171,7 @@ void WorldView::BuildChunks(const LevelData &level, int quality) {
 		view.box.min.y -= 0.3f;
 		view.box.max.y += 0.4f;
 		view.storey = r.storey;
-		view.open = r.kind == RoomKind::Stairs || r.kind == RoomKind::Atrium || r.kind == RoomKind::Turbine || r.kind == RoomKind::Filter;
+		view.open = r.kind == RoomKind::Stairs || r.kind == RoomKind::Atrium || r.kind == RoomKind::Turbine || r.kind == RoomKind::Filter || r.kind == RoomKind::Lift;
 		m_rooms.push_back(std::move(view));
 		if (r.kind != RoomKind::Bay)
 			height = r.box.max.y - r.box.min.y;
@@ -255,19 +246,26 @@ void WorldView::BuildChunks(const LevelData &level, int quality) {
 			const math::FAABB &b = level.rooms[i].box;
 			if (m_rooms[i].open && level.rooms[i].storey > 0)
 				continue;
-			Builder sheet;
-			const float y = b.min.y + 0.035f, u = (b.max.x - b.min.x) / 2.2f, v = (b.max.z - b.min.z) / 2.2f;
-			sheet.Quad({{{b.min.x, y, b.max.z}, {b.max.x, y, b.max.z}, {b.max.x, y, b.min.z}, {b.min.x, y, b.min.z}}}, {0.f, 1.f, 0.f}, {{{0.f, v}, {u, v}, {u, 0.f}, {0.f, 0.f}}});
+			const Builder sheet = Surfaced(b, b.min.y + 0.035f);
 			Chunk chunk;
 			chunk.mesh = m_renderer->Upload(sheet.data);
 			chunk.box = sheet.box;
-			chunk.material = sdl3::Material::Pbr({0.012f, 0.018f, 0.016f}, 0.f, 0.06f);
-			chunk.material.opacity = 0.55f;
-			chunk.material.texture = m_ripples;
-			chunk.material.bump = 0.012f;
-			chunk.material.castShadow = false;
+			chunk.material = Water(0.55f);
 			m_rooms[i].chunks.push_back(chunk);
 		}
+	if (level.flood) // l'eau du sous-sol : une nappe par pièce, que la pompe fait descendre
+		for (const Room &r : level.rooms)
+			if (r.annex == level.flood->id && r.storey < 0)
+				m_sheets.push_back({m_renderer->Upload(Surfaced(r.box, 0.f).data), r.box});
+}
+
+sdl3::Material WorldView::Water(float opacity) const {
+	sdl3::Material m = sdl3::Material::Pbr({0.012f, 0.018f, 0.016f}, 0.f, 0.06f);
+	m.opacity = opacity;
+	m.texture = m_ripples;
+	m.bump = 0.012f;
+	m.castShadow = false;
+	return m;
 }
 
 void WorldView::PlaceProps(const LevelData &level) {
@@ -312,7 +310,18 @@ void WorldView::Notice(const SimEvent &e) {
 	int count = 0;
 	float speed = 2.f, size = 0.03f;
 	uint32_t color = 0x8a8a88;
+	bool hot = false;
 	switch (e.type) {
+	case SimEvent::Type::RepairTick:
+	case SimEvent::Type::Repaired: // étincelles, ou gouttes d'une conduite sous pression
+		hot = SystemKind(e.kind) != SystemKind::Hydraulic;
+		count = e.type == SimEvent::Type::Repaired ? 26 : 9;
+		speed = hot ? 2.6f : 1.8f;
+		size = hot ? 0.014f : 0.02f;
+		color = hot ? 0xffc060 : 0x6f8890;
+		break;
+	case SimEvent::Type::ToolWorn: count = 7; size = 0.02f; color = ItemDef(e.Item()).color; break;
+	case SimEvent::Type::Extract: m_ghosts.push_back({e.Item(), e.position, 0.f}); return;
 	case SimEvent::Type::Break: count = 34; speed = 3.4f; size = 0.05f; color = ItemDef(e.Item()).color; break;
 	case SimEvent::Type::Crack: count = 9; color = ItemDef(e.Item()).color; break;
 	case SimEvent::Type::RubbleHit: count = 12; speed = 1.6f; size = 0.04f; color = 0x76777a; break;
@@ -328,7 +337,8 @@ void WorldView::Notice(const SimEvent &e) {
 		s.velocity = math::FVector3{std::cos(a), up, std::sin(a)} * (speed * (0.3f + 0.7f * Random()));
 		s.spin = {Random() * 14.f - 7.f, Random() * 14.f - 7.f, Random() * 14.f - 7.f};
 		s.size = size * (0.35f + Random());
-		s.life = 2.5f + Random() * 3.f;
+		s.life = hot ? 0.25f + Random() * 0.5f : 2.5f + Random() * 3.f;
+		s.hot = hot;
 		s.floor = e.position.y - 1.6f;
 		const float k = 0.6f + 0.6f * Random();
 		s.tint = {tint.x * k, tint.y * k, tint.z * k, 1.f};
@@ -365,7 +375,7 @@ void WorldView::AddFurniture(const Placed &p, const FMatrix4 &world, const Missi
 			else if (part.name.starts_with("door_"))
 				at = at * Yaw(part.name[5] == 'l' ? -kLeafAngle * eased : kLeafAngle * eased);
 		}
-		AddPart(part, at, p.running, glow);
+		AddPart(part, at, p.running || sim.Level().props[size_t(p.prop)].running, glow); // réparée, elle s'allume
 	}
 }
 
@@ -421,7 +431,7 @@ void WorldView::DrawRooms(const sdl3::Camera3D &camera, float aspect, const Miss
 			if (p.prop >= 0 && size_t(p.prop) < sim.Level().props.size() && HasOpenable(sim.Level().props[size_t(p.prop)].kind))
 				AddFurniture(p, p.world, sim, glow);
 			else
-				AddModel(*p.model, p.world, p.running, glow);
+				AddModel(*p.model, p.world, p.running || (p.prop >= 0 && size_t(p.prop) < sim.Level().props.size() && sim.Level().props[size_t(p.prop)].running), glow);
 		}
 	}
 	DrawMoved(camera, frustum, sim);
@@ -447,14 +457,25 @@ void WorldView::DrawMoved(const sdl3::Camera3D &camera, const math::FFrustum &fr
 	}
 }
 
-/// Contour du meuble que le robot peut saisir.
+/// Contour du meuble que le robot peut saisir, de l'installation ou du bouton qu'il peut actionner.
 void WorldView::DrawAimedProp(const MissionSimulation &sim, uint16_t self) {
 	const Aim aim = self != 0 ? sim.AimOf(self) : Aim{};
-	if (aim.kind != Aim::Kind::Prop)
-		return;
-	const PropSpawn &p = sim.Level().props[aim.id];
-	const math::FVector3 h = PropDef(p.kind).size * 0.5f;
-	m_renderer->WireBox({math::FVector3{-h.x, 0.01f, -h.z} * 1.02f, math::FVector3{h.x, 2.f * h.y, h.z} * 1.02f}, FMatrix4::Translation(p.position) * Yaw(p.Yaw()), sdl3::LineStyle{232, 190, 96, 90, 1.5f, false});
+	const LevelData &level = sim.Level();
+	const auto outline = [&](const PropSpawn &p) {
+		const math::FVector3 h = PropDef(p.kind).size * 0.5f;
+		m_renderer->WireBox({math::FVector3{-h.x, 0.01f, -h.z} * 1.02f, math::FVector3{h.x, 2.f * h.y, h.z} * 1.02f}, FMatrix4::Translation(p.position) * Yaw(p.Yaw()), sdl3::LineStyle{232, 190, 96, 90, 1.5f, false});
+	};
+	const auto button = [&](const math::FVector3 &at, const math::FVector3 &half) { m_renderer->WireBox({at - half, at + half}, FMatrix4::Identity(), sdl3::LineStyle{232, 190, 96, 130, 1.5f, false}); };
+	switch (aim.kind) {
+	case Aim::Kind::Prop: outline(level.props[aim.id]); break;
+	case Aim::Kind::System: outline(level.props[size_t(level.systems[aim.id].prop)]); break;
+	case Aim::Kind::Button: button(level.console + math::FVector3{0.f, 0.95f, 0.f}, {0.17f, 0.13f, 0.17f}); break;
+	case Aim::Kind::Lift:
+		if (const auto lift = sim.Lift())
+			button(lift->shaft->Panel(aim.id, lift->platform.y), {0.12f, 0.18f, 0.12f});
+		break;
+	default: break;
+	}
 }
 
 void WorldView::DrawPassages(const MissionSimulation &sim) {
@@ -503,34 +524,14 @@ void WorldView::DrawCart(const MissionSimulation &sim, uint16_t self, float dt) 
 		m_renderer->WireBox({{-0.46f, 0.02f, -0.74f}, {0.46f, 0.7f, 0.74f}}, world, sdl3::LineStyle{232, 190, 96, 120, 1.5f, false});
 	// Valeur, puis poids : un point lumineux par pixel. Le poids passe au rouge à la limite.
 	const FMatrix4 screen = world * FMatrix4::Translation({0.f, 1.09f, -0.74f}) * FMatrix4::Rotation({1.f, 0.f, 0.f}, kTilt);
-	const auto line = [&](const std::string &text, float y, float most, uint32_t color) {
-		const float pitch = std::min(most, kWidth / float(text.size() * 6 - 1));
-		std::vector<sdl3::MeshInstance> dots;
-		for (size_t i = 0; i < text.size(); ++i) {
-			const auto rows = Glyph(text[i]);
-			for (int row = 0; row < 7; ++row)
-				for (int col = 0; col < 5; ++col)
-					if ((rows[size_t(row)] >> (4 - col)) & 1) {
-						const float across = (float(i * 6 + size_t(col)) - float(text.size() * 6 - 2) * 0.5f) * pitch;
-						dots.push_back({screen * FMatrix4::Translation({-across, y + (3.f - float(row)) * pitch, -0.001f}) * FMatrix4::Scale({pitch * 0.82f, pitch * 0.82f, 0.002f}), kWhite});
-					}
-		}
-		sdl3::Material glow = sdl3::Material::Emissive(LinearOf(color), 1.7f);
-		glow.castShadow = false;
-		if (!dots.empty())
-			m_renderer->DrawInstances(m_cube, glow, dots);
-	};
-	std::string value = std::to_string(cart.value);
-	for (size_t i = value.size(); i > 3; i -= 3)
-		value.insert(i - 3, " ");
-	line(value + " $", 0.052f, 0.0115f, 0x7fe0a0);
-	line(std::to_string(int(std::lround(cart.weight))) + " / " + std::to_string(int(std::lround(cart.limit))) + " kg", -0.056f, 0.0082f, cart.full ? 0xff3a28 : 0x7fe0a0);
+	DrawText(screen, Money(cart.value), 0.052f, 0.0115f, kWidth, 0x7fe0a0);
+	DrawText(screen, std::to_string(int(std::lround(cart.weight))) + " / " + std::to_string(int(std::lround(cart.limit))) + " kg", -0.056f, 0.0082f, kWidth, cart.full ? 0xff3a28 : 0x7fe0a0);
 }
 
 void WorldView::DrawItems(const MissionSimulation &sim, uint16_t self) {
 	const Aim aim = self != 0 ? sim.AimOf(self) : Aim{};
 	for (const ItemView &item : sim.Items()) {
-		if (item.state == net::kItemExtracted || item.state == net::kItemBroken)
+		if (item.state == net::kItemExtracted || item.state == net::kItemBroken || item.state == net::kItemPocket || item.state == net::kItemPacked)
 			continue;
 		if (item.state == net::kItemHidden) { // derrière une porte pleine et close, on ne le dessine pas
 			const auto inside = sim.Container(uint16_t(std::max(0, item.container)));
@@ -569,9 +570,19 @@ void WorldView::DrawActors(const MissionSimulation &sim, uint16_t hidden, float 
 				shown.pitch = -0.7f;
 				shown.yaw = sim.Cart().yaw;
 			}
-			m_rigs.DrawRobot(*robot, shown, p.heldItem != 0 || p.pushing || p.carriedMate != 0 || p.hauling >= 0, dt, [&](const ModelMesh &mesh, const FMatrix4 &world) {
+			const bool busy = p.heldItem != 0 || p.pushing || p.carriedMate != 0 || p.hauling >= 0;
+			const Rigs::Grip grip = m_rigs.DrawRobot(*robot, shown, busy, dt, [&](const ModelMesh &mesh, const FMatrix4 &world) {
 				Add(mesh, world, mesh.accent ? FVector4{c.x, c.y, c.z, 1.f} : kWhite, p.lamp && !p.downed);
 			});
+			// L'outil choisi en main, les autres à la ceinture.
+			for (size_t i = 0; i < p.tools.size(); ++i) {
+				const Model *tool = p.tools[i].id != 0 ? m_models.Find(std::string("Loot_") + ItemDef(p.tools[i].kind).id) : nullptr;
+				if (!tool)
+					continue;
+				const float around = (float(i) - 1.5f) * 0.13f;
+				const bool inHand = i == p.slot && !busy && !p.downed;
+				AddModel(*tool, inHand ? grip.hand * Yaw(-kPi * 0.5f) : grip.belt * FMatrix4::Translation({around, 0.f, -0.17f}) * FMatrix4::Rotation({0.f, 0.f, 1.f}, kPi * 0.5f) * FMatrix4::Scale({0.8f, 0.8f, 0.8f}), true, 0.6f);
+			}
 		}
 	for (const MonsterView &m : sim.Monsters())
 		if (const Model *model = m_models.Find(std::string("Monster_") + SpeciesDef(m.species).id))
@@ -579,7 +590,7 @@ void WorldView::DrawActors(const MissionSimulation &sim, uint16_t hidden, float 
 }
 
 void WorldView::DrawParticles(const sdl3::Camera3D &camera, float dt) {
-	std::vector<sdl3::MeshInstance> shards;
+	std::vector<sdl3::MeshInstance> shards, sparks;
 	for (Shard &s : m_shards) {
 		s.life -= dt;
 		s.velocity.y -= 12.f * dt;
@@ -591,11 +602,16 @@ void WorldView::DrawParticles(const sdl3::Camera3D &camera, float dt) {
 		}
 		s.turn = s.turn + s.spin * dt;
 		const float k = s.size * std::min(1.f, s.life);
-		shards.push_back({FMatrix4::Translation(s.position) * Yaw(s.turn.y) * FMatrix4::Rotation({1.f, 0.f, 0.f}, s.turn.x) * FMatrix4::Scale({k, k * 0.35f, k * 0.8f}), s.tint});
+		(s.hot ? sparks : shards).push_back({FMatrix4::Translation(s.position) * Yaw(s.turn.y) * FMatrix4::Rotation({1.f, 0.f, 0.f}, s.turn.x) * FMatrix4::Scale({k, k * 0.35f, k * 0.8f}), s.tint});
 	}
 	std::erase_if(m_shards, [](const Shard &s) { return s.life <= 0.05f; });
 	if (!shards.empty())
 		m_renderer->DrawInstances(m_cube, sdl3::Material::Pbr({1.f, 1.f, 1.f}, 0.f, 0.6f), shards);
+	if (!sparks.empty()) {
+		sdl3::Material hot = sdl3::Material::Emissive(LinearOf(0xffc060), 5.f);
+		hot.castShadow = false;
+		m_renderer->DrawInstances(m_cube, hot, sparks);
+	}
 	// Poussière : un nuage périodique suit la caméra, éclairé par les lampes.
 	std::vector<sdl3::MeshInstance> motes;
 	for (const Mote &mote : m_motes) {
@@ -710,6 +726,8 @@ void WorldView::LightScene(const MissionSimulation &sim, uint16_t self, const sd
 		m_lighting.points.push_back(fill);
 	}
 
+	LightMachines(sim);
+
 	const float bright = std::clamp(settings.brightness, 0.5f, 2.f);
 	sdl3::Environment &env = m_lighting.environment;
 	env.zenith = {0.030f, 0.036f, 0.044f};
@@ -744,9 +762,12 @@ void WorldView::Render(sdl3::GpuCommandBuffer &cmd, sdl3::RenderTarget3D &target
 	LightScene(sim, self, camera, settings, dt);
 	DrawRooms(camera, target.Aspect(), sim);
 	DrawPassages(sim);
+	DrawMachines(sim, dt);
 	DrawCart(sim, self, dt);
 	DrawItems(sim, self);
 	DrawAimedProp(sim, self);
+	if (self != 0 && !settings.ownBody)
+		DrawOwnTool(sim, self, camera);
 	DrawActors(sim, settings.ownBody ? uint16_t(0) : self, dt);
 	Flush();
 	DrawParticles(camera, dt);

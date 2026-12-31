@@ -12,7 +12,7 @@ namespace mute {
 
 /// Propriétaires physiques : décor, puis une plage par famille.
 inline constexpr physics::UserId kWallUser = 1, kFloorUser = 2, kPropUser = 3;
-inline constexpr physics::UserId kPlayerUser = 10000, kMonsterUser = 20000, kDoorUser = 30000, kRubbleUser = 40000, kItemUser = 50000, kCartUser = 60000;
+inline constexpr physics::UserId kPlayerUser = 10000, kMonsterUser = 20000, kDoorUser = 30000, kRubbleUser = 40000, kItemUser = 50000, kCartUser = 60000, kLiftUser = 70000;
 inline constexpr physics::UserId kMovableUser = 100000; ///< + rang du meuble : chaque meuble déplaçable a le sien
 /// Sur le réseau, ce que tient un robot : un objet (son identifiant), le chariot, ou un coéquipier ;
 /// ou le meuble qu'il traîne (`kHeldProp` | rang), ou celui où il se cache (`kHeldNook` | rang × 4 + compartiment).
@@ -23,6 +23,9 @@ inline constexpr float kPushAhead = 1.16f; ///< du robot au centre du chariot qu
 inline constexpr float kRepairSeconds = 4.f; ///< remise en service au camion
 inline constexpr uint16_t kCartItem = 0xffff; ///< identifiant du chariot dans la liste d'objets d'un instantané
 inline constexpr uint16_t kContainerObjectBase = 0x8000; ///< bit des meubles dans les objets d'un instantané
+inline constexpr uint16_t kLiftObject = 0x7ff0, kGateObject = 0x7ff1, kWaterObject = 0x7ff2, kPlatformObject = 0x7ff3; ///< …et le reste des machines
+inline constexpr uint16_t kFirstTool = 4000; ///< les outils sont numérotés après les objets du niveau
+inline constexpr float kPlatformRun = 1.1f;	 ///< la plateforme se met en route, puis enlève un objet après l'autre (s)
 
 /// Distance d'entrée d'un rayon dans une boîte, négative s'il la manque.
 [[nodiscard]] float RayBox(const FVector3 &from, const FVector3 &dir, const FVector3 &min, const FVector3 &max) noexcept;
@@ -66,6 +69,10 @@ struct PlayerC {
 	bool spent = false;			 ///< l'appui en cours a déjà servi
 	int spares = 0;				 ///< redémarrages de secours restants (seul)
 	float reboot = 0.f;			 ///< temps avant le redémarrage de secours (s)
+	std::array<uint16_t, kToolSlots> tools{}; ///< outils portés, 0 : emplacement vide
+	uint8_t slot = 0;			 ///< celui qu'il a en main
+	FVector3 momentum{};		 ///< vitesse avant les chocs du pas
+	float bumped = 0.f;			 ///< temps avant de pouvoir être bousculé à nouveau (s)
 	net::PlayerTally tally;
 };
 
@@ -77,11 +84,12 @@ struct ItemC {
 	float integrity = 100.f;
 	uint8_t state = net::kItemWorld;
 	uint16_t heldBy = 0, lastHolder = 0;
+	std::vector<uint16_t> tools;	///< boîte à outils : ce qu'elle contient
 	std::vector<uint16_t> carriers; ///< robots qui le tiennent ; soulevé (`kItemHeld`) quand ils sont assez
 	FVector3 slot{};				///< place dans le chariot, dans son repère
 	FVector3 cargoVel{};			///< vitesse relative au plancher du chariot (repère du chariot)
 	bool turned = false;
-	float cooldown = 0.f, settle = 0.f;
+	float cooldown = 0.f;
 	float gentle = 0.f; ///< pose en cours : la descente est accompagnée (s)
 	float strain = 0.f; ///< temps passé loin de la main qui le porte
 	float slideClock = 0.f; ///< cadence des bruits de glissement
@@ -128,7 +136,7 @@ struct CartState {
 	uint32_t value = 0;
 	bool refused = false; ///< dernier objet refusé, car trop lourd
 	bool crammed = false; ///< …ou faute de place
-	float strain = 0.f, rest = 0.f, unload = 0.f;
+	float strain = 0.f, rest = 0.f;
 };
 
 /// Un compartiment ouvrable : le `compartment`-ième du meuble `level.props[prop]`.
@@ -139,6 +147,36 @@ struct ContainerState {
 	float open = 0.f, rate = 1.7f;
 	float goal = 0.f; ///< client : ouverture donnée par l'hôte
 	uint16_t user = 0; ///< dernier robot à l'avoir manœuvré
+};
+
+struct SystemState {
+	float progress = 0.f;
+	bool repaired = false;
+	float work = 0.f;  ///< quelqu'un y travaille encore (s)
+	float tick = 0.f;  ///< temps avant le prochain bruit (s)
+};
+
+struct LiftState {
+	enum class Phase : uint8_t { Idle, Closing, Moving, Opening };
+	Phase phase = Phase::Idle;
+	int at = 0;		   ///< niveau desservi ou visé : 0 en haut, 1 en bas
+	float height = 0.f, visual = 0.f; ///< par rapport au niveau haut (≤ 0)
+	std::array<float, 2> gates{};	  ///< 0 fermée … 1 ouverte
+	physics::ColliderId floor = -1;
+	std::array<physics::ColliderId, 2> gateMesh{-1, -1};
+	[[nodiscard]] bool Moving() const noexcept { return phase == Phase::Moving; }
+};
+
+struct WaterState {
+	float drained = 0.f; ///< 0 … 1
+	physics::ColliderId barrier = -1;
+};
+
+struct PlatformState {
+	float clock = -1.f; ///< temps depuis le bouton (s), négatif au repos
+	float next = 0.f;	///< avant l'objet suivant (s)
+	float ending = 0.f; ///< retour au repos (s)
+	uint16_t by = 0;
 };
 
 /// Un meuble qui n'est plus à sa place d'origine : traîné, en train de se poser, ou reposé ailleurs.
@@ -192,6 +230,12 @@ struct MissionSimulation::Impl {
 	std::map<uint16_t, net::PlayerTally> departed;
 	std::vector<DoorState> doors;
 	std::vector<RubbleState> rubble;
+	std::vector<SystemState> systems; ///< dans l'ordre de `level.systems`
+	LiftState lift;
+	WaterState water;
+	PlatformState platform;
+	bool stocked = false; ///< les outils sont en place
+	uint16_t nextTool = kFirstTool;
 	std::vector<ContainerState> containers; ///< compartiments ouvrables, dans l'ordre de `level.props`
 	std::vector<int> firstContainer;		///< par meuble : rang de son premier compartiment, −1 s'il n'en a pas
 	std::map<uint16_t, MovedProp> moved;	///< par rang de meuble
@@ -286,6 +330,68 @@ struct MissionSimulation::Impl {
 	[[nodiscard]] int CarriersOf(uint16_t itemId) const;
 	/// Le détache de tous ceux qui le tiennent.
 	void ReleaseItem(uint16_t itemId);
+
+	// ── world_tools.cpp ────────────────────────────────────────────────────
+	/// Masse d'un objet, contenu compris.
+	[[nodiscard]] float MassOf(const ItemC &ic) const;
+	[[nodiscard]] ToolView ToolInfo(uint16_t itemId) const;
+	/// Poche libre, de préférence celle en main ; −1 si elles sont pleines.
+	[[nodiscard]] static int FreePocket(const PlayerC &p) noexcept;
+	/// Crée un outil, dans aucune poche ni aucun meuble.
+	uint16_t MakeTool(ItemKind kind, const FVector3 &at, float integrity = 100.f);
+	bool Pocket(uint16_t playerId, uint16_t itemId);
+	/// Sort un outil d'une poche ; il redevient un corps libre devant le robot. 0 si elle est vide.
+	uint16_t EmptyPocket(uint16_t playerId, size_t slot, const FVector3 &velocity, bool rolls);
+	bool DropTool(uint16_t playerId);
+	bool Give(uint16_t fromId, uint16_t toId);
+	/// Bousculade d'impulsion `push` (N·s) : il risque de laisser échapper un outil.
+	void Jolt(uint16_t playerId, float push, const FVector3 &way);
+	/// Il laisse tomber tous ses outils.
+	void Scatter(uint16_t playerId);
+	/// Robots qui se rentrent dedans.
+	void Collide(float dt);
+	/// Boîte que le robot tient ou vise, 0 : aucune.
+	[[nodiscard]] uint16_t BoxAtHand(uint16_t playerId, const Aim &aim) const;
+	/// Range l'outil en main dans la boîte, ou, main vide, en sort le plus utile.
+	bool UseToolbox(uint16_t playerId, uint16_t boxId);
+	void Pack(uint16_t boxId, uint16_t toolId);
+	void Unpack(uint16_t boxId, uint16_t toolId);
+	/// Vide une boîte sur le sol, autour de `at`.
+	void Spill(uint16_t boxId, const FVector3 &at);
+	/// Outils des casiers du camion et des boîtes du lieu.
+	void StockTools();
+	/// Ce qui est en poche ou en boîte suit son porteur.
+	void CarryTools();
+	bool RefuseTool(uint16_t playerId, ToolRefusal why, ItemKind kind = ItemKind::Count);
+
+	// ── world_systems.cpp ──────────────────────────────────────────────────
+	void BuildSystems();
+	/// Où sont les deux outils qu'elle demande, pour ce robot.
+	[[nodiscard]] std::array<HudState::Reach, 2> ToolsFor(uint16_t playerId, const RepairSystem &system) const;
+	[[nodiscard]] bool Powered(size_t system) const noexcept { return level.systems[system].needs < 0 || systems[size_t(level.systems[system].needs)].repaired; }
+	void Mend(uint16_t playerId, size_t system, float dt, bool pressed);
+	void WearTools(uint16_t playerId, const RepairSystem &system);
+	/// Effet d'une réparation, chez l'hôte ou chez un client (`playerId` 0 : sans bruit).
+	void Restore(size_t system, uint16_t playerId);
+	void UpdateSystems(float dt);
+	void UpdateWater(float dt);
+	[[nodiscard]] FVector3 LiftFloor() const noexcept;
+	void PlaceLift();
+	/// Boîtier d'appel `panel` : 0 dans la cabine, 1 en haut, 2 en bas.
+	void CallLift(uint16_t playerId, int panel);
+	void UpdateLift(float dt);
+	/// `foot` repose-t-il sur le plateau ?
+	[[nodiscard]] bool OnLift(const FVector3 &foot) const noexcept;
+	void AimAtMachines(uint16_t playerId, const FVector3 &eye, const FVector3 &dir, bool handsFree, Aim &best) const;
+	/// Rang de l'installation `id`, −1 si elle n'existe pas.
+	[[nodiscard]] int SystemAt(uint16_t id) const noexcept;
+	[[nodiscard]] bool Locked(const Door &door) const noexcept;
+
+	// ── world_platform.cpp ─────────────────────────────────────────────────
+	/// Objets que la plateforme prendrait maintenant.
+	[[nodiscard]] std::vector<uint16_t> OnPlatform() const;
+	bool RunPlatform(uint16_t playerId);
+	void UpdatePlatform(float dt);
 
 	// ── world_cart.cpp ─────────────────────────────────────────────────────
 	void PlaceCart();

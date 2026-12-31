@@ -128,6 +128,12 @@ bool MissionSimulation::Impl::TakeOut(uint16_t playerId, uint16_t itemId) {
 	Of<TransformC>(items, itemId)->position = body.center;
 	if (p.crouching)
 		return true;
+	if (IsTool(ic.kind)) { // rangé pour être pris : il tinte à peine
+		const float db = std::clamp(ContactNoiseDb(0.7f, def.massKg, def.material, c.material) - 22.f, 30.f, 50.f);
+		MakeNoise(audio::NoiseSourceKind::Impact, body.center, db, 0.2f, ContactLowPassHz(def.material, c.material), playerId);
+		Contact(SimEvent::Type::Place, itemId, body.center, db, c.material).player = playerId;
+		return true;
+	}
 	const bool ringing = c.material == SurfaceMaterial::Metal || c.material == SurfaceMaterial::Glass;
 	const float haste = (p.sprinting || p.input.Has(net::kInputSprint) ? 5.2f : 3.6f) * (c.motion == LeafMotion::Drawer ? 0.8f : 1.f) + std::min(1.5f, def.massKg * 0.04f);
 	const float db = ringing ? std::clamp(ContactNoiseDb(haste, def.massKg, def.material, c.material, true) - 20.f, 62.f, 88.f)

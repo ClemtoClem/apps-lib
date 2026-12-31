@@ -58,6 +58,7 @@ struct Controls {
 	float yaw = 0.f, pitch = 0.f;
 	bool lamp = true, crouched = false;
 	bool inside = false; ///< caché dans un meuble à l'image précédente
+	uint8_t slot = 0;	 ///< outil en main
 };
 
 /// Tenue automatique des commandes (pilotage JSON).
@@ -721,6 +722,10 @@ void MuteApp::Impl::ReadControls(float dt) {
 		flag(key(SDL_SCANCODE_G) || (grabbed && e.MouseButton(SDL_BUTTON_RIGHT).IsPressed()), net::kInputDrop);
 		flag(key(SDL_SCANCODE_R), net::kInputRadio);
 		flag(key(SDL_SCANCODE_T), net::kInputGrab);
+		flag(key(SDL_SCANCODE_X), net::kInputLetGo);
+		for (int i = 0; i < int(kToolSlots); ++i)
+			if (hit(SDL_Scancode(SDL_SCANCODE_1 + i)))
+				controls.slot = uint8_t(i);
 		if (in.moveForward != 0.f || in.flags & net::kInputSprint)
 			controls.crouched = controls.crouched && !(in.flags & net::kInputSprint);
 	}
@@ -730,6 +735,7 @@ void MuteApp::Impl::ReadControls(float dt) {
 		controls.yaw = in.yaw;
 		controls.pitch = in.pitch;
 	}
+	in.slot = controls.slot;
 	const HudState &h = hud.State();
 	if (h.inside && !controls.inside) { // une fois entré, il se retourne vers la porte
 		controls.yaw = h.shelterYaw;
@@ -1106,7 +1112,7 @@ void MuteApp::Impl::SetupRemote() {
 	});
 	api.Change("game.drive", "Holds the controls of the local robot for some seconds, as a player would.",
 			{remote::Number("forward", "-1 to 1").Default(0), remote::Number("right", "-1 to 1").Default(0), remote::Number("yaw", "radians, 0 looks along -z; absent: unchanged"), remote::Number("pitch", "radians"),
-			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio, move (grab or release furniture; throw turns it)"), remote::Flag("lamp", "flashlight; absent: unchanged")},
+			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio, move (grab or release furniture, throw turns it; pack or take a tool when a toolbox is at hand), letgo (drop the tool in hand)"), remote::Int("slot", "tool in hand, 1 to 4; absent: unchanged").Between(1, 4), remote::Flag("lamp", "flashlight; absent: unchanged")},
 			[this](const remote::Args &a) -> remote::Reply {
 				if (!InMission())
 					return remote::Error{remote::ErrorCode::Refused, "no mission is running"};
@@ -1116,8 +1122,9 @@ void MuteApp::Impl::SetupRemote() {
 				autopilot.input.yaw = a.Float("yaw", controls.yaw);
 				autopilot.input.pitch = a.Float("pitch", controls.pitch);
 				controls.lamp = a.Bool("lamp", controls.lamp);
+				controls.slot = uint8_t(a.Int("slot", controls.slot + 1) - 1);
 				for (const std::string &k : a.Strings("keys"))
-					autopilot.input.flags |= uint16_t(k == "sprint" ? net::kInputSprint : k == "crouch" ? net::kInputCrouch : k == "interact" ? net::kInputInteract : k == "throw" ? net::kInputDrop : k == "jump" ? net::kInputJump : k == "radio" ? net::kInputRadio : k == "move" ? net::kInputGrab : 0);
+					autopilot.input.flags |= uint16_t(k == "sprint" ? net::kInputSprint : k == "crouch" ? net::kInputCrouch : k == "interact" ? net::kInputInteract : k == "throw" ? net::kInputDrop : k == "jump" ? net::kInputJump : k == "radio" ? net::kInputRadio : k == "move" ? net::kInputGrab : k == "letgo" ? net::kInputLetGo : 0);
 				autopilot.left = a.Float("seconds", 1.f);
 				return remote::Object({{"ok", true}});
 			});
@@ -1285,6 +1292,76 @@ void MuteApp::Impl::SetupRemote() {
 				if (!a.Bool("standing", false))
 					sim->Strike(mate, 1000.f);
 				return remote::Object({{"id", int(mate)}});
+			});
+	api.Change("scenario.machine", "Solo only: puts the robot in front of a broken system, a lift panel, a locked door, the flooded stairs or the platform's console.",
+			{remote::Text("what", "where to stand").OneOf({"system", "lift", "door", "water", "platform"}).Required(), remote::Int("index", "which system, or which lift panel (0: in the cabin, 1: above, 2: below)").Default(0), remote::Number("distance", "metres").Between(0.4, 8).Default(1.2),
+			 remote::Flag("repair", "repairs the system first, or the one this depends on").Default(false), remote::Flag("tools", "puts the two tools it needs in the robot's pockets").Default(false)},
+			[this, vec](const remote::Args &a) -> remote::Reply {
+				MissionSimulation *sim = match ? match->Scenario() : nullptr;
+				if (!sim || !InMission())
+					return remote::Error{remote::ErrorCode::Refused, "needs a solo mission"};
+				const LevelData &level = sim->Level();
+				const std::string what = a.Str("what");
+				const float far = a.Float("distance", 1.2f);
+				int system = -1;
+				FVector3 feet{}, spot{};
+				if (what == "platform") {
+					const FVector3 out = level.console - level.extractionCenter;
+					feet = level.console - FVector3{out.x, 0.f, out.z}.Normalized() * far;
+					spot = level.console + FVector3{0.f, 1.f, 0.f};
+				} else if (what == "system" && !level.systems.empty()) {
+					system = int(size_t(std::max<int64_t>(0, a.Int("index"))) % level.systems.size());
+					const PropSpawn &prop = level.props[size_t(level.systems[size_t(system)].prop)];
+					const FVector3 size = PropDef(prop.kind).size;
+					feet = prop.Point({0.f, 0.02f, size.z * 0.5f + far});
+					spot = prop.position + FVector3{0.f, std::min(size.y * 0.6f, 1.2f), 0.f};
+				} else if (what == "lift" && level.elevator) {
+					system = level.elevator->system;
+					const int panel = int(std::clamp<int64_t>(a.Int("index"), 0, 2));
+					spot = level.elevator->Panel(panel, sim->Lift()->platform.y);
+					feet = spot + (panel == 0 ? FVector3{-far, 0.f, 0.f} : FVector3{0.f, 0.f, -far});
+					feet.y = spot.y - 1.25f + 0.02f;
+				} else if (what == "water" && level.flood) {
+					system = level.flood->system;
+					spot = {level.flood->stop.x, level.flood->surface, level.flood->stop.z};
+					feet = level.nav.Nearest(FVector3{spot.x - far, std::min(0.f, spot.y - Flood::kWade + far * 0.8f), spot.z}, 1.5f);
+				} else if (const auto door = std::ranges::find_if(level.doors, [](const Door &d) { return d.lock != 0; }); what == "door" && door != level.doors.end()) {
+					for (size_t i = 0; i < level.systems.size(); ++i)
+						system = level.systems[i].id == door->lock ? int(i) : system;
+					feet = level.nav.Nearest(door->center + (door->alongX ? FVector3{0.f, 0.f, -float(door->swing) * far} : FVector3{-float(door->swing) * far, 0.f, 0.f}), 2.f);
+					spot = door->center + FVector3{0.f, 1.2f, 0.f};
+				} else {
+					return remote::Error{remote::ErrorCode::NotFound, "none in this building"};
+				}
+				remote::Json out = remote::Object({{"systems", int64_t(level.systems.size())}, {"target", vec(spot)}});
+				if (system >= 0) {
+					const RepairSystem &s = level.systems[size_t(system)];
+					if (a.Bool("tools", false))
+						for (const ItemKind kind : s.tools)
+							(void)sim->GiveTool(match->Self(), kind);
+					if (a.Bool("repair", false))
+						(void)sim->FinishRepair(size_t(system));
+					out->Set("system", remote::Value(SystemDef(s.kind).id).Node());
+					out->Set("effect", remote::Value(EffectName(s.effect)).Node());
+					out->Set("needs", remote::Value(s.needs).Node());
+				}
+				sim->Teleport(match->Self(), feet);
+				const FVector3 d = spot - (feet + FVector3{0.f, kEyeHeight, 0.f});
+				controls.yaw = std::atan2(-d.x, -d.z);
+				controls.pitch = std::atan2(d.y, std::hypot(d.x, d.z));
+				return out;
+			});
+	api.Change("scenario.tools", "Solo only: puts tools in the robot's pockets.",
+			{remote::ArrayOf("kinds", remote::Type::Text, "wrench, screwdriver, fuse, wire, valve_key, multimeter, plunger").Required(), remote::Number("integrity", "0 to 100").Between(0, 100).Default(100)}, [this](const remote::Args &a) -> remote::Reply {
+				MissionSimulation *sim = match ? match->Scenario() : nullptr;
+				if (!sim || !InMission())
+					return remote::Error{remote::ErrorCode::Refused, "needs a solo mission"};
+				int given = 0;
+				for (const std::string &name : a.Strings("kinds"))
+					for (int i = 0; i < int(ItemKind::Count); ++i)
+						if (IsTool(ItemKind(i)) && name == ItemDef(ItemKind(i)).id)
+							given += sim->GiveTool(match->Self(), ItemKind(i), a.Float("integrity", 100.f)) != 0;
+				return remote::Object({{"given", given}});
 			});
 	const auto path = options.remoteFolder.empty() ? service->Start() : service->Start(options.remoteFolder);
 	if (path.IsError())

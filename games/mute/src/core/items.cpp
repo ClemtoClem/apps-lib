@@ -27,6 +27,13 @@ constexpr std::array<ItemDefinition, size_t(ItemKind::Count)> kItems = {{
 	{ItemKind::Specimen, "specimen", "mute.item.specimen", 1350, 3.2f, 1.0f, SurfaceMaterial::Glass, {0.16f, 0.3f, 0.16f}, 0x86e0a0},
 	{ItemKind::Toolbox, "toolbox", "mute.item.toolbox", 340, 9.0f, 0.1f, SurfaceMaterial::Metal, {0.3f, 0.16f, 0.15f}, 0xb03a2a},
 	{ItemKind::RubberDuck, "rubber_duck", "mute.item.rubber_duck", 120, 0.25f, 0.0f, SurfaceMaterial::Plastic, {0.14f, 0.13f, 0.18f}, 0xf2c230},
+	{ItemKind::Wrench, "wrench", "mute.item.wrench", 0, 1.1f, 0.f, SurfaceMaterial::Metal, {0.17f, 0.025f, 0.05f}, 0x8d9399},
+	{ItemKind::Screwdriver, "screwdriver", "mute.item.screwdriver", 0, 0.25f, 0.f, SurfaceMaterial::Metal, {0.14f, 0.025f, 0.025f}, 0xc8402c},
+	{ItemKind::Fuse, "fuse", "mute.item.fuse", 0, 0.15f, 0.f, SurfaceMaterial::Ceramic, {0.07f, 0.03f, 0.03f}, 0xe6ddc4},
+	{ItemKind::Wire, "wire", "mute.item.wire", 0, 0.5f, 0.f, SurfaceMaterial::Plastic, {0.11f, 0.035f, 0.11f}, 0xc75a28},
+	{ItemKind::ValveKey, "valve_key", "mute.item.valve_key", 0, 1.8f, 0.f, SurfaceMaterial::Metal, {0.19f, 0.03f, 0.1f}, 0xb5332a},
+	{ItemKind::Multimeter, "multimeter", "mute.item.multimeter", 0, 0.4f, 0.f, SurfaceMaterial::Plastic, {0.06f, 0.03f, 0.1f}, 0xe0b32c},
+	{ItemKind::Plunger, "plunger", "mute.item.plunger", 0, 0.45f, 0.f, SurfaceMaterial::Wood, {0.2f, 0.065f, 0.065f}, 0xa8342a},
 }};
 
 } // namespace
@@ -34,6 +41,19 @@ constexpr std::array<ItemDefinition, size_t(ItemKind::Count)> kItems = {{
 const ItemDefinition &ItemDef(ItemKind kind) {
 	const size_t i = std::min(size_t(kind), kItems.size() - 1);
 	return kItems[i];
+}
+
+int ToolUses(ItemKind kind) noexcept {
+	switch (kind) {
+	case ItemKind::Wrench:
+	case ItemKind::Screwdriver: return 5;
+	case ItemKind::ValveKey:
+	case ItemKind::Multimeter: return 4;
+	case ItemKind::Plunger: return 3;
+	case ItemKind::Wire: return 2;
+	case ItemKind::Fuse: return 1;
+	default: return 0;
+	}
 }
 
 ItemKind ItemKindFromName(std::string_view name) {

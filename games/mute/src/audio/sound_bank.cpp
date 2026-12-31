@@ -758,12 +758,66 @@ std::vector<float> Make(SoundId id, size_t take) {
 			t.Struck(0.f, t.Random().Range(0.85f, 1.15f), 0.7f, {{92.f, 0.25f, 1.f}, {211.f, 0.2f, 0.6f}, {540.f, 0.12f, 0.3f}});
 			t.Shower(7, 0.02f, 0.35f, [&](float at) { t.Struck(at, t.Random().Range(0.8f, 1.3f), 0.22f, {{1250.f, 0.07f, 1.f}, {2750.f, 0.05f, 0.5f}}); });
 		});
+	case SoundId::RepairHydraulic: // cliquet, puis l'écrou qui cède
+		return tape(0.7f, [](Tape &t) {
+			const float p = t.Random().Range(0.9f, 1.1f);
+			for (int k = 0; k < 5; ++k)
+				t.Struck(0.055f * float(k), p, 0.5f, {{1480.f, 0.03f, 1.f}, {2650.f, 0.02f, 0.5f}, {420.f, 0.04f, 0.6f}});
+			t.Struck(0.32f, p, 1.f, {{186.f, 0.16f, 1.f}, {473.f, 0.2f, 0.5f}, {1130.f, 0.12f, 0.25f}});
+			t.Air(0.32f, 0.28f, 300.f, 1400.f, 0.2f, kSwell);
+		});
+	case SoundId::RepairElectrical: // vis qui tourne, contact qui claque
+		return tape(0.6f, [](Tape &t) {
+			for (int k = 0; k < 3; ++k)
+				t.Air(0.12f * float(k), 0.09f, 1200.f, 3600.f, 0.45f, kSwell);
+			t.Struck(0.42f, t.Random().Range(0.9f, 1.1f), 0.8f, {{880.f, 0.03f, 1.f}, {2100.f, 0.02f, 0.5f}, {260.f, 0.05f, 0.7f}});
+			t.Each(0.44f, 0.08f, [](float s) { return 0.3f * std::tanh(5.f * std::sin(kTau * 100.f * s)) * std::exp(-s * 40.f); });
+		});
+	case SoundId::RepairElectronic: // pointes de touche, bip du multimètre
+		return tape(0.5f, [](Tape &t) {
+			t.Struck(0.f, 1.f, 0.6f, {{1900.f, 0.015f, 1.f}, {3100.f, 0.01f, 0.5f}});
+			t.Struck(0.09f, 1.f, 0.5f, {{2200.f, 0.015f, 1.f}});
+			t.Tone(0.2f, 0.09f, 1320.f, 1320.f, 0.3f);
+			t.Tone(0.33f, 0.07f, t.Random().Range(1500.f, 1900.f), 1760.f, 0.22f);
+		});
+	case SoundId::PowerUp: // relais, puis la machine prend son régime
+		return tape(2.2f, [](Tape &t) {
+			t.Struck(0.f, 1.f, 1.f, {{120.f, 0.18f, 1.f}, {540.f, 0.12f, 0.6f}, {1650.f, 0.05f, 0.4f}});
+			t.Tone(0.12f, 2.f, 38.f, 100.f, 0.55f, 0.4f, 0.6f);
+			t.Air(0.2f, 1.9f, 150.f, 900.f, 0.35f, kSwell);
+		});
+	case SoundId::Bolt: // gros pêne motorisé
+		return tape(0.8f, [](Tape &t) {
+			t.Air(0.f, 0.3f, 250.f, 1800.f, 0.4f, kSwell);
+			t.Struck(0.3f, t.Random().Range(0.94f, 1.06f), 1.f, {{96.f, 0.25f, 1.f}, {231.f, 0.3f, 0.6f}, {688.f, 0.2f, 0.35f}, {1510.f, 0.1f, 0.2f}});
+		});
+	case SoundId::LiftGate: // croisillons qui se replient, puis la butée
+		return tape(1.2f, [](Tape &t) {
+			t.Shower(18, 0.f, 0.8f, [&](float at) { t.Struck(at, t.Random().Range(0.8f, 1.2f), 0.25f, {{920.f, 0.05f, 1.f}, {2050.f, 0.04f, 0.5f}}); });
+			t.Struck(0.82f, 1.f, 1.f, {{118.f, 0.2f, 1.f}, {342.f, 0.25f, 0.5f}, {790.f, 0.15f, 0.25f}});
+		});
+	case SoundId::PlatformStart: // le balayage monte d'une octave
+		return tape(1.3f, [](Tape &t) {
+			t.Tone(0.f, 0.05f, 880.f, 880.f, 0.3f);
+			t.Tone(0.08f, 1.1f, 164.f, 330.f, 0.6f, 0.15f, 0.25f);
+			t.Air(0.08f, 1.1f, 500.f, 2400.f, 0.12f, kSwell);
+		});
+	case SoundId::PlatformBeam: {
+		Tape t(3.4f, seed);
+		t.Each(0.f, 3.4f, [](float s) { // quinte tenue, battement lent
+			const float beat = 0.75f + 0.25f * std::sin(kTau * 3.f * s);
+			return beat * (std::sin(kTau * 165.f * s) + 0.5f * std::sin(kTau * 247.f * s) + 0.25f * std::sin(kTau * 330.f * s));
+		});
+		return t.FinishLoop(0.4f);
+	}
 	default: return tape(0.05f, [](Tape &) {});
 	}
 }
 
 size_t TakesOf(SoundId id) {
-	if (IsLoop(id) || id >= SoundId::LampClick)
+	if (IsLoop(id) || id == SoundId::PowerUp || id == SoundId::PlatformStart)
+		return 1;
+	if (id >= SoundId::LampClick)
 		return id >= SoundId::FarGroan ? 3 : 1;
 	if (id <= SoundId::StepWater)
 		return 6;
@@ -772,7 +826,7 @@ size_t TakesOf(SoundId id) {
 
 } // namespace
 
-bool IsLoop(SoundId id) noexcept { return (id >= SoundId::BreathListener && id <= SoundId::BreathShade) || (id >= SoundId::Machine && id <= SoundId::Engine); }
+bool IsLoop(SoundId id) noexcept { return (id >= SoundId::BreathListener && id <= SoundId::BreathShade) || (id >= SoundId::Machine && id <= SoundId::Engine) || id == SoundId::PlatformBeam; }
 
 SoundId FurnitureSound(PropKind furniture, bool open) noexcept {
 	const auto shapes = CompartmentsOf(furniture);
@@ -857,6 +911,8 @@ float CeilingDb(SoundId id) {
 		return -9.f; // celui qu'on redoute
 	if (id >= SoundId::SlideGlass && id <= SoundId::SlideConcrete)
 		return -17.f;
+	if (id >= SoundId::RepairHydraulic)
+		return -13.f;
 	const bool contact = id >= SoundId::ImpactGlass && id <= SoundId::BreakConcrete, furniture = id >= SoundId::CabinetOpenWood && id <= SoundId::DrawerShutMetal;
 	return contact || furniture ? -9.f : 0.f;
 }

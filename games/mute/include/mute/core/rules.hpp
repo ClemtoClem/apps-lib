@@ -48,6 +48,7 @@ enum class Rule : uint8_t {
 	// Charges.
 	Carry,		///< poids qu'un robot soulève seul (kg) ; au-delà, il en faut plusieurs
 	CartLoad,	///< charge utile du chariot (kg)
+	Tools,		///< outils de rechange dans les casiers du camion, en plus de ceux qu'il faut
 	Count
 };
 

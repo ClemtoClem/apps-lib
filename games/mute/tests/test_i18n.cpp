@@ -10,7 +10,9 @@
 
 #include "mute/core/items.hpp"
 #include "mute/core/level.hpp"
+#include "mute/core/props.hpp"
 #include "mute/core/rules.hpp"
+#include "mute/core/systems.hpp"
 #include "mute/core/types.hpp"
 
 namespace {
@@ -59,6 +61,16 @@ TEST(I18n, EveryTextIsTranslated) {
 		family(std::string("mute.robot.") + mute::ScaleOf(mute::RobotTrait(i)).id, {"", ".text", ".unit"}, "axe du robot");
 	for (size_t i = 0; i < mute::kMonsterTraits; ++i)
 		family(std::string("mute.trait.") + mute::ScaleOf(mute::MonsterTrait(i)).id, {"", ".text", ".unit"}, "axe de créature");
+	for (int i = 0; i < int(mute::ItemKind::Count); ++i)
+		keys.emplace(mute::ItemDef(mute::ItemKind(i)).nameKey, "objet");
+	for (int i = 0; i < int(mute::RoomKind::Count); ++i)
+		family(std::string("mute.room.") + mute::RoomName(mute::RoomKind(i)), {""}, "pièce");
+	for (int i = 0; i < int(mute::SystemKind::Count); ++i)
+		family(std::string("mute.system.") + mute::SystemDef(mute::SystemKind(i)).id, {""}, "installation");
+	for (int i = 0; i < int(mute::SystemEffect::Count); ++i)
+		for (const char *prefix : {"mute.effect.", "mute.say.effect."})
+			family(prefix + std::string(mute::EffectName(mute::SystemEffect(i))), {""}, "effet");
+	family("mute.prop.tool_locker", {""}, "meuble");
 	CHECK(keys.size() > 200);
 	for (const auto &[key, file] : keys) {
 		if (key.ends_with('.')) // préfixe : au moins un texte commence ainsi

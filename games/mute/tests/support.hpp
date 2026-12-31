@@ -43,6 +43,21 @@ inline int Count(const std::vector<SimEvent> &events, SimEvent::Type type) {
 	return int(std::count_if(events.begin(), events.end(), [&](const SimEvent &e) { return e.type == type; }));
 }
 
+/// Un appui bref, en regardant `to`.
+inline void Press(MissionSimulation &sim, uint16_t id, const FVector3 &to, uint16_t flags = net::kInputInteract, uint8_t slot = 0) {
+	PlayerSimInput in = Look(Eye(sim, id), to);
+	in.slot = slot;
+	sim.SetPlayerInput(id, in);
+	sim.Step(kSimDt);
+	in.flags = flags;
+	sim.SetPlayerInput(id, in);
+	sim.Step(kSimDt);
+	sim.Step(kSimDt);
+	in.flags = 0;
+	sim.SetPlayerInput(id, in);
+	sim.Step(kSimDt);
+}
+
 /// Mission dans le petit niveau de deux pièces (10 m sur 8, passage au centre), sans créature.
 inline void StartSmall(MissionSimulation &sim, Difficulty difficulty = Difficulty::Standard, int players = 1, uint32_t quota = 0) {
 	MissionSetup setup;

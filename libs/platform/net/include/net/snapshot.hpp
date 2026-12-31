@@ -9,6 +9,7 @@
  * aucune allocation proportionnelle à une valeur non bornée : chaque décodeur valide les
  * bornes et rend `NONE` sur charge utile tronquée ou incohérente).
  */
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -19,7 +20,7 @@
 
 namespace net {
 
-inline constexpr uint16_t kProtocolVersion = 5;
+inline constexpr uint16_t kProtocolVersion = 6;
 inline constexpr size_t kMaxPlayersInSnapshot = 16;
 inline constexpr size_t kMaxItemsInSnapshot = 256;
 inline constexpr size_t kMaxEnemiesInSnapshot = 64;
@@ -27,6 +28,7 @@ inline constexpr size_t kMaxObjectsInSnapshot = 512;
 inline constexpr size_t kMaxFixturesInSnapshot = 256;
 inline constexpr size_t kMaxEventsInSnapshot = 96;
 inline constexpr size_t kMaxNameLength = 32;
+inline constexpr size_t kPockets = 4; ///< petits objets qu'un joueur porte sur lui
 
 enum InputFlags : uint16_t {
 	kInputSprint = 1u << 0,
@@ -39,6 +41,7 @@ enum InputFlags : uint16_t {
 	kInputRadio = 1u << 7,
 	kInputJump = 1u << 8,
 	kInputLamp = 1u << 9, ///< lampe allumée (état, pas un appui)
+	kInputLetGo = 1u << 10, ///< se défait de ce qu'il a en poche, à l'emplacement actif
 };
 
 enum PlayerFlags : uint8_t {
@@ -52,7 +55,7 @@ enum PlayerFlags : uint8_t {
 	kPlayerLamp = 1u << 7,
 };
 
-enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans le chariot */, kItemHidden = 5 /* dissimulé dans un meuble */ };
+enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans le chariot */, kItemHidden = 5 /* dissimulé dans un meuble */, kItemPocket = 6 /* sur un joueur */, kItemPacked = 7 /* dans un autre objet (`heldBy`) */ };
 enum MissionPhases : uint8_t { kPhaseLobby = 0, kPhaseDeployed = 1, kPhaseExtraction = 2, kPhaseSuccess = 3, kPhaseFailed = 4, kPhaseTransit = 5 /* en route vers le lieu */ };
 
 struct PlayerInput {
@@ -65,8 +68,7 @@ struct PlayerInput {
 	float yaw = 0.f;
 	float pitch = 0.f;
 	uint16_t flags = 0;
-	/// Objet visé / manipulé (0 : aucun).
-	uint16_t targetItem = 0;
+	uint8_t slot = 0; ///< emplacement actif parmi ses poches
 
 	[[nodiscard]] bool Has(uint16_t flag) const noexcept { return (flags & flag) != 0; }
 };
@@ -81,6 +83,8 @@ struct PlayerState {
 	float health = 100.f;
 	float stamina = 100.f;
 	uint16_t heldItem = 0;
+	std::array<uint16_t, kPockets> pockets{}; ///< identifiants des objets portés sur soi, 0 : vide
+	uint8_t slot = 0;						   ///< emplacement actif
 	uint32_t carriedValue = 0;
 	uint32_t collectedValue = 0;
 	uint8_t flags = kPlayerAlive;

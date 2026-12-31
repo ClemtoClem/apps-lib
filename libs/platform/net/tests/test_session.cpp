@@ -95,6 +95,8 @@ GameSnapshot MakeSnapshot(uint32_t sequence, uint64_t timeMs) {
 	alice.name = "alice";
 	alice.position = {3.f, 1.f, 0.f};
 	alice.heldItem = 5;
+	alice.pockets = {41, 0, 43, 0};
+	alice.slot = 2;
 	alice.carriedValue = 320;
 	alice.flags = kPlayerAlive;
 	snap.players.push_back(alice);
@@ -154,6 +156,8 @@ TEST(Snapshot, SerializationRoundTripAndValidation) {
 	CHECK_EQ(back->players[1].name, std::string("alice"));
 	CHECK_NEAR(back->players[1].position.x, 3.f, 1e-5f);
 	CHECK_EQ(back->players[1].heldItem, uint16_t(5));
+	CHECK(back->players[1].pockets == snap.players[1].pockets);
+	CHECK_EQ(int(back->players[1].slot), 2);
 	CHECK_EQ(back->players[2].flags, uint8_t(kPlayerAlive | kPlayerSpeaking));
 	ASSERT_EQ(back->items.size(), size_t(40));
 	CHECK_EQ(back->items[39].value, uint32_t(6000));
@@ -190,14 +194,14 @@ TEST(Snapshot, SerializationRoundTripAndValidation) {
 	input.yaw = 1.2f;
 	input.pitch = -0.3f;
 	input.flags = kInputGrab | kInputVoiceActive;
-	input.targetItem = 12;
+	input.slot = 2;
 	const auto inBytes = EncodePlayerInput(input);
 	const auto inBack = DecodePlayerInput(inBytes);
 	ASSERT_TRUE(inBack.IsSome());
 	CHECK_EQ(inBack->playerId, uint16_t(2));
 	CHECK_EQ(inBack->sequence, uint32_t(99));
 	CHECK_NEAR(inBack->moveForward, 0.75f, 1e-5f);
-	CHECK_EQ(inBack->targetItem, uint16_t(12));
+	CHECK_EQ(int(inBack->slot), 2);
 	CHECK(inBack->Has(kInputGrab) && inBack->Has(kInputVoiceActive));
 	CHECK(DecodePlayerInput(std::span(inBytes).first(5)).IsNone());
 

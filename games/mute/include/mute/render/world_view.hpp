@@ -82,6 +82,18 @@ private:
 		math::FVector3 turn{};
 		float size = 0.03f, life = 0.f, floor = 0.f;
 		math::FVector4 tint{1.f, 1.f, 1.f, 1.f};
+		bool hot = false; ///< étincelle : elle éclaire et s'éteint vite
+	};
+	/// Nappe d'eau d'une pièce, modelée à l'altitude 0.
+	struct Sheet {
+		sdl3::MeshId mesh = 0;
+		math::FAABB box{};
+	};
+	/// Objet que la plateforme vient d'enlever : il monte en tournant, puis s'efface.
+	struct Ghost {
+		ItemKind kind = ItemKind::Vase;
+		math::FVector3 position{};
+		float age = 0.f;
 	};
 	struct Mote {
 		math::FVector3 position{};
@@ -96,6 +108,19 @@ private:
 	void DrawCart(const MissionSimulation &sim, uint16_t self, float dt);
 	void DrawItems(const MissionSimulation &sim, uint16_t self);
 	void DrawPassages(const MissionSimulation &sim);
+	// ── world_machines.cpp ─────────────────────────────────────────────────
+	/// Voyants des installations, serrures, monte-charge, eau du sous-sol, plateforme du camion.
+	void DrawMachines(const MissionSimulation &sim, float dt);
+	void DrawLift(const LiftView &lift);
+	void DrawPlatform(const PlatformView &platform, float dt);
+	/// L'outil choisi, dans le bas de l'image à la première personne.
+	void DrawOwnTool(const MissionSimulation &sim, uint16_t self, const sdl3::Camera3D &camera);
+	void LightMachines(const MissionSimulation &sim);
+	/// Ligne d'afficheur à points, centrée sur le plan `screen` qui regarde -z ; `most` : pas maximal.
+	void DrawText(const math::FMatrix4 &screen, const std::string &text, float y, float most, float width, uint32_t color);
+	void Lamp(const math::FVector3 &at, float radius, uint32_t color, float strength);
+	[[nodiscard]] static std::string Money(uint32_t value); ///< « 1 250 $ »
+	[[nodiscard]] sdl3::Material Water(float opacity) const;
 	void DrawParticles(const sdl3::Camera3D &camera, float dt);
 	void LightScene(const MissionSimulation &sim, uint16_t self, const sdl3::Camera3D &camera, const ViewSettings &settings, float dt);
 	void Add(const ModelMesh &mesh, const math::FMatrix4 &world, const math::FVector4 &tint, bool lit);
@@ -126,6 +151,8 @@ private:
 	sdl3::MeshId m_cube = 0, m_ball = 0, m_water = 0;
 	sdl3::TextureId m_ripples = 0;
 	std::vector<Shard> m_shards;
+	std::vector<Sheet> m_sheets;
+	std::vector<Ghost> m_ghosts;
 	std::vector<Mote> m_motes;
 	sdl3::Lighting m_lighting;
 	float m_beamReach = 5.f; ///< distance du mur éclairé par la lampe du joueur, lissée (m)

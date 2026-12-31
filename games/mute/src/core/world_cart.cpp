@@ -1,4 +1,4 @@
-// Chariot : poussée, chargement, limite de poids, déchargement au camion.
+// Chariot : poussée, chargement, limite de poids.
 #include <algorithm>
 #include <cmath>
 
@@ -16,7 +16,6 @@ constexpr float kBedX = 0.4f, kBedZ = 0.66f, kBedFloor = 0.365f, kBedHeight = 1.
 constexpr float kRail = 0.465f;			  ///< hauteur des ridelles au-dessus du plancher
 constexpr float kPushForce = 320.f, kBrakeForce = 470.f, kRollForce = 360.f; ///< poussée, retenue, et ralentissement lâché (N)
 constexpr float kGripFloor = 4.8f, kGripStack = 2.4f; ///< retenue du plancher, et d'une pile (m/s²)
-constexpr float kUnloadEvery = 0.3f;
 constexpr int kSeats = 2;
 constexpr float kSeatDepth = 0.66f;		  ///< longueur de bac que prend un robot replié
 
@@ -250,7 +249,7 @@ void MissionSimulation::Impl::WeighCart() {
 			return;
 		const ItemDefinition &def = ItemDef(ic.kind);
 		++cart.count;
-		cart.weight += def.massKg;
+		cart.weight += MassOf(ic);
 		cart.value += CurrentValue(def, ic.integrity);
 	});
 	cart.riders = 0;
@@ -323,7 +322,7 @@ bool MissionSimulation::Impl::Store(uint16_t itemId, uint16_t playerId) {
 	ItemC &ic = *Of<ItemC>(items, itemId);
 	std::vector<uint16_t> load = cart.load;
 	load.push_back(itemId);
-	const bool heavy = cart.weight + ItemDef(ic.kind).massKg > rules[Rule::CartLoad] + 0.01f;
+	const bool heavy = cart.weight + MassOf(ic) > rules[Rule::CartLoad] + 0.01f;
 	if (heavy || !ArrangeCart(load, cart.riders))
 		return Refuse(playerId, itemId, uint8_t(ic.kind), heavy);
 	ReleaseItem(itemId);
@@ -437,7 +436,7 @@ void MissionSimulation::Impl::UpdateCart(float dt) {
 	}
 }
 
-/// Après la physique : position, chocs, chargement instable et déchargement.
+/// Après la physique : position, chocs, chargement instable.
 void MissionSimulation::Impl::SettleCart(float dt) {
 	physics::Body &body = physics.GetBody(cart.body);
 	if (body.center.y < -8.f) {
@@ -463,17 +462,6 @@ void MissionSimulation::Impl::SettleCart(float dt) {
 	}
 	UpdateCargo(dt, body);
 	CarryRiders();
-	// Au camion, il se vide pièce par pièce.
-	if (!cart.load.empty() && level.InExtraction(cart.position, 0.35f) && cart.speed < 0.9f) {
-		if ((cart.unload += dt) > kUnloadEvery) {
-			cart.unload = 0.f;
-			const uint16_t id = cart.load.back();
-			Unload(id);
-			Extract(id);
-		}
-	} else {
-		cart.unload = 0.f;
-	}
 }
 
 /// Un objet du bac cogne à `speed` contre `surface` : bruit, dégâts ; vrai s'il casse.
@@ -585,7 +573,7 @@ void MissionSimulation::Impl::UpdateCargo(float dt, physics::Body &body) {
 			if (deep.y <= std::min({deep.x, deep.z, 0.06f}))
 				continue; // l'un est posé sur l'autre
 			const int axis = deep.x <= deep.z ? 0 : 2;
-			const float side = apart[axis] >= 0.f ? 1.f : -1.f, m1 = ItemDef(one.kind).massKg, m2 = ItemDef(two.kind).massKg, share = m2 / (m1 + m2);
+			const float side = apart[axis] >= 0.f ? 1.f : -1.f, m1 = MassOf(one), m2 = MassOf(two), share = m2 / (m1 + m2);
 			one.slot[axis] -= side * deep[axis] * share;
 			two.slot[axis] += side * deep[axis] * (1.f - share);
 			const float closing = (one.cargoVel[axis] - two.cargoVel[axis]) * side;

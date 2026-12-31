@@ -312,6 +312,36 @@ def _(m):
     m.part("")
 
 
+@prop("tool_locker")
+def _(m):
+    # Casier à outils : quatre portes grillagées de tôle rouge, une fiche plastifiée au milieu.
+    m.mat("PaintRed")
+    for x in (-0.465, 0.0, 0.465):
+        m.box((x, 0.9, -0.02), (0.016 if x == 0 else 0.022, 1.7, 0.41), 0.003)
+    for y in (0.045, 0.895, 1.752):
+        m.box((0, y, -0.02), (0.95, 0.024, 0.42), 0.004)
+    m.box((0, 0.9, -0.218), (0.93, 1.7, 0.012))
+    m.mat("DarkSteel").box((0, 0.02, -0.02), (0.92, 0.04, 0.38)).box((0, 1.782, -0.02), (0.95, 0.036, 0.43), 0.006)
+    m.mat("PaintYellow").box((0, 1.782, 0.196), (0.6, 0.022, 0.003))
+    for x in (-0.235, 0.235):  # tapis de rangement
+        for y in (0.06, 0.91):
+            m.mat("Rubber").box((x, y, -0.02), (0.43, 0.006, 0.36))
+    for k, (side, s, y) in enumerate((("l", -1, 1.32), ("r", 1, 1.32), ("l", -1, 0.47), ("r", 1, 0.47))):
+        x = s * 0.235
+        m.part(f"door_{side}_{k}", pivot=(s * 0.46, y, 0.2))
+        m.mat("PaintRed").box((x, y, 0.2), (0.45, 0.835, 0.016), 0.004)
+        m.mat("DarkSteel")
+        for j in range(4):
+            m.box((x, y + 0.24 + 0.035 * j, 0.21), (0.26, 0.012, 0.008))
+        m.mat("Steel").box((x - s * 0.17, y, 0.215), (0.028, 0.1, 0.02), 0.004)
+        m.mat("PaintYellow").box((x, y - 0.27, 0.2095), (0.16, 0.05, 0.003))
+        # Pictogramme de clé, au pochoir.
+        m.mat("PaintWhite")
+        with m.at((x, y + 0.02, 0.2095), rz=45):
+            m.box((0, 0, 0), (0.13, 0.022, 0.003)).box((0.075, 0.018, 0), (0.05, 0.016, 0.003)).box((0.075, -0.018, 0), (0.05, 0.016, 0.003))
+    m.part("")
+
+
 @prop("television")
 def _(m):
     m.mat("Laminate")

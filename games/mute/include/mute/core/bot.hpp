@@ -21,7 +21,7 @@ public:
 	[[nodiscard]] std::string Describe() const;
 
 private:
-	enum class Plan : uint8_t { Loot, Return, Flee, Hide, Revive };
+	enum class Plan : uint8_t { Loot, Return, Flee, Hide, Revive, Sell };
 	void Choose(const MissionSimulation &sim, const PlayerView &me);
 	void Notice(const MissionSimulation &sim, const PlayerView &me, float dt);
 	/// Avance vers `goal` ; vrai une fois arrivé.

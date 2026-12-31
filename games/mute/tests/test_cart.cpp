@@ -70,16 +70,20 @@ TEST(Cart, IsPushedLoadedAndUnloadedAtTheTruck) {
 	Tap(sim, 1, Handle(sim));
 	ASSERT_TRUE(sim.Player(1)->pushing);
 	CHECK(sim.Hud(1).pushing);
-	// Demi-tour, passage d'un mètre quatre-vingts, puis le camion : tout y est débarqué.
+	// Demi-tour, passage d'un mètre quatre-vingts, puis la plateforme du camion : le bouton y vide le chariot.
 	const auto toward = [&](const FVector3 &goal, float seconds) {
 		return Until(sim, seconds, [&] {
 			sim.SetPlayerInput(1, Look(Eye(sim, 1), goal, 1.f, net::kInputCrouch)); // en douceur : la charge n'est pas arrimée
-			return sim.Player(1)->feet.Distance(goal) < 0.4f || sim.Mission().extractedItems == 2;
+			return sim.Player(1)->feet.Distance(goal) < 0.4f;
 		});
 	};
 	CHECK(toward({0.f, 0.f, -1.f}, 9.f));
 	CHECK(toward({0.f, 0.f, 2.4f}, 9.f));
 	sim.SetPlayerInput(1, Look(Eye(sim, 1), {0.f, 1.f, 6.f}));
+	CHECK(Until(sim, 4.f, [&] { return sim.Platform().count == 2; }));
+	Run(sim, 1.f);
+	CHECK_EQ(sim.Mission().extractedItems, 0u);
+	CHECK(sim.StartPlatform(1));
 	CHECK(Until(sim, 4.f, [&] { return sim.Mission().extractedItems == 2; }));
 	CHECK_EQ(sim.Cart().count, 0);
 	CHECK_EQ(sim.Mission().collected, 450u + 1200u); // rien n'a souffert du trajet

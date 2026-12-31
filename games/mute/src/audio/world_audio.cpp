@@ -93,7 +93,7 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 	case Type::Break: play(BreakSound(e.Material()), 1.2f); break;
 	case Type::Grab: play(SoundId::Grab, mine ? 1.2f : 0.8f); break;
 	case Type::Drop: play(SoundId::Drop, mine ? 1.2f : 0.8f); break;
-	case Type::Extract: play(SoundId::Extract, 1.4f); break;
+	case Type::Extract: play(SoundId::Extract, 0.6f, m_dice.Range(0.94f, 1.12f)); break; // ils se suivent de près
 	case Type::QuotaReached:
 		o.reach = 120.f;
 		o.reverb = 0.4f;
@@ -135,6 +135,27 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 		else
 			play(ImpactSound(e.Material()), 0.9f, 0.7f, 1800.f);
 		break;
+	case Type::DoorLocked: play(SoundId::Bolt, 1.f, e.detail != 0 ? 1.f : 1.3f); break;
+	case Type::ToolLost: play(SoundId::Grab, 0.8f, 0.8f); break; // sa chute s'entend d'elle-même
+	case Type::ToolGiven: play(SoundId::Grab, 1.f); break;
+	case Type::ToolPacked: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain * 0.8f, spec.pitch * 1.1f, spec.lowPassHz);
+		break;
+	}
+	case Type::ToolRefused:
+	case Type::RepairRefused:
+	case Type::LiftDead:
+	case Type::PlatformEmpty:
+		if (mine)
+			m_engine.Play(SoundId::UiDeny, m_ears.position, {.volume = 0.25f});
+		break;
+	case Type::ToolWorn: play(SoundId::Crack, 0.7f, 0.8f); break;
+	case Type::RepairTick: play(SoundId(uint8_t(SoundId::RepairHydraulic) + std::min<uint8_t>(e.kind, 2)), 1.f); break;
+	case Type::Repaired: play(SoundId::PowerUp, 1.2f); break;
+	case Type::LiftMove: play(SoundId::LiftGate, 1.f); break;
+	case Type::WaterDrained: play(SoundId::FarGroan, 0.8f, 1.2f); break;
+	case Type::PlatformStart: play(SoundId::PlatformStart, 1.1f); break;
 	case Type::Count: break;
 	case Type::RubbleHit: play(SoundId::RubbleHit); break;
 	case Type::RubbleCleared: play(SoundId::RubbleFall, 1.1f); break;
@@ -180,6 +201,13 @@ void WorldAudio::RefreshLoops(const MissionSimulation &sim, uint16_t self) {
 		if (!m.alarm)
 			offer(0x1000u + uint32_t(i), SoundId::Machine, m.position, Loudness(m.levelDb) * 0.5f, Reach(m.levelDb) * 0.7f, 0.9f + 0.05f * float(i % 5), m.lowPassHz);
 	}
+	for (const SystemView &s : sim.Systems()) // la pompe réparée tourne désormais
+		if (s.repaired && s.system->effect == SystemEffect::DrainWater)
+			offer(0x1800u + s.index, SoundId::Machine, level.props[size_t(s.system->prop)].position + FVector3{0.f, 0.6f, 0.f}, 0.22f, 18.f, 0.82f, 1800.f);
+	if (const auto lift = sim.Lift(); lift && lift->moving)
+		offer(0x1900u, SoundId::Machine, lift->platform + FVector3{0.f, 2.2f, 0.f}, 0.26f, 22.f, 1.3f, 2400.f);
+	if (const PlatformView deck = sim.Platform(); deck.running)
+		offer(0x1901u, SoundId::PlatformBeam, deck.center + FVector3{0.f, 0.5f, 0.f}, 0.3f, 20.f);
 	for (size_t i = 0; i < level.lights.size(); ++i)
 		if (level.lights[i].on && !level.lights[i].sign) // le ballast d'un néon fatigué grésille
 			offer(0x2000u + uint32_t(i), SoundId::Hum, level.lights[i].position, 0.05f + 0.12f * level.lights[i].flicker, 8.f, 1.f, 6000.f);

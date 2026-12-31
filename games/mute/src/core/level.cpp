@@ -18,7 +18,7 @@ namespace {
 
 constexpr std::array<const char *, size_t(RoomKind::Count)> kRoomNames = {
 	"bay", "corridor", "stairs", "atrium", "office", "open_space", "meeting", "archive", "server", "reception", "living", "bedroom", "kitchen", "bathroom",
-	"shop", "clothing", "grocery", "storage", "cafe", "gallery", "exhibit", "turbine", "control", "electrical", "workshop", "lab", "cryo", "filter", "pumps", "chemical",
+	"shop", "clothing", "grocery", "storage", "cafe", "gallery", "exhibit", "turbine", "control", "electrical", "workshop", "lab", "cryo", "filter", "pumps", "chemical", "lift",
 };
 
 constexpr float kClearance = 0.28f; ///< marge entre un mur et l'axe d'une créature
@@ -193,7 +193,7 @@ bool LevelData::Hidden(const math::FVector3 &p) const noexcept {
 uint32_t LevelData::LootValue() const noexcept {
 	uint32_t total = 0;
 	for (const LootSpawn &l : loots)
-		total += l.container < 0 ? ItemDef(l.kind).baseValue : 0u;
+		total += l.container < 0 && (l.room < 0 || rooms[size_t(l.room)].annex == 0) ? ItemDef(l.kind).baseValue : 0u;
 	return total;
 }
 
@@ -278,6 +278,9 @@ bool SweepsOver(const Door &d, const math::FAABB &box) noexcept {
 
 void IndexProps(LevelData &level) {
 	level.spotOf.assign(level.props.size(), -1);
+	for (size_t i = 0; i < level.props.size(); ++i)
+		if (const int system = level.props[i].system; system >= 0)
+			level.systems[size_t(system)].prop = int(i);
 	for (size_t i = 0; i < level.props.size(); ++i) {
 		const PropSpawn &p = level.props[i];
 		const PropDefinition &def = PropDef(p.kind);
@@ -319,12 +322,66 @@ void BlockNavigation(LevelData &level) {
 		});
 	};
 	for (const Door &d : level.doors)
-		mark(d.center, d.alongX, d.width, [&](NavGrid::Cell &c) { c.door = d.id; });
+		mark(d.center, d.alongX, d.width, [&](NavGrid::Cell &c) {
+			c.door = d.id;
+			c.rubble = d.lock; // verrouillée, elle se franchit comme des gravats : après un travail
+		});
 	for (const Rubble &r : level.rubble)
 		mark(r.center, r.alongX, r.width, [&](NavGrid::Cell &c) { c.rubble = r.id; });
+	if (const auto &lift = level.elevator)
+		EachCell(level.nav, {lift->center - math::FVector3{lift->half.x, 0.f, lift->half.z}, lift->center + math::FVector3{lift->half.x, 0.f, lift->half.z}}, 0.f, [&](NavGrid::Cell &c) {
+			if (c.height < lift->center.y + 0.5f) {
+				c.rubble = lift->id;
+				c.shaft = true;
+			}
+		});
+	if (const auto &flood = level.flood)
+		EachCell(level.nav, {flood->stop - flood->stopHalf, flood->stop + flood->stopHalf}, 0.3f, [&](NavGrid::Cell &c) {
+			if (c.height < flood->surface)
+				c.rubble = flood->id;
+		});
 	for (const PropSpawn &p : level.props) // les meubles déplaçables ne ferment leurs cellules que tant qu'ils sont là
 		if (Movable(p.kind))
 			Crowd(level, p, 1);
+}
+
+void PlaceConsole(LevelData &level) {
+	constexpr float kOut = 0.3f, kClear = 0.4f;
+	const math::FVector3 c = level.extractionCenter, h = level.extractionHalf, half{0.18f, 0.52f, 0.18f};
+	const auto free = [&](const math::FVector3 &at) {
+		const math::FAABB around{at + math::FVector3{-half.x - kClear, 0.1f, -half.z - kClear}, at + math::FVector3{half.x + kClear, 1.6f, half.z + kClear}};
+		if (level.RoomAt(at + math::FVector3{0.f, 0.1f, 0.f}) != level.RoomAt(c + math::FVector3{0.f, 0.1f, 0.f}))
+			return false;
+		for (const LevelBox &b : level.statics)
+			if (b.solid && around.Intersects({b.center - b.half, b.center + b.half}))
+				return false;
+		for (const PropSpawn &p : level.props)
+			for (const math::FAABB &b : PropBoxes(p))
+				if (b.Intersects(around))
+					return false;
+		for (const Door &d : level.doors)
+			if (SweepsOver(d, around))
+				return false;
+		return std::ranges::none_of(level.playerSpawns, [&](const math::FVector3 &s) { return std::hypot(s.x - at.x, s.z - at.z) < 0.75f; });
+	};
+	level.console = c + math::FVector3{-h.x - kOut, 0.f, -h.z - kOut};
+	bool found = false;
+	for (const float side : {-1.f, 1.f}) // les coins d'abord, puis le long des bords
+		for (const float along : {-1.f, 1.f, -0.6f, 0.6f, 0.f})
+			for (const bool x : {true, false}) {
+				const math::FVector3 at = c + (x ? math::FVector3{side * (h.x + kOut), 0.f, along * h.z} : math::FVector3{along * h.x, 0.f, side * (h.z + kOut)});
+				if (!found && free(at)) {
+					level.console = at;
+					found = true;
+				}
+			}
+	LevelBox post;
+	post.center = level.console + math::FVector3{0.f, half.y, 0.f};
+	post.half = half;
+	post.surface = Surface::Steel;
+	post.room = int16_t(level.RoomAt(level.console + math::FVector3{0.f, 0.1f, 0.f}));
+	post.visible = false; // son modèle est dessiné à part
+	level.statics.push_back(post);
 }
 
 LevelData BuiltinFacilityLevel() {
@@ -356,6 +413,7 @@ LevelData BuiltinFacilityLevel() {
 	l.lights.push_back({{0.f, 2.9f, 2.f}, {0.85f, 0.9f, 1.f}, 10.f, 11.f, 0.f, south, true, false});
 	l.lights.push_back({{0.f, 2.9f, -2.f}, {0.85f, 0.9f, 1.f}, 6.f, 11.f, 0.6f, north, true, false});
 	l.machines.push_back({{4.f, 0.6f, -3.f}, 62.f, audio::NoiseSourceKind::Alarm, 3000.f, true});
+	PlaceConsole(l);
 	IndexProps(l);
 	OpenFlatNavigation(l);
 	BlockNavigation(l);
@@ -566,6 +624,7 @@ LevelData LoadFacilityLevel(const std::string &path, std::string *error) {
 		level.playerSpawns.push_back(level.playerSpawns[i] + math::FVector3{0.f, 0.f, -1.3f});
 	if (level.enemySpawns.empty())
 		level.enemySpawns.push_back({0.f, 0.f, -9.f});
+	PlaceConsole(level);
 	IndexProps(level);
 	OpenFlatNavigation(level);
 	BlockNavigation(level);

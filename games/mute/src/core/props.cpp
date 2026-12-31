@@ -71,6 +71,7 @@ constexpr std::array<PropDefinition, size_t(K::Count)> kProps = {{
 	{K::Kiosk, "kiosk", {2.2f, 2.3f, 2.2f}, 0.f, 0.f, 0.f, true},
 	{K::Dresser, "dresser", {1.1f, 0.95f, 0.55f}, 0.f, 0.95f, 0.f, true, 40.f},
 	{K::CardboardBox, "cardboard_box", {0.56f, 0.42f, 0.44f}, 0.f, 0.42f, 0.f, true, 4.f},
+	{K::ToolLocker, "tool_locker", {0.95f, 1.8f, 0.45f}, 0.f, 0.f, 0.f, true},
 }};
 
 constexpr bool Ordered() {
@@ -149,6 +150,12 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 		{HingeLeft, {-0.235f, 0.98f, 0.21f}, 0.225f, 0.9f, {-0.235f, 1.18f, -0.01f}, {0.21f, 0.42f, 0.2f}, kMetal},
 		{HingeRight, {0.235f, 0.98f, 0.21f}, 0.225f, 0.9f, {0.235f, 1.18f, -0.01f}, {0.21f, 0.42f, 0.2f}, kMetal},
 	};
+	static constexpr Compartment kTools[] = {
+		{HingeLeft, {-0.235f, 1.32f, 0.2f}, 0.225f, 0.42f, {-0.235f, 1.32f, -0.01f}, {0.205f, 0.38f, 0.18f}, kMetal},
+		{HingeRight, {0.235f, 1.32f, 0.2f}, 0.225f, 0.42f, {0.235f, 1.32f, -0.01f}, {0.205f, 0.38f, 0.18f}, kMetal},
+		{HingeLeft, {-0.235f, 0.47f, 0.2f}, 0.225f, 0.42f, {-0.235f, 0.47f, -0.01f}, {0.205f, 0.38f, 0.18f}, kMetal},
+		{HingeRight, {0.235f, 0.47f, 0.2f}, 0.225f, 0.42f, {0.235f, 0.47f, -0.01f}, {0.205f, 0.38f, 0.18f}, kMetal},
+	};
 	static constexpr Compartment kElectric[] = {
 		{HingeLeft, {-0.2425f, 1.05f, 0.21f}, 0.2425f, 0.93f, {-0.24f, 0.95f, 0.03f}, {0.215f, 0.36f, 0.15f}, kMetal},
 		{HingeRight, {0.2425f, 1.05f, 0.21f}, 0.2425f, 0.93f, {0.24f, 0.95f, 0.03f}, {0.215f, 0.36f, 0.15f}, kMetal},
@@ -177,6 +184,7 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 	case K::KitchenCounter: return kKitchen;
 	case K::FilingCabinet: return kFiling;
 	case K::Locker: return kLocker;
+	case K::ToolLocker: return kTools;
 	case K::ElectricCabinet: return kElectric;
 	case K::Showcase: return kShowcase;
 	case K::Dresser: return kDresser;

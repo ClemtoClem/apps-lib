@@ -25,7 +25,7 @@ enum class PropKind : uint8_t {
 	TrashBin, Crate, Pallet, Barrel, Turbine, Generator, ControlPanel, ElectricCabinet, Tank, Pump,
 	LabBench, ServerRack, CryoPod, Pedestal, Showcase, StoneStatue, WallPainting, Workbench, Basin, PipeRack,
 	Toilet, Sink, Television, Debris, CeilingLamp, ExitSign, HangingCables, Vines, BoardedWindow, Truck,
-	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, Count,
+	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, ToolLocker, Count,
 };
 
 struct PropDefinition {
@@ -85,6 +85,7 @@ struct PropSpawn {
 	float scale = 1.f; ///< échelle visuelle (débris, lierre)
 	int room = -1;
 	bool running = false; ///< machine en marche
+	int system = -1;	  ///< installation en panne qu'il porte (rang dans `LevelData::systems`)
 
 	[[nodiscard]] float Yaw() const noexcept { return float(quarter) * 1.57079632679f + lean; }
 	/// Direction de l'avant du meuble.

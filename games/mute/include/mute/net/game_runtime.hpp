@@ -25,7 +25,7 @@
 namespace mute {
 
 /// Identifie MUTE et son protocole dans les annonces du réseau local.
-inline constexpr const char *kLanApp = "mute/7";
+inline constexpr const char *kLanApp = "mute/8";
 
 struct ChatLine {
 	uint16_t playerId = 0;

@@ -78,6 +78,16 @@ void MissionSimulation::Impl::UseDoor(size_t index, bool open, bool quiet, bool 
 	if (door.opening == open)
 		return;
 	const Door &d = level.doors[index];
+	if (Locked(d)) {
+		if (player != 0) {
+			const FVector3 at = d.center + FVector3{0.f, 1.1f, 0.f};
+			MakeNoise(audio::NoiseSourceKind::Other, at, 44.f, 0.3f, 4000.f, player);
+			SimEvent &ev = Emit(SimEvent::Type::DoorLocked, at, 44.f);
+			ev.player = player;
+			ev.subject = d.id;
+		}
+		return;
+	}
 	if (const int prop = Obstacle(index); prop >= 0) { // un meuble la bloque, dans un sens comme dans l'autre
 		if (player != 0) {
 			const FVector3 at = d.center + FVector3{0.f, 1.f, 0.f};

@@ -172,7 +172,7 @@ WidgetBuilder Parameters(Shell &s) {
 	page.Children({Heading("mute.modes.section.noise"), StepNoiseRow(s), RuleRow(s, Rule::Voice), ui::Box().Height(10.f).Shrink(0.f)});
 	section("mute.modes.section.creatures", {Rule::Speed, Rule::Hearing, Rule::Light, Rule::Motion, Rule::Reaction, Rule::Damage});
 	section("mute.modes.section.pace", {Rule::Start, Rule::Most, Rule::Hunters, Rule::Grace, Rule::Interval, Rule::Stalk, Rule::Quiet, Rule::Rest});
-	section("mute.modes.section.mission", {Rule::Quota, Rule::Minutes, Rule::Finds, Rule::Spares, Rule::Shelter});
+	section("mute.modes.section.mission", {Rule::Quota, Rule::Minutes, Rule::Finds, Rule::Spares, Rule::Shelter, Rule::Tools});
 	section("mute.modes.section.loads", {Rule::Carry, Rule::CartLoad});
 	return page;
 }

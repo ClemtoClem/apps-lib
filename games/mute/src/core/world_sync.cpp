@@ -26,6 +26,8 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.collectedValue = p.tally.collectedValue;
 		s.flags = p.flags;
 		s.voiceDb = p.voiceDb;
+		s.pockets = p.tools;
+		s.slot = p.slot;
 		snap.players.push_back(std::move(s));
 	});
 	im.Each<ItemC>(im.items, [&](uint16_t id, const TransformC &t, const physics::Body &body, const ItemC &ic) {
@@ -39,7 +41,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.value = CurrentValue(ItemDef(ic.kind), ic.integrity);
 		s.state = ic.state;
 		s.heldBy = ic.state == net::kItemHidden ? uint16_t(ic.container) : ic.heldBy;
-		s.weightGrams = uint16_t(std::min(ItemDef(ic.kind).massKg * 1000.f, 65535.f));
+		s.weightGrams = uint16_t(std::min(im.MassOf(ic) * 1000.f, 65535.f));
 		snap.items.push_back(s);
 	});
 	net::ItemState trolley; // le chariot voyage avec les objets
@@ -67,6 +69,16 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		snap.objects.push_back({im.level.doors[i].id, uint8_t(im.doors[i].opening), uint8_t(std::lround(im.doors[i].open * 255.f))});
 	for (size_t i = 0; i < im.rubble.size(); ++i)
 		snap.objects.push_back({im.level.rubble[i].id, uint8_t(im.rubble[i].cleared >= 1.f), uint8_t(im.rubble[i].cleared * 255.f)});
+	for (size_t i = 0; i < im.systems.size(); ++i)
+		snap.objects.push_back({im.level.systems[i].id, uint8_t((im.systems[i].repaired ? 1 : 0) | (im.systems[i].work > 0.f ? 2 : 0)), uint8_t(std::lround(im.systems[i].progress * 255.f))});
+	if (im.level.elevator) {
+		snap.objects.push_back({kLiftObject, uint8_t(uint8_t(im.lift.phase) | (im.lift.at << 4)), uint8_t(std::lround(-im.lift.height / im.level.elevator->drop * 255.f))});
+		snap.objects.push_back({kGateObject, uint8_t(std::lround(im.lift.gates[0] * 255.f)), uint8_t(std::lround(im.lift.gates[1] * 255.f))});
+	}
+	if (im.water.drained > 0.f)
+		snap.objects.push_back({kWaterObject, uint8_t(im.water.drained >= 1.f), uint8_t(std::lround(im.water.drained * 255.f))});
+	if (im.platform.clock >= 0.f)
+		snap.objects.push_back({kPlatformObject, 1, uint8_t(std::min(255.f, im.platform.clock * 10.f))});
 	// Un compartiment absent est fermé.
 	for (size_t i = 0; i < im.containers.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i)
 		if (im.containers[i].opening || im.containers[i].open > 0.f)
@@ -131,6 +143,9 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			if (o.heldItem == uint16_t(kHeldMate | s.id))
 				p.carriedBy = o.id;
 		body.enabled = p.carriedBy == 0 && p.seat == 0 && p.nook < 0;
+		p.tools = s.pockets;
+		if (!local || fresh)
+			p.slot = s.slot;
 		p.voiceDb = s.voiceDb;
 		p.voice = (s.flags & net::kPlayerSpeaking) != 0;
 		p.tally.collectedValue = s.collectedValue;
@@ -189,6 +204,14 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			body.ignoreUser = s.heldBy != 0 ? kPlayerUser + s.heldBy : physics::kWorld;
 			continue;
 		}
+		if (s.id >= kFirstTool && s.id < kHeldProp && IsTool(ItemKind(s.kind)) && !im.items.contains(s.id)) { // l'hôte a garni les casiers
+			LootSpawn spawn;
+			spawn.id = s.id;
+			spawn.kind = ItemKind(s.kind);
+			spawn.half = ItemDef(spawn.kind).half;
+			spawn.center = s.position;
+			im.SpawnItem(spawn);
+		}
 		ItemC *ic = im.Of<ItemC>(im.items, s.id);
 		if (!ic)
 			continue;
@@ -208,6 +231,11 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		body.enabled = s.state == net::kItemWorld;
 	}
 
+	im.Each<ItemC>(im.items, [&](uint16_t, const TransformC &, const physics::Body &, ItemC &ic) { ic.tools.clear(); });
+	im.Each<ItemC>(im.items, [&](uint16_t id, const TransformC &, const physics::Body &, const ItemC &ic) {
+		if (ItemC *box = ic.state == net::kItemPacked ? im.Of<ItemC>(im.items, ic.heldBy) : nullptr)
+			box->tools.push_back(id);
+	});
 	im.WeighCart();
 
 	for (const net::EnemyState &s : snapshot.enemies) {
@@ -231,7 +259,42 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		c.opening = false;
 		c.goal = 0.f;
 	}
+	bool running = false;
 	for (const net::ObjectState &o : snapshot.objects) {
+		const float share = float(o.progress) / 255.f;
+		if (o.id == kLiftObject && im.level.elevator) {
+			im.lift.phase = LiftState::Phase(std::min<uint8_t>(o.state & 15, uint8_t(LiftState::Phase::Opening)));
+			im.lift.at = o.state >> 4 != 0 ? 1 : 0;
+			// Le client fait avancer le plateau lui-même ; il ne se recale que s'il a pris de l'écart.
+			if (const float height = -share * im.level.elevator->drop; std::abs(height - im.lift.height) > (im.lift.Moving() ? 0.2f : 0.02f))
+				im.lift.height = height;
+			im.PlaceLift();
+			continue;
+		}
+		if (o.id == kGateObject && im.level.elevator) {
+			im.lift.gates = {float(o.state) / 255.f, share};
+			im.PlaceLift();
+			continue;
+		}
+		if (o.id == kWaterObject) {
+			if (std::abs(im.water.drained - share) > 0.03f || o.state != 0)
+				im.water.drained = o.state != 0 && im.water.drained < 1.f ? 0.9999f : std::max(im.water.drained, share);
+			continue;
+		}
+		if (o.id == kPlatformObject) {
+			running = true;
+			if (const float t = float(o.progress) * 0.1f; std::abs(im.platform.clock - t) > 0.4f)
+				im.platform.clock = t;
+			continue;
+		}
+		if (const int system = im.SystemAt(o.id); system >= 0) {
+			SystemState &s = im.systems[size_t(system)];
+			s.progress = share;
+			s.work = (o.state & 2) != 0 ? 0.25f : 0.f;
+			if ((o.state & 1) != 0)
+				im.Restore(size_t(system), 0);
+			continue;
+		}
 		if ((o.id & kContainerObjectBase) != 0) {
 			const size_t index = size_t(o.id & uint16_t(~kContainerObjectBase));
 			if (index < im.containers.size()) {
@@ -256,6 +319,9 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 					im.physics.SetMeshEnabled(im.rubble[i].mesh, false);
 			}
 	}
+
+	if (!running)
+		im.platform = {};
 
 	for (const net::WorldEvent &e : snapshot.events) {
 		if (e.serial <= im.lastSerial)

@@ -37,6 +37,8 @@ void MissionSimulation::Impl::Build(LevelData built) {
 	nextNoise = 100000;
 	nextMonster = 1;
 	eventSerial = lastSerial = 0;
+	stocked = false;
+	nextTool = kFirstTool;
 	dice = Dice(uint64_t(setup.seed) * 77u + 5u);
 	rules = setup.ActiveRules();
 	for (size_t i = 0; i < kSpecies; ++i)
@@ -53,6 +55,7 @@ void MissionSimulation::Impl::Build(LevelData built) {
 	field.SetSurfaceLoss(kPropUser, 5.f);
 	BuildObstacles();
 	BuildContainers();
+	BuildSystems();
 	RefreshBars();
 	for (const LootSpawn &spawn : level.loots)
 		SpawnItem(spawn);
@@ -147,11 +150,15 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 		UpdateSources(dt);
 		if (PlayerC *p = Of<PlayerC>(players, localPlayer); p && Active()) {
 			MovePlayer(localPlayer, *Of<TransformC>(players, localPlayer), *BodyOf(players, localPlayer), *p, dt);
+			UpdateSystems(dt);
 			physics.Step(dt, gravity);
 			SyncPlayers();
 		}
 		CarryRiders();
+		CarryTools();
 		UpdateContainers(dt);
+		if (platform.clock >= 0.f)
+			platform.clock += dt;
 		// L'avancement d'une remise en service se déduit de la position : il ne voyage pas.
 		Each<PlayerC>(players, [&](uint16_t, TransformC &t, physics::Body &, PlayerC &p) { p.repair = p.health <= 0.f && level.InExtraction(t.position, 0.3f) ? std::min(0.99f, p.repair + dt / kRepairSeconds) : 0.f; });
 		return;
@@ -171,12 +178,16 @@ void MissionSimulation::Impl::StepFixed(float dt) {
 	if (directed)
 		Direct(dt);
 	UpdateMonsters(dt);
+	UpdateSystems(dt);
 	physics.Step(dt, gravity);
 	SyncPlayers();
 	CarryMates();
+	Collide(dt);
 	UpdateItems(dt);
+	CarryTools();
 	SettleFurniture(dt);
 	SettleCart(dt);
+	UpdatePlatform(dt);
 	Repair(dt);
 	Each<PlayerC>(players, [&](uint16_t, TransformC &, physics::Body &, PlayerC &p) { p.before = p.input.flags; });
 	UpdateMission(dt);
@@ -248,6 +259,7 @@ void MissionSimulation::Impl::Smooth(float dt) {
 	Each<PlayerC>(players, [&](uint16_t id, TransformC &t, physics::Body &, PlayerC &) { ease(t, id == localPlayer ? 1.f : follow); });
 	Each<ItemC>(items, [&](uint16_t, TransformC &t, physics::Body &, ItemC &ic) { ease(t, ic.emerging > 0.f ? 1.f - std::exp(-dt * 12.f) : follow); });
 	Each<MonsterC>(monsters, [&](uint16_t, TransformC &t, physics::Body &, MonsterC &) { ease(t, follow); });
+	lift.visual += (lift.height - lift.visual) * follow;
 	cart.visual += (cart.position - cart.visual) * (cart.position.Distance(cart.visual) > 6.f ? 1.f : follow);
 	Each<PlayerC>(players, [&](uint16_t, TransformC &t, physics::Body &, PlayerC &p) {
 		if (p.seat != 0)
@@ -313,6 +325,7 @@ void MissionSimulation::Impl::Deploy() {
 	im.mission.phase = net::kPhaseDeployed;
 	im.mission.evacuation = 0.f;
 	im.FixQuota();
+	im.StockTools();
 	im.Each<PlayerC>(im.players, [&](uint16_t, const TransformC &, const physics::Body &, PlayerC &p) { p.spares = im.players.size() == 1 ? im.rules.Int(Rule::Spares) : 0; });
 	if (im.directed && !im.Client()) {
 		const int start = im.director.StartCount(int(im.players.size()));
@@ -352,6 +365,7 @@ void MissionSimulation::RemovePlayer(uint16_t id) {
 	if (it == im.players.end())
 		return;
 	im.Release(id);
+	im.Scatter(id);
 	if (PlayerC *carrier = im.Of<PlayerC>(im.players, im.Of<PlayerC>(im.players, id)->carriedBy))
 		carrier->mate = 0;
 	if (PlayerC *p = im.ecs.Get<PlayerC>(it->second)) {
@@ -375,10 +389,11 @@ void MissionSimulation::SetPlayerInput(uint16_t id, const PlayerSimInput &input)
 	p->input = input;
 	p->input.sequence = sequence;
 	p->input.pitch = std::clamp(input.pitch, -1.45f, 1.45f);
+	p->input.slot = std::min<uint8_t>(input.slot, uint8_t(kToolSlots - 1));
 }
 
 void MissionSimulation::ApplyNetInput(uint16_t playerId, const net::PlayerInput &in) {
-	SetPlayerInput(playerId, {in.sequence, in.moveRight, in.moveForward, in.yaw, in.pitch, in.flags});
+	SetPlayerInput(playerId, {in.sequence, in.moveRight, in.moveForward, in.yaw, in.pitch, in.flags, in.slot});
 }
 
 void MissionSimulation::SetPlayerVoice(uint16_t id, float voiceDb, bool active) {
@@ -464,6 +479,9 @@ std::vector<PlayerView> MissionSimulation::Players() const {
 			v.carriedValue = CurrentValue(ItemDef(held->kind), held->integrity);
 		v.collectedValue = p.tally.collectedValue;
 		v.voiceDb = p.voiceDb;
+		for (size_t i = 0; i < kToolSlots; ++i)
+			v.tools[i] = m_impl->ToolInfo(p.tools[i]);
+		v.slot = p.slot;
 		out.push_back(std::move(v));
 	});
 	return out;
@@ -480,7 +498,7 @@ std::vector<ItemView> MissionSimulation::Items() const {
 	std::vector<ItemView> out;
 	out.reserve(m_impl->items.size());
 	m_impl->Each<ItemC>(m_impl->items, [&](uint16_t id, const TransformC &t, const physics::Body &body, const ItemC &ic) {
-		out.push_back({id, ic.kind, t.position, t.visual, body.velocity, ic.half, ic.yaw, ic.integrity, CurrentValue(ItemDef(ic.kind), ic.integrity), ic.state, ic.heldBy, int16_t(ic.container)});
+		out.push_back({id, ic.kind, t.position, t.visual, body.velocity, ic.half, ic.yaw, ic.integrity, CurrentValue(ItemDef(ic.kind), ic.integrity), ic.state, ic.heldBy, int16_t(ic.container), int(ic.tools.size())});
 	});
 	return out;
 }
@@ -588,7 +606,7 @@ HudState MissionSimulation::Hud(uint16_t playerId) const {
 		h.heldKind = held->kind;
 		h.heldIntegrity = held->integrity;
 		h.heldValue = CurrentValue(ItemDef(held->kind), held->integrity);
-		h.heldKg = ItemDef(held->kind).massKg;
+		h.heldKg = im.MassOf(*held);
 		h.heldNeeds = im.Needed(held->kind);
 		h.heldHands = im.CarriersOf(p->heldItem);
 	}
@@ -606,7 +624,7 @@ HudState MissionSimulation::Hud(uint16_t playerId) const {
 		h.aimKind = ic.kind;
 		h.aimIntegrity = ic.integrity;
 		h.aimValue = CurrentValue(ItemDef(ic.kind), ic.integrity);
-		h.aimKg = ItemDef(ic.kind).massKg;
+		h.aimKg = im.MassOf(ic);
 		h.aimNeeds = im.Needed(ic.kind);
 	} else if (h.aim.kind == Aim::Kind::Door) {
 		for (size_t i = 0; i < im.doors.size(); ++i)
@@ -630,6 +648,43 @@ HudState MissionSimulation::Hud(uint16_t playerId) const {
 		h.aimMoving = c.opening ? c.open < 0.9f : c.open > 0.1f;
 		h.aimStow = im.CanStow(h.aim.id, h.heldItem);
 	}
+	const auto where = [&](int system) { // la panne dont dépend ce qui est visé
+		if (system < 0)
+			return;
+		const Room &room = im.level.rooms[size_t(std::max(0, im.level.systems[size_t(system)].room))];
+		h.whereRoom = room.kind;
+		h.whereStoreys = room.storey - (here >= 0 ? im.level.rooms[size_t(here)].storey : 0);
+	};
+	if (h.aim.kind == Aim::Kind::System) {
+		const RepairSystem &s = im.level.systems[h.aim.id];
+		h.aimSystem = s.kind;
+		h.aimEffect = s.effect;
+		h.aimTools = s.tools;
+		h.aimReady = im.ToolsFor(playerId, s);
+		h.aimPowered = im.Powered(h.aim.id);
+		h.action = im.systems[h.aim.id].progress;
+		if (!h.aimPowered)
+			where(s.needs);
+	} else if (h.aim.kind == Aim::Kind::Lift) {
+		h.aimLocked = !im.systems[size_t(im.level.elevator->system)].repaired;
+		h.liftMoving = im.lift.phase != LiftState::Phase::Idle;
+		where(im.level.elevator->system);
+	} else if (h.aim.kind == Aim::Kind::Door) {
+		for (const Door &d : im.level.doors)
+			if (d.id == h.aim.id && im.Locked(d)) {
+				h.aimLocked = true;
+				where(im.SystemAt(d.lock));
+			}
+	}
+	for (size_t i = 0; i < kToolSlots; ++i)
+		h.tools[i] = im.ToolInfo(p->tools[i]);
+	h.slot = p->slot;
+	if (const uint16_t box = im.BoxAtHand(playerId, h.aim); box != 0)
+		h.boxTools = int(im.Of<ItemC>(im.items, box)->tools.size());
+	const PlatformView deck = Platform();
+	h.pendingCount = deck.count;
+	h.pendingValue = deck.value;
+	h.platformBusy = deck.running;
 	if (h.aim.prop >= 0) {
 		h.aimMovable = true;
 		h.movable = im.level.props[size_t(h.aim.prop)].kind;

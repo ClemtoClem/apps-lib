@@ -27,7 +27,9 @@ bool ReadVec3(ReadBytes &r, math::FVector3 &v) {
 void WritePlayerState(WriteBytes &w, const PlayerState &p) {
 	w.U16(p.id).Text(p.name).U32(p.lastInputSequence);
 	WriteVec3(w, p.position);
-	w.F32(p.yaw).F32(p.pitch).F32(p.health).F32(p.stamina).U16(p.heldItem).U32(p.carriedValue).U32(p.collectedValue).U8(p.flags).F32(p.voiceDb);
+	w.F32(p.yaw).F32(p.pitch).F32(p.health).F32(p.stamina).U16(p.heldItem).U32(p.carriedValue).U32(p.collectedValue).U8(p.flags).F32(p.voiceDb).U8(p.slot);
+	for (const uint16_t item : p.pockets)
+		w.U16(item);
 }
 
 bool ReadPlayerState(ReadBytes &r, PlayerState &p) {
@@ -53,8 +55,16 @@ bool ReadPlayerState(ReadBytes &r, PlayerState &p) {
 	auto collected = r.U32();
 	auto flags = r.U8();
 	auto voice = r.F32();
-	if (!yaw || !pitch || !health || !stamina || !held || !carried || !collected || !flags || !voice)
+	auto slot = r.U8();
+	if (!yaw || !pitch || !health || !stamina || !held || !carried || !collected || !flags || !voice || !slot || *slot >= kPockets)
 		return false;
+	for (uint16_t &item : p.pockets) {
+		const auto id_ = r.U16();
+		if (!id_)
+			return false;
+		item = *id_;
+	}
+	p.slot = *slot;
 	p.yaw = *yaw;
 	p.pitch = *pitch;
 	p.health = *health;
@@ -301,7 +311,7 @@ bool ReadMission(ReadBytes &r, MissionState &m) {
 
 std::vector<uint8_t> EncodePlayerInput(const PlayerInput &input) {
 	WriteBytes w;
-	w.U16(input.playerId).U32(input.sequence).F32(input.moveRight).F32(input.moveForward).F32(input.yaw).F32(input.pitch).U16(input.flags).U16(input.targetItem);
+	w.U16(input.playerId).U32(input.sequence).F32(input.moveRight).F32(input.moveForward).F32(input.yaw).F32(input.pitch).U16(input.flags).U8(input.slot);
 	return std::move(w.Data());
 }
 
@@ -315,8 +325,8 @@ Option<PlayerInput> DecodePlayerInput(std::span<const uint8_t> bytes) {
 	auto yaw = r.F32();
 	auto pitch = r.F32();
 	auto flags = r.U16();
-	auto target = r.U16();
-	if (!id || !seq || !mx || !mz || !yaw || !pitch || !flags || !target)
+	auto slot = r.U8();
+	if (!id || !seq || !mx || !mz || !yaw || !pitch || !flags || !slot || *slot >= kPockets)
 		return NONE;
 	if (!std::isfinite(*mx) || !std::isfinite(*mz) || !std::isfinite(*yaw) || !std::isfinite(*pitch))
 		return NONE;
@@ -327,7 +337,7 @@ Option<PlayerInput> DecodePlayerInput(std::span<const uint8_t> bytes) {
 	in.yaw = *yaw;
 	in.pitch = std::clamp(*pitch, -1.5f, 1.5f);
 	in.flags = *flags;
-	in.targetItem = *target;
+	in.slot = *slot;
 	return Some(in);
 }
 

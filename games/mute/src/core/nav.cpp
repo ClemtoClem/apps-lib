@@ -83,6 +83,10 @@ template <typename Fn> void NavGrid::ForNeighbours(const Ref &r, Pass pass, Fn &
 		const Cell *c = At(n);
 		return c && Allows(*c, pass) && std::abs(c->height - from.height) <= kMaxStep;
 	};
+	if (from.shaft)
+		for (const int ds : {-1, 1})
+			if (const Ref n{r.storey + ds, r.x, r.z}; At(n) && At(n)->shaft && Allows(*At(n), pass))
+				fn(n, 12.f);
 	for (int ds = -1; ds <= 1; ++ds)
 		for (int dz = -1; dz <= 1; ++dz)
 			for (int dx = -1; dx <= 1; ++dx) {

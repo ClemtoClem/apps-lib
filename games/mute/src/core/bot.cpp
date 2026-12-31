@@ -81,7 +81,19 @@ void Bot::Choose(const MissionSimulation &sim, const PlayerView &me) {
 			m_mate = p.id;
 			return;
 		}
-	if (me.heldItem != 0 || sim.Mission().phase == net::kPhaseExtraction) {
+	if (me.heldItem != 0) {
+		m_plan = Plan::Return;
+		return;
+	}
+	// Assez d'objets sur la plateforme, ou de quoi atteindre l'objectif : il presse le bouton.
+	const PlatformView deck = sim.Platform();
+	const net::MissionState &mission = sim.Mission();
+	const auto sells = [&](int count) { return !deck.running && deck.count >= count && me.feet.Distance(level.extractionCenter) < 14.f; };
+	if (sells(3) || (mission.phase == net::kPhaseDeployed && mission.collected + deck.value >= mission.quota && sells(1))) {
+		m_plan = Plan::Sell;
+		return;
+	}
+	if (mission.phase == net::kPhaseExtraction) {
 		m_plan = Plan::Return;
 		return;
 	}
@@ -91,6 +103,8 @@ void Bot::Choose(const MissionSimulation &sim, const PlayerView &me) {
 	m_item = 0;
 	float best = -1e9f;
 	for (const ItemView &i : sim.Items()) {
+		if (const int room = level.RoomAt(i.center); IsTool(i.kind) || (room >= 0 && level.rooms[size_t(room)].annex != 0))
+			continue; // il ne répare rien : ce que ferme une panne est hors de sa portée
 		if (i.state != net::kItemWorld || ItemDef(i.kind).massKg > sim.ActiveRules()[Rule::Carry] || level.InExtraction(i.center) || std::find(m_ignored.begin(), m_ignored.end(), i.id) != m_ignored.end())
 			continue;
 		const float score = float(i.value) * 0.012f - i.center.Distance(me.feet) - 9.f * std::abs(i.center.y - me.feet.y) / 3.f + m_dice.Range(0.f, 14.f);
@@ -100,7 +114,7 @@ void Bot::Choose(const MissionSimulation &sim, const PlayerView &me) {
 		}
 	}
 	if (m_item == 0)
-		m_plan = Plan::Return;
+		m_plan = sells(1) ? Plan::Sell : Plan::Return;
 }
 
 PlayerSimInput Bot::Think(const MissionSimulation &sim, float dt) {
@@ -200,6 +214,21 @@ PlayerSimInput Bot::Think(const MissionSimulation &sim, float dt) {
 			}
 		}
 		break;
+	case Plan::Sell: {
+		const FVector3 inward = level.extractionCenter - level.console, post = level.console + inward * (0.75f / std::max(0.1f, std::hypot(inward.x, inward.z)));
+		if (Go(sim, me, level.nav.Nearest(post, 1.5f), 0.45f, out) || Flat(me.feet, level.console) < 0.9f) {
+			const FVector3 to = level.console + FVector3{0.f, 0.95f, 0.f} - me.feet - FVector3{0.f, me.eyeHeight, 0.f};
+			m_yaw = std::atan2(-to.x, -to.z);
+			m_pitch = std::atan2(to.y, std::hypot(to.x, to.z));
+			out.moveForward = 0.f;
+			if (sim.AimOf(m_player).kind == Aim::Kind::Button && m_press <= 0.f) {
+				out.flags |= net::kInputInteract;
+				m_press = 0.6f;
+				m_choose = 0.3f;
+			}
+		}
+		break;
+	}
 	case Plan::Loot: {
 		const auto item = sim.Item(m_item);
 		if (!item) {
@@ -257,7 +286,7 @@ PlayerSimInput Bot::Think(const MissionSimulation &sim, float dt) {
 }
 
 std::string Bot::Describe() const {
-	static constexpr const char *kPlans[] = {"loot", "return", "flee", "hide", "revive"};
+	static constexpr const char *kPlans[] = {"loot", "return", "flee", "hide", "revive", "sell"};
 	return std::string(kPlans[size_t(m_plan)]) + " item " + std::to_string(m_item) + (m_threat ? std::string(" ! ") + SpeciesDef(m_threat->species).id : "") +
 		   (m_step < m_path.size() ? " -> (" + std::to_string(m_path[m_step].x) + " " + std::to_string(m_path[m_step].y) + " " + std::to_string(m_path[m_step].z) + ")" : " .");
 }

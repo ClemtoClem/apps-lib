@@ -59,6 +59,11 @@ TEST(World, CarryPlaceGentlyAndExtract) {
 	const float before = sim.Item(vase)->integrity;
 	Tap(sim, 1, Look(Eye(sim, 1), sim.Level().extractionCenter), net::kInputInteract);
 	CHECK_EQ(sim.Player(1)->heldItem, uint16_t(0));
+	// Posé sur la plateforme, il attend qu'on presse le bouton.
+	Run(sim, 1.5f);
+	CHECK_EQ(sim.Mission().collected, 0u);
+	CHECK_EQ(sim.Platform().count, 1);
+	ASSERT_TRUE(sim.StartPlatform(1));
 	ASSERT_TRUE(Until(sim, 4.f, [&] { return sim.Mission().collected > 0; }));
 	CHECK(sim.Item(vase)->state == net::kItemExtracted);
 	CHECK(sim.Item(vase)->integrity >= before - 1.f); // posé, pas jeté

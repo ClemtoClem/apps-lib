@@ -77,7 +77,7 @@ void Legs(Pose &pose, float phase, float swing, float lift, float bent = 0.f) {
 
 } // namespace
 
-void Rigs::DrawRobot(const Model &model, const PlayerView &player, bool holding, float dt, const PartSink &sink) {
+Rigs::Grip Rigs::DrawRobot(const Model &model, const PlayerView &player, bool holding, float dt, const PartSink &sink) {
 	Motion &m = m_motion[player.id];
 	const float speed = math::FVector3{player.velocity.x, 0.f, player.velocity.z}.Length();
 	Follow(m.pace, player.downed ? 0.f : speed, 10.f, dt);
@@ -109,6 +109,8 @@ void Rigs::DrawRobot(const Model &model, const PlayerView &player, bool holding,
 		pose.local[std::string("hand") + k] = Turn(-0.35f - 0.4f * run - 0.75f * m.hold - 0.3f * c, -side * 0.35f * m.hold);
 	}
 	pose.Draw(sink);
+	const ModelPart *hand = pose.Find("hand_r"), *torso = pose.Find("torso");
+	return {hand ? pose.World(*hand) * FMatrix4::Translation({0.f, -0.3f, 0.08f}) : pose.root, torso ? pose.World(*torso) * FMatrix4::Translation({0.f, 0.02f, 0.f}) : pose.root};
 }
 
 void Rigs::DrawSeated(const Model &model, uint16_t id, const math::FVector3 &feet, float yaw, float time, float sway, const PartSink &sink) {

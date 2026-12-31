@@ -45,6 +45,9 @@ enum class SoundId : uint8_t {
 	// Meubles : ouverture puis fermeture, dans l'ordre de `FurnitureSound`.
 	CabinetOpenWood, CabinetOpenMetal, CabinetOpenGlass, FridgeOpen, DrawerOpenWood, DrawerOpenMetal,
 	CabinetShutWood, CabinetShutMetal, CabinetShutGlass, FridgeShut, DrawerShutWood, DrawerShutMetal,
+	// Installations : geste de réparation dans l'ordre de `SystemKind`, remise en marche, verrou, grille du monte-charge.
+	RepairHydraulic, RepairElectrical, RepairElectronic, PowerUp, Bolt, LiftGate,
+	PlatformStart, PlatformBeam, ///< plateforme du camion ; `PlatformBeam` : boucle
 	Count,
 };
 

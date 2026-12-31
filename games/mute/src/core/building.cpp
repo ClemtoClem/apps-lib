@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <set>
@@ -22,6 +23,8 @@ constexpr float kSlab = 0.3f;		 ///< plafond + plancher
 constexpr float kDoorWidth = 1.1f, kDoorHeight = 2.1f;
 constexpr float kStairLength = 9.f, kStairDepth = 5.f, kLanding = 1.5f;
 constexpr int kStairSteps = 18;
+constexpr float kShaftWidth = 3.5f, kShaftDepth = 3.f, kLiftGate = 1.8f;
+constexpr float kWaterLine = -0.9f; ///< eau du sous-sol, sous le rez-de-chaussée
 
 /// Rectangle au sol.
 struct Rect {
@@ -79,6 +82,7 @@ struct Theme {
 	math::FVector3 lamp;
 	int loot;
 	std::vector<ItemKind> treasure; ///< objets propres au lieu, tirés plus souvent
+	float lift, flood, lock;		///< probabilité d'un monte-charge, d'un sous-sol noyé, d'une porte de sécurité
 };
 
 const Theme &ThemeOf(MapId map) {
@@ -86,25 +90,25 @@ const Theme &ThemeOf(MapId map) {
 	static const std::vector<Theme> kThemes = {
 		{MapId::Mall, 3, 42.f, 11.f, 3.7f, 11.f, true, RK::Atrium, {S::Tiles, S::Plaster, S::CeilingPanel}, 7.f, 11.f, 0.35f, 0.4f, 0.55f,
 		 {RK::Shop, RK::Grocery, RK::Cafe, RK::Clothing, RK::Shop, RK::Storage}, {RK::Clothing, RK::Shop, RK::Shop, RK::Cafe, RK::Storage, RK::Office},
-		 {Wear::Overgrown, Wear::Flooded, Wear::Overgrown}, 0.45f, 0.34f, {0.92f, 0.95f, 1.f}, 30, {I::Jewels, I::Monitor, I::Radio, I::Clock, I::SmallSafe}},
+		 {Wear::Overgrown, Wear::Flooded, Wear::Overgrown}, 0.45f, 0.34f, {0.92f, 0.95f, 1.f}, 30, {I::Jewels, I::Monitor, I::Radio, I::Clock, I::SmallSafe}, 0.75f, 0.4f, 0.5f},
 		{MapId::Apartments, 3, 34.f, 10.f, 2.8f, 2.5f, false, RK::Corridor, {S::Carpet, S::Wallpaper, S::Plaster}, 5.f, 7.f, 0.7f, 0.45f, 0.f,
 		 {RK::Living, RK::Bedroom, RK::Kitchen, RK::Bathroom, RK::Storage}, {RK::Living, RK::Bedroom, RK::Kitchen, RK::Bedroom, RK::Bathroom, RK::Living},
-		 {Wear::Burnt, Wear::Flooded, Wear::Overgrown}, 0.4f, 0.3f, {1.f, 0.82f, 0.58f}, 26, {I::Vase, I::Clock, I::Radio, I::Painting, I::Jewels}},
+		 {Wear::Burnt, Wear::Flooded, Wear::Overgrown}, 0.4f, 0.3f, {1.f, 0.82f, 0.58f}, 26, {I::Vase, I::Clock, I::Radio, I::Painting, I::Jewels}, 0.35f, 1.f, 0.4f},
 		{MapId::Offices, 2, 40.f, 11.f, 3.0f, 3.f, false, RK::Corridor, {S::Carpet, S::PaintedWall, S::CeilingPanel}, 6.f, 13.f, 0.4f, 0.55f, 0.2f,
 		 {RK::Reception, RK::OpenSpace, RK::Office, RK::Archive, RK::Meeting, RK::Cafe}, {RK::OpenSpace, RK::Office, RK::Meeting, RK::Office, RK::Server, RK::Archive},
-		 {Wear::Flooded, Wear::Burnt, Wear::Overgrown}, 0.32f, 0.42f, {0.95f, 0.98f, 0.9f}, 25, {I::Monitor, I::ServerDrive, I::ArchiveTape, I::SmallSafe}},
+		 {Wear::Flooded, Wear::Burnt, Wear::Overgrown}, 0.32f, 0.42f, {0.95f, 0.98f, 0.9f}, 25, {I::Monitor, I::ServerDrive, I::ArchiveTape, I::SmallSafe}, 0.5f, 0.35f, 1.f},
 		{MapId::Museum, 2, 40.f, 13.f, 4.4f, 5.f, false, RK::Corridor, {S::Marble, S::PaintedWall, S::Plaster}, 9.f, 14.f, 0.3f, 0.6f, 0.65f,
 		 {RK::Gallery, RK::Exhibit, RK::Gallery, RK::Reception, RK::Storage, RK::Exhibit}, {RK::Gallery, RK::Exhibit, RK::Gallery, RK::Archive, RK::Workshop},
-		 {Wear::Overgrown, Wear::Flooded}, 0.3f, 0.3f, {1.f, 0.88f, 0.7f}, 24, {I::Painting, I::Statue, I::Vase, I::Jewels, I::Painting, I::Crystal}},
+		 {Wear::Overgrown, Wear::Flooded}, 0.3f, 0.3f, {1.f, 0.88f, 0.7f}, 24, {I::Painting, I::Statue, I::Vase, I::Jewels, I::Painting, I::Crystal}, 0.4f, 0.4f, 1.f},
 		{MapId::PowerPlant, 2, 40.f, 10.f, 4.6f, 12.f, true, RK::Turbine, {S::DarkConcrete, S::MetalPanel, S::Concrete}, 7.f, 11.f, 0.35f, 0.4f, 0.15f,
 		 {RK::Electrical, RK::Workshop, RK::Pumps, RK::Storage, RK::Control}, {RK::Control, RK::Electrical, RK::Office, RK::Workshop, RK::Archive},
-		 {Wear::Rust, Wear::Burnt, Wear::Rust}, 0.6f, 0.36f, {1.f, 0.78f, 0.5f}, 24, {I::ServerDrive, I::Toolbox, I::GoldBar, I::Safe}},
+		 {Wear::Rust, Wear::Burnt, Wear::Rust}, 0.6f, 0.36f, {1.f, 0.78f, 0.5f}, 24, {I::ServerDrive, I::Toolbox, I::GoldBar, I::Safe}, 1.f, 0.45f, 0.4f},
 		{MapId::Research, 2, 38.f, 11.f, 3.1f, 3.f, false, RK::Corridor, {S::WhiteTiles, S::PaintedWall, S::CeilingPanel}, 6.f, 10.f, 0.45f, 0.5f, 0.1f,
 		 {RK::Lab, RK::Chemical, RK::Office, RK::Lab, RK::Storage, RK::Reception}, {RK::Lab, RK::Cryo, RK::Server, RK::Lab, RK::Office, RK::Control},
-		 {Wear::Burnt, Wear::Flooded, Wear::Overgrown}, 0.35f, 0.44f, {0.86f, 0.95f, 1.f}, 25, {I::Specimen, I::Microscope, I::Crystal, I::ServerDrive, I::Specimen}},
+		 {Wear::Burnt, Wear::Flooded, Wear::Overgrown}, 0.35f, 0.44f, {0.86f, 0.95f, 1.f}, 25, {I::Specimen, I::Microscope, I::Crystal, I::ServerDrive, I::Specimen}, 0.45f, 0.35f, 1.f},
 		{MapId::WaterWorks, 2, 40.f, 10.f, 4.2f, 11.f, true, RK::Filter, {S::Concrete, S::Tiles, S::Concrete}, 7.f, 11.f, 0.35f, 0.4f, 0.15f,
 		 {RK::Pumps, RK::Chemical, RK::Workshop, RK::Pumps, RK::Storage}, {RK::Control, RK::Lab, RK::Pumps, RK::Office, RK::Electrical},
-		 {Wear::Flooded, Wear::Rust, Wear::Overgrown, Wear::Flooded}, 0.65f, 0.34f, {0.8f, 1.f, 0.92f}, 24, {I::Toolbox, I::Microscope, I::Specimen, I::SmallSafe}},
+		 {Wear::Flooded, Wear::Rust, Wear::Overgrown, Wear::Flooded}, 0.65f, 0.34f, {0.8f, 1.f, 0.92f}, 24, {I::Toolbox, I::Microscope, I::Specimen, I::SmallSafe}, 0.45f, 1.f, 0.4f},
 	};
 	for (const Theme &t : kThemes)
 		if (t.map == map)
@@ -154,6 +158,7 @@ struct Opening {
 	bool alongX = true;
 	float line = 0.f, from = 0.f, to = 0.f;
 	Gap kind = Gap::Door;
+	bool locked = false; ///< porte de sécurité
 	[[nodiscard]] float Middle() const noexcept { return (from + to) * 0.5f; }
 	[[nodiscard]] float Height(float ceiling) const noexcept { return kind == Gap::Arch ? std::min(2.7f, ceiling - 0.2f) : kDoorHeight; }
 };
@@ -166,7 +171,7 @@ struct Flight {
 
 class Builder {
 public:
-	Builder(MapId map, uint64_t seed) : m_theme(ThemeOf(map)), m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull) {
+	Builder(MapId map, uint64_t seed) : m_theme(ThemeOf(map)), m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull), m_fate(seed * 7368787ull + uint64_t(map) * 15485863ull + 3ull) {
 		m_level.map = map;
 		m_level.seed = seed;
 		m_pitch = m_theme.height + kSlab;
@@ -176,9 +181,12 @@ public:
 		Plan();
 		Connect();
 		Block();
+		Lock();
 		Shell();
 		Stairs();
+		Equip();
 		Furnish();
+		Truck();
 		Navigate();
 		Lights();
 		Decay();
@@ -249,6 +257,7 @@ private:
 		// Quai de chargement, à l'ouest du rez-de-chaussée.
 		const float bay = 9.f, middle = std::round((c0 + c1) * 0.5f);
 		m_bay = AddRoom(RK::Bay, 0, {-bay, middle - 5.f, 0.f, middle + 5.f});
+		const bool lift = m_fate.Chance(t.lift), flood = m_fate.Chance(t.flood);
 		m_stairs = {Rect{3.f, c1, 3.f + kStairLength, c1 + kStairDepth}, Rect{w - 4.f - kStairLength, c0 - kStairDepth, w - 4.f, c0}};
 		for (int s = 0; s < t.storeys; ++s) {
 			const int hall = AddRoom(t.hallKind, s, {0.f, c0, w, c1});
@@ -260,7 +269,14 @@ private:
 				const float near = south ? c1 : c0, far = south ? c1 + t.wing : c0 - t.wing;
 				m_stairRooms.push_back(AddRoom(RK::Stairs, s, st));
 				FillWing(s, 0.f, st.x0, near, far, front);
-				FillWing(s, st.x1, w, near, far, front);
+				if (s == 0 && south && lift) { // le monte-charge s'ouvre sur le hall ; un débarras occupe le fond
+					const float edge = st.x1 + kShaftWidth;
+					m_shaft = AddRoom(RK::Lift, 0, {st.x1, near, edge, near + kShaftDepth});
+					(void)AddRoom(RK::Storage, 0, {st.x1, near + kShaftDepth, edge, far});
+					FillWing(s, edge, w, near, far, front);
+				} else {
+					FillWing(s, st.x1, w, near, far, front);
+				}
 				// Réduit derrière la cage.
 				AddRoom(s == 0 ? RK::Storage : PickKind(s), s,
 						south ? Rect{st.x0, st.z1, st.x1, far} : Rect{st.x0, far, st.x1, st.z0});
@@ -269,6 +285,22 @@ private:
 			if (t.atrium && s > 0) // vides du hall, coupés par des passerelles
 				for (float x = 3.f; x + 5.f < w; x += 12.f)
 					m_voids.push_back({s, {x, c0 + 2.5f, std::min(x + 9.f, w - 3.f), c1 - 2.5f}});
+		}
+		if (lift) { // sous le hall, à l'ouest : on n'y descend que par le monte-charge
+			const float x = m_stairs[0].x1;
+			m_pit = AddRoom(RK::Lift, -1, {x, c1, x + kShaftWidth, c1 + kShaftDepth});
+			m_vault = AddRoom(RK::Storage, -1, {9.5f, c1 - 8.f, 18.f, c1});
+			(void)AddRoom(RK::Archive, -1, {x + kShaftWidth, c1, 25.f, c1 + 7.f});
+			(void)AddRoom(m_fate.Pick(std::vector<RK>{RK::Workshop, RK::Electrical, RK::Storage}), -1, {2.f, c1 - 8.f, 9.5f, c1});
+		}
+		if (flood) { // à l'est, sous l'escalier du fond : noyé jusqu'aux premières marches
+			m_sunk = AddRoom(RK::Stairs, -1, m_stairs[1]);
+			m_basin = AddRoom(RK::Pumps, -1, {w - 8.f, 0.f, w, 7.f});
+			const int store = AddRoom(RK::Storage, -1, {w - 4.f, -7.f, w, 0.f}), rear = AddRoom(RK::Archive, -1, {w - 8.f, 7.f, w, 12.f});
+			for (const int room : {m_sunk, m_basin, store, rear}) {
+				m_level.rooms[size_t(room)].wear = Wear::Flooded;
+				m_level.rooms[size_t(room)].steps = FloorKind::Water;
+			}
 		}
 	}
 
@@ -336,6 +368,13 @@ private:
 	void Connect() {
 		const Theme &t = m_theme;
 		(void)Pierce(m_bay, m_halls[0], Gap::Arch, std::min(3.1f, t.hall - 1.2f));
+		if (m_shaft >= 0) {
+			const float middle = m_stairs[0].x1 + kShaftWidth * 0.5f;
+			(void)Pierce(m_shaft, m_halls[0], Gap::Arch, kLiftGate, middle);
+			(void)Pierce(m_pit, m_vault, Gap::Arch, kLiftGate, middle);
+		}
+		if (m_sunk >= 0)
+			(void)Pierce(m_sunk, m_basin, Gap::Door, kDoorWidth, m_stairs[1].x1 - 0.75f);
 		for (int s = 0; s < t.storeys; ++s) {
 			const int hall = m_halls[size_t(s)];
 			// Cages d'escalier : la porte donne sur le palier d'où part (ou arrive) la volée.
@@ -366,16 +405,17 @@ private:
 		for (bool changed = true; changed;) {
 			changed = false;
 			const std::vector<bool> reached = Reached();
+			const auto shaft = [&](int room) { return m_level.rooms[size_t(room)].kind == RK::Stairs || m_level.rooms[size_t(room)].kind == RK::Lift; };
 			for (int a = 0; a < n && !changed; ++a)
 				for (int b = 0; b < n && !changed; ++b)
-					if (reached[size_t(a)] && !reached[size_t(b)] && m_level.rooms[size_t(a)].kind != RK::Stairs && m_level.rooms[size_t(b)].kind != RK::Stairs)
+					if (reached[size_t(a)] && !reached[size_t(b)] && !shaft(a) && !shaft(b))
 						changed = Pierce(a, b, Gap::Door);
 		}
 	}
 
 	[[nodiscard]] bool IsPassage(int room) const {
 		const RK k = m_level.rooms[size_t(room)].kind;
-		return k == RK::Stairs || k == RK::Bay || std::find(m_halls.begin(), m_halls.end(), room) != m_halls.end();
+		return k == RK::Stairs || k == RK::Bay || k == RK::Lift || std::find(m_halls.begin(), m_halls.end(), room) != m_halls.end();
 	}
 
 	/// Pièces reliées au quai par des ouvertures (les escaliers relient les étages) ; `skip` : ouverture ignorée.
@@ -383,11 +423,14 @@ private:
 		std::vector<bool> seen(m_level.rooms.size(), false);
 		for (const int hall : m_halls)
 			seen[size_t(hall)] = true;
+		for (const int below : {m_pit, m_sunk})
+			if (below >= 0)
+				seen[size_t(below)] = true;
 		for (bool changed = true; changed;) {
 			changed = false;
 			for (size_t i = 0; i < m_openings.size(); ++i) {
 				const Opening &o = m_openings[i];
-				if (int(i) == skip || (!rubble && o.kind == Gap::Rubble))
+				if (int(i) == skip || (!rubble && (o.kind == Gap::Rubble || o.locked)))
 					continue;
 				if (seen[size_t(o.a)] != seen[size_t(o.b)])
 					seen[size_t(o.a)] = seen[size_t(o.b)] = changed = true;
@@ -423,6 +466,36 @@ private:
 		}
 	}
 
+	/// Choisit une pièce que fermera une porte de sécurité : un seul accès, les autres sont murés.
+	void Lock() {
+		if (!m_fate.Chance(m_theme.lock) && !m_level.rooms.empty() && (m_shaft >= 0 || m_sunk >= 0)) // jamais un lieu sans rien à réparer
+			return;
+		std::vector<std::pair<float, int>> order;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i)
+			if (const Room &r = m_level.rooms[size_t(i)]; !IsPassage(i) && !r.treasure && r.storey >= 0 && r.Area() >= 14.f)
+				order.push_back({m_fate.Range(0.f, 6.f) - 3.f * float(r.storey) + 0.05f * r.Area() + 2.f * float(Doors(i)), i});
+		std::ranges::sort(order);
+		for (const auto &[score, room] : order) {
+			const std::vector<Opening> before = m_openings;
+			const auto touches = [&](const Opening &o) { return o.a == room || o.b == room; };
+			const auto from = [&](const Opening &o) { return IsPassage(o.a == room ? o.b : o.a); };
+			auto kept = std::ranges::find_if(m_openings, [&](const Opening &o) { return touches(o) && o.kind == Gap::Door && from(o); });
+			if (kept == m_openings.end())
+				kept = std::ranges::find_if(m_openings, [&](const Opening &o) { return touches(o) && o.kind == Gap::Door; });
+			if (kept == m_openings.end())
+				continue;
+			kept->locked = true;
+			std::erase_if(m_openings, [&](const Opening &o) { return touches(o) && !o.locked; });
+			// Aucune autre pièce ne doit y perdre son accès, même derrière des gravats.
+			const std::vector<bool> open = Reached(-1, false), dug = Reached();
+			if (std::count(open.begin(), open.end(), false) == std::ptrdiff_t(m_cut.size()) + 1 && std::ranges::all_of(dug, std::identity{})) {
+				m_safe = room;
+				return;
+			}
+			m_openings = before;
+		}
+	}
+
 	LevelBox &AddBox(const math::FVector3 &min, const math::FVector3 &max, S surface, int room) {
 		LevelBox b;
 		b.center = (min + max) * 0.5f;
@@ -441,6 +514,10 @@ private:
 		if (storey > 0)
 			for (const Rect &st : m_stairs)
 				holes.push_back(Lane(st, storey - 1));
+		if (storey == 0 && m_shaft >= 0)
+			holes.push_back(Floor(m_shaft));
+		if (storey == 0 && m_sunk >= 0)
+			holes.push_back(Lane(m_stairs[1], -1));
 		return holes;
 	}
 
@@ -493,7 +570,8 @@ private:
 				d.hinge = o.Middle() > (o.alongX ? f.x0 + f.x1 : f.z0 + f.z1) * 0.5f ? 1 : -1;
 				const RK ka = m_level.rooms[size_t(o.a)].kind, kb = m_level.rooms[size_t(o.b)].kind;
 				const bool metal = ka == RK::Stairs || kb == RK::Stairs || m_theme.hallFinish.wall == S::MetalPanel || ka == RK::Storage || kb == RK::Storage;
-				d.surface = metal ? S::Steel : S::Wood;
+				d.surface = metal || o.locked ? S::Steel : S::Wood;
+				d.lock = o.locked; // numéro définitif posé par `Equip`
 				m_level.doors.push_back(d);
 			} else if (o.kind == Gap::Rubble) {
 				m_level.rubble.push_back({id, center, o.to - o.from, kDoorHeight, o.alongX});
@@ -528,10 +606,10 @@ private:
 
 	void Stairs() {
 		const float rise = m_pitch / float(kStairSteps);
-		for (int s = 0; s + 1 < m_theme.storeys; ++s)
-			for (size_t k = 0; k < m_stairs.size(); ++k) {
+		for (int s = m_sunk >= 0 ? -1 : 0; s + 1 < m_theme.storeys; ++s)
+			for (size_t k = s < 0 ? size_t(1) : size_t(0); k < m_stairs.size(); ++k) {
 				const Rect lane = Lane(m_stairs[k], s);
-				const int room = m_stairRooms[size_t(s) * m_stairs.size() + k];
+				const int room = s < 0 ? m_sunk : m_stairRooms[size_t(std::max(s, 0)) * m_stairs.size() + k];
 				const float run = lane.Width() / float(kStairSteps), y = Base(s);
 				const bool up = s % 2 == 0;
 				m_flights.push_back({lane, s, up});
@@ -543,6 +621,138 @@ private:
 				const float mid = (m_stairs[k].z0 + m_stairs[k].z1) * 0.5f; // mur d'échiffre entre les volées
 				(void)AddBox({lane.x0, y, mid - 0.06f}, {lane.x1, y + m_pitch, mid + 0.06f}, S::Concrete, room);
 			}
+	}
+
+	// ── Installations en panne ─────────────────────────────────────────────
+
+	/// Crée les installations du lieu et ce qu'elles commandent, puis leur trouve une place.
+	void Equip() {
+		uint16_t next = uint16_t(m_level.doors.size() + m_level.rubble.size() + 1);
+		const auto add = [&](SystemKind kind, SystemEffect effect, ItemKind first, ItemKind second) {
+			RepairSystem s;
+			s.id = next++;
+			s.kind = kind;
+			s.effect = effect;
+			s.tools = {first, second};
+			m_level.systems.push_back(s);
+			return int(m_level.systems.size()) - 1;
+		};
+		using I = ItemKind;
+		int power = -1;
+		if (m_shaft >= 0) {
+			power = add(SystemKind::Electrical, SystemEffect::OpenElevator, I::Screwdriver, I::Fuse);
+			const Rect f = Floor(m_shaft);
+			Elevator e;
+			e.id = m_level.systems.back().id;
+			e.center = {(f.x0 + f.x1) * 0.5f, 0.f, (f.z0 + f.z1) * 0.5f};
+			e.half = {f.Width() * 0.5f - kWall, 0.f, f.Depth() * 0.5f - kWall};
+			e.drop = m_pitch;
+			e.gate = {(f.x0 + f.x1) * 0.5f, 0.f, f.z0};
+			for (const Opening &o : m_openings)
+				if (o.a == m_shaft || o.b == m_shaft) {
+					e.gate.x = o.Middle();
+					e.gateHeight = o.Height(m_theme.height);
+				}
+			e.gateWidth = kLiftGate;
+			e.system = power;
+			m_level.elevator = e;
+			for (int i = m_pit; i < m_vault + 3; ++i)
+				m_level.rooms[size_t(i)].annex = e.id;
+		}
+		if (m_sunk >= 0) {
+			if (power < 0 && m_fate.Chance(0.6f))
+				power = add(SystemKind::Electrical, SystemEffect::RestorePower, I::Screwdriver, I::Fuse);
+			const bool clogged = m_theme.map != MapId::WaterWorks && m_theme.map != MapId::PowerPlant && m_fate.Chance(0.5f);
+			const int pump = add(SystemKind::Hydraulic, SystemEffect::DrainWater, clogged ? I::Plunger : I::ValveKey, I::Wrench);
+			m_level.systems.back().needs = power;
+			const Rect lane = Lane(m_stairs[1], -1);
+			Flood w;
+			w.id = m_level.systems.back().id;
+			w.surface = kWaterLine;
+			w.floor = -m_pitch;
+			w.system = pump;
+			// La volée descend vers +x : on perd pied là où la marche passe sous `kWade`.
+			const float x = lane.x0 + (Flood::kWade - kWaterLine) / m_pitch * lane.Width();
+			w.stopHalf = {0.06f, m_pitch * 0.5f + 0.9f, lane.Depth() * 0.5f};
+			w.stop = {x, w.floor + w.stopHalf.y, (lane.z0 + lane.z1) * 0.5f};
+			m_level.flood = w;
+			for (int i = m_sunk; i < m_basin + 3; ++i)
+				m_level.rooms[size_t(i)].annex = w.id;
+		}
+		if (m_safe >= 0) {
+			(void)add(SystemKind::Electronic, SystemEffect::UnlockDoor, I::Multimeter, I::Wire);
+			RepairSystem &s = m_level.systems.back();
+			m_level.rooms[size_t(m_safe)].annex = s.id;
+			for (Door &d : m_level.doors)
+				if (d.lock != 0) {
+					d.lock = s.id;
+					s.door = d.id;
+				}
+		}
+		for (size_t i = 0; i < m_level.systems.size(); ++i)
+			Mount(int(i));
+	}
+
+	/// Adosse une installation dans une pièce qu'on atteint sans rien réparer ni dégager.
+	void Mount(int index) {
+		RepairSystem &s = m_level.systems[size_t(index)];
+		static const std::array<std::vector<RK>, size_t(SystemKind::Count)> kHomes = {{
+			{RK::Pumps, RK::Bathroom, RK::Kitchen, RK::Chemical, RK::Storage, RK::Cafe, RK::Workshop, RK::Grocery},
+			{RK::Electrical, RK::Control, RK::Workshop, RK::Storage, RK::Pumps, RK::Server, RK::Kitchen},
+			{RK::Server, RK::Control, RK::Office, RK::OpenSpace, RK::Lab, RK::Reception, RK::Archive, RK::Shop, RK::Living},
+		}};
+		const std::vector<RK> &homes = kHomes[size_t(s.kind)];
+		const std::vector<bool> open = Reached(-1, false);
+		std::vector<std::pair<float, int>> order;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &r = m_level.rooms[size_t(i)];
+			if (IsPassage(i) || r.annex != 0 || r.treasure || !open[size_t(i)] || r.Area() < 9.f)
+				continue;
+			const auto rank = std::ranges::find(homes, r.kind) - homes.begin();
+			const bool shared = std::ranges::any_of(m_level.systems, [&](const RepairSystem &o) { return o.room == i; });
+			order.push_back({float(rank) + m_fate.Range(0.f, 3.5f) + (shared ? 40.f : 0.f), i});
+		}
+		std::ranges::sort(order);
+		const PK kind = SystemDef(s.kind).prop;
+		const math::FVector3 size = PropDef(kind).size;
+		for (const auto &[score, room] : order) {
+			KeepPassages(room);
+			m_taken = m_reserved[room];
+			const Rect f = Floor(room);
+			for (int tries = 0; tries < 60; ++tries) {
+				const int side = m_fate.Int(0, 3);
+				const bool alongX = side < 2;
+				const float in = size.z * 0.5f + kWall + 0.03f, reach = size.x * 0.5f + 0.3f;
+				const float along = alongX ? m_fate.Range(f.x0 + reach, f.x1 - reach) : m_fate.Range(f.z0 + reach, f.z1 - reach);
+				const float x = alongX ? along : side == 2 ? f.x0 + in : f.x1 - in, z = alongX ? (side == 0 ? f.z0 + in : f.z1 - in) : along;
+				if (!Place(room, kind, x, z, side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3, 0.02f))
+					continue;
+				PropSpawn &p = m_level.props.back();
+				p.running = false;
+				p.system = index;
+				s.room = room;
+				// La place de celui qui répare reste libre.
+				const math::FVector3 front = p.Point({0.f, 0.f, size.z * 0.5f + 0.55f});
+				m_taken.push_back({front.x - 0.55f, front.z - 0.55f, front.x + 0.55f, front.z + 0.55f});
+				m_reserved[room] = m_taken;
+				return;
+			}
+		}
+	}
+
+	/// Devant chaque passage, une bande libre ; dans une pièce profonde, elle va jusqu'au milieu.
+	void KeepPassages(int room) {
+		m_keep.clear();
+		for (const Opening &o : m_openings) {
+			if (o.a != room && o.b != room)
+				continue;
+			const bool lift = m_level.rooms[size_t(o.a)].kind == RK::Lift || m_level.rooms[size_t(o.b)].kind == RK::Lift;
+			const float reach = 1.5f, side = lift ? 0.75f : 0.25f;
+			m_keep.push_back(o.alongX ? Rect{o.from - side, o.line - reach, o.to + side, o.line + reach} : Rect{o.line - reach, o.from - side, o.line + reach, o.to + side});
+		}
+		for (const auto &[s, v] : m_voids)
+			if (s == m_level.rooms[size_t(room)].storey)
+				m_keep.push_back(v.Grown(0.1f));
 	}
 
 	// ── Mobilier ───────────────────────────────────────────────────────────
@@ -654,18 +864,8 @@ private:
 
 	void Furnish() {
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
-			m_taken.clear();
-			m_keep.clear();
-			// Devant chaque passage, une bande libre ; dans une pièce profonde, elle va jusqu'au milieu.
-			for (const Opening &o : m_openings) {
-				if (o.a != i && o.b != i)
-					continue;
-				const float reach = 1.5f, side = 0.25f;
-				m_keep.push_back(o.alongX ? Rect{o.from - side, o.line - reach, o.to + side, o.line + reach} : Rect{o.line - reach, o.from - side, o.line + reach, o.to + side});
-			}
-			for (const auto &[s, v] : m_voids)
-				if (s == m_level.rooms[size_t(i)].storey)
-					m_keep.push_back(v.Grown(0.1f));
+			KeepPassages(i);
+			m_taken = m_reserved[i];
 			FurnishRoom(i);
 		}
 	}
@@ -678,11 +878,14 @@ private:
 		case RK::Bay:
 			(void)Place(i, PK::Truck, f.x0 + 2.6f, cz, 1, 0.f);
 			(void)Place(i, PK::Workbench, f.x0 + 5.8f, f.z0 + 0.55f, 0, 0.f);
-			(void)Place(i, PK::Locker, f.x0 + 7.6f, f.z0 + 0.38f, 0, 0.f);
+			for (const float x : {7.38f, 8.36f})
+				(void)Place(i, PK::ToolLocker, f.x0 + x, f.z0 + 0.36f, 0, 0.f);
+			(void)Place(i, PK::Locker, f.x0 + 7.9f, f.z1 - 0.38f, 2, 0.f);
 			(void)Place(i, PK::Crate, f.x0 + 6.6f, f.z1 - 0.7f, 0, 0.f);
 			(void)Place(i, PK::Crate, f.x0 + 5.4f, f.z1 - 0.75f, 0, 0.f);
 			break;
-		case RK::Stairs: break;
+		case RK::Stairs:
+		case RK::Lift: break;
 		case RK::Corridor:
 			Walls(i, {PK::Bench, PK::TrashBin, PK::Planter, PK::VendingMachine, PK::Locker, PK::Crate}, f.Depth() > 4.f ? 0.10f : f.Depth() > 2.6f ? 0.045f : 0.f);
 			if (f.Depth() > 4.5f)
@@ -858,14 +1061,15 @@ private:
 	void OpenCells() {
 		const Theme &t = m_theme;
 		NavGrid &nav = m_level.nav;
-		nav.Resize(-9.f, -t.wing - 0.5f, t.width + 0.5f, t.hall + t.wing + 0.5f, t.storeys);
+		const int below = m_shaft >= 0 || m_sunk >= 0 ? 1 : 0; // le sous-sol est la première couche
+		nav.Resize(-9.f, -t.wing - 0.5f, t.width + 0.5f, t.hall + t.wing + 0.5f, t.storeys + below);
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room &room = m_level.rooms[size_t(i)];
 			const Rect r = Floor(i);
-			const std::vector<Rect> holes = HolesAt(room.storey);
+			const std::vector<Rect> holes = room.kind == RK::Lift ? std::vector<Rect>{} : HolesAt(room.storey);
 			for (float z = r.z0 + 0.25f; z < r.z1; z += 0.5f)
 				for (float x = r.x0 + 0.25f; x < r.x1; x += 0.5f) {
-					const NavGrid::Ref ref{room.storey, int(std::floor((x - nav.MinX()) / NavGrid::kCell)), int(std::floor((z - nav.MinZ()) / NavGrid::kCell))};
+					const NavGrid::Ref ref{room.storey + below, int(std::floor((x - nav.MinX()) / NavGrid::kCell)), int(std::floor((z - nav.MinZ()) / NavGrid::kCell))};
 					NavGrid::Cell *c = nav.At(ref);
 					if (!c || std::any_of(holes.begin(), holes.end(), [&](const Rect &h) { return h.Holds(x, z); }))
 						continue;
@@ -898,11 +1102,21 @@ private:
 					const auto cell = m_level.nav.Locate(p);
 					(cell && std::abs(m_level.nav.At(*cell)->height - y) < 0.5f ? open : shut)[size_t(room)] = 1;
 				}
-			const auto owned = [&](const PropSpawn &p) { return p.room >= 0 && open[size_t(p.room)] && shut[size_t(p.room)] && PropDef(p.kind).solid; };
+			const auto owned = [&](const PropSpawn &p) { return p.room >= 0 && p.system < 0 && open[size_t(p.room)] && shut[size_t(p.room)] && PropDef(p.kind).solid; };
 			if (std::any_of(m_level.props.begin(), m_level.props.end(), owned)) {
 				std::erase_if(m_level.props, owned);
 				continue;
 			}
+			// Une installation qu'on ne peut plus approcher : la pièce est vidée autour d'elle.
+			std::vector<int> crowded;
+			for (const PropSpawn &p : m_level.props)
+				if (p.system >= 0) {
+					const math::FVector3 at = p.Point({0.f, 0.f, PropDef(p.kind).size.z * 0.5f + 0.55f}), near = m_level.nav.Nearest(at, 1.f);
+					if (!m_level.nav.Walkable(near) || std::hypot(near.x - at.x, near.z - at.z) > 0.7f || std::abs(near.y - at.y) > 1.f)
+						crowded.push_back(p.room);
+				}
+			if (std::erase_if(m_level.props, [&](const PropSpawn &p) { return p.system < 0 && PropDef(p.kind).solid && std::ranges::contains(crowded, p.room); }) > 0)
+				continue;
 			// Pièce murée par un vantail rabattu devant son entrée : on change ce vantail de côté,
 			// et s'il gêne encore, c'est une porte arrachée.
 			bool changed = false;
@@ -917,7 +1131,7 @@ private:
 					if (near && flipped.insert(door.id).second) {
 						door.hinge = decltype(door.hinge)(-door.hinge);
 						changed = true;
-					} else if (near) {
+					} else if (near && door.lock == 0) {
 						m_level.doors.erase(m_level.doors.begin() + std::ptrdiff_t(d));
 						changed = true;
 						continue;
@@ -1006,7 +1220,7 @@ private:
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room room = m_level.rooms[size_t(i)];
 			const bool industrial = m_theme.map == MapId::PowerPlant || m_theme.map == MapId::WaterWorks;
-			if (room.kind == RK::Stairs)
+			if (room.kind == RK::Stairs || room.kind == RK::Lift)
 				continue;
 			const int mess = int(room.Area() / 22.f);
 			if (room.wear == Wear::Overgrown) {
@@ -1025,7 +1239,7 @@ private:
 				Hang(i, PK::WallPipe, room.box.max.y - room.box.min.y - 0.75f, 2.0f, 0.75f);
 			// Façades : fenêtres condamnées.
 			const Rect f = Floor(i);
-			const bool facade = f.z0 < -m_theme.wing + 0.1f || f.z1 > m_theme.hall + m_theme.wing - 0.1f;
+			const bool facade = room.storey >= 0 && (f.z0 < -m_theme.wing + 0.1f || f.z1 > m_theme.hall + m_theme.wing - 0.1f);
 			if (facade && !industrial && room.kind != RK::Storage && room.kind != RK::Server)
 				for (float x = f.x0 + 1.4f; x < f.x1 - 1.3f; x += 3.f) {
 					PropSpawn p;
@@ -1115,13 +1329,13 @@ private:
 		const auto pick = [&](bool rich) {
 			if (rich)
 				return m_dice.Pick(std::vector<ItemKind>{ItemKind::GoldBar, ItemKind::Crystal, ItemKind::Safe, ItemKind::Jewels, ItemKind::Statue});
-			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, int(ItemKind::Count) - 1));
+			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, kTreasureKinds - 1));
 		};
 		// Des objets cachés dans des compartiments tirés au sort : il faut ouvrir les meubles pour les trouver.
 		std::vector<std::pair<int, int>> hides;
 		for (size_t p = 0; p < m_level.props.size(); ++p) {
 			const PropSpawn &prop = m_level.props[p];
-			if (prop.room < 0 || IsPassage(prop.room) || prop.room == m_bay)
+			if (prop.room < 0 || prop.system >= 0 || IsPassage(prop.room) || prop.room == m_bay || m_level.rooms[size_t(prop.room)].annex != 0)
 				continue;
 			const math::FVector3 before = prop.Point({0.f, 0.f, PropDef(prop.kind).size.z * 0.5f + 0.45f}), near = m_level.nav.Nearest(before, 1.f);
 			if (!m_level.nav.Walkable(near) || std::hypot(near.x - before.x, near.z - before.z) > 0.6f || std::abs(near.y - before.y) > 0.5f)
@@ -1161,33 +1375,51 @@ private:
 		std::iota(order.begin(), order.end(), 0);
 		for (size_t i = order.size(); i > 1; --i)
 			std::swap(order[i - 1], order[size_t(m_dice.Int(0, int(i) - 1))]);
+		// Derrière une panne : la récompense de qui l'a réparée. Elle ne compte pas dans l'objectif.
+		std::map<uint16_t, int> prizes;
+		for (const int k : order)
+			if (const size_t room = size_t(spots[size_t(k)].room); m_level.rooms[room].annex != 0 && perRoom[room] < 2 && prizes[m_level.rooms[room].annex] < (int(room) == m_safe ? 2 : 4))
+				prizes[m_level.rooms[room].annex] += place(spots[size_t(k)], pick(true));
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) // jamais une réparation pour rien
+			if (const uint16_t annex = m_level.rooms[size_t(i)].annex; annex != 0 && !IsPassage(i))
+				for (int tries = 0; prizes[annex] == 0 && tries < 80; ++tries) {
+					const Rect f = Floor(i);
+					const math::FVector3 at{m_fate.Range(f.x0 + 0.5f, f.x1 - 0.5f), m_level.rooms[size_t(i)].box.min.y, m_fate.Range(f.z0 + 0.5f, f.z1 - 0.5f)};
+					prizes[annex] += place({at, i, 0.f, false, 2.f}, tries < 40 ? ItemKind::Safe : ItemKind::Jewels);
+				}
+		const int extra = int(done) + std::accumulate(prizes.begin(), prizes.end(), 0, [](int sum, const auto &p) { return sum + p.second; });
 		// D'abord les pièces murées, puis le reste, au plus trois objets par pièce.
 		for (const int k : order)
 			if (m_level.rooms[size_t(spots[size_t(k)].room)].treasure && perRoom[size_t(spots[size_t(k)].room)] < 2)
 				(void)place(spots[size_t(k)], pick(true));
 		for (const int cap : {1, 2, 3})
 			for (const int k : order) {
-				if (int(m_level.loots.size()) >= m_theme.loot + int(done))
+				if (int(m_level.loots.size()) >= m_theme.loot + extra)
 					return;
 				const Spot &s = spots[size_t(k)];
-				if (perRoom[size_t(s.room)] < cap && (s.shelf || cap > 1))
+				if (m_level.rooms[size_t(s.room)].annex == 0 && perRoom[size_t(s.room)] < cap && (s.shelf || cap > 1))
 					(void)place(s, pick(false));
 			}
+	}
+
+	/// Plateforme de récupération, derrière le camion, et son pupitre.
+	void Truck() {
+		const Rect f = Floor(m_bay);
+		m_level.extractionCenter = m_level.cartPosition = {f.x1 - 3.f, 0.f, (f.z0 + f.z1) * 0.5f};
+		m_level.extractionHalf = {1.7f, 0.5f, 2.2f};
+		PlaceConsole(m_level);
 	}
 
 	void Spawns() {
 		const Rect f = Floor(m_bay);
 		const float cz = (f.z0 + f.z1) * 0.5f;
-		m_level.extractionCenter = {f.x1 - 3.f, 0.f, cz};
-		m_level.extractionHalf = {1.7f, 0.5f, 2.2f};
-		m_level.cartPosition = m_level.extractionCenter;
 		for (int i = 0; i < int(kMaxSquad); ++i)
 			m_level.playerSpawns.push_back({f.x1 - 0.9f - 1.0f * float(i % 4), 0.f, i < 4 ? cz - 2.9f : cz + 2.9f});
 		// Créatures : loin du quai (chemin réel), une par pièce.
 		std::vector<std::pair<float, math::FVector3>> far;
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room &room = m_level.rooms[size_t(i)];
-			if (room.kind == RK::Bay || room.kind == RK::Stairs || room.treasure)
+			if (room.kind == RK::Bay || room.kind == RK::Stairs || room.treasure || room.annex != 0)
 				continue;
 			const math::FVector3 at = m_level.nav.Nearest({(room.box.min.x + room.box.max.x) * 0.5f, room.box.min.y, (room.box.min.z + room.box.max.z) * 0.5f}, 6.f);
 			if (!m_level.nav.Walkable(at))
@@ -1230,6 +1462,9 @@ private:
 		}
 		for (const Door &d : m_level.doors)
 			if (&d != barring && SweepsOver(d, roomy))
+				return false;
+		for (const PropSpawn &o : m_level.props) // la place de celui qui répare
+			if (o.system >= 0 && o.room == room && o.Point({0.f, 0.f, PropDef(o.kind).size.z * 0.5f + 0.5f}).Distance(at) < 1.1f)
 				return false;
 		for (const Opening &o : m_openings) {
 			const math::FVector3 c = o.alongX ? math::FVector3{o.Middle(), 0.f, o.line} : math::FVector3{o.line, 0.f, o.Middle()};
@@ -1291,6 +1526,8 @@ private:
 			if (barred == 0)
 				break;
 			const Door &d = m_level.doors[k];
+			if (d.lock != 0)
+				continue;
 			const PK kind = dice.Pick(std::vector<PK>{PK::Chair, PK::Crate, PK::Barrel, PK::CardboardBox, PK::OfficeChair});
 			const int quarter = d.alongX ? (d.swing > 0 ? 0 : 2) : (d.swing > 0 ? 1 : 3);
 			PropSpawn probe;
@@ -1347,9 +1584,14 @@ private:
 
 	const Theme &m_theme;
 	Dice m_dice;
+	Dice m_fate; ///< dés des installations en panne
 	LevelData m_level;
 	float m_pitch = 3.f;
 	int m_bay = 0;
+	int m_shaft = -1, m_pit = -1, m_vault = -1; ///< monte-charge : gaine en haut et en bas, pièce desservie
+	int m_sunk = -1, m_basin = -1;				///< escalier noyé, première salle du bas
+	int m_safe = -1;							///< pièce fermée par la porte de sécurité
+	std::map<int, std::vector<Rect>> m_reserved; ///< places prises avant le mobilier, par pièce
 	RK m_lastKind = RK::Count;
 	std::vector<int> m_halls, m_stairRooms;
 	std::vector<std::vector<int>> m_front; ///< pièces donnant sur le hall, par étage

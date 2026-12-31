@@ -16,10 +16,19 @@
  * travers d'un couloir, il le barre. Derrière une porte de meuble assez grande, un robot se cache.
  *
  * Charges : un objet plus lourd que `Rule::Carry` ne se soulève qu'à plusieurs, chacun le prenant de
- * son côté. Le chariot reçoit objets et secousses jusqu'à `Rule::CartLoad` et se vide seul au camion.
+ * son côté. Le chariot reçoit objets et secousses jusqu'à `Rule::CartLoad` et ne se vide pas seul.
  * Il roule sans bruit, et deux robots y tiennent, debout ou hors service : leur poids compte.
  * Un robot hors service se transporte (appui bref) ; ramené au camion, il est remis à neuf.
+ *
+ * Vente : seul ce qui se trouve sur la plateforme du camion, au sol ou dans le chariot qu'on y a
+ * garé, est récupéré, et seulement quand on presse le bouton de son pupitre.
+ *
+ * Outils : quatre par robot, dont un en main (`PlayerSimInput::slot`). Bousculé, il risque d'en faire
+ * tomber un. Une boîte à outils en contient jusqu'à `kToolboxSlots`, et pèse d'autant plus lourd.
+ * Réparer une installation (`LevelData::systems`) demande deux outils : l'un en main, l'autre sur soi
+ * ou sur un coéquipier tout proche.
  */
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -45,6 +54,7 @@ struct PlayerSimInput {
 	float yaw = 0.f;
 	float pitch = 0.f;
 	uint16_t flags = 0; ///< `net::InputFlags`
+	uint8_t slot = 0;	///< outil en main, 0 … `kToolSlots` − 1
 	[[nodiscard]] bool Has(uint16_t f) const noexcept { return (flags & f) != 0; }
 };
 
@@ -63,6 +73,20 @@ struct SimEvent {
 		PropKnock,		///< il cogne ou retombe, ou une créature le frappe (`player` 0) ; mêmes champs
 		PropRefused,	///< il ne bouge pas ; `detail` : 0 quelqu'un est dessous, 1 pas la place de tourner
 		DoorStuck,		///< une porte bloquée par un meuble (`kind`) ; `subject` : la porte, `detail` : sa matière
+		DoorLocked,		///< porte de sécurité fermée ; `subject` : la porte, `detail` : 1 quand elle vient de se déverrouiller
+		ToolLost,		///< bousculé, un robot laisse échapper un outil ; `subject` : l'outil, `kind` : son `ItemKind`
+		ToolGiven,		///< `player` donne à `subject` ; `kind` : l'outil
+		ToolPacked,		///< `value` 1 : rangé dans une boîte, 0 : pris dedans ; `kind` : l'outil, `subject` : la boîte
+		ToolRefused,	///< `detail` : `ToolRefusal`
+		ToolWorn,		///< usé jusqu'au bout ; `kind` : l'outil
+		RepairTick,		///< on travaille sur une installation ; `subject` : son rang, `kind` : `SystemKind`, `value` : avancement
+		RepairRefused,	///< `detail` : 0 il manque un outil (`surface` : `ItemKind`), 1 elle n'est pas alimentée ; `subject` : son rang
+		Repaired,		///< `subject` : son rang, `kind` : `SystemKind`, `detail` : `SystemEffect`
+		LiftMove,		///< le monte-charge part ou arrive ; `detail` : 1 il part
+		LiftDead,		///< boîtier d'appel sans courant
+		WaterDrained,	///< le sous-sol est vidé
+		PlatformStart,	///< la plateforme du camion se met en route ; `subject` : objets, `value` : leur valeur
+		PlatformEmpty,	///< bouton pressé, mais rien à vendre dessus
 		Count,
 	};
 	Type type = Type::Impact;
@@ -83,6 +107,17 @@ struct SimEvent {
 	[[nodiscard]] FloorKind Floor() const noexcept { return FloorKind(detail); }
 };
 
+/// Pourquoi un outil ne change pas de main (`SimEvent::Type::ToolRefused`).
+enum class ToolRefusal : uint8_t { PocketsFull, BoxFull, BoxEmpty, PartnerFull, NothingHeld };
+
+/// Un outil porté par un robot, ou contenu dans une boîte.
+struct ToolView {
+	uint16_t id = 0; ///< 0 : emplacement vide
+	ItemKind kind = ItemKind::Wrench;
+	float integrity = 0.f;
+	int uses = 0; ///< réparations qu'il peut encore faire
+};
+
 struct PlayerView {
 	uint16_t id = 0;
 	std::string name;
@@ -101,6 +136,8 @@ struct PlayerView {
 	FVector3 lookout{};		  ///< d'où il voit : ses yeux, ou les fentes de sa cachette
 	uint32_t carriedValue = 0, collectedValue = 0;
 	float voiceDb = -120.f;
+	std::array<ToolView, kToolSlots> tools{};
+	uint8_t slot = 0; ///< outil en main
 };
 
 struct ItemView {
@@ -113,6 +150,7 @@ struct ItemView {
 	uint8_t state = net::kItemWorld;
 	uint16_t heldBy = 0;
 	int container = -1; ///< compartiment où il est caché (`Container`), −1 sinon
+	int tools = 0;		///< boîte : outils qu'elle contient
 };
 
 /// Chariot de l'escouade.
@@ -174,11 +212,39 @@ struct PropView {
 	bool loose = false;	 ///< en mouvement
 };
 
+/// Installation du bâtiment, en panne ou réparée.
+struct SystemView {
+	uint16_t index = 0;	   ///< rang dans `LevelData::systems`
+	const RepairSystem *system = nullptr;
+	bool repaired = false;
+	bool powered = true;   ///< faux : il faut d'abord réparer celle qui l'alimente
+	float progress = 0.f;  ///< 0 … 1
+	bool busy = false;	   ///< quelqu'un y travaille
+};
+
+struct LiftView {
+	const Elevator *shaft = nullptr;
+	FVector3 platform{};			 ///< milieu du plateau, au ras du sol, lissé
+	std::array<float, 2> gates{};	 ///< ouverture des grilles, en haut puis en bas
+	bool powered = false, moving = false;
+	bool down = false;				 ///< arrêté en bas, ou en route vers le bas
+};
+
+/// Plateforme de récupération du camion.
+struct PlatformView {
+	FVector3 center{}, half{};
+	FVector3 console{};	   ///< pied du pupitre
+	float clock = -1.f;	   ///< temps depuis le bouton (s), négatif au repos
+	bool running = false;
+	int count = 0;		   ///< objets vendables posés dessus, chariot compris
+	uint32_t value = 0;
+};
+
 /// Ce que vise un robot, et ce que ferait la commande d'interaction.
 struct Aim {
-	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop };
+	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop, System, Lift, Button, Partner };
 	Kind kind = Kind::None;
-	uint16_t id = 0; ///< pour le chariot : `kCartHandle` ou `kCartBed` ; pour un meuble : le rang du compartiment
+	uint16_t id = 0; ///< pour le chariot : `kCartHandle` ou `kCartBed` ; pour un meuble : le rang du compartiment ; pour une installation : le sien ; pour le monte-charge : le boîtier
 	float distance = 0.f;
 	int prop = -1;	 ///< meuble déplaçable à portée de main, quoi que vise l'autre commande
 };
@@ -234,6 +300,23 @@ struct HudState {
 	bool downed = false, crouching = false, hidden = false, lamp = false;
 	int spares = 0;				///< redémarrages de secours restants (en solo)
 	float reboot = 0.f;			///< compte à rebours du redémarrage (s)
+	std::array<ToolView, kToolSlots> tools{};
+	uint8_t slot = 0;			///< outil en main
+	int boxTools = -1;			///< outils dans la boîte tenue ou visée, −1 : aucune boîte
+	SystemKind aimSystem = SystemKind::Hydraulic; ///< installation visée
+	SystemEffect aimEffect = SystemEffect::DrainWater;
+	std::array<ItemKind, 2> aimTools{ItemKind::Wrench, ItemKind::Wrench}; ///< outils qu'elle demande
+	/// Où est chacun : introuvable, dans une poche, sur un coéquipier proche, en main.
+	enum class Reach : uint8_t { Missing, Pocket, Partner, Hand };
+	std::array<Reach, 2> aimReady{};
+	bool aimPowered = true;		///< faux : l'installation visée attend du courant
+	bool aimLocked = false;		///< porte visée : verrouillée ; boîtier du monte-charge : hors tension
+	RoomKind whereRoom = RoomKind::Corridor; ///< où se trouve l'installation dont dépend ce qui est visé…
+	int whereStoreys = 0;		///< …et à combien d'étages au-dessus
+	bool liftMoving = false;
+	int pendingCount = 0;		///< objets sur la plateforme, prêts à être récupérés
+	uint32_t pendingValue = 0;
+	bool platformBusy = false;
 	RoomKind room = RoomKind::Bay;
 	int standing = 0;			///< robots debout
 };
@@ -325,6 +408,14 @@ public:
 	[[nodiscard]] bool PropMoved(size_t prop) const noexcept;
 	/// Rang du meuble qui bloque la porte `index` de `Level().doors`, −1 si elle est libre.
 	[[nodiscard]] int DoorObstacle(size_t index) const;
+	[[nodiscard]] std::vector<SystemView> Systems() const;
+	/// Monte-charge du lieu, s'il en a un.
+	[[nodiscard]] std::optional<LiftView> Lift() const;
+	/// Altitude de l'eau du sous-sol noyé ; rien s'il n'y en a pas, ou plus.
+	[[nodiscard]] std::optional<float> WaterLevel() const;
+	[[nodiscard]] PlatformView Platform() const;
+	/// Outils d'une boîte.
+	[[nodiscard]] std::vector<ToolView> ToolsIn(uint16_t boxId) const;
 	[[nodiscard]] HudState Hud(uint16_t playerId) const;
 	[[nodiscard]] bool MissionActive() const noexcept;
 	[[nodiscard]] bool MissionEnded() const noexcept;
@@ -340,6 +431,14 @@ public:
 	bool SetContainerOpen(uint16_t index, bool open);
 	/// Pose un meuble déplaçable ailleurs, sans bruit.
 	bool PutProp(size_t prop, const FVector3 &position, uint8_t quarter);
+	/// Met un outil neuf dans une poche libre ; 0 si elles sont pleines, son identifiant sinon.
+	uint16_t GiveTool(uint16_t playerId, ItemKind kind, float integrity = 100.f);
+	/// Range un outil neuf dans une boîte ; faux si elle est pleine.
+	bool PackTool(uint16_t boxId, ItemKind kind);
+	/// Répare l'installation, sans outil.
+	bool FinishRepair(size_t system);
+	/// Presse le bouton de la plateforme.
+	bool StartPlatform(uint16_t playerId = 0);
 	/// Coup porté à un robot, comme par une créature.
 	void Strike(uint16_t playerId, float damage);
 	/// Distance libre dans une direction unitaire, `most` au plus : jusqu'au premier mur ou meuble,

@@ -31,6 +31,7 @@ constexpr std::array<RuleSpec, kRules> kSpecs = {{
 	{"shelter", 0.f, 1.f, 1.f},
 	{"carry", 5.f, 120.f, 5.f, 1.f, " kg"},
 	{"cart_load", 30.f, 500.f, 10.f, 1.f, " kg"},
+	{"tools", 0.f, 6.f, 1.f},
 }};
 
 constexpr std::array<Scale, kRobotTraits> kRobotScales = {{
@@ -54,11 +55,11 @@ constexpr std::array<Scale, kMonsterTraits> kMonsterScales = {{
 constexpr size_t kPacked = kRules * 2 + kRobotTraits + kSpecies * kMonsterTraits; ///< octets, sans le nom
 constexpr float kDeaf = 1000.f; ///< seuil d'une créature sourde (dB)
 
-// Vitesse, ouïe, lumière, vue, réactivité, coups, voix | départ, plus, chasse, sursis, intervalle, rôde, calme, répit, fouille, quota, minutes, secours, abri | robot, chariot (kg)
-constexpr std::array<float, kRules> kCalm = {0.8f, 0.5f, 0.6f, 0.65f, 0.6f, 0.6f, 0.7f, 1, 2, 1, 60, 150, 0.f, 120, 45, 0.1f, 0.25f, 22, 2, 1, 40, 150};
-constexpr std::array<float, kRules> kStandard = {0.9f, 0.75f, 0.8f, 0.85f, 0.8f, 0.8f, 0.9f, 1, 3, 1, 45, 105, 0.05f, 75, 35, 0.2f, 0.32f, 19, 1, 1, 40, 150};
-constexpr std::array<float, kRules> kHard = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 2, 5, 2, 25, 75, 0.15f, 45, 25, 0.4f, 0.38f, 17, 1, 1, 40, 150};
-constexpr std::array<float, kRules> kNightmare = {1.1f, 1.25f, 1.2f, 1.15f, 1.3f, 1.15f, 1.15f, 3, 6, 2, 10, 55, 0.3f, 35, 15, 0.6f, 0.42f, 16, 0, 1, 40, 150};
+// Vitesse, ouïe, lumière, vue, réactivité, coups, voix | départ, plus, chasse, sursis, intervalle, rôde, calme, répit, fouille, quota, minutes, secours, abri | robot, chariot (kg), outils de rechange
+constexpr std::array<float, kRules> kCalm = {0.8f, 0.5f, 0.6f, 0.65f, 0.6f, 0.6f, 0.7f, 1, 2, 1, 60, 150, 0.f, 120, 45, 0.1f, 0.25f, 22, 2, 1, 40, 150, 3};
+constexpr std::array<float, kRules> kStandard = {0.9f, 0.75f, 0.8f, 0.85f, 0.8f, 0.8f, 0.9f, 1, 3, 1, 45, 105, 0.05f, 75, 35, 0.2f, 0.32f, 19, 1, 1, 40, 150, 2};
+constexpr std::array<float, kRules> kHard = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 2, 5, 2, 25, 75, 0.15f, 45, 25, 0.4f, 0.38f, 17, 1, 1, 40, 150, 1};
+constexpr std::array<float, kRules> kNightmare = {1.1f, 1.25f, 1.2f, 1.15f, 1.3f, 1.15f, 1.15f, 3, 6, 2, 10, 55, 0.3f, 35, 15, 0.6f, 0.42f, 16, 0, 1, 40, 150, 0};
 
 float Rounded(float value, float low, float high, float step) noexcept {
 	if (!std::isfinite(value))

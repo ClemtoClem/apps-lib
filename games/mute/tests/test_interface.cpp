@@ -1,6 +1,7 @@
 // Écrans et HUD de MUTE, montés sur un renderer logiciel avec un état rempli à la main.
 #include <cpp-maker/test.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -298,6 +299,123 @@ TEST(Interface, HudFitsFurnitureAndHideouts) {
 			Run(sim, 1.5f);
 			const HudState h = sim.Hud(1);
 			CHECK(what == "door" ? h.doorBlocker == int(PropKind::Wardrobe) : what == "haul" ? h.hauling : what == "movable" ? h.aimMovable : what == "nook" ? h.aim.kind == Aim::Kind::Nook : h.inside && h.hidden == (what == "inside"));
+			auto made = style::MakeUi(immediate, 0);
+			made->Root(hud.Build());
+			hud.Update(sim, 1, Settings{}, {}, kSimDt);
+			for (const sdl3::FRect view : {sdl3::FRect{0, 0, 1280, 720}, sdl3::FRect{0, 0, 960, 600}}) {
+				for (int frame = 0; frame < 2; ++frame) {
+					f.canvas.Begin();
+					made->Present(0.016f, view);
+					f.canvas.End();
+				}
+				CHECK_EQ(Faults(f, *made->RootNode(), view, false, "HUD " + what + " " + language), 0);
+			}
+		}
+	}
+}
+
+/// Outils, installations, monte-charge, plateforme : chaque panneau tient à l'écran et dit ce qui manque.
+TEST(Interface, HudFitsToolsAndMachines) {
+	uitest::Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	const auto setup = i18n::Setup({.appName = "mute", .source = "fr", .fallback = "en", .language = "fr"});
+	REQUIRE(setup.ok);
+	ui::Context immediate(f.canvas, f.events);
+	// Un bâtiment qui a tout : monte-charge, sous-sol noyé, porte de sécurité.
+	uint64_t seed = 1;
+	const auto complete = [](const LevelData &l) { return l.elevator && l.flood && std::ranges::any_of(l.doors, [](const Door &d) { return d.lock != 0; }); };
+	while (seed < 200 && !complete(MakeLevel(MapId::Research, seed)))
+		++seed;
+	const LevelData level = MakeLevel(MapId::Research, seed);
+	REQUIRE(complete(level));
+	for (const char *language : {"fr", "en"}) {
+		REQUIRE(i18n::LoadLanguage(language, setup.directory, "fr"));
+		for (const char *state : {"bare", "ready", "unpowered", "lift", "moving", "door", "button", "box", "packed", "tool", "partner"}) {
+			const std::string what = state;
+			MissionSimulation sim;
+			sim.Reset(level, MissionSetup{}, GameMode::Solo);
+			sim.SetDirector(false);
+			sim.AddPlayer(1, "Unite-07");
+			sim.AddPlayer(2, "Un pseudo vraiment très long");
+			sim.BeginMission();
+			Run(sim, 0.4f);
+			sim.Teleport(2, level.nav.Nearest(level.extractionCenter + FVector3{0.f, 0.f, 1.5f}));
+			const auto stand = [&](const FVector3 &at, const FVector3 &from) {
+				sim.Teleport(1, from);
+				Run(sim, 0.2f);
+				sim.SetPlayerInput(1, Look(Eye(sim, 1), at));
+				Run(sim, 0.2f);
+			};
+			const auto atSystem = [&](size_t i) {
+				const PropSpawn &p = level.props[size_t(level.systems[i].prop)];
+				stand(p.position + FVector3{0.f, std::min(1.f, PropDef(p.kind).size.y * 0.6f), 0.f}, p.Point({0.f, 0.f, PropDef(p.kind).size.z * 0.5f + 0.55f}));
+			};
+			const auto system = [&](SystemEffect effect) { return size_t(std::ranges::find(level.systems, effect, &RepairSystem::effect) - level.systems.begin()); };
+			const FVector3 open = level.nav.Nearest(level.extractionCenter);
+			if (what == "bare") {
+				atSystem(system(SystemEffect::UnlockDoor));
+			} else if (what == "ready") {
+				const size_t i = system(SystemEffect::OpenElevator);
+				for (const ItemKind kind : level.systems[i].tools)
+					CHECK(sim.GiveTool(1, kind) != 0);
+				atSystem(i);
+				PlayerSimInput work = Look(Eye(sim, 1), level.props[size_t(level.systems[i].prop)].position + FVector3{0.f, 1.f, 0.f}, 0.f, net::kInputInteract);
+				sim.SetPlayerInput(1, work);
+				Run(sim, 1.f);
+			} else if (what == "unpowered") {
+				atSystem(system(SystemEffect::DrainWater));
+			} else if (what == "lift" || what == "moving") {
+				if (what == "moving") {
+					CHECK(sim.FinishRepair(size_t(level.elevator->system)));
+					Run(sim, 0.2f);
+				}
+				const FVector3 panel = level.elevator->Panel(1, 0.f);
+				stand(panel, {panel.x, 0.02f, panel.z - 0.9f});
+			} else if (what == "door") {
+				const auto d = std::ranges::find_if(level.doors, [](const Door &o) { return o.lock != 0; });
+				const float side = -float(d->swing);
+				stand(d->center + FVector3{0.f, 1.1f, 0.f}, d->center + (d->alongX ? FVector3{0.f, 0.02f, side} : FVector3{side, 0.02f, 0.f}));
+			} else if (what == "button") {
+				const FVector3 in = level.extractionCenter - level.console;
+				stand(level.console + FVector3{0.f, 0.95f, 0.f}, level.console + FVector3{in.x, 0.f, in.z}.Normalized() * 0.9f);
+			} else if (what == "box" || what == "packed") {
+				const std::vector<ItemView> items = sim.Items();
+				const auto box = std::ranges::find(items, ItemKind::Toolbox, &ItemView::kind);
+				if (box == items.end())
+					continue;
+				CHECK(sim.PackTool(box->id, ItemKind::Wrench));
+				if (what == "packed")
+					CHECK(sim.GiveTool(1, ItemKind::Multimeter) != 0);
+				sim.MoveItem(box->id, open + FVector3{0.f, 0.3f, -0.9f});
+				Run(sim, 0.4f);
+				stand(sim.Item(box->id)->center, open);
+			} else if (what == "tool") {
+				const uint16_t id = sim.GiveTool(1, ItemKind::Screwdriver, 40.f);
+				stand(open, open + FVector3{0.f, 0.f, 1.f});
+				PlayerSimInput drop = Look(Eye(sim, 1), open, 0.f, net::kInputLetGo);
+				sim.SetPlayerInput(1, drop);
+				Run(sim, 1.f);
+				stand(sim.Item(id)->center, open + FVector3{0.f, 0.f, 1.f});
+			} else {
+				CHECK(sim.GiveTool(1, ItemKind::ValveKey) != 0);
+				sim.Teleport(2, open + FVector3{0.f, 0.f, -1.1f});
+				stand(open + FVector3{0.f, 1.2f, -1.1f}, open);
+			}
+			const HudState h = sim.Hud(1);
+			const bool there = what == "bare" || what == "ready" || what == "unpowered" ? h.aim.kind == Aim::Kind::System && h.aimPowered == (what != "unpowered") && (h.action > 0.f) == (what == "ready")
+							   : what == "lift" || what == "moving" ? h.aim.kind == Aim::Kind::Lift && h.aimLocked == (what == "lift")
+							   : what == "door" ? h.aim.kind == Aim::Kind::Door && h.aimLocked
+							   : what == "button" ? h.aim.kind == Aim::Kind::Button
+							   : what == "partner" ? h.aim.kind == Aim::Kind::Partner
+							   : h.aim.kind == Aim::Kind::Item && (what == "tool" || h.boxTools == 1);
+			CHECK(there);
+			if (!there)
+				std::printf("  « %s » vise %d\n", state, int(h.aim.kind));
+			Hud hud;
+			hud.Reset();
+			for (const SimEvent &e : sim.TakeEvents())
+				hud.Hear(e, sim, 1);
 			auto made = style::MakeUi(immediate, 0);
 			made->Root(hud.Build());
 			hud.Update(sim, 1, Settings{}, {}, kSimDt);
