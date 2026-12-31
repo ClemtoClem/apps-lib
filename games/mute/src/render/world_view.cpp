@@ -271,13 +271,15 @@ void WorldView::BuildChunks(const LevelData &level, int quality) {
 }
 
 void WorldView::PlaceProps(const LevelData &level) {
-	for (const PropSpawn &p : level.props) {
+	for (size_t propIndex = 0; propIndex < level.props.size(); ++propIndex) {
+		const PropSpawn &p = level.props[propIndex];
 		const PropDefinition &def = PropDef(p.kind);
 		const Model *model = m_models.Find(std::string("Prop_") + def.id);
 		if (!model)
 			continue;
 		Placed placed;
 		placed.model = model;
+		placed.prop = int(propIndex);
 		placed.running = p.running || p.kind == PropKind::Truck || p.kind == PropKind::ExitSign;
 		const size_t room = p.room >= 0 && size_t(p.room) + 1 < m_rooms.size() ? size_t(p.room) : m_rooms.size() - 1;
 		FMatrix4 turn = Yaw(p.Yaw());
@@ -301,7 +303,7 @@ void WorldView::PlaceProps(const LevelData &level) {
 	// Encadrements des portes, dans la pièce sans mur : ils appartiennent aux deux côtés.
 	if (const Model *frame = m_models.Find("Frame_door"))
 		for (const Door &d : level.doors)
-			m_rooms.back().props.push_back({frame, FMatrix4::Translation(d.center) * Yaw(d.alongX ? 0.f : kPi * 0.5f) * FMatrix4::Scale({d.width / 1.1f, d.height / 2.1f, 1.f}), d.center + math::FVector3{0.f, 1.f, 0.f}, 26.f, false, -1});
+			m_rooms.back().props.push_back({frame, FMatrix4::Translation(d.center) * Yaw(d.alongX ? 0.f : kPi * 0.5f) * FMatrix4::Scale({d.width / 1.1f, d.height / 2.1f, 1.f}), d.center + math::FVector3{0.f, 1.f, 0.f}, 26.f, false, -1, -1});
 }
 
 void WorldView::Shake(float strength) noexcept { m_shake = std::max(m_shake, strength); }
@@ -341,10 +343,29 @@ void WorldView::Add(const ModelMesh &mesh, const FMatrix4 &world, const FVector4
 }
 
 void WorldView::AddModel(const Model &model, const FMatrix4 &world, bool lit, float glow) {
-	for (const ModelPart &part : model.parts) {
-		const FMatrix4 at = world * FMatrix4::Translation(part.pivot);
-		for (const ModelMesh &mesh : part.meshes)
-			Add(mesh, at, mesh.glow ? FVector4{glow, glow, glow, 1.f} : kWhite, lit);
+	for (const ModelPart &part : model.parts)
+		AddPart(part, world * FMatrix4::Translation(part.pivot), lit, glow);
+}
+
+void WorldView::AddPart(const ModelPart &part, const FMatrix4 &at, bool lit, float glow) {
+	for (const ModelMesh &mesh : part.meshes)
+		Add(mesh, at, mesh.glow ? FVector4{glow, glow, glow, 1.f} : kWhite, lit);
+}
+
+/// Meuble à portes : `door_l_k`, `door_r_k` et `drawer_k` suivent l'ouverture du compartiment `k`.
+void WorldView::AddFurniture(const Placed &p, const FMatrix4 &world, const MissionSimulation &sim, float glow) {
+	const auto shapes = CompartmentsOf(sim.Level().props[size_t(p.prop)].kind);
+	for (const ModelPart &part : p.model->parts) {
+		FMatrix4 at = world * FMatrix4::Translation(part.pivot);
+		const bool drawer = part.name.starts_with("drawer_");
+		if (const size_t k = part.name.empty() ? shapes.size() : size_t(part.name.back() - '0'); k < shapes.size()) {
+			const float open = sim.ContainerOpen(size_t(p.prop), k), eased = open * open * (3.f - 2.f * open);
+			if (drawer)
+				at = at * FMatrix4::Translation({0.f, 0.f, shapes[k].travel * open});
+			else if (part.name.starts_with("door_"))
+				at = at * Yaw(part.name[5] == 'l' ? -kLeafAngle * eased : kLeafAngle * eased);
+		}
+		AddPart(part, at, p.running, glow);
 	}
 }
 
@@ -363,7 +384,7 @@ void WorldView::Flush() {
 	}
 }
 
-void WorldView::DrawRooms(const sdl3::Camera3D &camera, float aspect) {
+void WorldView::DrawRooms(const sdl3::Camera3D &camera, float aspect, const MissionSimulation &sim) {
 	const math::FFrustum frustum = math::FFrustum::FromMatrix(camera.ViewProjection(aspect));
 	const FVector3 eye = camera.position;
 	int here = -1, storey = 0;
@@ -391,12 +412,49 @@ void WorldView::DrawRooms(const sdl3::Camera3D &camera, float aspect) {
 			if (!common || frustum.Intersects(chunk.box))
 				m_renderer->Draw(chunk.mesh, FMatrix4::Identity(), chunk.material);
 		for (const Placed &p : room.props) {
+			if (p.prop >= 0 && Movable(sim.Level().props[size_t(p.prop)].kind) && sim.PropMoved(size_t(p.prop)))
+				continue;
 			const float d = p.center.Distance(eye);
 			if (d > p.reach || !frustum.Intersects({p.center - math::FVector3{3.2f, 3.2f, 3.2f}, p.center + math::FVector3{3.2f, 3.2f, 3.2f}}))
 				continue;
-			AddModel(*p.model, p.world, p.running, p.lamp >= 0 ? m_flicker[size_t(p.lamp)] : 1.f);
+			const float glow = p.lamp >= 0 ? m_flicker[size_t(p.lamp)] : 1.f;
+			if (p.prop >= 0 && size_t(p.prop) < sim.Level().props.size() && HasOpenable(sim.Level().props[size_t(p.prop)].kind))
+				AddFurniture(p, p.world, sim, glow);
+			else
+				AddModel(*p.model, p.world, p.running, glow);
 		}
 	}
+	DrawMoved(camera, frustum, sim);
+}
+
+void WorldView::DrawMoved(const sdl3::Camera3D &camera, const math::FFrustum &frustum, const MissionSimulation &sim) {
+	for (const PropView &v : sim.MovedProps()) {
+		const PropSpawn &spawn = sim.Level().props[v.prop];
+		const PropDefinition &def = PropDef(spawn.kind);
+		const math::FVector3 center = v.position + math::FVector3{0.f, def.size.y * 0.5f, 0.f};
+		const Model *model = m_models.Find(std::string("Prop_") + def.id);
+		if (!model || center.Distance(camera.position) > kSight || !frustum.Intersects({center - math::FVector3{1.8f, 1.8f, 1.8f}, center + math::FVector3{1.8f, 1.8f, 1.8f}}))
+			continue;
+		const FMatrix4 world = FMatrix4::Translation(v.position) * Yaw(v.yaw) * FMatrix4::Scale(math::FVector3{1.f, 1.f, 1.f} * spawn.scale);
+		if (HasOpenable(spawn.kind)) {
+			Placed placed;
+			placed.model = model;
+			placed.prop = v.prop;
+			AddFurniture(placed, world, sim, 1.f);
+		} else {
+			AddModel(*model, world, false);
+		}
+	}
+}
+
+/// Contour du meuble que le robot peut saisir.
+void WorldView::DrawAimedProp(const MissionSimulation &sim, uint16_t self) {
+	const Aim aim = self != 0 ? sim.AimOf(self) : Aim{};
+	if (aim.kind != Aim::Kind::Prop)
+		return;
+	const PropSpawn &p = sim.Level().props[aim.id];
+	const math::FVector3 h = PropDef(p.kind).size * 0.5f;
+	m_renderer->WireBox({math::FVector3{-h.x, 0.01f, -h.z} * 1.02f, math::FVector3{h.x, 2.f * h.y, h.z} * 1.02f}, FMatrix4::Translation(p.position) * Yaw(p.Yaw()), sdl3::LineStyle{232, 190, 96, 90, 1.5f, false});
 }
 
 void WorldView::DrawPassages(const MissionSimulation &sim) {
@@ -474,6 +532,11 @@ void WorldView::DrawItems(const MissionSimulation &sim, uint16_t self) {
 	for (const ItemView &item : sim.Items()) {
 		if (item.state == net::kItemExtracted || item.state == net::kItemBroken)
 			continue;
+		if (item.state == net::kItemHidden) { // derrière une porte pleine et close, on ne le dessine pas
+			const auto inside = sim.Container(uint16_t(std::max(0, item.container)));
+			if (item.container < 0 || !inside || (inside->open < 0.01f && !CompartmentsOf(inside->kind)[inside->compartment].clear))
+				continue;
+		}
 		const Model *model = m_models.Find(std::string("Loot_") + ItemDef(item.kind).id);
 		if (!model)
 			continue;
@@ -489,6 +552,9 @@ void WorldView::DrawActors(const MissionSimulation &sim, uint16_t hidden, float 
 		for (const PlayerView &p : players) {
 			if (p.id == hidden)
 				continue;
+			if (p.nook >= 0) // derrière sa porte close, on ne le voit pas
+				if (const auto nook = sim.Container(uint16_t(p.nook)); !nook || nook->open < 0.03f)
+					continue;
 			const FVector3 c = LinearOf(PlayerColor(p.id)) * 1.5f;
 			PlayerView shown = p;
 			if (p.carriedBy != 0) // couché en travers des bras de celui qui le porte
@@ -503,7 +569,7 @@ void WorldView::DrawActors(const MissionSimulation &sim, uint16_t hidden, float 
 				shown.pitch = -0.7f;
 				shown.yaw = sim.Cart().yaw;
 			}
-			m_rigs.DrawRobot(*robot, shown, p.heldItem != 0 || p.pushing || p.carriedMate != 0, dt, [&](const ModelMesh &mesh, const FMatrix4 &world) {
+			m_rigs.DrawRobot(*robot, shown, p.heldItem != 0 || p.pushing || p.carriedMate != 0 || p.hauling >= 0, dt, [&](const ModelMesh &mesh, const FMatrix4 &world) {
 				Add(mesh, world, mesh.accent ? FVector4{c.x, c.y, c.z, 1.f} : kWhite, p.lamp && !p.downed);
 			});
 		}
@@ -611,8 +677,8 @@ void WorldView::LightScene(const MissionSimulation &sim, uint16_t self, const sd
 		if (!p.lamp || p.downed || m_lighting.spots.size() >= sdl3::kMaxSpotLights)
 			return;
 		sdl3::SpotLight s;
-		const FVector3 eye = own && !settings.ownBody ? camera.position : p.visualFeet + math::FVector3{0.f, p.eyeHeight, 0.f} + look * 0.2f;
-		s.position = eye + RightXZ(p.yaw) * 0.16f - math::FVector3{0.f, 0.1f, 0.f};
+		const FVector3 eye = own && !settings.ownBody ? camera.position : p.nook >= 0 ? p.lookout : p.visualFeet + math::FVector3{0.f, p.eyeHeight, 0.f} + look * 0.2f;
+		s.position = p.nook >= 0 ? eye : eye + RightXZ(p.yaw) * 0.16f - math::FVector3{0.f, 0.1f, 0.f}; // caché, elle passe par les fentes
 		s.direction = it->second;
 		s.color = {1.f, 0.94f, 0.84f};
 		s.intensity = 135.f * reach / kLampRange;
@@ -676,10 +742,11 @@ void WorldView::Render(sdl3::GpuCommandBuffer &cmd, sdl3::RenderTarget3D &target
 		camera.target = camera.target + jolt;
 	}
 	LightScene(sim, self, camera, settings, dt);
-	DrawRooms(camera, target.Aspect());
+	DrawRooms(camera, target.Aspect(), sim);
 	DrawPassages(sim);
 	DrawCart(sim, self, dt);
 	DrawItems(sim, self);
+	DrawAimedProp(sim, self);
 	DrawActors(sim, settings.ownBody ? uint16_t(0) : self, dt);
 	Flush();
 	DrawParticles(camera, dt);

@@ -42,6 +42,8 @@ enum class RoomKind : uint8_t {
 /// Écart de niveau (dB) apporté par le sol à un bruit de pas, et son des pas associé.
 [[nodiscard]] float FloorNoiseDb(FloorKind floor) noexcept;
 [[nodiscard]] FloorKind FloorOf(Surface surface) noexcept;
+/// Matière acoustique d'un sol : contre quoi un objet posé ou glissé entre en contact.
+[[nodiscard]] SurfaceMaterial ContactMaterialOf(FloorKind floor) noexcept;
 
 struct Room {
 	RoomKind kind = RoomKind::Corridor;
@@ -97,6 +99,8 @@ struct LootSpawn {
 	math::FVector3 half{};
 	float yaw = 0.f;
 	int room = -1;
+	int16_t container = -1;	 ///< meuble (rang dans `props`) où l'objet est caché, −1 : posé librement
+	uint8_t compartment = 0; ///< rang dans `CompartmentsOf`
 };
 
 struct LightSpawn {
@@ -130,6 +134,7 @@ struct LevelData {
 	std::vector<math::FVector3> playerSpawns;
 	std::vector<math::FVector3> enemySpawns;
 	std::vector<math::FAABB> hideSpots; ///< volumes où un robot replié échappe aux regards
+	std::vector<int> spotOf;			///< par meuble : rang de sa cachette, −1 s'il n'en offre pas
 	std::vector<LightSpawn> lights;
 	std::vector<MachineSpawn> machines;
 	math::FVector3 extractionCenter{};
@@ -143,7 +148,7 @@ struct LevelData {
 	[[nodiscard]] FloorKind FloorAt(const math::FVector3 &p) const noexcept;
 	/// `p` (pieds d'un robot replié) est-il dans une cachette ?
 	[[nodiscard]] bool Hidden(const math::FVector3 &p) const noexcept;
-	/// Valeur totale des objets intacts.
+	/// Valeur totale des objets intacts en vue ; ceux que cachent les meubles sont un supplément.
 	[[nodiscard]] uint32_t LootValue() const noexcept;
 	[[nodiscard]] math::FAABB Bounds() const noexcept;
 };
@@ -159,5 +164,11 @@ struct LevelData {
 void IndexProps(LevelData &level);
 /// Marque dans `nav` ce que boîtes et meubles rendent infranchissable, puis portes et gravats.
 void BlockNavigation(LevelData &level);
+/// Retire le meuble `prop` de la navigation et des cachettes, le temps de le déplacer.
+void LiftProp(LevelData &level, size_t prop);
+/// L'y remet, là où il se trouve maintenant.
+void SettleProp(LevelData &level, size_t prop);
+/// Le vantail de la porte rencontre-t-il cette boîte en s'ouvrant ?
+[[nodiscard]] bool SweepsOver(const Door &door, const math::FAABB &box) noexcept;
 
 } // namespace mute

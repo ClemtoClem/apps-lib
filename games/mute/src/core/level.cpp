@@ -70,10 +70,25 @@ math::FVector3 ReadVec3(const dataio::NodePtr &node, const math::FVector3 &fallb
 
 /// Regroupe les parties d'un même objet composite (« Loot_Radio_Speaker » → « Loot_Radio »).
 std::string LootKey(std::string_view name) {
-	for (const std::string_view key : {"Loot_Vase_A", "Loot_Vase_B", "Loot_Statue", "Loot_Clock", "Loot_Radio", "Loot_Monitor", "Loot_ServerDrive", "Loot_SmallSafe", "Loot_Safe", "Loot_Crystal", "Loot_Painting", "Loot_ArchiveTape"})
+	for (const std::string_view key : {"Loot_Vase_A", "Loot_Vase_B", "Loot_Statue", "Loot_Clock", "Loot_Radio", "Loot_Monitor", "Loot_ServerDrive", "Loot_SmallSafe", "Loot_Safe",
+									   "Loot_Crystal", "Loot_Painting", "Loot_ArchiveTape", "Loot_Jewels", "Loot_Microscope", "Loot_GoldBar", "Loot_Specimen", "Loot_Toolbox", "Loot_RubberDuck"})
 		if (Starts(name, key))
 			return std::string(key);
 	return std::string(name);
+}
+
+/// Meuble avec portes posé comme un bloc du dépôt Sandbox : on le remplace par un meuble animable.
+bool OpenableFromStaticName(std::string_view name, PropKind &kind) {
+	static constexpr std::pair<std::string_view, PropKind> kNames[] = {
+		{"Locker", PropKind::Locker}, {"Wardrobe", PropKind::Wardrobe}, {"FilingCabinet", PropKind::FilingCabinet}, {"ElectricCabinet", PropKind::ElectricCabinet},
+		{"Fridge", PropKind::Fridge}, {"KitchenCounter", PropKind::KitchenCounter}, {"Dresser", PropKind::Dresser}, {"Showcase", PropKind::Showcase},
+		{"ServerRack", PropKind::ServerRack}, {"VendingMachine", PropKind::VendingMachine},
+	};
+	const auto it = std::ranges::find_if(kNames, [&](const auto &n) { return name == n.first || (name.starts_with(n.first) && name[n.first.size()] == '_'); });
+	if (it == std::end(kNames))
+		return false;
+	kind = it->second;
+	return true;
 }
 
 Surface SurfaceFromMaterial(std::string_view material) {
@@ -99,6 +114,12 @@ void Settle(const LevelData &level, LootSpawn &loot) {
 				loot.center.y = b.center.y + b.half.y + loot.half.y + 0.012f;
 				hit = true;
 			}
+		for (const PropSpawn &p : level.props)
+			for (const math::FAABB &b : PropBoxes(p))
+				if (Overlap({loot.center - loot.half, loot.center + loot.half}, b)) {
+					loot.center.y = b.max.y + loot.half.y + 0.012f;
+					hit = true;
+				}
 		if (!hit)
 			return;
 	}
@@ -116,6 +137,17 @@ float FloorNoiseDb(FloorKind floor) noexcept {
 	case FloorKind::Metal: return 6.f;
 	case FloorKind::Water: return 4.f;
 	default: return 0.f;
+	}
+}
+
+SurfaceMaterial ContactMaterialOf(FloorKind floor) noexcept {
+	switch (floor) {
+	case FloorKind::Tile: return SurfaceMaterial::Ceramic;
+	case FloorKind::Carpet: return SurfaceMaterial::Fabric;
+	case FloorKind::Wood: return SurfaceMaterial::Wood;
+	case FloorKind::Metal: return SurfaceMaterial::Metal;
+	case FloorKind::Water: return SurfaceMaterial::Ceramic;
+	default: return SurfaceMaterial::Concrete;
 	}
 }
 
@@ -161,7 +193,7 @@ bool LevelData::Hidden(const math::FVector3 &p) const noexcept {
 uint32_t LevelData::LootValue() const noexcept {
 	uint32_t total = 0;
 	for (const LootSpawn &l : loots)
-		total += ItemDef(l.kind).baseValue;
+		total += l.container < 0 ? ItemDef(l.kind).baseValue : 0u;
 	return total;
 }
 
@@ -176,12 +208,84 @@ math::FAABB LevelData::Bounds() const noexcept {
 	return b;
 }
 
+namespace {
+
+/// Volume libre sous un plateau.
+math::FAABB Underside(const PropSpawn &p) {
+	const math::FVector3 h = p.Half();
+	return {p.position - math::FVector3{h.x, 0.f, h.z}, p.position + math::FVector3{h.x, PropDef(p.kind).underside, h.z}};
+}
+
+/// Appelle `fn` pour chaque cellule franchissable dont le centre est à moins de `margin` de la boîte.
+template <typename Fn> void EachCell(NavGrid &nav, const math::FAABB &b, float margin, Fn &&fn) {
+	const auto cell = [](float v, float min) { return int(std::floor((v - min) / NavGrid::kCell)); };
+	for (int s = 0; s < nav.Storeys(); ++s)
+		for (int z = std::max(0, cell(b.min.z - margin, nav.MinZ())); z <= std::min(nav.Depth() - 1, cell(b.max.z + margin, nav.MinZ())); ++z)
+			for (int x = std::max(0, cell(b.min.x - margin, nav.MinX())); x <= std::min(nav.Width() - 1, cell(b.max.x + margin, nav.MinX())); ++x) {
+				NavGrid::Cell &c = *nav.At({s, x, z});
+				const math::FVector3 at = nav.Center({s, x, z});
+				if (c.walkable && at.x > b.min.x - margin && at.x < b.max.x + margin && at.z > b.min.z - margin && at.z < b.max.z + margin)
+					fn(c);
+			}
+}
+
+/// Cellules que la boîte rend infranchissables.
+template <typename Fn> void EachBlocked(LevelData &level, const math::FAABB &b, Fn &&fn) {
+	EachCell(level.nav, b, kClearance, [&](NavGrid::Cell &c) {
+		if (b.max.y <= c.height + 0.3f || b.min.y >= c.height + 1.75f)
+			return;
+		// Sur une volée de marches, la marche suivante dépasse toujours un peu : on ne la compte pas.
+		const int room = level.RoomAt({(b.min.x + b.max.x) * 0.5f, c.height, (b.min.z + b.max.z) * 0.5f});
+		if (room < 0 || level.rooms[size_t(room)].kind != RoomKind::Stairs || b.max.y > c.height + 0.85f)
+			fn(c);
+	});
+}
+
+void Crowd(LevelData &level, const PropSpawn &p, int by) {
+	for (const math::FAABB &b : PropBoxes(p))
+		EachBlocked(level, b, [by](NavGrid::Cell &c) { c.crowd = uint8_t(std::clamp(int(c.crowd) + by, 0, 255)); });
+}
+
+} // namespace
+
+void LiftProp(LevelData &level, size_t prop) {
+	Crowd(level, level.props[prop], -1);
+	if (prop < level.spotOf.size() && level.spotOf[prop] >= 0)
+		level.hideSpots[size_t(level.spotOf[prop])] = {};
+}
+
+void SettleProp(LevelData &level, size_t prop) {
+	Crowd(level, level.props[prop], 1);
+	level.nav.Unseal();
+	if (prop < level.spotOf.size() && level.spotOf[prop] >= 0)
+		level.hideSpots[size_t(level.spotOf[prop])] = Underside(level.props[prop]);
+}
+
+bool SweepsOver(const Door &d, const math::FAABB &box) noexcept {
+	if (box.max.y < d.center.y + 0.08f || box.min.y > d.center.y + d.height)
+		return false;
+	// Repère du gond : `along` vers l'autre montant, `out` du côté où il s'ouvre.
+	const float side = d.hinge > 0 ? 1.f : -1.f, swing = d.swing > 0 ? 1.f : -1.f;
+	const auto span = [](float a, float b) { return std::pair{std::min(a, b), std::max(a, b)}; };
+	const float pivot = (d.alongX ? d.center.x : d.center.z) + side * d.width * 0.5f, line = d.alongX ? d.center.z : d.center.x;
+	const auto [a0, a1] = span((pivot - (d.alongX ? box.min.x : box.min.z)) * side, (pivot - (d.alongX ? box.max.x : box.max.z)) * side);
+	const auto [o0, o1] = span(((d.alongX ? box.min.z : box.min.x) - line) * swing, ((d.alongX ? box.max.z : box.max.x) - line) * swing);
+	constexpr float kSlack = 0.04f;
+	if (a1 < kSlack || a0 > d.width - kSlack || o1 < -kSlack || o0 > d.width - kSlack)
+		return false;
+	return std::hypot(std::max(0.f, a0), std::max(0.f, o0)) < d.width - kSlack;
+}
+
 void IndexProps(LevelData &level) {
-	for (const PropSpawn &p : level.props) {
+	level.spotOf.assign(level.props.size(), -1);
+	for (size_t i = 0; i < level.props.size(); ++i) {
+		const PropSpawn &p = level.props[i];
 		const PropDefinition &def = PropDef(p.kind);
 		const math::FVector3 h = p.Half();
-		if (def.underside > 0.f)
-			level.hideSpots.push_back({p.position - math::FVector3{h.x, 0.f, h.z}, p.position + math::FVector3{h.x, def.underside, h.z}});
+		if (def.underside > 0.f) {
+			level.spotOf[i] = int(level.hideSpots.size());
+			level.hideSpots.push_back(Underside(p));
+		}
 		if (def.noiseDb > 0.f && p.running) {
 			MachineSpawn m;
 			m.position = p.position + math::FVector3{0.f, h.y, 0.f};
@@ -193,33 +297,14 @@ void IndexProps(LevelData &level) {
 }
 
 void BlockNavigation(LevelData &level) {
-	NavGrid &nav = level.nav;
-	const auto each = [&](const math::FAABB &b, float margin, auto &&fn) {
-		const auto cell = [](float v, float min) { return int(std::floor((v - min) / NavGrid::kCell)); };
-		for (int s = 0; s < nav.Storeys(); ++s)
-			for (int z = std::max(0, cell(b.min.z - margin, nav.MinZ())); z <= std::min(nav.Depth() - 1, cell(b.max.z + margin, nav.MinZ())); ++z)
-				for (int x = std::max(0, cell(b.min.x - margin, nav.MinX())); x <= std::min(nav.Width() - 1, cell(b.max.x + margin, nav.MinX())); ++x) {
-					NavGrid::Cell &c = *nav.At({s, x, z});
-					const math::FVector3 at = nav.Center({s, x, z});
-					if (c.walkable && at.x > b.min.x - margin && at.x < b.max.x + margin && at.z > b.min.z - margin && at.z < b.max.z + margin)
-						fn(c);
-				}
-	};
-	const auto block = [&](const math::FAABB &b) {
-		each(b, kClearance, [&](NavGrid::Cell &c) {
-			// Sur une volée de marches, la marche suivante dépasse toujours un peu : on ne la compte pas.
-			const int room = level.RoomAt({(b.min.x + b.max.x) * 0.5f, c.height, (b.min.z + b.max.z) * 0.5f});
-			const float step = room >= 0 && level.rooms[size_t(room)].kind == RoomKind::Stairs ? 0.85f : 0.3f;
-			if (b.max.y > c.height + step && b.min.y < c.height + 1.75f)
-				c.walkable = false;
-		});
-	};
+	const auto block = [&](const math::FAABB &b) { EachBlocked(level, b, [](NavGrid::Cell &c) { c.walkable = false; }); };
 	for (const LevelBox &b : level.statics)
 		if (b.solid)
 			block({b.center - b.half, b.center + b.half});
 	for (const PropSpawn &p : level.props)
-		for (const math::FAABB &b : PropBoxes(p))
-			block(b);
+		if (!Movable(p.kind))
+			for (const math::FAABB &b : PropBoxes(p))
+				block(b);
 	for (const Door &d : level.doors) { // le vantail ouvert, rabattu dans la pièce
 		const float jamb = float(d.hinge) * d.width * 0.5f, leaf = float(d.swing) * d.width;
 		const math::FVector3 from = d.center + (d.alongX ? math::FVector3{jamb, 0.f, 0.f} : math::FVector3{0.f, 0.f, jamb});
@@ -228,7 +313,7 @@ void BlockNavigation(LevelData &level) {
 	}
 	const auto mark = [&](const math::FVector3 &c, bool alongX, float width, auto &&fn) {
 		const math::FVector3 h = alongX ? math::FVector3{width * 0.5f, 0.f, 0.3f} : math::FVector3{0.3f, 0.f, width * 0.5f};
-		each({c - h, c + h}, 0.f, [&](NavGrid::Cell &cell) {
+		EachCell(level.nav, {c - h, c + h}, 0.f, [&](NavGrid::Cell &cell) {
 			if (std::abs(cell.height - c.y) < 0.5f)
 				fn(cell);
 		});
@@ -237,6 +322,9 @@ void BlockNavigation(LevelData &level) {
 		mark(d.center, d.alongX, d.width, [&](NavGrid::Cell &c) { c.door = d.id; });
 	for (const Rubble &r : level.rubble)
 		mark(r.center, r.alongX, r.width, [&](NavGrid::Cell &c) { c.rubble = r.id; });
+	for (const PropSpawn &p : level.props) // les meubles déplaçables ne ferment leurs cellules que tant qu'ils sont là
+		if (Movable(p.kind))
+			Crowd(level, p, 1);
 }
 
 LevelData BuiltinFacilityLevel() {
@@ -305,6 +393,7 @@ LevelData LoadFacilityLevel(const std::string &path, std::string *error) {
 		math::FVector3 min{1e9f, 1e9f, 1e9f}, max{-1e9f, -1e9f, -1e9f};
 	};
 	std::map<std::string, LootParts> loots;
+	std::vector<size_t> openable;
 	for (size_t i = 0; i < entities->GetSize(); ++i) {
 		const dataio::NodePtr e = entities->At(i);
 		if (!e || !e->IsObject())
@@ -342,6 +431,34 @@ LevelData LoadFacilityLevel(const std::string &path, std::string *error) {
 		}
 		if (Starts(name, "Extraction") || name.empty() || hi.y > h + 0.5f)
 			continue; // le chariot est un meuble du jeu ; un élément plus haut que le toit est mal posé
+		// Un meuble à portes dessiné comme un bloc dans Sandbox devient un meuble ouvrable du jeu.
+		if (PropKind kind; OpenableFromStaticName(name, kind)) {
+			if (name.find("_Led") != std::string::npos)
+				continue; // ses voyants sont dans le modèle
+			PropSpawn p;
+			p.kind = kind;
+			p.position = {middle.x, lo.y, middle.z};
+			p.quarter = 0;
+			p.room = level.RoomAt({middle.x, lo.y + 0.1f, middle.z});
+			level.props.push_back(p);
+			openable.push_back(level.props.size() - 1);
+			continue;
+		}
+		if (Starts(name, "Crate_")) { // une caisse au sol, un carton sur une caisse : l'escouade les déplace
+			PropSpawn p;
+			p.kind = lo.y < 0.3f ? PropKind::Crate : PropKind::CardboardBox;
+			p.position = {middle.x, lo.y < 0.3f ? 0.f : PropDef(PropKind::Crate).size.y + 0.004f, middle.z};
+			p.quarter = uint8_t(level.props.size() % 4);
+			p.room = level.RoomAt({middle.x, 0.1f, middle.z});
+			if (p.kind == PropKind::CardboardBox) // au milieu de la caisse la plus proche
+				for (float best = 1.5f; const PropSpawn &under : level.props)
+					if (const float d = std::hypot(under.position.x - middle.x, under.position.z - middle.z); under.kind == PropKind::Crate && d < best) {
+						best = d;
+						p.position = {under.position.x, p.position.y, under.position.z};
+					}
+			level.props.push_back(p);
+			continue;
+		}
 		LevelBox box = Box(lo, hi, SurfaceFromMaterial(material), level.RoomAt({middle.x, 0.f, middle.z}));
 		box.name = name;
 		if (Starts(name, "Light_")) {
@@ -423,6 +540,24 @@ LevelData LoadFacilityLevel(const std::string &path, std::string *error) {
 		l.center = {(acc.min.x + acc.max.x) * 0.5f, std::max(0.f, acc.min.y) + l.half.y + 0.012f, (acc.min.z + acc.max.z) * 0.5f};
 		Settle(level, l);
 		l.room = level.RoomAt(l.center);
+		level.loots.push_back(l);
+	}
+	// Un objet caché dans un meuble à portes sur deux, à commencer par le premier.
+	for (size_t i = 0; i < openable.size(); i += 2) {
+		const PropSpawn &p = level.props[openable[i]];
+		if (p.room < 0)
+			continue;
+		LootSpawn l;
+		l.id = nextId++;
+		l.container = int16_t(openable[i]);
+		for (const ItemKind kind : {ItemKind::ServerDrive, ItemKind::Clock, ItemKind::Jewels, ItemKind::RubberDuck}) {
+			l.kind = kind;
+			l.half = ItemDef(kind).half;
+			if (FitsIn(CompartmentsOf(p.kind).front(), l.half))
+				break;
+		}
+		l.center = p.Point(CompartmentsOf(p.kind).front().inside);
+		l.room = p.room;
 		level.loots.push_back(l);
 	}
 	if (level.playerSpawns.empty())

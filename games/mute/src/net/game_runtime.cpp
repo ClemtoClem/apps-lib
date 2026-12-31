@@ -13,7 +13,7 @@ namespace {
 constexpr float kSnapshotEvery = 0.05f, kReliableEvery = 2.f, kLobbyEvery = 1.f;
 constexpr uint64_t kInputEveryMs = 33;
 /// Appuis brefs : répétés dans deux envois, une perte UDP ne les efface pas.
-constexpr uint16_t kPressFlags = net::kInputInteract | net::kInputDrop | net::kInputJump;
+constexpr uint16_t kPressFlags = net::kInputInteract | net::kInputDrop | net::kInputJump | net::kInputGrab;
 
 ChatLine LineOf(const net::session::SessionEvent &ev, uint64_t nowMs) { return {ev.playerId, ev.text, nowMs}; }
 

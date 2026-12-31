@@ -121,3 +121,26 @@ TEST(Vigil, TheTruckIsASafeZone) {
 	}
 	CHECK_EQ(sim.Player(1)->health, 100.f);
 }
+
+TEST(Vigil, TheNoiseOfARobotOutOfServiceStartsNoHunt) {
+	const auto alerts = [](bool downed) {
+		MissionSimulation sim;
+		StartSmall(sim, Difficulty::Standard, 2); // la mission continue sans le premier
+		sim.Teleport(2, sim.Level().extractionCenter);
+		sim.Teleport(1, {3.f, 0.f, -3.f});
+		if (downed)
+			sim.Strike(1, 1000.f);
+		(void)sim.SpawnMonster(Species::Listener, {-3.f, 0.f, -3.f});
+		Run(sim, 0.2f);
+		(void)sim.TakeEvents();
+		int count = 0;
+		for (int i = 0; i < 40; ++i) {
+			sim.EmitNoise(audio::NoiseSourceKind::Impact, {3.f, 0.3f, -3.f}, 100.f, 0.1f, 1); // un objet qui lui appartenait
+			Run(sim, 0.1f);
+			count += Count(sim.TakeEvents(), SimEvent::Type::Alert);
+		}
+		return count;
+	};
+	CHECK_GT(alerts(false), 0);
+	CHECK_EQ(alerts(true), 0); // elle vient voir, sans relancer sans cesse une chasse perdue d'avance
+}

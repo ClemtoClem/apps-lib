@@ -74,7 +74,10 @@ TEST(SoundBank, EverySoundIsCleanAndLoopsJoin) {
 				sum += double(v);
 			}
 			CHECK(finite);
-			CHECK_NEAR(top, 0.9f, 0.02f);
+			CHECK_LT(top, 0.92f);
+			// Matières et meubles sont en plus ramenés à un niveau moyen commun.
+			const bool evened = (id >= SoundId::ImpactGlass && id <= SoundId::BreakConcrete) || (id >= SoundId::SlideGlass && id <= SoundId::DrawerShutMetal);
+			CHECK_GT(top, evened ? 0.2f : 0.88f);
 			CHECK(std::abs(sum / double(data.size())) < 0.06); // pas de composante continue
 			if (IsLoop(id)) { // le raccord ne saute pas plus que le signal lui-même
 				float steepest = 0.f;
@@ -92,6 +95,31 @@ TEST(SoundBank, EverySoundIsCleanAndLoopsJoin) {
 	CHECK(Brightness(bank.Take(PaceSound(Species::Watcher))) < 400.f);
 	CHECK(Brightness(bank.Take(PaceSound(Species::Crawler))) > 1800.f);
 	CHECK(Brightness(bank.Take(GrowlSound(Species::Watcher))) < Brightness(bank.Take(GrowlSound(Species::Shade))));
+}
+
+TEST(SoundBank, MaterialsAndFurnitureAreEvenlyLoud) {
+	const SoundBank bank;
+	const auto loudest = [&](SoundId id) { // valeur efficace du plus fort dixième de seconde
+		const auto s = bank.Take(id);
+		float best = 0.f;
+		for (size_t at = 0; at + 4800 <= s.size(); at += 480) {
+			float sum = 0.f;
+			for (size_t i = at; i < at + 4800; ++i)
+				sum += s[i] * s[i];
+			best = std::max(best, std::sqrt(sum / 4800.f));
+		}
+		return 20.f * std::log10(best + 1e-9f);
+	};
+	for (int i = int(SoundId::ImpactGlass); i <= int(SoundId::BreakConcrete); ++i)
+		CHECK_LT(loudest(SoundId(i)), -7.5f);
+	for (int i = int(SoundId::CabinetOpenWood); i <= int(SoundId::DrawerShutMetal); ++i)
+		CHECK_LT(loudest(SoundId(i)), -7.5f);
+	for (int i = int(SoundId::SlideGlass); i <= int(SoundId::SlideConcrete); ++i)
+		if (SoundId(i) != SoundId::SlideMetal)
+			CHECK_LT(loudest(SoundId(i)), loudest(SoundId::SlideMetal) - 2.f); // le métal traîné domine
+	for (size_t i = 0; i < size_t(PropKind::Count); ++i)
+		if (HasOpenable(PropKind(i)))
+			CHECK(FurnitureSound(PropKind(i), true) != FurnitureSound(PropKind(i), false));
 }
 
 TEST(SoundEngine, PlacesSoundsAndNeverClips) {

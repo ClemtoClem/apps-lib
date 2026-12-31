@@ -68,6 +68,7 @@ private:
 		float reach = 30.f; ///< distance au-delà de laquelle on ne le dessine plus (m)
 		bool running = false;
 		int lamp = -1;		///< plafonnier dont il partage le clignotement
+		int prop = -1;		///< rang dans `Level().props` (portes animées)
 	};
 	struct RoomView {
 		math::FAABB box{};
@@ -90,7 +91,7 @@ private:
 	WorldView() = default;
 	void BuildChunks(const LevelData &level, int quality);
 	void PlaceProps(const LevelData &level);
-	void DrawRooms(const sdl3::Camera3D &camera, float aspect);
+	void DrawRooms(const sdl3::Camera3D &camera, float aspect, const MissionSimulation &sim);
 	void DrawActors(const MissionSimulation &sim, uint16_t hidden, float dt);
 	void DrawCart(const MissionSimulation &sim, uint16_t self, float dt);
 	void DrawItems(const MissionSimulation &sim, uint16_t self);
@@ -99,6 +100,11 @@ private:
 	void LightScene(const MissionSimulation &sim, uint16_t self, const sdl3::Camera3D &camera, const ViewSettings &settings, float dt);
 	void Add(const ModelMesh &mesh, const math::FMatrix4 &world, const math::FVector4 &tint, bool lit);
 	void AddModel(const Model &model, const math::FMatrix4 &world, bool lit, float glow = 1.f);
+	void AddPart(const ModelPart &part, const math::FMatrix4 &at, bool lit, float glow);
+	void AddFurniture(const Placed &placed, const math::FMatrix4 &world, const MissionSimulation &sim, float glow);
+	/// Meubles sortis de leur place : dessinés là où ils sont maintenant.
+	void DrawMoved(const sdl3::Camera3D &camera, const math::FFrustum &frustum, const MissionSimulation &sim);
+	void DrawAimedProp(const MissionSimulation &sim, uint16_t self);
 	void Flush();
 	void ReleaseLevel();
 

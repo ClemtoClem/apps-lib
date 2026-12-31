@@ -11,6 +11,10 @@
  * robot (`Aim`) et choisit : prendre, poser, ouvrir une porte ; maintenue, dégager des gravats ou
  * relever un coéquipier.
  *
+ * Meubles : ceux qui ont une masse se traînent (`net::kInputGrab`, puis `kInputDrop` pour les
+ * tourner). Un meuble contre une porte l'empêche de s'ouvrir, aux robots comme aux créatures ; en
+ * travers d'un couloir, il le barre. Derrière une porte de meuble assez grande, un robot se cache.
+ *
  * Charges : un objet plus lourd que `Rule::Carry` ne se soulève qu'à plusieurs, chacun le prenant de
  * son côté. Le chariot reçoit objets et secousses jusqu'à `Rule::CartLoad` et se vide seul au camion.
  * Il roule sans bruit, et deux robots y tiennent, debout ou hors service : leur poids compte.
@@ -51,12 +55,22 @@ struct SimEvent {
 		Growl, Scream, Alert, Swing, Hit, Downed, Revived, Lamp, Arrival,
 		CartFull, ///< il refuse un objet ou un robot ; `detail` : 1 trop lourd, 0 plus de place
 		MissionEnd,
+		Place,		   ///< un objet se pose sur une surface ; `detail` : matière de l'objet, `surface` : matière de la surface
+		Slide,		   ///< un objet glisse sur une surface ; mêmes champs
+		ContainerOpen,	///< une porte ou un tiroir de meuble s'ouvre ; `subject` : son rang, `kind` : le meuble, `value` : 1 doucement, 2 à la volée
+		ContainerClose, ///< il vient de se refermer ; mêmes champs
+		PropSlide,		///< un meuble racle le sol ; `kind` : le meuble, `detail` : sa matière, `surface` : celle du sol
+		PropKnock,		///< il cogne ou retombe, ou une créature le frappe (`player` 0) ; mêmes champs
+		PropRefused,	///< il ne bouge pas ; `detail` : 0 quelqu'un est dessous, 1 pas la place de tourner
+		DoorStuck,		///< une porte bloquée par un meuble (`kind`) ; `subject` : la porte, `detail` : sa matière
+		Count,
 	};
 	Type type = Type::Impact;
 	uint16_t player = 0;
-	uint16_t subject = 0; ///< objet, créature, porte ou gravats selon `type`
-	uint8_t kind = 0;	  ///< `ItemKind` ou `Species`
+	uint16_t subject = 0; ///< objet, créature, porte, gravats ou meuble selon `type`
+	uint8_t kind = 0;	  ///< `ItemKind`, `Species` ou `PropKind`
 	uint8_t detail = 0;	  ///< `SurfaceMaterial`, `FloorKind`, allumé, réussite…
+	uint8_t surface = 0;  ///< `SurfaceMaterial` de la surface touchée (contacts)
 	FVector3 position{};
 	float intensity = 0.f; ///< dB à 1 m pour un son
 	float value = 0.f;
@@ -65,6 +79,7 @@ struct SimEvent {
 	[[nodiscard]] ItemKind Item() const noexcept { return ItemKind(kind); }
 	[[nodiscard]] Species Monster() const noexcept { return Species(kind); }
 	[[nodiscard]] SurfaceMaterial Material() const noexcept { return SurfaceMaterial(detail); }
+	[[nodiscard]] SurfaceMaterial ContactSurface() const noexcept { return SurfaceMaterial(surface); }
 	[[nodiscard]] FloorKind Floor() const noexcept { return FloorKind(detail); }
 };
 
@@ -81,6 +96,9 @@ struct PlayerView {
 	uint16_t carriedBy = 0;	  ///< hors service : celui qui le transporte
 	bool pushing = false;	  ///< tient le chariot
 	uint8_t seat = 0;		  ///< place dans le chariot (1 ou 2), 0 : à pied
+	int hauling = -1;		  ///< rang du meuble qu'il traîne
+	int nook = -1;			  ///< rang du compartiment où il se cache
+	FVector3 lookout{};		  ///< d'où il voit : ses yeux, ou les fentes de sa cachette
 	uint32_t carriedValue = 0, collectedValue = 0;
 	float voiceDb = -120.f;
 };
@@ -94,6 +112,7 @@ struct ItemView {
 	uint32_t value = 0;
 	uint8_t state = net::kItemWorld;
 	uint16_t heldBy = 0;
+	int container = -1; ///< compartiment où il est caché (`Container`), −1 sinon
 };
 
 /// Chariot de l'escouade.
@@ -133,12 +152,35 @@ struct RubbleView {
 	const Rubble *rubble = nullptr;
 };
 
+/// Compartiment d'un meuble : une porte (ou deux battants) ou un tiroir.
+struct ContainerView {
+	uint16_t index = 0;		  ///< rang parmi les compartiments du niveau
+	uint16_t prop = 0;		  ///< rang du meuble dans `Level().props`
+	uint8_t compartment = 0;  ///< rang dans `CompartmentsOf(kind)`
+	PropKind kind = PropKind::Crate;
+	FVector3 center{}, front{}; ///< centre de la façade, direction de l'avant
+	float open = 0.f;		  ///< 0 fermé … 1 ouvert
+	bool opening = false;
+	SurfaceMaterial material = SurfaceMaterial::Wood;
+	uint16_t item = 0;		  ///< objet à l'intérieur, 0 : vide
+};
+
+/// Meuble sorti de sa place d'origine.
+struct PropView {
+	uint16_t prop = 0;	 ///< rang dans `Level().props`
+	FVector3 position{}; ///< au sol, lissée
+	float yaw = 0.f;
+	uint16_t holder = 0;
+	bool loose = false;	 ///< en mouvement
+};
+
 /// Ce que vise un robot, et ce que ferait la commande d'interaction.
 struct Aim {
-	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart };
+	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop };
 	Kind kind = Kind::None;
-	uint16_t id = 0; ///< pour le chariot : `kCartHandle` ou `kCartBed`
+	uint16_t id = 0; ///< pour le chariot : `kCartHandle` ou `kCartBed` ; pour un meuble : le rang du compartiment
 	float distance = 0.f;
+	int prop = -1;	 ///< meuble déplaçable à portée de main, quoi que vise l'autre commande
 };
 inline constexpr uint16_t kCartHandle = 0, kCartBed = 1;
 
@@ -163,6 +205,19 @@ struct HudState {
 	float aimKg = 0.f;
 	int aimNeeds = 1;			///< robots nécessaires pour soulever l'objet visé
 	bool aimDoorOpen = false;
+	PropKind aimProp = PropKind::Crate; ///< meuble visé
+	bool aimDrawer = false;		///< c'est un tiroir
+	bool aimMoving = false;		///< il s'ouvre ou se referme
+	bool aimStow = false;		///< l'objet tenu peut y être rangé
+	int doorBlocker = -1;		///< `PropKind` du meuble qui bloque la porte visée, −1 : elle est libre
+	bool aimMovable = false;	///< un meuble à portée peut être déplacé…
+	PropKind movable = PropKind::Crate; ///< …celui-ci
+	bool hauling = false;		///< il traîne un meuble…
+	PropKind hauled = PropKind::Crate;	///< …celui-ci
+	float hauledKg = 0.f;
+	bool inside = false;		///< caché dans un meuble…
+	PropKind shelter = PropKind::Wardrobe; ///< …celui-ci
+	float shelterYaw = 0.f;		///< direction de sa façade (rad)
 	uint16_t heldItem = 0;
 	ItemKind heldKind = ItemKind::Vase;
 	float heldIntegrity = 100.f;
@@ -260,6 +315,16 @@ public:
 	[[nodiscard]] CartView Cart() const;
 	[[nodiscard]] std::vector<DoorView> Doors() const;
 	[[nodiscard]] std::vector<RubbleView> RubbleHeaps() const;
+	/// Compartiments ouvrables du niveau, dans l'ordre de `Level().props`.
+	[[nodiscard]] std::vector<ContainerView> Containers() const;
+	[[nodiscard]] std::optional<ContainerView> Container(uint16_t index) const;
+	/// Ouverture du compartiment d'un meuble (0 … 1), 0 s'il n'existe pas.
+	[[nodiscard]] float ContainerOpen(size_t prop, size_t compartment) const noexcept;
+	/// Meubles qui ne sont plus à leur place d'origine.
+	[[nodiscard]] std::vector<PropView> MovedProps() const;
+	[[nodiscard]] bool PropMoved(size_t prop) const noexcept;
+	/// Rang du meuble qui bloque la porte `index` de `Level().doors`, −1 si elle est libre.
+	[[nodiscard]] int DoorObstacle(size_t index) const;
 	[[nodiscard]] HudState Hud(uint16_t playerId) const;
 	[[nodiscard]] bool MissionActive() const noexcept;
 	[[nodiscard]] bool MissionEnded() const noexcept;
@@ -271,6 +336,10 @@ public:
 	void MoveCart(const FVector3 &feet, float yaw);
 	/// Met un objet dans le chariot, sans passer par un robot ; faux s'il est refusé.
 	bool LoadCart(uint16_t itemId);
+	/// Force l'état d'un compartiment (tests, captures), sans bruit ni animation.
+	bool SetContainerOpen(uint16_t index, bool open);
+	/// Pose un meuble déplaçable ailleurs, sans bruit.
+	bool PutProp(size_t prop, const FVector3 &position, uint8_t quarter);
 	/// Coup porté à un robot, comme par une créature.
 	void Strike(uint16_t playerId, float damage);
 	/// Distance libre dans une direction unitaire, `most` au plus : jusqu'au premier mur ou meuble,

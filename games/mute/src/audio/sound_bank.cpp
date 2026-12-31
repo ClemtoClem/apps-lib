@@ -208,6 +208,19 @@ std::vector<float> Impact(SurfaceMaterial material, uint64_t seed) {
 		t.Struck(0.f, pitch, 1.f, {{128.f, 0.16f, 1.f}, {256.f, 0.12f, 0.7f}, {470.f, 0.08f, 0.45f}, {890.f, 0.05f, 0.2f}});
 		t.Burst(0.f, 0.03f, 500.f, 3500.f, 0.35f);
 		break;
+	case SurfaceMaterial::Plastic: // canard creux : toc mat et bref
+		t.Struck(0.f, pitch, 1.f, {{270.f, 0.055f, 1.f}, {590.f, 0.035f, 0.55f}, {1180.f, 0.022f, 0.25f}});
+		t.Burst(0.f, 0.025f, 450.f, 2600.f, 0.35f);
+		break;
+	case SurfaceMaterial::Fabric: // étoffe posée : simple choc sourd
+		t.Struck(0.f, pitch * 0.8f, 1.f, {{86.f, 0.09f, 1.f}, {164.f, 0.06f, 0.4f}});
+		t.Burst(0.f, 0.06f, 90.f, 900.f, 0.35f);
+		break;
+	case SurfaceMaterial::Concrete: // pierre qui s'effrite
+		t.Struck(0.f, pitch, 1.f, {{102.f, 0.11f, 1.f}, {285.f, 0.09f, 0.7f}, {690.f, 0.06f, 0.4f}});
+		t.Burst(0.f, 0.045f, 400.f, 4200.f, 0.5f);
+		t.Shower(7, 0.02f, 0.12f, [&](float at) { t.Burst(at, 0.012f, 900.f, 5000.f, 0.18f); });
+		break;
 	default:
 		t.Struck(0.f, pitch, 1.f, {{205.f, 0.07f, 0.9f}, {890.f, 0.16f, 0.6f}, {1420.f, 0.13f, 0.4f}, {2450.f, 0.09f, 0.25f}});
 		t.Burst(0.f, 0.03f, 900.f, 7000.f, 0.5f);
@@ -246,11 +259,72 @@ std::vector<float> Break(SurfaceMaterial material, uint64_t seed) {
 		t.Shower(22, 0.f, 0.35f, [&](float at) { t.Burst(at, 0.03f, 500.f, 5000.f, 0.5f); });
 		shards(8, 220.f, 900.f, 0.08f, 0.3f);
 		break;
+	case SurfaceMaterial::Plastic: // fêlure sèche, morceaux légers
+		t.Burst(0.f, 0.16f, 900.f, 6500.f, 0.8f);
+		t.Struck(0.f, 1.f, 0.8f, {{310.f, 0.08f, 1.f}, {820.f, 0.07f, 0.55f}});
+		shards(16, 900.f, 3600.f, 0.045f, 0.3f);
+		break;
+	case SurfaceMaterial::Fabric: // déchirure
+		t.Air(0.f, 0.55f, 700.f, 5000.f, 0.9f, [](float s, float u) { return Smooth(s * 40.f) * std::pow(1.f - u, 1.4f) * (0.6f + 0.4f * std::sin(kTau * 34.f * s)); });
+		t.Struck(0.f, 1.f, 0.5f, {{140.f, 0.1f, 1.f}});
+		break;
+	case SurfaceMaterial::Concrete: // bloc qui s'écroule
+		t.Struck(0.f, 1.f, 0.9f, {{68.f, 0.35f, 1.f}, {170.f, 0.2f, 0.7f}, {420.f, 0.1f, 0.3f}});
+		t.Shower(34, 0.f, 0.8f, [&](float at) { t.Burst(at, 0.04f, 350.f, 4000.f, 0.45f * (1.2f - at * 0.8f)); });
+		shards(12, 200.f, 1200.f, 0.07f, 0.3f);
+		break;
 	default:
 		t.Burst(0.f, 0.22f, 700.f, 8000.f, 1.f);
 		t.Struck(0.f, 1.f, 0.8f, {{180.f, 0.1f, 1.f}, {760.f, 0.14f, 0.5f}});
 		shards(34, 1100.f, 4300.f, 0.07f, 0.45f);
 		break;
+	}
+	return t.Finish();
+}
+
+/// Objet glissé sur une surface : le timbre reste propre au matériau, la surface module le niveau.
+std::vector<float> Slide(SurfaceMaterial material, uint64_t seed) {
+	Tape t(material == SurfaceMaterial::Metal || material == SurfaceMaterial::Glass ? 0.9f : 0.62f, seed);
+	const float speed = t.Random().Range(0.85f, 1.15f);
+	const auto scrape = [&](float lo, float hi, float level, auto &&shape) {
+		t.Air(0.f, t.Seconds() * 0.86f, lo, hi, level, shape);
+	};
+	const auto dragShape = [](float s, float u) { return Smooth(s * 24.f) * Smooth((1.f - u) * 4.f) * (0.72f + 0.28f * std::sin(kTau * 7.f * s)); };
+	switch (material) {
+	case SurfaceMaterial::Glass:
+		scrape(1800.f, 10000.f, 0.65f, dragShape);
+		t.Shower(14, 0.02f, 0.55f, [&](float at) { t.Tone(at, 0.04f, t.Random().Range(2200.f, 4200.f) * speed, 3000.f * speed, 0.14f, 0.002f, 0.2f); });
+		break;
+	case SurfaceMaterial::Ceramic:
+		scrape(900.f, 6500.f, 0.7f, dragShape);
+		t.Shower(12, 0.02f, 0.52f, [&](float at) { t.Burst(at, 0.014f, 1600.f, 7400.f, 0.28f); });
+		t.Struck(0.f, 1.f, 0.35f, {{560.f * speed, 0.08f, 1.f}, {1420.f, 0.05f, 0.4f}});
+		break;
+	case SurfaceMaterial::Metal: // métal glissé : criard, résonant, très présent
+		t.Struck(0.f, 1.f, 0.9f, {{214.f * speed, 0.42f, 0.8f}, {478.f * speed, 0.36f, 0.65f}, {1160.f, 0.32f, 0.55f}, {2290.f, 0.25f, 0.42f}, {3820.f, 0.18f, 0.3f}});
+		scrape(700.f, 9000.f, 0.85f, dragShape);
+		t.Shower(9, 0.04f, 0.55f, [&](float at) { t.Struck(at, speed, 0.2f, {{1850.f, 0.12f, 1.f}, {3100.f, 0.08f, 0.6f}}); });
+		break;
+	case SurfaceMaterial::Electronics:
+		scrape(550.f, 4500.f, 0.45f, dragShape);
+		t.Shower(18, 0.02f, 0.5f, [&](float at) { t.Struck(at, 1.f, 0.16f, {{2100.f, 0.025f, 1.f}, {3200.f, 0.02f, 0.5f}}); });
+		break;
+	case SurfaceMaterial::Wood:
+		scrape(180.f, 2600.f, 0.75f, dragShape);
+		t.Struck(0.f, 1.f, 0.55f, {{118.f, 0.14f, 1.f}, {246.f, 0.09f, 0.55f}, {520.f, 0.06f, 0.25f}});
+		break;
+	case SurfaceMaterial::Plastic:
+		scrape(500.f, 3600.f, 0.5f, dragShape);
+		t.Tone(0.04f, 0.24f, 620.f * speed, 760.f * speed, 0.22f, 0.015f, 0.25f);
+		break;
+	case SurfaceMaterial::Fabric:
+		scrape(90.f, 1300.f, 0.55f, dragShape);
+		break;
+	case SurfaceMaterial::Concrete:
+		scrape(320.f, 5000.f, 0.8f, dragShape);
+		t.Shower(22, 0.02f, 0.55f, [&](float at) { t.Burst(at, 0.018f, 800.f, 5000.f, 0.24f); });
+		break;
+	default: scrape(300.f, 4000.f, 0.6f, dragShape); break;
 	}
 	return t.Finish();
 }
@@ -278,6 +352,68 @@ std::vector<float> Door(bool slam, uint64_t seed) {
 	t.Struck(slam ? 0.02f : 0.05f, 1.f, 0.3f, {{1750.f, 0.05f, 1.f}, {2900.f, 0.04f, 0.6f}});
 	if (slam)
 		t.Shower(9, 0.05f, 0.5f, [&](float at) { t.Struck(at, 1.f, 0.16f, {{t.Random().Range(500.f, 1500.f), 0.06f, 1.f}}); }); // l'huisserie tremble
+	return t.Finish();
+}
+
+/// Porte ou tiroir de meuble, du loquet au battement.
+std::vector<float> Cabinet(SoundId id, uint64_t seed) {
+	const bool shut = id >= SoundId::CabinetShutWood;
+	const SoundId like = shut ? SoundId(uint8_t(id) - uint8_t(SoundId::CabinetShutWood) + uint8_t(SoundId::CabinetOpenWood)) : id;
+	Tape t(shut ? 0.55f : 0.8f, seed);
+	const float p = t.Random().Range(0.93f, 1.07f);
+	const auto roll = [](float s, float u) { return Smooth(s * 14.f) * Smooth((1.f - u) * 5.f) * (0.75f + 0.25f * std::sin(kTau * 19.f * s)); };
+	switch (like) {
+	case SoundId::CabinetOpenWood:
+		if (shut) { // panneau creux qui bat, puis rebond
+			t.Struck(0.f, p, 1.f, {{128.f, 0.1f, 1.f}, {262.f, 0.08f, 0.6f}, {610.f, 0.04f, 0.3f}});
+			t.Burst(0.f, 0.03f, 300.f, 2600.f, 0.3f);
+			t.Struck(0.09f, p * 1.05f, 0.22f, {{142.f, 0.06f, 1.f}, {540.f, 0.03f, 0.4f}});
+			break;
+		}
+		t.Struck(0.f, p, 0.7f, {{420.f, 0.03f, 1.f}, {1150.f, 0.02f, 0.5f}}); // le loquet à bille
+		t.Voice(0.06f, 0.6f, [=](float s) { return (96.f + 70.f * s) * p; }, 0.5f, 0.1f, {{760.f, 10.f, 1.f}, {1320.f, 14.f, 0.6f}}, [](float s, float u) { return Smooth(s * 8.f) * Smooth((1.f - u) * 3.f); }, 0.5f);
+		break;
+	case SoundId::CabinetOpenMetal:
+		if (shut) { // tôle mince : claque et vibre
+			t.Struck(0.f, p, 1.f, {{176.f, 0.22f, 1.f}, {412.f, 0.2f, 0.8f}, {905.f, 0.15f, 0.5f}, {1830.f, 0.09f, 0.25f}});
+			t.Burst(0.f, 0.025f, 600.f, 6000.f, 0.4f);
+			t.Struck(0.07f, p, 0.35f, {{1450.f, 0.04f, 1.f}, {2600.f, 0.03f, 0.5f}});
+			break;
+		}
+		t.Struck(0.f, p, 0.9f, {{1320.f, 0.035f, 1.f}, {2480.f, 0.03f, 0.5f}, {330.f, 0.09f, 0.7f}}); // la poignée à crémone
+		t.Voice(0.08f, 0.6f, [=](float s) { return (58.f + 46.f * s) * p; }, 0.6f, 0.1f, {{690.f, 14.f, 1.f}, {1560.f, 18.f, 0.6f}}, [](float s, float u) { return Smooth(s * 8.f) * Smooth((1.f - u) * 3.f); }, 0.55f);
+		t.Struck(0.1f, p, 0.25f, {{205.f, 0.25f, 1.f}, {455.f, 0.18f, 0.6f}});
+		break;
+	case SoundId::CabinetOpenGlass:
+		if (shut) {
+			t.Struck(0.f, p, 1.f, {{820.f, 0.09f, 1.f}, {1960.f, 0.12f, 0.6f}, {3350.f, 0.07f, 0.3f}, {240.f, 0.05f, 0.6f}});
+			break;
+		}
+		t.Struck(0.f, p, 0.6f, {{2100.f, 0.03f, 1.f}, {980.f, 0.05f, 0.7f}});
+		t.Air(0.05f, 0.45f, 900.f, 4200.f, 0.16f, roll);
+		t.Struck(0.45f, p, 0.3f, {{1240.f, 0.14f, 1.f}, {2870.f, 0.1f, 0.5f}});
+		break;
+	case SoundId::FridgeOpen:
+		if (shut) { // joint et masse de la porte, bouteilles qui tintent
+			t.Struck(0.f, p, 1.f, {{74.f, 0.12f, 1.f}, {150.f, 0.09f, 0.6f}});
+			t.Burst(0.f, 0.05f, 150.f, 1400.f, 0.35f);
+			t.Shower(5, 0.02f, 0.16f, [&](float at) { t.Struck(at, t.Random().Range(0.9f, 1.15f), 0.12f, {{2350.f, 0.08f, 1.f}, {3900.f, 0.05f, 0.4f}}); });
+			break;
+		}
+		t.Air(0.f, 0.2f, 250.f, 2600.f, 0.8f, [](float s, float u) { return Smooth(s * 40.f) * (1.f - u) * (1.f - u); }); // l'aimant décolle
+		t.Struck(0.02f, p, 0.7f, {{96.f, 0.1f, 1.f}, {210.f, 0.06f, 0.5f}});
+		t.Shower(5, 0.12f, 0.45f, [&](float at) { t.Struck(at, t.Random().Range(0.9f, 1.15f), 0.14f, {{2350.f, 0.09f, 1.f}, {3900.f, 0.05f, 0.4f}}); });
+		break;
+	case SoundId::DrawerOpenWood:
+		t.Air(0.f, shut ? 0.16f : 0.55f, 160.f, 1900.f, shut ? 0.35f : 0.8f, roll);
+		t.Struck(shut ? 0.13f : 0.52f, p, shut ? 1.f : 0.5f, {{150.f, 0.08f, 1.f}, {330.f, 0.06f, 0.6f}, {720.f, 0.03f, 0.25f}});
+		break;
+	default: // tiroir d'acier sur ses galets
+		t.Air(0.f, shut ? 0.18f : 0.58f, 500.f, 4600.f, shut ? 0.25f : 0.45f, roll);
+		t.Shower(shut ? 6 : 16, 0.f, shut ? 0.14f : 0.52f, [&](float at) { t.Struck(at, t.Random().Range(0.9f, 1.1f), 0.16f, {{880.f, 0.03f, 1.f}, {1720.f, 0.025f, 0.5f}}); });
+		t.Struck(shut ? 0.14f : 0.55f, p, shut ? 1.f : 0.55f, {{190.f, 0.2f, 1.f}, {438.f, 0.16f, 0.8f}, {1010.f, 0.1f, 0.4f}});
+		break;
+	}
 	return t.Finish();
 }
 
@@ -467,12 +603,17 @@ std::vector<float> Make(SoundId id, size_t take) {
 	const auto from = [&](SoundId first) { return int(id) - int(first); };
 	if (id <= SoundId::StepWater)
 		return Step(FloorKind(from(SoundId::StepHard)), seed);
-	for (const SurfaceMaterial m : {SurfaceMaterial::Glass, SurfaceMaterial::Ceramic, SurfaceMaterial::Metal, SurfaceMaterial::Electronics, SurfaceMaterial::Wood}) {
+	for (size_t i = 0; i < size_t(SurfaceMaterial::Count); ++i) {
+		const SurfaceMaterial m = SurfaceMaterial(i);
 		if (id == ImpactSound(m))
 			return Impact(m, seed);
 		if (id == BreakSound(m))
 			return Break(m, seed);
+		if (id == SlideSound(m))
+			return Slide(m, seed);
 	}
+	if (id >= SoundId::CabinetOpenWood && id <= SoundId::DrawerShutMetal)
+		return Cabinet(id, seed);
 	if (id >= SoundId::GrowlListener && id <= SoundId::GrowlShade)
 		return Growl(Species(from(SoundId::GrowlListener)), seed);
 	if (id >= SoundId::AlertListener && id <= SoundId::AlertShade)
@@ -633,6 +774,95 @@ size_t TakesOf(SoundId id) {
 
 bool IsLoop(SoundId id) noexcept { return (id >= SoundId::BreathListener && id <= SoundId::BreathShade) || (id >= SoundId::Machine && id <= SoundId::Engine); }
 
+SoundId FurnitureSound(PropKind furniture, bool open) noexcept {
+	const auto shapes = CompartmentsOf(furniture);
+	const bool drawer = !shapes.empty() && shapes.front().motion == LeafMotion::Drawer;
+	const SurfaceMaterial walls = shapes.empty() ? SurfaceMaterial::Wood : shapes.front().material;
+	SoundId id = SoundId::CabinetOpenWood;
+	if (furniture == PropKind::Fridge)
+		id = SoundId::FridgeOpen;
+	else if (walls == SurfaceMaterial::Glass)
+		id = SoundId::CabinetOpenGlass;
+	else if (walls == SurfaceMaterial::Metal)
+		id = drawer ? SoundId::DrawerOpenMetal : SoundId::CabinetOpenMetal;
+	else if (drawer)
+		id = SoundId::DrawerOpenWood;
+	return open ? id : SoundId(uint8_t(id) + uint8_t(SoundId::CabinetShutWood) - uint8_t(SoundId::CabinetOpenWood));
+}
+
+ContactSoundSpec ContactSound(SurfaceMaterial object, SurfaceMaterial surface, bool slide) noexcept {
+	ContactSoundSpec spec;
+	spec.id = slide ? SlideSound(object) : ImpactSound(object);
+	spec.lowPassHz = ContactLowPassHz(object, surface);
+	switch (surface) {
+	case SurfaceMaterial::Metal:
+		spec.pitch = 1.08f;
+		spec.gain = object == SurfaceMaterial::Metal ? 1.32f : 1.12f;
+		break;
+	case SurfaceMaterial::Glass:
+		spec.pitch = 1.05f;
+		spec.gain = 1.02f;
+		break;
+	case SurfaceMaterial::Ceramic:
+		spec.pitch = 1.0f;
+		spec.gain = 0.98f;
+		break;
+	case SurfaceMaterial::Concrete:
+		spec.pitch = 0.92f;
+		spec.gain = 1.0f;
+		break;
+	case SurfaceMaterial::Wood:
+		spec.pitch = 0.94f;
+		spec.gain = 0.86f;
+		break;
+	case SurfaceMaterial::Plastic:
+		spec.pitch = 0.97f;
+		spec.gain = 0.78f;
+		break;
+	case SurfaceMaterial::Electronics:
+		spec.pitch = 0.98f;
+		spec.gain = 0.82f;
+		break;
+	case SurfaceMaterial::Fabric:
+		spec.pitch = 0.8f;
+		spec.gain = 0.52f;
+		break;
+	default: break;
+	}
+	if (slide)
+		spec.gain *= object == SurfaceMaterial::Metal && surface == SurfaceMaterial::Metal ? 1.15f : 0.85f;
+	return spec;
+}
+
+namespace {
+
+/// Plus fort dixième de seconde d'un son, en valeur efficace.
+float Loudest(std::span<const float> samples) {
+	const size_t window = size_t(kSoundRate) / 10;
+	double sum = 0.0, best = 0.0;
+	for (size_t i = 0; i < samples.size(); ++i) {
+		sum += double(samples[i]) * double(samples[i]);
+		if (i >= window)
+			sum -= double(samples[i - window]) * double(samples[i - window]);
+		best = std::max(best, sum);
+	}
+	return float(std::sqrt(best / double(window)));
+}
+
+/// Niveau à ne pas dépasser (dB, valeur efficace) : à crête égale, un son dense paraît bien plus fort qu'un tintement.
+float CeilingDb(SoundId id) {
+	if (id == SoundId::ImpactFabric)
+		return -12.f;
+	if (id == SoundId::SlideMetal)
+		return -9.f; // celui qu'on redoute
+	if (id >= SoundId::SlideGlass && id <= SoundId::SlideConcrete)
+		return -17.f;
+	const bool contact = id >= SoundId::ImpactGlass && id <= SoundId::BreakConcrete, furniture = id >= SoundId::CabinetOpenWood && id <= SoundId::DrawerShutMetal;
+	return contact || furniture ? -9.f : 0.f;
+}
+
+} // namespace
+
 SoundBank::SoundBank() {
 	std::vector<std::pair<SoundId, size_t>> work;
 	for (size_t i = 0; i < size_t(SoundId::Count); ++i) {
@@ -640,7 +870,13 @@ SoundBank::SoundBank() {
 		for (size_t take = 0; take < m_takes[i].size(); ++take)
 			work.emplace_back(SoundId(i), take);
 	}
-	jobs::ParallelFor(0, work.size(), 1, [&](size_t i) { m_takes[size_t(work[i].first)][work[i].second] = Make(work[i].first, work[i].second); });
+	jobs::ParallelFor(0, work.size(), 1, [&](size_t i) {
+		std::vector<float> &take = m_takes[size_t(work[i].first)][work[i].second];
+		take = Make(work[i].first, work[i].second);
+		if (const float level = Loudest(take), most = std::pow(10.f, CeilingDb(work[i].first) / 20.f); level > most)
+			for (float &v : take)
+				v *= most / level;
+	});
 }
 
 std::span<const float> SoundBank::Take(SoundId id, size_t index) const noexcept {

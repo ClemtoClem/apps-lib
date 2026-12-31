@@ -248,3 +248,67 @@ TEST(Interface, HudFitsEveryLoad) {
 		}
 	}
 }
+
+TEST(Interface, HudFitsFurnitureAndHideouts) {
+	uitest::Fixture f;
+	if (!f.ok)
+		SKIP("renderer logiciel ou polices indisponibles");
+	const auto setup = i18n::Setup({.appName = "mute", .source = "fr", .fallback = "en", .language = "fr"});
+	REQUIRE(setup.ok);
+	ui::Context immediate(f.canvas, f.events);
+	for (const char *language : {"fr", "en"}) {
+		REQUIRE(i18n::LoadLanguage(language, setup.directory, "fr"));
+		for (const char *state : {"door", "movable", "haul", "nook", "inside", "lamp"}) {
+			LevelData level = BuiltinFacilityLevel();
+			level.props.clear();
+			PropSpawn piece;
+			piece.kind = PropKind::Wardrobe;
+			piece.position = {-3.f, 0.f, 1.2f};
+			piece.room = level.RoomAt({-3.f, 0.1f, 1.2f});
+			level.props.push_back(piece);
+			Door door;
+			door.id = 1;
+			door.swing = -1;
+			level.doors.push_back(door);
+			MissionSimulation sim;
+			sim.Reset(std::move(level), MissionSetup{}, GameMode::Solo);
+			sim.SetDirector(false);
+			sim.AddPlayer(1, "Unite-07");
+			sim.BeginMission();
+			Run(sim, 0.4f);
+			const std::string what = state;
+			const bool hides = what == "nook" || what == "inside" || what == "lamp";
+			CHECK(sim.SetContainerOpen(0, hides));
+			FVector3 at{-3.3f, 1.f, 1.2f};
+			sim.Teleport(1, {-3.3f, 0.02f, 2.4f});
+			if (what == "door") {
+				CHECK(sim.PutProp(0, {0.f, 0.f, -0.5f}, 0));
+				sim.Teleport(1, {0.f, 0.02f, 1.2f});
+				at = {0.f, 1.1f, 0.f};
+			}
+			const uint16_t key = what == "haul" ? uint16_t(net::kInputGrab) : what == "inside" || what == "lamp" || what == "door" ? uint16_t(net::kInputInteract) : uint16_t(0);
+			Hud hud;
+			hud.Reset();
+			for (const uint16_t flags : {uint16_t(0), key, uint16_t(0)}) {
+				sim.SetPlayerInput(1, Look(Eye(sim, 1), at, 0.f, uint16_t(flags | (what == "lamp" ? net::kInputLamp : 0))));
+				Run(sim, 0.1f);
+				for (const SimEvent &e : sim.TakeEvents())
+					hud.Hear(e, sim, 1);
+			}
+			Run(sim, 1.5f);
+			const HudState h = sim.Hud(1);
+			CHECK(what == "door" ? h.doorBlocker == int(PropKind::Wardrobe) : what == "haul" ? h.hauling : what == "movable" ? h.aimMovable : what == "nook" ? h.aim.kind == Aim::Kind::Nook : h.inside && h.hidden == (what == "inside"));
+			auto made = style::MakeUi(immediate, 0);
+			made->Root(hud.Build());
+			hud.Update(sim, 1, Settings{}, {}, kSimDt);
+			for (const sdl3::FRect view : {sdl3::FRect{0, 0, 1280, 720}, sdl3::FRect{0, 0, 960, 600}}) {
+				for (int frame = 0; frame < 2; ++frame) {
+					f.canvas.Begin();
+					made->Present(0.016f, view);
+					f.canvas.End();
+				}
+				CHECK_EQ(Faults(f, *made->RootNode(), view, false, "HUD " + what + " " + language), 0);
+			}
+		}
+	}
+}

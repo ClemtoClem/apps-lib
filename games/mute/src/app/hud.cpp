@@ -23,6 +23,7 @@ constexpr float kGaugeDb = 90.f; ///< pleine échelle de la jauge de bruit
 
 std::string T(std::string_view key) { return std::string(i18n::Tr(key)); }
 std::string ItemName(ItemKind kind) { return T(ItemDef(kind).nameKey); }
+std::string PropName(PropKind kind) { return T((std::string("mute.prop.") + PropDef(kind).id).c_str()); }
 std::string MonsterKey(std::string_view what, Species species) { return std::string("mute.sub.") + std::string(what) + "." + SpeciesDef(species).id; }
 
 WidgetBuilder Icon(MI icon, float size = 16.f) { return ui::ImageView(ui::icons::Codepoint(icon)).Width(size).Height(size).Shrink(0.f); }
@@ -102,6 +103,14 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 		if (mine)
 			Say(T(e.detail != 0 ? "mute.say.cart.heavy" : "mute.say.cart.room"), true);
 		return;
+	case Type::PropRefused:
+		if (mine)
+			Say(T(e.detail != 0 ? "mute.say.prop.room" : "mute.say.prop.busy"), true);
+		return;
+	case Type::DoorStuck:
+		if (mine)
+			Say(i18n::Fmt("mute.say.door.stuck", PropName(PropKind(e.kind))), true);
+		break;
 	case Type::Extract: Say(i18n::Fmt("mute.say.extract", ItemName(e.Item()), style::Number(uint32_t(e.value)))); return;
 	default: break;
 	}
@@ -124,6 +133,24 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 	case Type::Impact:
 		if (e.intensity >= kAlarmThresholdDb)
 			say(i18n::Fmt("mute.sub.impact", ItemName(e.Item())));
+		break;
+	case Type::Place:
+	case Type::Slide:
+	case Type::ContainerOpen:
+	case Type::ContainerClose:
+		if (mine && e.intensity < kAlarmThresholdDb)
+			break; // ses propres gestes ne s'annoncent que s'ils risquent de trahir
+		say(e.type == Type::Place ? i18n::Fmt("mute.sub.place", ItemName(e.Item())) : e.type == Type::Slide ? i18n::Fmt("mute.sub.slide", ItemName(e.Item())) : T(e.type == Type::ContainerOpen ? "mute.sub.container.open" : "mute.sub.container.close"));
+		break;
+	case Type::PropSlide:
+	case Type::PropKnock:
+		if (mine && e.intensity < kAlarmThresholdDb)
+			break;
+		say(i18n::Fmt(e.type == Type::PropSlide ? "mute.sub.haul" : "mute.sub.impact", PropName(PropKind(e.kind))));
+		break;
+	case Type::DoorStuck:
+		if (e.player == 0)
+			say(T("mute.sub.batter"));
 		break;
 	case Type::Crack: say(i18n::Fmt("mute.sub.crack", ItemName(e.Item()))); break;
 	case Type::Break: say(i18n::Fmt("mute.sub.break", ItemName(e.Item()))); break;
@@ -163,10 +190,13 @@ void Hud::Update(const MissionSimulation &sim, uint16_t self, const Settings &se
 			m_mateName = p.name;
 	}
 	m_locked = false;
-	if (m_state.aim.kind == Aim::Kind::Door)
+	if (m_state.aim.kind == Aim::Kind::Door) {
 		for (const DoorView &d : sim.Doors())
 			if (d.id == m_state.aim.id)
 				m_locked = d.open > 0.02f && d.open < 0.98f;
+	} else if (m_state.aim.kind == Aim::Kind::Container) {
+		m_locked = m_state.aimMoving;
+	}
 
 	const auto follow = [dt](float &v, float target, float rate) { v += (target - v) * (1.f - std::exp(-rate * dt)); };
 	follow(m_noise, m_state.ownNoiseDb, m_state.ownNoiseDb > m_noise ? 30.f : 6.f);
@@ -201,6 +231,18 @@ void Hud::DrawCentre(sdl3::Canvas &c, const sdl3::FRect &r) const {
 	}
 	if (m_state.downed)
 		return;
+	if (m_state.inside && !m_facing) { // il regarde par les fentes de la porte
+		constexpr int kSlats = 6;
+		const float pitch = r.h / float(kSlats);
+		for (int i = 0; i <= kSlats; ++i) {
+			const float bar = pitch * 0.26f, top = r.y + float(i) * pitch - bar * 0.5f;
+			c.FillRect({r.x, top, r.w, bar}, sdl3::WithAlpha(style::kInk, 242));
+			c.FillGradientV({r.x, top + bar, r.w, pitch * 0.12f}, sdl3::WithAlpha(style::kInk, 242), sdl3::WithAlpha(style::kInk, 0));
+			c.FillGradientV({r.x, top - pitch * 0.12f, r.w, pitch * 0.12f}, sdl3::WithAlpha(style::kInk, 0), sdl3::WithAlpha(style::kInk, 242));
+		}
+		c.FillGradientH({r.x, r.y, r.w * 0.22f, r.h}, sdl3::WithAlpha(style::kInk, 235), sdl3::WithAlpha(style::kInk, 0));
+		c.FillGradientH({r.x + r.w * 0.78f, r.y, r.w * 0.22f, r.h}, sdl3::WithAlpha(style::kInk, 0), sdl3::WithAlpha(style::kInk, 235));
+	}
 	// Alerte acoustique : un arc du côté d'où vient la créature, d'autant plus large qu'elle est proche.
 	if (m_threat > 0.05f) {
 		const float radius = std::min(r.w, r.h) * 0.3f, half = 0.12f + 0.32f * m_threat;
@@ -213,7 +255,7 @@ void Hud::DrawCentre(sdl3::Canvas &c, const sdl3::FRect &r) const {
 	if (m_facing)
 		return;
 	// Réticule : un point, un anneau quand la commande ferait quelque chose, un arc pendant l'effort.
-	const bool usable = m_state.aim.kind != Aim::Kind::None && (!Laden() || m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Cart);
+	const bool usable = m_state.aim.kind != Aim::Kind::None && m_state.aim.kind != Aim::Kind::Prop && (!Laden() || m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Container || m_state.aim.kind == Aim::Kind::Cart);
 	c.FillCircle(x, y, usable ? 2.5f : 1.6f, sdl3::WithAlpha(style::kText, usable ? 255 : 150));
 	if (usable)
 		Arc(c, x, y, 11.f, 0.f, 2.f * kPi, sdl3::WithAlpha(m_state.aim.kind == Aim::Kind::Teammate ? style::kRust : style::kText, 150), 1.5f);
@@ -260,6 +302,9 @@ std::string Hud::AimName() const {
 	switch (m_state.aim.kind) {
 	case Aim::Kind::Item: return i18n::Fmt("mute.hud.item", ItemName(m_state.aimKind), style::Number(m_state.aimValue));
 	case Aim::Kind::Door: return T("mute.hud.door");
+	case Aim::Kind::Container: return m_state.aimDrawer ? T("mute.hud.drawer") : PropName(m_state.aimProp);
+	case Aim::Kind::Nook:
+	case Aim::Kind::Prop: return PropName(m_state.aimProp);
 	case Aim::Kind::Rubble: return T("mute.hud.rubble");
 	case Aim::Kind::Teammate: return m_mateName;
 	case Aim::Kind::Cart: return T("mute.hud.cart");
@@ -272,7 +317,10 @@ std::string Hud::AimHint() const {
 	switch (m_state.aim.kind) {
 	case Aim::Kind::Item: return T("mute.hud.take");
 	case Aim::Kind::Cart: return T(m_state.heldItem != 0 ? "mute.hud.cart.load" : m_state.carriedMate != 0 ? "mute.hud.cart.mate" : m_state.aim.id == kCartHandle ? "mute.hud.cart.push" : "mute.hud.cart.ride");
-	case Aim::Kind::Door: return m_locked ? std::string{} : T(m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
+	case Aim::Kind::Nook: return T("mute.hud.nook");
+	case Aim::Kind::Prop: return {};
+	case Aim::Kind::Door: return m_locked || m_state.doorBlocker >= 0 ? std::string{} : T(m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
+	case Aim::Kind::Container: return m_locked ? std::string{} : T(m_state.aimStow ? "mute.hud.stow" : m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
 	case Aim::Kind::Rubble: return T("mute.hud.dig");
 	case Aim::Kind::Teammate: return T("mute.hud.revive");
 	case Aim::Kind::None: break;
@@ -280,7 +328,7 @@ std::string Hud::AimHint() const {
 	return {};
 }
 
-bool Hud::Laden() const noexcept { return m_state.heldItem != 0 || m_state.carriedMate != 0 || m_state.pushing || m_state.riding; }
+bool Hud::Laden() const noexcept { return m_state.heldItem != 0 || m_state.carriedMate != 0 || m_state.pushing || m_state.riding || m_state.hauling || m_state.inside; }
 
 std::string Hud::CartWeight() const { return i18n::Fmt("mute.hud.cart.weight", int(std::lround(m_state.cart.weight)), int(std::lround(m_state.cart.limit))); }
 
@@ -371,12 +419,13 @@ WidgetBuilder Hud::Build() {
 		}),
 		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.needs", h.aimNeeds); }).BindShown([&h] { return h.aim.kind == Aim::Kind::Item && h.aimNeeds > 1; }),
 		CartLine(true),
-		Hint("E", [this] { return AimHint(); }),
+		ui::Text("").Class("rust").FontSize(12.f).BindText([&h] { return h.doorBlocker >= 0 ? i18n::Fmt("mute.hud.door.stuck", PropName(PropKind(h.doorBlocker))) : std::string{}; }).BindShown([&h] { return h.aim.kind == Aim::Kind::Door && h.doorBlocker >= 0; }),
+		ui::Row().Gap(18.f).Children({Hint("E", [this] { return AimHint(); }), Hint("T", [&h] { return !h.aimMovable ? std::string{} : h.aim.kind == Aim::Kind::Item ? i18n::Fmt("mute.hud.move.this", PropName(h.movable)) : T("mute.hud.move"); })}),
 	});
 	root.Child(Pinned(ui::Column().Id("aim").Width(420.f).Top(ui::Length::Pct(58.f)).AlignItems(ui::Align::Center), ui::Anchor::Top)
 				   .BindShown([this] { return !m_state.downed && !Laden() && m_state.aim.kind != Aim::Kind::None; })
 				   .Child(std::move(aim)));
-	root.Child(Pinned(Hint("E", [this] { return Laden() && (m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Cart) ? AimHint() : std::string{}; }).Top(ui::Length::Pct(56.f)), ui::Anchor::Top));
+	root.Child(Pinned(Hint("E", [this] { return Laden() && (m_state.aim.kind == Aim::Kind::Door || m_state.aim.kind == Aim::Kind::Container || m_state.aim.kind == Aim::Kind::Cart) ? AimHint() : std::string{}; }).Top(ui::Length::Pct(56.f)), ui::Anchor::Top));
 
 	// Objet porté.
 	root.Child(Pinned(ui::Column().Id("held").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.heldItem != 0; }).Children({
@@ -395,6 +444,18 @@ WidgetBuilder Hud::Build() {
 	root.Child(Pinned(ui::Row().Id("cart").Class("hud").Padding(12.f).Gap(16.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && (m_state.pushing || m_state.riding); }).Children({
 		CartLine(false),
 		Hint("E", [&h] { return T(h.riding ? "mute.hud.cart.leave" : "mute.hud.let"); }),
+	}));
+
+	// Meuble traîné.
+	root.Child(Pinned(ui::Column().Id("haul").Class("hud").Width(330.f).Padding(12.f).Gap(7.f).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.hauling; }).Children({
+		ui::Row().AlignItems(ui::Align::End).Children({ui::Text("").FontSize(16.f).BindText([&h] { return PropName(h.hauled); }), ui::Spacer(), ui::Text("").Class("dim").FontSize(12.f).BindText([&h] { return std::format("{} kg", int(std::lround(h.hauledKg))); })}),
+		ui::Row().Gap(18.f).Children({Hint("T", [] { return T("mute.hud.let"); }), Hint("G", [] { return T("mute.hud.turn"); })}),
+	}));
+
+	// Caché dans un meuble.
+	root.Child(Pinned(ui::Column().Id("nook").Class("hud").Padding(12.f).Gap(7.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.inside; }).Children({
+		ui::Text("").FontSize(15.f).BindText([&h] { return i18n::Fmt(h.hidden ? "mute.hud.nook.in" : h.lamp ? "mute.hud.nook.lamp" : "mute.hud.nook.seen", PropName(h.shelter)); }),
+		Hint("E", [] { return T("mute.hud.nook.out"); }),
 	}));
 
 	// Coéquipier transporté.
@@ -438,7 +499,10 @@ WidgetBuilder Hud::Build() {
 	// Sous-titres.
 	WidgetBuilder captions = Pinned(ui::Column().Id("captions").Width(460.f).Bottom(136.f).Gap(4.f).AlignItems(ui::Align::Center), ui::Anchor::Bottom);
 	for (size_t i = 0; i < kSubtitles; ++i) {
-		const auto line = [this, i] { return i < m_subtitles.size() ? &m_subtitles[i] : nullptr; };
+		const auto line = [this, i]() -> const Subtitle * { // en visant quelque chose, les deux derniers suffisent : ils ne couvrent pas l'invite
+			const size_t most = m_state.aim.kind != Aim::Kind::None ? 2 : kSubtitles, first = m_subtitles.size() - std::min(m_subtitles.size(), most);
+			return first + i < m_subtitles.size() ? &m_subtitles[first + i] : nullptr;
+		};
 		captions.Child(ui::Row().Class("hud").Padding(math::Sides{12.f, 4.f, 12.f, 4.f}).Gap(9.f).AlignItems(ui::Align::Center).BindShown([line] { return line() != nullptr; }).Children({
 			ui::Custom([line](sdl3::Canvas &c, const sdl3::FRect &r) {
 				const Subtitle *s = line();

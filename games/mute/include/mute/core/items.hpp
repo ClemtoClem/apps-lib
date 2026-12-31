@@ -11,10 +11,11 @@
 
 namespace mute {
 
-enum class ItemKind : uint8_t { Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, Count };
+enum class ItemKind : uint8_t { Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, RubberDuck, Count };
 
 /// Matériau acoustique (choisit le son d'impact, le niveau de bruit et le passe-bas).
-enum class SurfaceMaterial : uint8_t { Glass, Ceramic, Metal, Electronics, Wood };
+/// Les cinq premières valeurs gardent leur rang dans les instantanés réseau.
+enum class SurfaceMaterial : uint8_t { Glass, Ceramic, Metal, Electronics, Wood, Plastic, Fabric, Concrete, Count };
 
 struct ItemDefinition {
 	ItemKind kind = ItemKind::Vase;
@@ -31,6 +32,7 @@ struct ItemDefinition {
 [[nodiscard]] const ItemDefinition &ItemDef(ItemKind kind);
 [[nodiscard]] ItemKind ItemKindFromName(std::string_view entityName);
 [[nodiscard]] const char *SurfaceMaterialId(SurfaceMaterial material);
+[[nodiscard]] SurfaceMaterial SurfaceMaterialFromId(std::string_view id);
 /// Niveau sonore de base (dB à 1 m) d'un impact, avant modulation par la vitesse et la masse.
 [[nodiscard]] float SurfaceBaseDb(SurfaceMaterial material);
 /// Coupure passe-bas caractéristique du matériau (Hz).
@@ -40,10 +42,17 @@ struct ItemDefinition {
 
 /// Dégâts d'intégrité (0..100) pour un impact de vitesse `speed` (m/s) sur un objet de fragilité `fragility`.
 [[nodiscard]] float ImpactDamage(float speed, float fragility, SurfaceMaterial material);
+/// Dégâts d'un contact entre un objet et une surface : une surface dure pardonne moins, une étoffe amortit.
+[[nodiscard]] float ContactDamage(float speed, float fragility, SurfaceMaterial object, SurfaceMaterial surface);
 /// Valeur marchande courante selon l'intégrité (25 % minimum, 0 si cassé).
 [[nodiscard]] uint32_t CurrentValue(const ItemDefinition &def, float integrity);
 /// Niveau sonore (dB à 1 m) d'un impact à `speed` m/s pour une masse et un matériau donnés.
 [[nodiscard]] float ImpactNoiseDb(float speed, float massKg, SurfaceMaterial material);
+/// Niveau sonore d'un contact (pose ou glissement) : dépend du matériau de l'objet et de la surface.
+/// Le métal sur le métal est nettement plus bruyant que le métal sur le bois ou le plastique.
+[[nodiscard]] float ContactNoiseDb(float speed, float massKg, SurfaceMaterial object, SurfaceMaterial surface, bool sliding = false);
+/// Coupure passe-bas d'un contact entre deux matières : une surface molle étouffe les aigus.
+[[nodiscard]] float ContactLowPassHz(SurfaceMaterial object, SurfaceMaterial surface) noexcept;
 /// Description textuelle de l'état (pour le HUD / sous-titres) : intact, fissuré, critique, brisé.
 [[nodiscard]] const char *IntegrityLabel(float integrity);
 

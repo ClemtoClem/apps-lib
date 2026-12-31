@@ -19,11 +19,12 @@
 
 namespace net {
 
-inline constexpr uint16_t kProtocolVersion = 3;
+inline constexpr uint16_t kProtocolVersion = 5;
 inline constexpr size_t kMaxPlayersInSnapshot = 16;
 inline constexpr size_t kMaxItemsInSnapshot = 256;
 inline constexpr size_t kMaxEnemiesInSnapshot = 64;
 inline constexpr size_t kMaxObjectsInSnapshot = 512;
+inline constexpr size_t kMaxFixturesInSnapshot = 256;
 inline constexpr size_t kMaxEventsInSnapshot = 96;
 inline constexpr size_t kMaxNameLength = 32;
 
@@ -51,7 +52,7 @@ enum PlayerFlags : uint8_t {
 	kPlayerLamp = 1u << 7,
 };
 
-enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans un conteneur mobile */ };
+enum ItemStates : uint8_t { kItemWorld = 0, kItemHeld = 1, kItemExtracted = 2, kItemBroken = 3, kItemStored = 4 /* rangé dans le chariot */, kItemHidden = 5 /* dissimulé dans un meuble */ };
 enum MissionPhases : uint8_t { kPhaseLobby = 0, kPhaseDeployed = 1, kPhaseExtraction = 2, kPhaseSuccess = 3, kPhaseFailed = 4, kPhaseTransit = 5 /* en route vers le lieu */ };
 
 struct PlayerInput {
@@ -119,6 +120,15 @@ struct ObjectState {
 	uint8_t progress = 0; ///< 0 … 255
 };
 
+/// Élément du décor déplacé pendant la partie : seuls ceux qui ont quitté leur place voyagent.
+struct FixtureState {
+	uint16_t id = 0;
+	math::FVector3 position{};
+	uint8_t turn = 0;	 ///< orientation, définie par le jeu
+	uint8_t state = 0;	 ///< défini par le jeu
+	uint16_t holder = 0; ///< joueur qui le déplace, 0 : personne
+};
+
 /// Fait ponctuel (choc, cri, pas). Il est répété dans plusieurs snapshots de suite, car UDP peut en
 /// perdre ; `serial` croissant permet au client de ne le jouer qu'une fois.
 struct WorldEvent {
@@ -126,6 +136,7 @@ struct WorldEvent {
 	uint8_t type = 0;
 	uint8_t kind = 0;
 	uint8_t detail = 0;
+	uint8_t surface = 0; ///< matière de la surface touchée, pour les sons de contact
 	uint16_t player = 0;
 	uint16_t subject = 0; ///< objet, créature ou élément du décor concerné
 	math::FVector3 position{};
@@ -161,6 +172,7 @@ struct GameSnapshot {
 	std::vector<ItemState> items;
 	std::vector<EnemyState> enemies;
 	std::vector<ObjectState> objects;
+	std::vector<FixtureState> fixtures;
 	std::vector<WorldEvent> events;
 };
 

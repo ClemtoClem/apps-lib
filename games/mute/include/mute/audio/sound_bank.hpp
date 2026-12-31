@@ -26,8 +26,8 @@ enum class SoundId : uint8_t {
 	// Pas, dans l'ordre de `FloorKind`.
 	StepHard, StepTile, StepCarpet, StepWood, StepMetal, StepWater,
 	// Chocs puis bris, dans l'ordre de `SurfaceMaterial`.
-	ImpactGlass, ImpactCeramic, ImpactMetal, ImpactElectronics, ImpactWood,
-	BreakGlass, BreakCeramic, BreakMetal, BreakElectronics, BreakWood,
+	ImpactGlass, ImpactCeramic, ImpactMetal, ImpactElectronics, ImpactWood, ImpactPlastic, ImpactFabric, ImpactConcrete,
+	BreakGlass, BreakCeramic, BreakMetal, BreakElectronics, BreakWood, BreakPlastic, BreakFabric, BreakConcrete,
 	Crack,
 	DoorCreakWood, DoorCreakSteel, DoorClose, DoorSlam, RubbleHit, RubbleFall,
 	// Créatures, dans l'ordre de `Species`.
@@ -41,12 +41,17 @@ enum class SoundId : uint8_t {
 	Machine, Hum, Drip, Engine, ///< boucles ; `Engine` : le camion, entendu de la caisse
 	FarGroan, FarBang, FarCreak, ///< vie lointaine du bâtiment
 	Rattle, ///< cahot : la caisse et son chargement tressautent
+	SlideGlass, SlideCeramic, SlideMetal, SlideElectronics, SlideWood, SlidePlastic, SlideFabric, SlideConcrete,
+	// Meubles : ouverture puis fermeture, dans l'ordre de `FurnitureSound`.
+	CabinetOpenWood, CabinetOpenMetal, CabinetOpenGlass, FridgeOpen, DrawerOpenWood, DrawerOpenMetal,
+	CabinetShutWood, CabinetShutMetal, CabinetShutGlass, FridgeShut, DrawerShutWood, DrawerShutMetal,
 	Count,
 };
 
 [[nodiscard]] constexpr SoundId StepSound(FloorKind floor) noexcept { return SoundId(uint8_t(SoundId::StepHard) + uint8_t(floor)); }
 [[nodiscard]] constexpr SoundId ImpactSound(SurfaceMaterial material) noexcept;
 [[nodiscard]] constexpr SoundId BreakSound(SurfaceMaterial material) noexcept;
+[[nodiscard]] constexpr SoundId SlideSound(SurfaceMaterial material) noexcept;
 [[nodiscard]] constexpr SoundId GrowlSound(Species species) noexcept { return SoundId(uint8_t(SoundId::GrowlListener) + uint8_t(species)); }
 [[nodiscard]] constexpr SoundId AlertSound(Species species) noexcept { return SoundId(uint8_t(SoundId::AlertListener) + uint8_t(species)); }
 [[nodiscard]] constexpr SoundId PaceSound(Species species) noexcept { return SoundId(uint8_t(SoundId::PaceListener) + uint8_t(species)); }
@@ -59,12 +64,40 @@ constexpr SoundId ImpactSound(SurfaceMaterial material) noexcept {
 	case SurfaceMaterial::Metal: return SoundId::ImpactMetal;
 	case SurfaceMaterial::Electronics: return SoundId::ImpactElectronics;
 	case SurfaceMaterial::Wood: return SoundId::ImpactWood;
+	case SurfaceMaterial::Plastic: return SoundId::ImpactPlastic;
+	case SurfaceMaterial::Fabric: return SoundId::ImpactFabric;
+	case SurfaceMaterial::Concrete: return SoundId::ImpactConcrete;
+	default: return SoundId::ImpactCeramic;
 	}
-	return SoundId::ImpactCeramic;
 }
 constexpr SoundId BreakSound(SurfaceMaterial material) noexcept {
 	return SoundId(uint8_t(ImpactSound(material)) + uint8_t(SoundId::BreakGlass) - uint8_t(SoundId::ImpactGlass));
 }
+constexpr SoundId SlideSound(SurfaceMaterial material) noexcept {
+	switch (material) {
+	case SurfaceMaterial::Glass: return SoundId::SlideGlass;
+	case SurfaceMaterial::Ceramic: return SoundId::SlideCeramic;
+	case SurfaceMaterial::Metal: return SoundId::SlideMetal;
+	case SurfaceMaterial::Electronics: return SoundId::SlideElectronics;
+	case SurfaceMaterial::Wood: return SoundId::SlideWood;
+	case SurfaceMaterial::Plastic: return SoundId::SlidePlastic;
+	case SurfaceMaterial::Fabric: return SoundId::SlideFabric;
+	case SurfaceMaterial::Concrete: return SoundId::SlideConcrete;
+	default: return SoundId::SlideCeramic;
+	}
+}
+
+/// Choix de timbre pour un contact : l'identifiant du son vient de la matière de l'objet,
+/// le gain, la hauteur et le passe-bas sont réglés par la surface qui l'accueille.
+struct ContactSoundSpec {
+	SoundId id = SoundId::ImpactWood;
+	float pitch = 1.f;
+	float gain = 1.f;
+	float lowPassHz = 20000.f;
+};
+/// Porte ou tiroir d'un meuble, selon ses parois.
+[[nodiscard]] SoundId FurnitureSound(PropKind furniture, bool open) noexcept;
+[[nodiscard]] ContactSoundSpec ContactSound(SurfaceMaterial object, SurfaceMaterial surface, bool slide = false) noexcept;
 
 /// Vrai pour un son fait pour tourner sans fin (raccord inaudible).
 [[nodiscard]] bool IsLoop(SoundId id) noexcept;

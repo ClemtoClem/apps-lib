@@ -48,7 +48,8 @@ est proposé ensuite. Le même serveur se lance depuis le menu *Serveur dédié*
 | `Ctrl` (maintenu), `C` (bascule) | s'accroupir : presque muet, passe sous les tables |
 | `Espace` | sauter |
 | `E` ou clic gauche | prendre, poser, ouvrir, fermer ; pousser le chariot, y charger, y monter ; maintenir pour dégager des gravats ou redémarrer un équipier |
-| `G` ou clic droit | lancer l'objet porté |
+| `G` ou clic droit | lancer l'objet porté ; tourner d'un quart le meuble que l'on traîne |
+| `T` | saisir un meuble pour le déplacer, puis le lâcher |
 | `F` | lampe |
 | `V` | parler (inutile en transmission continue) |
 | `R` | radio : toute l'escouade entend, les créatures proches aussi |
@@ -69,7 +70,13 @@ sur place, à 40 % de sa santé.
 ### Le chariot et les charges
 
 - Il attend à côté du camion. Derrière lui, `E` le pousse ; sur le côté, `E` charge l'objet porté, reprend un
-  objet, ou fait monter dedans. Il roule sans bruit : on n'entend que vos pas et les chocs.
+  objet, ou fait monter dedans. Il roule sans bruit : on n'entend que vos pas, les chocs et les objets qui
+  glissent ou tombent.
+- Plus il est chargé, plus il faut d'effort pour le mettre en route, plus il tourne lentement et plus il est
+  long à arrêter. Si vous vous retournez, il pivote autour de vous : attendez qu'il soit revenu devant vous.
+- Les objets posés dans le bac sont en équilibre instable : ils glissent, se cognent, basculent ou passent
+  par-dessus bord dans un virage brusque ou une collision. Accroupi, vous le menez en douceur. Un canard en
+  plastique résiste à la chute, un vase en porcelaine se fêle ou se brise.
 - Son écran affiche la valeur du chargement et son poids. À la limite (150 kg), le poids passe au rouge.
 - Deux robots y tiennent, debout ou hors service, à la place d'une partie des objets. Chacun pèse 40 kg.
 - Ramené dans la zone du camion, il se vide seul, et les robots hors service à bord redémarrent.
@@ -78,6 +85,43 @@ sur place, à 40 % de sa santé.
   voisine : seul, vous n'en trouvez donc aucun de trop lourd.
 
 Les deux limites se règlent dans *Modes de difficulté > Paramètres > Charges*.
+
+### Meubles à portes et matières
+
+- Tout ce qui a des portes ou des tiroirs s'ouvre avec `E` : armoires, casiers, commodes, classeurs, placards,
+  réfrigérateurs, vitrines, armoires électriques, baies, distributeurs, meubles télé, bureaux, paillasses et
+  établis. Chaque porte et chaque tiroir s'ouvre séparément : c'est celui que vous visez.
+- Des objets y sont cachés. Ils ne comptent pas dans le quota demandé : c'est un supplément. Un objet porté se
+  range de même dans un compartiment ouvert, s'il y tient.
+- Accroupi, on ouvre et on referme presque sans bruit ; en courant, on claque la porte et ce qu'il y a derrière.
+- Sortir un objet accroupi est silencieux et sans risque. Debout, il racle : la tôle et le verre résonnent, et
+  peuvent l'abîmer.
+- Chaque matière (verre, céramique, métal, électronique, bois, plastique, étoffe, béton) a ses propres sons de
+  choc, de bris et de glissement, qui dépendent aussi de la surface touchée : du métal traîné sur du métal
+  s'entend de très loin.
+
+### Déplacer les meubles
+
+- `T` saisit le meuble devant vous ; vous le poussez en avançant et le tirez en reculant. `G` le tourne d'un
+  quart, `T` ou `E` le lâche : il reste où il est. Chaises, chaises roulantes, tables, bureaux, tonneaux,
+  caisses, cartons, gravats, armoires, casiers, étagères, lits, canapés… se déplacent. Ce qui est scellé ou trop
+  lourd ne bouge pas : placards de cuisine, distributeurs, baies, machines, statues.
+- Plus il est lourd, plus il est lent et bruyant. Des roulettes l'allègent et le font presque taire. Accroupi, on
+  le traîne plus lentement et moins fort.
+- Ce qui est posé dessus ou rangé dedans l'accompagne. Une secousse fait tomber ce qui est posé dessus.
+- Un meuble dans la course du battant bloque une porte, pour vous comme pour les créatures. L'écran nomme ce qui
+  la bloque. Une créature sans autre chemin cogne contre la porte ou le meuble, mais ne passe pas.
+- Zéro à deux portes par bâtiment sont condamnées dès le départ. Il existe toujours un autre chemin, sans gravats
+  à dégager, pour aller libérer la porte.
+
+### Se cacher
+
+- Accroupi sous une table, un bureau, un établi ou une étagère de magasin : la cachette suit le meuble.
+- Derrière une porte : ouvrez une armoire, un casier, un placard ou le bas d'un réfrigérateur, puis `E` sur
+  l'intérieur vide. La porte se referme sur vous et vous voyez par ses fentes. `E` ou `Espace` pour sortir.
+- Une créature qui vous a vu entrer vient ouvrir. Si elle vous cherche tout près, elle peut aussi fouiller. La
+  lampe, la voix et la radio vous trahissent comme ailleurs.
+- Un robot par compartiment, et seulement s'il est vide.
 
 ### Les créatures
 
@@ -254,7 +298,7 @@ Les trois partagent un motif de quatre notes. `sting_join` signale une arrivée 
 
 `mute --remote` (ou `pilot launch mute`) accepte des requêtes JSON, utiles pour les captures et les
 vérifications. Les menus se pilotent par `ui.*` ; `game.drive` tient les commandes du robot. En solo,
-`scenario.place`, `scenario.monster`, `scenario.cart` et `scenario.mate` mettent une scène en place. Dans ce mode la souris n'est jamais
+`scenario.place`, `scenario.monster`, `scenario.furniture`, `scenario.door`, `scenario.cart` et `scenario.mate` mettent une scène en place. Dans `game.drive`, la touche `move` saisit un meuble. Dans ce mode la souris n'est jamais
 capturée.
 
 ## Tests

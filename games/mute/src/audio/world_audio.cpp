@@ -54,10 +54,12 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 	o.volume = Loudness(e.intensity);
 	o.reach = Reach(e.intensity);
 	o.occlusion = Occlusion(sim, e.position);
-	const auto play = [&](SoundId id, float volume = 1.f, float pitch = 1.f) {
+	const auto play = [&](SoundId id, float volume = 1.f, float pitch = 1.f, float lowPass = 0.f) {
 		PlayOptions now = o;
 		now.volume *= volume;
 		now.pitch = pitch;
+		if (lowPass > 0.f)
+			now.lowPassHz = std::min(now.lowPassHz, lowPass);
 		m_engine.Play(id, e.position, now);
 	};
 	const bool mine = e.player != 0 && e.player == self;
@@ -72,7 +74,21 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 		play(StepSound(e.Floor()), Trim(e.Floor()));
 		break;
 	case Type::Land: play(StepSound(e.Floor()), 1.2f * Trim(e.Floor()), 0.82f); break;
-	case Type::Impact: play(ImpactSound(e.Material())); break;
+	case Type::Impact: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain, spec.pitch, spec.lowPassHz);
+		break;
+	}
+	case Type::Place: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain * 0.7f, spec.pitch * 0.92f, spec.lowPassHz);
+		break;
+	}
+	case Type::Slide: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), true);
+		play(spec.id, spec.gain, spec.pitch, spec.lowPassHz);
+		break;
+	}
 	case Type::Crack: play(SoundId::Crack, 1.1f); break;
 	case Type::Break: play(BreakSound(e.Material()), 1.2f); break;
 	case Type::Grab: play(SoundId::Grab, mine ? 1.2f : 0.8f); break;
@@ -93,6 +109,33 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 		break;
 	}
 	case Type::DoorSlam: play(SoundId::DoorSlam, 1.1f); break;
+	case Type::ContainerOpen:
+	case Type::ContainerClose: {
+		const bool quiet = e.value == 1.f, slam = e.value == 2.f;
+		play(FurnitureSound(PropKind(e.kind), e.type == Type::ContainerOpen), 1.f, quiet ? 0.8f : slam ? 1.15f : 1.f, quiet ? 3500.f : 0.f);
+		break;
+	}
+	case Type::PropSlide: { // même matière qu'un objet, en plus grave : la masse
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), true);
+		play(spec.id, spec.gain * 1.1f, spec.pitch * 0.72f, spec.lowPassHz * 0.8f);
+		break;
+	}
+	case Type::PropKnock: {
+		const ContactSoundSpec spec = ContactSound(e.Material(), e.ContactSurface(), false);
+		play(spec.id, spec.gain * 1.1f, spec.pitch * 0.62f, spec.lowPassHz * 0.7f);
+		break;
+	}
+	case Type::PropRefused:
+		if (mine)
+			m_engine.Play(SoundId::UiDeny, m_ears.position, {.volume = 0.25f});
+		break;
+	case Type::DoorStuck:
+		if (e.player == 0)
+			play(SoundId::DoorSlam, 1.f, 0.78f, 3200.f); // des coups de l'autre côté
+		else
+			play(ImpactSound(e.Material()), 0.9f, 0.7f, 1800.f);
+		break;
+	case Type::Count: break;
 	case Type::RubbleHit: play(SoundId::RubbleHit); break;
 	case Type::RubbleCleared: play(SoundId::RubbleFall, 1.1f); break;
 	case Type::Growl:

@@ -26,6 +26,7 @@ constexpr std::array<ItemDefinition, size_t(ItemKind::Count)> kItems = {{
 	{ItemKind::GoldBar, "gold_bar", "mute.item.gold_bar", 1500, 24.0f, 0.05f, SurfaceMaterial::Metal, {0.2f, 0.09f, 0.1f}, 0xe0b040},
 	{ItemKind::Specimen, "specimen", "mute.item.specimen", 1350, 3.2f, 1.0f, SurfaceMaterial::Glass, {0.16f, 0.3f, 0.16f}, 0x86e0a0},
 	{ItemKind::Toolbox, "toolbox", "mute.item.toolbox", 340, 9.0f, 0.1f, SurfaceMaterial::Metal, {0.3f, 0.16f, 0.15f}, 0xb03a2a},
+	{ItemKind::RubberDuck, "rubber_duck", "mute.item.rubber_duck", 120, 0.25f, 0.0f, SurfaceMaterial::Plastic, {0.14f, 0.13f, 0.18f}, 0xf2c230},
 }};
 
 } // namespace
@@ -67,6 +68,8 @@ ItemKind ItemKindFromName(std::string_view name) {
 		return ItemKind::GoldBar;
 	if (has("Specimen"))
 		return ItemKind::Specimen;
+	if (has("RubberDuck") || has("Duck"))
+		return ItemKind::RubberDuck;
 	if (has("Toolbox"))
 		return ItemKind::Toolbox;
 	return ItemKind::Vase;
@@ -79,8 +82,18 @@ const char *SurfaceMaterialId(SurfaceMaterial material) {
 	case SurfaceMaterial::Metal: return "metal";
 	case SurfaceMaterial::Electronics: return "electronics";
 	case SurfaceMaterial::Wood: return "wood";
+	case SurfaceMaterial::Plastic: return "plastic";
+	case SurfaceMaterial::Fabric: return "fabric";
+	case SurfaceMaterial::Concrete: return "concrete";
+	default: return "ceramic";
 	}
-	return "ceramic";
+}
+
+SurfaceMaterial SurfaceMaterialFromId(std::string_view id) {
+	for (size_t i = 0; i < size_t(SurfaceMaterial::Count); ++i)
+		if (id == SurfaceMaterialId(SurfaceMaterial(i)))
+			return SurfaceMaterial(i);
+	return SurfaceMaterial::Ceramic;
 }
 
 float SurfaceBaseDb(SurfaceMaterial material) {
@@ -90,8 +103,11 @@ float SurfaceBaseDb(SurfaceMaterial material) {
 	case SurfaceMaterial::Metal: return 86.f;
 	case SurfaceMaterial::Electronics: return 72.f;
 	case SurfaceMaterial::Wood: return 74.f;
+	case SurfaceMaterial::Plastic: return 68.f;
+	case SurfaceMaterial::Fabric: return 56.f;
+	case SurfaceMaterial::Concrete: return 80.f;
+	default: return 75.f;
 	}
-	return 75.f;
 }
 
 float SurfaceLowPassHz(SurfaceMaterial material) {
@@ -101,8 +117,11 @@ float SurfaceLowPassHz(SurfaceMaterial material) {
 	case SurfaceMaterial::Metal: return 12000.f;
 	case SurfaceMaterial::Electronics: return 6500.f;
 	case SurfaceMaterial::Wood: return 4500.f;
+	case SurfaceMaterial::Plastic: return 3800.f;
+	case SurfaceMaterial::Fabric: return 1800.f;
+	case SurfaceMaterial::Concrete: return 5200.f;
+	default: return 8000.f;
 	}
-	return 8000.f;
 }
 
 float ImpactSafeSpeed(SurfaceMaterial material) {
@@ -112,8 +131,11 @@ float ImpactSafeSpeed(SurfaceMaterial material) {
 	case SurfaceMaterial::Metal: return 3.0f;
 	case SurfaceMaterial::Electronics: return 2.0f;
 	case SurfaceMaterial::Wood: return 2.2f;
+	case SurfaceMaterial::Plastic: return 4.8f;
+	case SurfaceMaterial::Fabric: return 4.0f;
+	case SurfaceMaterial::Concrete: return 2.4f;
+	default: return 2.f;
 	}
-	return 2.f;
 }
 
 float ImpactDamage(float speed, float fragility, SurfaceMaterial material) {
@@ -122,6 +144,24 @@ float ImpactDamage(float speed, float fragility, SurfaceMaterial material) {
 		return 0.f;
 	// Au-delà du seuil, les dégâts croissent quadratiquement avec la vitesse.
 	return (over * over * 3.2f + over * 4.5f) * std::clamp(fragility, 0.f, 1.5f);
+}
+
+float ContactDamage(float speed, float fragility, SurfaceMaterial object, SurfaceMaterial surface) {
+	if (std::clamp(fragility, 0.f, 1.5f) <= 0.f)
+		return 0.f;
+	float factor = 1.f;
+	switch (surface) {
+	case SurfaceMaterial::Metal: factor = 1.18f; break;
+	case SurfaceMaterial::Glass: factor = 1.22f; break;
+	case SurfaceMaterial::Ceramic: factor = 1.05f; break;
+	case SurfaceMaterial::Concrete: factor = 1.12f; break;
+	case SurfaceMaterial::Wood: factor = 0.86f; break;
+	case SurfaceMaterial::Plastic: factor = 0.78f; break;
+	case SurfaceMaterial::Electronics: factor = 0.9f; break;
+	case SurfaceMaterial::Fabric: factor = 0.5f; break;
+	default: break;
+	}
+	return ImpactDamage(speed, fragility, object) * factor;
 }
 
 uint32_t CurrentValue(const ItemDefinition &def, float integrity) {
@@ -136,6 +176,45 @@ float ImpactNoiseDb(float speed, float massKg, SurfaceMaterial material) {
 	const float massBonus = std::clamp(std::log2(std::max(0.5f, massKg)) * 2.5f, -2.f, 9.f);
 	const float speedDb = 14.f * std::log2(s); // +14 dB par doublement de vitesse
 	return std::clamp(SurfaceBaseDb(material) + speedDb + massBonus, 25.f, 104.f);
+}
+
+float ContactNoiseDb(float speed, float massKg, SurfaceMaterial object, SurfaceMaterial surface, bool sliding) {
+	float offset = 0.f;
+	switch (surface) {
+	case SurfaceMaterial::Glass: offset = 3.f; break;
+	case SurfaceMaterial::Ceramic: offset = 2.f; break;
+	case SurfaceMaterial::Metal: offset = 5.f; break;
+	case SurfaceMaterial::Electronics: offset = 0.f; break;
+	case SurfaceMaterial::Wood: offset = -2.f; break;
+	case SurfaceMaterial::Plastic: offset = -2.f; break;
+	case SurfaceMaterial::Fabric: offset = -11.f; break;
+	case SurfaceMaterial::Concrete: offset = 3.f; break;
+	default: break;
+	}
+	// Deux métaux qui se rencontrent sonnent : le métal glissé sur le métal est le cas le plus bruyant.
+	if (object == SurfaceMaterial::Metal && surface == SurfaceMaterial::Metal)
+		offset += 9.f;
+	else if ((object == SurfaceMaterial::Glass && surface == SurfaceMaterial::Metal) || (object == SurfaceMaterial::Ceramic && surface == SurfaceMaterial::Metal))
+		offset += 3.f;
+	if (sliding)
+		offset -= 1.f;
+	const float s = std::max(0.05f, speed);
+	const float massBonus = std::clamp(std::log2(std::max(0.5f, massKg)) * 2.5f, -2.f, 9.f);
+	const float core = std::clamp(SurfaceBaseDb(object) + 14.f * std::log2(s) + massBonus, 25.f, 104.f);
+	return std::clamp(core + offset, 20.f, 116.f);
+}
+
+float ContactLowPassHz(SurfaceMaterial object, SurfaceMaterial surface) noexcept {
+	float hz = std::min(SurfaceLowPassHz(object), SurfaceLowPassHz(surface));
+	switch (surface) {
+	case SurfaceMaterial::Fabric: hz = std::min(hz, 1800.f); break;
+	case SurfaceMaterial::Wood: hz = std::min(hz, 5200.f); break;
+	case SurfaceMaterial::Plastic: hz = std::min(hz, 6000.f); break;
+	case SurfaceMaterial::Concrete: hz = std::min(hz, 7000.f); break;
+	case SurfaceMaterial::Metal: hz = std::min(hz, 12000.f); break;
+	default: break;
+	}
+	return hz;
 }
 
 const char *IntegrityLabel(float integrity) {

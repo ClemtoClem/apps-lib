@@ -14,6 +14,8 @@ constexpr float kLeafHalf = 0.03f;		   ///< demi-épaisseur d'un vantail
 constexpr float kDoorAngle = 1.62f;		   ///< ouverture complète (rad)
 constexpr float kDigSeconds = 6.5f, kDigHits = 7.f;
 
+} // namespace
+
 std::array<FVector3, 36> BoxTriangles(const FVector3 &lo, const FVector3 &hi) {
 	const std::array<FVector3, 8> c = {FVector3{lo.x, lo.y, lo.z}, {hi.x, lo.y, lo.z}, {hi.x, lo.y, hi.z}, {lo.x, lo.y, hi.z}, {lo.x, hi.y, lo.z}, {hi.x, hi.y, lo.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z}};
 	static constexpr std::array<uint8_t, 36> kIndex = {0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2};
@@ -23,17 +25,19 @@ std::array<FVector3, 36> BoxTriangles(const FVector3 &lo, const FVector3 &hi) {
 	return out;
 }
 
-} // namespace
-
 void MissionSimulation::Impl::BuildObstacles() {
 	for (const LevelBox &b : level.statics)
 		if (b.solid) {
 			const bool slab = b.half.y < 0.3f && std::min(b.half.x, b.half.z) > 0.4f;
 			physics.AddTriangles(BoxTriangles(b.center - b.half, b.center + b.half), slab ? kFloorUser : kWallUser);
 		}
-	for (const PropSpawn &p : level.props)
-		for (const math::FAABB &b : PropBoxes(p))
-			physics.AddTriangles(BoxTriangles(b.min, b.max), kPropUser);
+	for (size_t i = 0; i < level.props.size(); ++i) {
+		const physics::UserId user = Movable(level.props[i].kind) ? kMovableUser + i : kPropUser;
+		for (const math::FAABB &b : PropBoxes(level.props[i]))
+			physics.AddTriangles(BoxTriangles(b.min, b.max), user);
+		if (user != kPropUser)
+			field.SetSurfaceLoss(user, 5.f);
+	}
 	doors.assign(level.doors.size(), {});
 	for (size_t i = 0; i < doors.size(); ++i) {
 		const Door &d = level.doors[i];
@@ -74,6 +78,18 @@ void MissionSimulation::Impl::UseDoor(size_t index, bool open, bool quiet, bool 
 	if (door.opening == open)
 		return;
 	const Door &d = level.doors[index];
+	if (const int prop = Obstacle(index); prop >= 0) { // un meuble la bloque, dans un sens comme dans l'autre
+		if (player != 0) {
+			const FVector3 at = d.center + FVector3{0.f, 1.f, 0.f};
+			MakeNoise(audio::NoiseSourceKind::Other, at, 48.f, 0.3f, 2500.f, player);
+			SimEvent &ev = Emit(SimEvent::Type::DoorStuck, at, 48.f);
+			ev.player = player;
+			ev.subject = d.id;
+			ev.kind = uint8_t(level.props[size_t(prop)].kind);
+			ev.detail = uint8_t(d.surface == Surface::Steel ? SurfaceMaterial::Metal : SurfaceMaterial::Wood);
+		}
+		return;
+	}
 	if (!open) {
 		// On ne referme pas sur quelqu'un.
 		const FVector3 h = d.alongX ? FVector3{d.width * 0.5f, 0.9f, 0.15f} : FVector3{0.15f, 0.9f, d.width * 0.5f};
@@ -87,6 +103,7 @@ void MissionSimulation::Impl::UseDoor(size_t index, bool open, bool quiet, bool 
 			return;
 	}
 	door.opening = open;
+	level.nav.SetBarred(d.id, false);
 	door.rate = quiet ? 0.45f : slam ? 4.5f : 1.5f;
 	const float rusty = d.surface == Surface::Steel ? 4.f : 0.f;
 	const float db = (quiet ? 38.f : slam ? 68.f : 53.f) + rusty;
@@ -98,6 +115,34 @@ void MissionSimulation::Impl::UseDoor(size_t index, bool open, bool quiet, bool 
 	ev.subject = d.id;
 	ev.detail = uint8_t(d.surface == Surface::Steel ? SurfaceMaterial::Metal : SurfaceMaterial::Wood);
 	ev.value = quiet ? 1.f : 0.f;
+}
+
+SurfaceMaterial MissionSimulation::Impl::SurfaceAt(const physics::Body &body) const noexcept {
+	const FVector3 feet = body.center - FVector3{0.f, body.half.y * 0.85f, 0.f};
+	for (const physics::UserId user : body.touching) {
+		if (user == kCartUser)
+			return SurfaceMaterial::Metal;
+		if (user >= kDoorUser && user < kRubbleUser) {
+			for (const Door &d : level.doors)
+				if (d.id == uint16_t(user - kDoorUser))
+					return d.surface == Surface::Steel ? SurfaceMaterial::Metal : SurfaceMaterial::Wood;
+		} else if (user >= kMovableUser && user < kMovableUser + level.props.size()) {
+			return PropMaterial(level.props[size_t(user - kMovableUser)].kind);
+		} else if (user >= kRubbleUser && user < kItemUser) {
+			return SurfaceMaterial::Concrete;
+		} else if (user == kPropUser) {
+			const math::FAABB around{body.center - body.half - FVector3{0.06f, 0.06f, 0.06f}, body.center + body.half + FVector3{0.06f, 0.06f, 0.06f}};
+			for (const PropSpawn &p : level.props)
+				if (FlatDistance(p.position, body.center) < 4.f)
+					for (const math::FAABB &b : PropBoxes(p))
+						if (around.Intersects(b))
+							return PropMaterial(p.kind);
+		} else if (user == kWallUser && !body.grounded) {
+			if (const int room = level.RoomAt(feet); room >= 0)
+				return ContactMaterialOf(FloorOf(level.rooms[size_t(room)].wall));
+		}
+	}
+	return ContactMaterialOf(level.FloorAt(feet));
 }
 
 void MissionSimulation::Impl::UpdateDoors(float dt) {

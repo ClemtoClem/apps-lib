@@ -57,6 +57,7 @@ std::string LocalAddress() {
 struct Controls {
 	float yaw = 0.f, pitch = 0.f;
 	bool lamp = true, crouched = false;
+	bool inside = false; ///< caché dans un meuble à l'image précédente
 };
 
 /// Tenue automatique des commandes (pilotage JSON).
@@ -719,6 +720,7 @@ void MuteApp::Impl::ReadControls(float dt) {
 		flag(key(SDL_SCANCODE_E) || (grabbed && e.MouseButton(SDL_BUTTON_LEFT).IsPressed()), net::kInputInteract);
 		flag(key(SDL_SCANCODE_G) || (grabbed && e.MouseButton(SDL_BUTTON_RIGHT).IsPressed()), net::kInputDrop);
 		flag(key(SDL_SCANCODE_R), net::kInputRadio);
+		flag(key(SDL_SCANCODE_T), net::kInputGrab);
 		if (in.moveForward != 0.f || in.flags & net::kInputSprint)
 			controls.crouched = controls.crouched && !(in.flags & net::kInputSprint);
 	}
@@ -727,6 +729,16 @@ void MuteApp::Impl::ReadControls(float dt) {
 		in = autopilot.input;
 		controls.yaw = in.yaw;
 		controls.pitch = in.pitch;
+	}
+	const HudState &h = hud.State();
+	if (h.inside && !controls.inside) { // une fois entré, il se retourne vers la porte
+		controls.yaw = h.shelterYaw;
+		controls.pitch = 0.f;
+	}
+	controls.inside = h.inside;
+	if (active && h.inside) { // par les fentes, on ne voit que devant soi
+		controls.yaw = WrapAngle(h.shelterYaw + std::clamp(WrapAngle(controls.yaw - h.shelterYaw), -0.95f, 0.95f));
+		controls.pitch = std::clamp(controls.pitch, -0.6f, 0.5f);
 	}
 	in.yaw = controls.yaw;
 	in.pitch = controls.pitch;
@@ -865,8 +877,10 @@ void MuteApp::Impl::Follow(float dt) {
 	const float sway = std::min(1.f, speed / 5.f) * 0.022f;
 	const FVector3 look = LookDirection(controls.yaw, me->downed ? 0.35f : controls.pitch);
 	head.position = me->visualFeet + FVector3{0.f, eye + sway * std::abs(std::sin(bob)), 0.f} + RightXZ(controls.yaw) * (sway * 0.6f * std::cos(bob));
+	if (me->nook >= 0)
+		head.position = me->lookout;
 	head.target = head.position + look;
-	if (viewpoint == Viewpoint::Eyes) {
+	if (viewpoint == Viewpoint::Eyes || me->nook >= 0) {
 		camera = head;
 		arm = 0.f;
 		return;
@@ -1092,7 +1106,7 @@ void MuteApp::Impl::SetupRemote() {
 	});
 	api.Change("game.drive", "Holds the controls of the local robot for some seconds, as a player would.",
 			{remote::Number("forward", "-1 to 1").Default(0), remote::Number("right", "-1 to 1").Default(0), remote::Number("yaw", "radians, 0 looks along -z; absent: unchanged"), remote::Number("pitch", "radians"),
-			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio"), remote::Flag("lamp", "flashlight; absent: unchanged")},
+			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio, move (grab or release furniture; throw turns it)"), remote::Flag("lamp", "flashlight; absent: unchanged")},
 			[this](const remote::Args &a) -> remote::Reply {
 				if (!InMission())
 					return remote::Error{remote::ErrorCode::Refused, "no mission is running"};
@@ -1103,7 +1117,7 @@ void MuteApp::Impl::SetupRemote() {
 				autopilot.input.pitch = a.Float("pitch", controls.pitch);
 				controls.lamp = a.Bool("lamp", controls.lamp);
 				for (const std::string &k : a.Strings("keys"))
-					autopilot.input.flags |= uint16_t(k == "sprint" ? net::kInputSprint : k == "crouch" ? net::kInputCrouch : k == "interact" ? net::kInputInteract : k == "throw" ? net::kInputDrop : k == "jump" ? net::kInputJump : k == "radio" ? net::kInputRadio : 0);
+					autopilot.input.flags |= uint16_t(k == "sprint" ? net::kInputSprint : k == "crouch" ? net::kInputCrouch : k == "interact" ? net::kInputInteract : k == "throw" ? net::kInputDrop : k == "jump" ? net::kInputJump : k == "radio" ? net::kInputRadio : k == "move" ? net::kInputGrab : 0);
 				autopilot.left = a.Float("seconds", 1.f);
 				return remote::Object({{"ok", true}});
 			});
@@ -1155,6 +1169,80 @@ void MuteApp::Impl::SetupRemote() {
 				controls.yaw = alongX ? -kPi * 0.5f : kPi;
 				controls.pitch = -0.06f;
 				return remote::Object({{"room", int(index)}, {"kind", RoomName(room.kind)}, {"storey", room.storey}, {"wear", int(room.wear)}});
+			});
+	api.Change("scenario.furniture", "Solo only: puts the robot in front of a piece of furniture, with doors, drawers or none.",
+			{remote::Text("kind", "furniture id, such as locker or filing_cabinet").Required(), remote::Int("index", "which one, among those of this kind").Default(0), remote::Number("distance", "metres from its front").Between(0.4, 4).Default(1.1), remote::Number("side", "metres to the right").Between(-2, 2).Default(0),
+			 remote::Int("compartment", "the compartment to aim at").Default(0), remote::Flag("open", "opens the compartment aimed at").Default(false), remote::Flag("all", "opens every compartment").Default(false), remote::Flag("fill", "only a piece that hides something").Default(false)},
+			[this, vec](const remote::Args &a) -> remote::Reply {
+				MissionSimulation *sim = match ? match->Scenario() : nullptr;
+				if (!sim || !InMission())
+					return remote::Error{remote::ErrorCode::Refused, "needs a solo mission"};
+				std::vector<ContainerView> found;
+				const std::vector<ContainerView> all = sim->Containers();
+				for (const ContainerView &c : all)
+					if (a.Str("kind") == PropDef(c.kind).id && c.compartment == a.Int("compartment") &&
+						(!a.Bool("fill", false) || std::ranges::any_of(all, [&](const ContainerView &o) { return o.prop == c.prop && o.item != 0; })))
+						found.push_back(c);
+				if (found.empty()) { // un meuble sans porte
+					std::vector<size_t> plain;
+					for (size_t i = 0; i < sim->Level().props.size(); ++i)
+						if (a.Str("kind") == PropDef(sim->Level().props[i].kind).id && !HasOpenable(sim->Level().props[i].kind))
+							plain.push_back(i);
+					if (plain.empty())
+						return remote::Error{remote::ErrorCode::NotFound, "no such furniture here"};
+					const size_t index = plain[size_t(std::max<int64_t>(0, a.Int("index"))) % plain.size()];
+					const PropSpawn &prop = sim->Level().props[index];
+					const FVector3 size = PropDef(prop.kind).size, feet = prop.Point({a.Float("side", 0.f), 0.02f, size.z * 0.5f + a.Float("distance", 1.1f)});
+					sim->Teleport(match->Self(), feet);
+					const FVector3 d = prop.position + FVector3{0.f, size.y * 0.6f, 0.f} - (feet + FVector3{0.f, kEyeHeight, 0.f});
+					controls.yaw = std::atan2(-d.x, -d.z);
+					controls.pitch = std::atan2(d.y, std::hypot(d.x, d.z));
+					return remote::Object({{"count", int64_t(plain.size())}, {"prop", int(index)}, {"center", vec(prop.position)}});
+				}
+				const ContainerView &c = found[size_t(std::max<int64_t>(0, a.Int("index"))) % found.size()];
+				const PropSpawn &prop = sim->Level().props[c.prop];
+				if (const bool every = a.Bool("all", false); every || a.Bool("open", false))
+					for (const ContainerView &o : all)
+						if (o.prop == c.prop && (every || o.index == c.index))
+							(void)sim->SetContainerOpen(o.index, true);
+				const FVector3 feet = prop.Point({a.Float("side", 0.f), 0.02f, PropDef(prop.kind).size.z * 0.5f + a.Float("distance", 1.1f)});
+				sim->Teleport(match->Self(), feet);
+				const FVector3 d = c.center - (feet + FVector3{0.f, kEyeHeight, 0.f});
+				controls.yaw = std::atan2(-d.x, -d.z);
+				controls.pitch = std::atan2(d.y, std::hypot(d.x, d.z));
+				return remote::Object({{"count", int64_t(found.size())}, {"compartment", int(c.index)}, {"item", int(c.item)}, {"center", vec(c.center)}});
+			});
+	api.Change("scenario.door", "Solo only: puts the robot in front of a door, possibly blocked by a piece of furniture.",
+			{remote::Int("index", "which door").Default(0), remote::Flag("blocked", "counts only the doors already blocked").Default(false), remote::Text("with", "movable furniture to push against it first, such as crate or wardrobe"),
+			 remote::Flag("inside", "on the side it opens to, where the furniture is").Default(false), remote::Number("distance", "metres").Between(0.5, 5).Default(1.4)},
+			[this, vec](const remote::Args &a) -> remote::Reply {
+				MissionSimulation *sim = match ? match->Scenario() : nullptr;
+				if (!sim || !InMission())
+					return remote::Error{remote::ErrorCode::Refused, "needs a solo mission"};
+				const LevelData &level = sim->Level();
+				std::vector<size_t> found;
+				for (size_t i = 0; i < level.doors.size(); ++i)
+					if (!a.Bool("blocked", false) || sim->DoorObstacle(i) >= 0)
+						found.push_back(i);
+				if (found.empty())
+					return remote::Error{remote::ErrorCode::NotFound, "no such door here"};
+				const size_t index = found[size_t(std::max<int64_t>(0, a.Int("index"))) % found.size()];
+				const Door &door = level.doors[index];
+				const FVector3 out = door.alongX ? FVector3{0.f, 0.f, float(door.swing)} : FVector3{float(door.swing), 0.f, 0.f};
+				if (const std::string with = a.Str("with"); !with.empty()) {
+					const auto piece = std::ranges::find_if(level.props, [&](const PropSpawn &p) { return with == PropDef(p.kind).id && Movable(p.kind); });
+					if (piece == level.props.end())
+						return remote::Error{remote::ErrorCode::NotFound, "no such movable furniture here"};
+					const uint8_t quarter = door.alongX ? (door.swing > 0 ? 0 : 2) : (door.swing > 0 ? 1 : 3);
+					(void)sim->PutProp(size_t(piece - level.props.begin()), door.center + out * (0.16f + PropDef(piece->kind).size.z * 0.5f), quarter);
+				}
+				const float side = a.Bool("inside", false) ? 1.f : -1.f;
+				const FVector3 feet = level.nav.Nearest(door.center + out * (side * a.Float("distance", 1.4f)), 1.f);
+				sim->Teleport(match->Self(), feet);
+				controls.yaw = std::atan2(feet.x - door.center.x, feet.z - door.center.z);
+				controls.pitch = -0.2f;
+				const int obstacle = sim->DoorObstacle(index);
+				return remote::Object({{"count", int64_t(found.size())}, {"door", int(index)}, {"obstacle", obstacle}, {"center", vec(door.center)}, {"open", double(sim->Doors()[index].open)}});
 			});
 	api.Change("scenario.monster", "Solo only: makes a creature enter at some distance in front of the robot.",
 			{remote::Text("species", "creature").OneOf({"listener", "moth", "watcher", "crawler", "howler", "shade"}).Required(), remote::Number("distance", "metres").Between(1, 40).Default(5)}, [this](const remote::Args &a) -> remote::Reply {

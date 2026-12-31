@@ -14,8 +14,9 @@ constexpr float kRebootSeconds = 7.f;
 constexpr float kReviveSeconds = 3.f, kReviveRange = 2.4f;
 constexpr float kTapShare = 0.12f; ///< part de l'effort en deçà de laquelle l'appui était bref (0,36 s)
 
-/// Distance d'entrée d'un rayon dans une boîte, négative s'il la manque.
-float RayBox(const FVector3 &from, const FVector3 &dir, const FVector3 &min, const FVector3 &max) {
+} // namespace
+
+float RayBox(const FVector3 &from, const FVector3 &dir, const FVector3 &min, const FVector3 &max) noexcept {
 	float near = 0.f, far = 1e9f;
 	for (int axis = 0; axis < 3; ++axis) {
 		if (std::abs(dir[axis]) < 1e-6f) {
@@ -31,8 +32,6 @@ float RayBox(const FVector3 &from, const FVector3 &dir, const FVector3 &min, con
 	}
 	return near <= far ? near : -1.f;
 }
-
-} // namespace
 
 void MissionSimulation::Impl::SpawnPlayer(uint16_t id, const std::string &name) {
 	const FVector3 feet = level.playerSpawns.empty() ? FVector3{} : level.playerSpawns[players.size() % level.playerSpawns.size()];
@@ -80,7 +79,7 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	put(net::kPlayerRadio, in.Has(net::kInputRadio) && p.voice);
 	t.yaw = WrapAngle(in.yaw);
 	t.pitch = in.pitch;
-	SetPosture(p, body, down || p.seat != 0 || in.Has(net::kInputCrouch));
+	SetPosture(p, body, down || p.seat != 0 || p.nook >= 0 || in.Has(net::kInputCrouch));
 	put(net::kPlayerCrouching, p.crouching);
 	if (down) {
 		put(net::kPlayerSprinting, false);
@@ -99,7 +98,7 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 		}
 	}
 
-	if (p.seat != 0) { // assis dans le chariot : il regarde autour de lui et souffle
+	if (p.seat != 0 || p.nook >= 0) { // assis dans le chariot, ou caché : il regarde autour de lui et souffle
 		p.sprinting = false;
 		put(net::kPlayerSprinting, false);
 		p.stamina = std::min(100.f, p.stamina + 18.f * dt);
@@ -119,7 +118,7 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	else if (p.stamina > 25.f)
 		p.exhausted = false;
 	const float loaded = p.pushing ? std::clamp(cart.weight / rules[Rule::CartLoad], 0.f, 1.f) : 0.f;
-	p.sprinting = moving && !p.crouching && !p.exhausted && in.Has(net::kInputSprint) && p.mate == 0 && loaded < 0.6f;
+	p.sprinting = moving && !p.crouching && !p.exhausted && in.Has(net::kInputSprint) && p.mate == 0 && p.hauling < 0 && loaded < 0.6f;
 	put(net::kPlayerSprinting, p.sprinting);
 	const float walk = rules.Of(RobotTrait::Speed);
 	float speed = walk * (p.crouching ? kCrouch : p.sprinting ? kSprint : 1.f);
@@ -128,6 +127,8 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 		speed *= 0.62f; // un robot pèse son poids
 	else if (p.pushing)
 		speed *= 1.f - 0.4f * loaded;
+	else if (p.hauling >= 0 && size_t(p.hauling) < level.props.size())
+		speed *= HaulPace(p, t.position, wish);
 	if (const ItemC *held = Of<ItemC>(items, p.heldItem); held && held->state == net::kItemHeld) {
 		const float mass = ItemDef(held->kind).massKg / float(std::max(1, CarriersOf(p.heldItem)));
 		speed *= std::clamp(1.f - std::max(0.f, mass - 6.f) * rules.Of(RobotTrait::Strength) * 0.01f, 0.4f, 1.f);
@@ -135,11 +136,21 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 			effort += 4.f;
 	}
 	p.stamina = std::clamp(p.stamina + (effort > 0.f ? -effort : p.crouching ? 18.f : 13.f) * dt, 0.f, 100.f);
-	const float grip = body.grounded ? 14.f : 3.f;
-	const float k = std::min(1.f, grip * dt);
-	body.velocity.x += (wish.x * speed - body.velocity.x) * k;
-	body.velocity.z += (wish.z * speed - body.velocity.z) * k;
-	if (in.Has(net::kInputJump) && (p.before & net::kInputJump) == 0 && body.grounded && !p.crouching && !p.pushing && p.mate == 0)
+	// Au chariot, l'allure ne change qu'à la mesure de la charge : elle retient au départ, elle entraîne à l'arrêt.
+	// Tant qu'il n'est pas revenu devant le robot, celui-ci tourne presque sur place ; calé, il le retient.
+	if (p.pushing) {
+		const FVector3 apart = t.position + ForwardXZ(cart.yaw) * kPushAhead - cart.position;
+		const float aside = std::clamp((std::abs(WrapAngle(t.yaw - cart.yaw)) - 0.5f) / 0.8f, 0.f, 1.f) * 0.9f;
+		const float held = wish.Dot(apart) > 0.f ? std::clamp((std::hypot(apart.x, apart.z) - 0.4f) / 0.7f, 0.f, 1.f) : 0.f;
+		speed *= 1.f - std::max(aside, held);
+	}
+	const FVector3 pace = wish * speed, change = pace - p.pace;
+	const float most = kCartEffort / (kCartKg + cart.weight) * dt;
+	p.pace = p.pushing && change.Length() > most ? p.pace + change.Normalized() * most : pace;
+	const float k = std::min(1.f, (body.grounded ? 14.f : 3.f) * dt);
+	body.velocity.x += (p.pace.x - body.velocity.x) * k;
+	body.velocity.z += (p.pace.z - body.velocity.z) * k;
+	if (in.Has(net::kInputJump) && (p.before & net::kInputJump) == 0 && body.grounded && !p.crouching && !p.pushing && p.mate == 0 && p.hauling < 0)
 		body.velocity.y = 5.6f;
 
 	if (Client()) {
@@ -159,9 +170,9 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	p.grounded = body.grounded;
 	p.fallSpeed = body.grounded ? 0.f : std::max(p.fallSpeed, -body.velocity.y);
 	if (moving && body.grounded) {
-		const float pace = std::hypot(body.velocity.x, body.velocity.z) * dt;
-		p.stride += pace;
-		p.tally.distance += pace;
+		const float step = std::hypot(body.velocity.x, body.velocity.z) * dt;
+		p.stride += step;
+		p.tally.distance += step;
 		if (p.stride >= (p.crouching ? 0.8f : p.sprinting ? 1.25f : 0.95f)) {
 			p.stride = 0.f;
 			const float db = rules.StepDb(p.crouching, p.sprinting) + FloorNoiseDb(floor);
@@ -175,7 +186,7 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 
 void MissionSimulation::Impl::SyncPlayers() {
 	Each<PlayerC>(players, [&](uint16_t id, TransformC &t, physics::Body &body, PlayerC &p) {
-		if ((Client() && id != localPlayer) || p.seat != 0)
+		if ((Client() && id != localPlayer) || p.seat != 0 || p.nook >= 0)
 			return;
 		if (body.center.y < -8.f && !level.playerSpawns.empty()) { // hors du monde : retour au camion
 			body.center = level.playerSpawns.front() + FVector3{0.f, body.half.y + 0.05f, 0.f};
@@ -189,7 +200,7 @@ Aim MissionSimulation::Impl::AimFrom(uint16_t playerId) const {
 	Aim best;
 	const PlayerC *p = Of<PlayerC>(players, playerId);
 	const TransformC *t = Of<TransformC>(players, playerId);
-	if (!p || !t || p->health <= 0.f || p->seat != 0)
+	if (!p || !t || p->health <= 0.f || p->seat != 0 || p->hauling >= 0 || p->nook >= 0)
 		return best;
 	const FVector3 eye = t->position + FVector3{0.f, EyeHeight(*p), 0.f}, dir = LookDirection(t->yaw, t->pitch);
 	physics::RayFilter solid;
@@ -224,12 +235,33 @@ Aim MissionSimulation::Impl::AimFrom(uint16_t playerId) const {
 			offer(Aim::Kind::Cart, kCartHandle, RayBox(from, way, {-0.45f, 0.8f, -0.94f}, {0.45f, 1.22f, -0.64f}));
 		if (!inside)
 			offer(Aim::Kind::Cart, behind ? kCartHandle : kCartBed, RayBox(from, way, {-0.45f, 0.05f, -0.74f}, {0.45f, busy || behind ? 1.f : 0.7f, 0.74f}));
+		AimAtContainers(eye, dir, wall, !busy, best);
 	}
 	if (best.kind == Aim::Kind::None && wall) {
 		if (wall->user >= kDoorUser && wall->user < kRubbleUser)
 			best = {Aim::Kind::Door, uint16_t(wall->user - kDoorUser), wall->distance};
 		else if (wall->user >= kRubbleUser && wall->user < kItemUser)
 			best = {Aim::Kind::Rubble, uint16_t(wall->user - kRubbleUser), wall->distance};
+	}
+	if (!busy) { // un meuble à déplacer, quoi que fasse l'autre commande
+		int prop = wall && wall->user >= kMovableUser ? int(wall->user - kMovableUser) : -1;
+		if (best.kind == Aim::Kind::Container || best.kind == Aim::Kind::Nook)
+			prop = int(containers[best.id].prop);
+		float nearest = wall ? wall->distance + 0.05f : kInteractRange;
+		for (size_t i = 0; i < level.props.size() && prop < 0; ++i) // le regard passe par-dessus les gravats, et sous une table
+			if (const PropSpawn &o = level.props[i]; Movable(o.kind) && (!PropDef(o.kind).solid || (PropDef(o.kind).underside > 0.f && !level.Hidden(t->position))) && FlatDistance(o.position, eye) < kInteractRange + 1.f) {
+				const FVector3 h = o.Half();
+				if (const float d = RayBox(eye, dir, o.position - FVector3{h.x, 0.f, h.z}, o.position + FVector3{h.x, 2.f * h.y, h.z}); d >= 0.f && d < nearest)
+					prop = int(i);
+			}
+		if (prop >= 0 && size_t(prop) < level.props.size() && Movable(level.props[size_t(prop)].kind) && InArms(t->position, size_t(prop))) {
+			const auto known = moved.find(uint16_t(prop));
+			if (known == moved.end() || known->second.holder == 0) {
+				if (best.kind == Aim::Kind::None)
+					best = {Aim::Kind::Prop, uint16_t(prop), wall ? wall->distance : 1.f};
+				best.prop = prop;
+			}
+		}
 	}
 	if (best.kind == Aim::Kind::None)
 		best.distance = 0.f;
@@ -246,6 +278,28 @@ void MissionSimulation::Impl::Interact(float dt) {
 			if (pressed || (p.input.Has(net::kInputJump) && (p.before & net::kInputJump) == 0))
 				LeaveCart(id);
 			p.spent = held;
+			continue;
+		}
+		const bool moves = p.input.Has(net::kInputGrab) && (p.before & net::kInputGrab) == 0;
+		if (p.health > 0.f && p.nook >= 0) { // caché : sortir
+			p.action = 0.f;
+			if (pressed || (p.input.Has(net::kInputJump) && (p.before & net::kInputJump) == 0))
+				Emerge(id);
+			p.spent = held;
+			continue;
+		}
+		if (p.health > 0.f && p.hauling >= 0) { // les mains sur un meuble : le tourner, ou le lâcher
+			p.action = 0.f;
+			if (pressed || moves)
+				LetGoProp(id);
+			else if (thrown)
+				(void)TurnProp(id);
+			p.spent = held;
+			continue;
+		}
+		if (p.health > 0.f && moves && !Busy(p)) {
+			if (const Aim aim = AimFrom(id); aim.prop >= 0)
+				(void)Haul(id, size_t(aim.prop));
 			continue;
 		}
 		if (p.health > 0.f && !held && p.action > 0.f && p.action < kTapShare && !Busy(p)) // appui bref sur un robot hors service
@@ -295,6 +349,12 @@ void MissionSimulation::Impl::Interact(float dt) {
 			for (size_t i = 0; i < doors.size(); ++i)
 				if (level.doors[i].id == aim.id)
 					UseDoor(i, !doors[i].opening, p.crouching, p.sprinting, id);
+		} else if (aim.kind == Aim::Kind::Container) {
+			const ContainerState &c = containers[aim.id];
+			if (CanStow(aim.id, p.heldItem))
+				(void)Stow(id, aim.id);
+			else if (c.opening ? c.open > 0.9f : c.open < 0.1f)
+				UseContainer(aim.id, !c.opening, p.crouching, p.sprinting || p.input.Has(net::kInputSprint), id);
 		} else if (p.heldItem != 0) {
 			const ItemC &ic = *Of<ItemC>(items, p.heldItem);
 			if (aim.kind != Aim::Kind::Cart)
@@ -307,6 +367,8 @@ void MissionSimulation::Impl::Interact(float dt) {
 			Release(id);
 		} else if (aim.kind == Aim::Kind::Item) {
 			(void)Grab(id, aim.id);
+		} else if (aim.kind == Aim::Kind::Nook) {
+			(void)Enter(id, aim.id);
 		} else if (aim.kind == Aim::Kind::Cart) {
 			(void)(aim.id == kCartHandle ? Push(id) : Board(id, id));
 		}
@@ -399,6 +461,8 @@ void MissionSimulation::Impl::PlaceNear(uint16_t playerId, const FVector3 &from,
 void MissionSimulation::Impl::Release(uint16_t playerId) {
 	(void)Drop(playerId, false, true);
 	PutDown(playerId);
+	LetGoProp(playerId);
+	Emerge(playerId);
 	if (cart.pusher == playerId)
 		LetGoCart();
 }

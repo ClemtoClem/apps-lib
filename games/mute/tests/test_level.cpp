@@ -107,6 +107,7 @@ TEST(Level, SandboxDepotLoadsAndBuiltinStandsIn) {
 	error.clear();
 	const LevelData depot = LoadFacilityLevel(file.string(), &error);
 	CHECK(error.empty());
-	CHECK(depot.statics.size() > 100);
+	CHECK(depot.statics.size() + depot.props.size() > 100);
+	CHECK(std::ranges::count(depot.props, PropKind::Crate, &PropSpawn::kind) >= 4); // ses caisses se déplacent
 	CHECK(depot.lights.size() >= 8);
 }

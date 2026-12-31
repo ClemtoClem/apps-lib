@@ -35,7 +35,8 @@ Protocole : balises `ANNOUNCE` / `PROBE` / `BYE` ; trames `HELLO`, `CHAT`, `FILE
 ## `net::session`, `net::snapshot`, `net::audio` — multijoueur autoritaire et voix
 
 - **`snapshot.hpp`** : structures sérialisables validées (entrées joueurs, joueurs, objets
-  physiques/extractibles, ennemis, mission, résultat). Encodeurs/décodeurs binaires bornés qui
+  physiques/extractibles, ennemis, éléments de décor déplacés (`FixtureState`, 256 au plus), mission,
+  résultat). Encodeurs/décodeurs binaires bornés qui
   rendent `NONE` sur charge utile tronquée ou incohérente.
 - **`session.hpp`** : `HostSession::Start(config)` et `ClientSession::Connect(config)`. TCP fiable
   (`JoinRequest/Accepted/Rejected`, roster, prêt, `PlayerInput`, requêtes saisir/lâcher/utiliser,
@@ -54,7 +55,8 @@ host.Value()->SendVoice(voicePacket);                          // routé par pro
 
 - **Hôte qui ne joue pas** : avec `SessionConfig::hostPlays = false` (serveur dédié), l'hôte figure dans la
   liste avec `PeerInfo::playing` faux ; l'application ne lui donne pas de personnage.
-- **Version du protocole** : `kProtocolVersion` (3). Un client d'une autre version est refusé à la connexion.
+- **Version du protocole** : `kProtocolVersion` (5). Un client d'une autre version est refusé à la connexion.
+  Les évènements du monde portent aussi la matière de la surface touchée (`surface`).
   La mission passe par `kPhaseTransit` (trajet) entre le salon et l'arrivée.
 - **`lan.hpp`** : parties du réseau local. `lan::Announcer` diffuse une annonce par seconde (nom, détail,
   port, joueurs), `lan::Scanner` tient la liste de celles des 3,5 dernières secondes. Port UDP 48710 ; les

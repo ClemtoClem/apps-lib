@@ -41,7 +41,9 @@ float MissionSimulation::Impl::Exposure(const PlayerC &p, const FVector3 &feet) 
 bool MissionSimulation::Impl::Sheltered(const FVector3 &feet, float margin) const { return rules[Rule::Shelter] > 0.5f && level.InExtraction(feet, margin); }
 
 bool MissionSimulation::Impl::Concealed(const PlayerC &p, const FVector3 &feet) const {
-	return p.crouching && p.health > 0.f && (p.flags & net::kPlayerLamp) == 0 && level.Hidden(feet);
+	if (p.health <= 0.f || (p.flags & net::kPlayerLamp) != 0)
+		return false;
+	return p.nook >= 0 ? containers[size_t(p.nook)].open < 0.5f : p.crouching && level.Hidden(feet);
 }
 
 uint16_t MissionSimulation::Impl::SpawnMonster(Species species, const FVector3 &feet, uint16_t forced) {
@@ -98,7 +100,9 @@ void MissionSimulation::Impl::Sense(MonsterC &m, const FVector3 &feet) {
 			in.heard = true;
 			in.heardDb = db;
 			in.heardAt = source->position;
-			in.heardPlayer = n.player;
+			// Un robot à l'abri ou hors service s'entend, mais n'est pas une proie : elle va seulement voir.
+			const PlayerC *author = Of<PlayerC>(players, n.player);
+			in.heardPlayer = author && author->health > 0.f && !Sheltered(Of<TransformC>(players, n.player)->position) ? n.player : uint16_t(0);
 		}
 	}
 
@@ -117,25 +121,27 @@ void MissionSimulation::Impl::Sense(MonsterC &m, const FVector3 &feet) {
 		if (p.health <= 0.f)
 			return;
 		const bool shelter = Sheltered(t.position); // à l'abri, il n'est ni une proie ni un appât
-		const FVector3 eye = t.position + FVector3{0.f, EyeHeight(p), 0.f}, chest = t.position + FVector3{0.f, EyeHeight(p) * 0.6f, 0.f};
+		// Caché dans un meuble, c'est à sa porte qu'on le cherche et qu'on le surprend.
+		const FVector3 at = Doorstep(p, t.position), eye = EyeOf(p, t.position), chest = t.position + FVector3{0.f, EyeHeight(p) * 0.6f, 0.f};
 		const FVector3 to = eye - ear;
 		const float d = to.Length();
 		const bool target = !shelter && id == m.brain.Target();
 		// Une cachette ne trompe pas celle qui vient de vous y voir entrer.
-		const bool hidden = Concealed(p, t.position) && d > kNear && !(target && m.brain.Hunting() && m.brain.Blind() < 1.f);
+		const bool searched = m.probe == id && d < 1.9f; // elle ouvre, ou se penche dessous
+		const bool hidden = Concealed(p, t.position) && (d > kNear || p.nook >= 0) && !searched && !(target && m.brain.Hunting() && m.brain.Blind() < 1.f);
 		const bool clear = d < 40.f && (ClearSight(ear, eye) || (!p.crouching && ClearSight(ear, chest)));
 		if (target) {
 			in.targetAlive = true;
-			in.targetAt = t.position;
-			if (clear && !hidden && std::abs(t.position.y - feet.y) < 1.4f)
-				in.targetDistance = FlatDistance(feet, t.position);
+			in.targetAt = at;
+			if (clear && !hidden && std::abs(at.y - feet.y) < 1.4f)
+				in.targetDistance = FlatDistance(feet, at);
 		}
 		if (!clear)
 			return;
 		const bool lamp = (p.flags & net::kPlayerLamp) != 0;
 		if (lamp && !shelter && !def.fearsLight && d < def.lightRange * beam && (!in.lamp || d < FlatDistance(in.lampAt, feet))) {
 			in.lamp = true;
-			in.lampAt = t.position;
+			in.lampAt = at;
 			in.lampPlayer = id;
 		}
 		if (lamp && def.fearsLight && d < def.lightRange * beam && LookDirection(t.yaw, t.pitch).Dot(to / -d) > 0.94f) {
@@ -154,7 +160,7 @@ void MissionSimulation::Impl::Sense(MonsterC &m, const FVector3 &feet) {
 		if (visibility > in.visibility) {
 			in.visibility = visibility;
 			in.seenPlayer = id;
-			in.seenAt = t.position;
+			in.seenAt = at;
 			in.seenDistance = d;
 		}
 	});
@@ -287,6 +293,15 @@ void MissionSimulation::Impl::Walk(MonsterC &m, TransformC &t, physics::Body &bo
 		if (m.repath <= 0.f || m.pathGoal.Distance(intent.goal) > 1.f) {
 			m.path = level.nav.FindPath(feet, intent.goal);
 			m.step = 0;
+			const uint16_t door = m.barred ? m.barrier.door : uint16_t(0);
+			// Aucun passage : elle va jusqu'à ce qui le barre, meuble ou porte bloquée.
+			m.barred = m.path.empty() && m.brain.State() != AIState::Patrol && m.brain.State() != AIState::Retreat;
+			if (m.barred) {
+				m.path = level.nav.Approach(feet, intent.goal, m.barrier);
+				m.barred = !m.path.empty();
+				if (m.barrier.door != door)
+					m.bangs = 0;
+			}
 			m.pathGoal = intent.goal;
 			m.repath = m.brain.Hunting() ? 0.35f : 1.2f;
 		}
@@ -300,7 +315,9 @@ void MissionSimulation::Impl::Walk(MonsterC &m, TransformC &t, physics::Body &bo
 			// Au bout du chemin, elle finit à vue si la proie est juste là.
 			const FVector3 to = intent.goal - feet;
 			const float len = std::hypot(to.x, to.z);
-			if (m.brain.Hunting() && len > 0.5f && len < 1.6f)
+			if (m.barred && FlatDistance(m.barrier.at, feet) < 1.7f && (m.brain.Hunting() || m.bangs < 3))
+				Batter(m, feet, dt);
+			else if (m.brain.Hunting() && len > 0.5f && len < 1.6f)
 				wish = FVector3{to.x / len, 0.f, to.z / len} * intent.speed;
 			else
 				m.arrived = true;
@@ -311,12 +328,14 @@ void MissionSimulation::Impl::Walk(MonsterC &m, TransformC &t, physics::Body &bo
 			const float d = std::hypot(to.x, to.z);
 			if (d > 1.15f || std::abs(to.y) > 1.f || doors[i].open > 0.6f || (d > 0.4f && to.Dot(wish) < 0.35f * d * intent.speed))
 				continue;
+			if (!doors[i].opening && Obstacle(i) >= 0)
+				continue; // bloquée : elle passera ailleurs
 			UseDoor(i, true, false, m.brain.Hunting(), 0);
 			wish = {};
 		}
 		// Coincée (objet, autre créature) : nouveau chemin, puis abandon.
-		const float moved = std::hypot(body.velocity.x, body.velocity.z);
-		m.stuck = wish.LengthSq() > 0.1f && moved < 0.25f * intent.speed ? m.stuck + dt : 0.f;
+		const float advance = std::hypot(body.velocity.x, body.velocity.z);
+		m.stuck = wish.LengthSq() > 0.1f && advance < 0.25f * intent.speed ? m.stuck + dt : 0.f;
 		// Accrochée au montant d'une porte ou au coin d'un meuble : un pas de côté, là où la voie est libre.
 		if (m.stuck > 0.4f && m.dodging <= 0.f) {
 			const FVector3 dir = wish / wish.Length(), side{-dir.z, 0.f, dir.x};
@@ -360,6 +379,39 @@ void MissionSimulation::Impl::Walk(MonsterC &m, TransformC &t, physics::Body &bo
 	body.velocity.z += (wish.z - body.velocity.z) * k;
 	m.speed = std::hypot(body.velocity.x, body.velocity.z);
 	t.yaw = m.yaw;
+}
+
+/// Devant une porte bloquée ou un meuble en travers, elle cogne : il tient, mais tout l'étage l'entend.
+void MissionSimulation::Impl::Batter(MonsterC &m, const FVector3 &feet, float dt) {
+	const FVector3 to = m.barrier.at - feet;
+	const float turn = WrapAngle(std::atan2(-to.x, -to.z) - m.yaw);
+	m.yaw = WrapAngle(m.yaw + std::clamp(turn, -5.f * dt, 5.f * dt));
+	if ((m.bang -= dt) > 0.f)
+		return;
+	m.bang = dice.Range(0.7f, 1.5f) * (m.brain.Hunting() ? 1.f : 1.6f);
+	++m.bangs;
+	if (m.barrier.door != 0) {
+		for (size_t i = 0; i < doors.size(); ++i)
+			if (const Door &d = level.doors[i]; d.id == m.barrier.door) {
+				const FVector3 at = d.center + FVector3{0.f, 1.2f, 0.f};
+				MakeNoise(audio::NoiseSourceKind::Enemy, at, 72.f, 0.4f, 2500.f, 0);
+				SimEvent &ev = Emit(SimEvent::Type::DoorStuck, at, 72.f);
+				ev.subject = d.id;
+				if (const int prop = Obstacle(i); prop >= 0)
+					ev.kind = uint8_t(level.props[size_t(prop)].kind);
+				ev.detail = uint8_t(d.surface == Surface::Steel ? SurfaceMaterial::Metal : SurfaceMaterial::Wood);
+			}
+		return;
+	}
+	size_t hit = level.props.size();
+	float best = 2.5f;
+	for (size_t i = 0; i < level.props.size(); ++i)
+		if (const float d = FlatDistance(level.props[i].position, m.barrier.at); Movable(level.props[i].kind) && d < best && std::abs(level.props[i].position.y - feet.y) < 1.5f) {
+			best = d;
+			hit = i;
+		}
+	if (hit < level.props.size())
+		TellProp(SimEvent::Type::PropKnock, hit, 68.f, 0.35f, 0);
 }
 
 void MissionSimulation::Impl::UpdateMonsters(float dt) {
@@ -410,6 +462,10 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 			m.brain.Withdraw(PatrolPoint(t.position, false), 10.f);
 			m.repath = 0.f;
 		}
+		// La cachette qu'elle fouille, ou celle où elle a vu entrer sa proie : elle en arrache la porte avant de frapper.
+		const bool chasing = m.brain.Hunting() && m.brain.Target() != 0;
+		if (const PlayerC *prey = Of<PlayerC>(players, chasing ? m.brain.Target() : m.probe); prey && prey->nook >= 0 && FlatDistance(Doorstep(*prey, {}), t.position) < (chasing ? def.reach + 0.3f : 1.1f))
+			UseContainer(size_t(prey->nook), true, false, true, 0);
 		const Intent intent = m.brain.Update(dt, m.senses, def);
 		const auto tell = [&](SimEvent::Type type, float db) {
 			SimEvent &ev = Emit(type, t.position + FVector3{0.f, def.half.y * 1.5f, 0.f}, db);
@@ -422,13 +478,17 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 				// Elle fouille autour d'elle ; parfois, elle se penche sur la bonne cachette.
 				const float a = dice.Range(0.f, 2.f * kPi), r = dice.Range(1.5f, 4.5f);
 				FVector3 goal = level.nav.Nearest(t.position + FVector3{std::cos(a) * r, 0.f, std::sin(a) * r}, 3.f);
-				Each<PlayerC>(players, [&](uint16_t, TransformC &pt, physics::Body &, PlayerC &p) {
-					if (Concealed(p, pt.position) && pt.position.Distance(t.position) < 4.5f && dice.Chance(rules[Rule::Finds] * 0.5f))
-						goal = pt.position;
+				m.probe = 0;
+				Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
+					const FVector3 at = Doorstep(p, pt.position);
+					if (Concealed(p, pt.position) && at.Distance(t.position) < 4.5f && dice.Chance(rules[Rule::Finds] * 0.5f)) {
+						goal = at;
+						m.probe = pid;
+					}
 				});
 				m.brain.SetGoal(goal);
 				m.repath = 0.f;
-			} else if (m.brain.State() == AIState::Retreat || (m.rest -= dt) <= 0.f) {
+			} else if (m.probe = 0; m.brain.State() == AIState::Retreat || (m.rest -= dt) <= 0.f) {
 				// Ronde : une courte écoute à chaque étape, puis une autre pièce, jusqu'à avoir fait le tour du bâtiment.
 				m.rest = dice.Range(0.8f, 2.6f);
 				m.brain.SetGoal(m.away <= 0.f && dice.Chance(rules[Rule::Stalk]) ? PatrolPoint(t.position, true) : NextRound(m, t.position));
@@ -447,7 +507,7 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 			uint16_t victim = prey;
 			if (victim == 0)
 				Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
-					if (p.health > 0.f && FlatDistance(pt.position, m.senses.targetAt) < 0.5f)
+					if (p.health > 0.f && FlatDistance(Doorstep(p, pt.position), m.senses.targetAt) < 0.5f)
 						victim = pid;
 				});
 			tell(SimEvent::Type::Swing, 62.f);

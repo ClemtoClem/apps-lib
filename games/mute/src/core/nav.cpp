@@ -14,6 +14,7 @@ void NavGrid::Resize(float minX, float minZ, float maxX, float maxZ, int storeys
 	m_depth = std::max(1, int(std::ceil((maxZ - minZ) / kCell)));
 	m_storeys = std::max(1, storeys);
 	m_cells.assign(size_t(m_width) * size_t(m_depth) * size_t(m_storeys), {});
+	m_barred.clear();
 }
 
 NavGrid::Ref NavGrid::FromIndex(size_t i) const noexcept {
@@ -66,11 +67,21 @@ math::FVector3 NavGrid::Nearest(const math::FVector3 &p, float radius) const {
 	return best;
 }
 
-template <typename Fn> void NavGrid::ForNeighbours(const Ref &r, bool throughRubble, Fn &&fn) const {
+bool NavGrid::Allows(const Cell &c, Pass pass) const noexcept {
+	switch (pass) {
+	case Pass::Open: return Open(c);
+	case Pass::Rubble: return c.walkable && c.crowd == 0 && !c.sealed && !Barred(c.door);
+	case Pass::Furniture: return c.walkable && c.rubble == 0;
+	case Pass::All: return c.walkable;
+	}
+	return false;
+}
+
+template <typename Fn> void NavGrid::ForNeighbours(const Ref &r, Pass pass, Fn &&fn) const {
 	const Cell &from = m_cells[Index(r)];
 	const auto passable = [&](const Ref &n) {
 		const Cell *c = At(n);
-		return c && (throughRubble ? c->walkable : Open(*c)) && std::abs(c->height - from.height) <= kMaxStep;
+		return c && Allows(*c, pass) && std::abs(c->height - from.height) <= kMaxStep;
 	};
 	for (int ds = -1; ds <= 1; ++ds)
 		for (int dz = -1; dz <= 1; ++dz)
@@ -84,7 +95,8 @@ template <typename Fn> void NavGrid::ForNeighbours(const Ref &r, bool throughRub
 				if (dx != 0 && dz != 0 && (!passable({n.storey, r.x + dx, r.z}) || !passable({n.storey, r.x, r.z + dz})))
 					continue;
 				const Cell &c = m_cells[Index(n)];
-				fn(n, (dx != 0 && dz != 0 ? 1.4142f : 1.f) + (c.door != 0 ? 0.8f : 0.f) + 2.f * std::abs(c.height - from.height));
+				const float barrier = pass == Pass::Furniture && !Open(c) ? 14.f : 0.f; // le moins d'obstacles possible
+				fn(n, (dx != 0 && dz != 0 ? 1.4142f : 1.f) + (c.door != 0 ? 0.8f : 0.f) + 2.f * std::abs(c.height - from.height) + barrier);
 			}
 }
 
@@ -106,12 +118,7 @@ bool NavGrid::Straight(const Ref &a, const Ref &b) const {
 	return true;
 }
 
-std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const math::FVector3 &to) const {
-	const auto start = Locate(Nearest(from)), goal = Locate(Nearest(to));
-	if (!start || !goal)
-		return {};
-	if (*start == *goal)
-		return {Center(*goal)};
+std::vector<NavGrid::Ref> NavGrid::Search(const Ref &start, const Ref &goal, Pass pass) const {
 	// Tampons gardés d'un appel à l'autre : une marque évite de les effacer.
 	thread_local std::vector<float> cost;
 	thread_local std::vector<uint32_t> parent, mark;
@@ -126,18 +133,18 @@ std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const 
 		std::fill(mark.begin(), mark.end(), 0u);
 		stamp = 1;
 	}
-	const math::FVector3 target = Center(*goal);
+	const math::FVector3 target = Center(goal);
 	const auto guess = [&](const Ref &r) {
 		const math::FVector3 c = Center(r);
 		return (std::hypot(c.x - target.x, c.z - target.z) + 2.f * std::abs(c.y - target.y)) / kCell;
 	};
 	using Open_ = std::pair<float, uint32_t>;
 	std::priority_queue<Open_, std::vector<Open_>, std::greater<>> open;
-	const uint32_t first = uint32_t(Index(*start)), last = uint32_t(Index(*goal));
+	const uint32_t first = uint32_t(Index(start)), last = uint32_t(Index(goal));
 	mark[first] = stamp;
 	cost[first] = 0.f;
 	parent[first] = first;
-	open.push({guess(*start), first});
+	open.push({guess(start), first});
 	bool found = false;
 	while (!open.empty()) {
 		const auto [f, i] = open.top();
@@ -149,7 +156,7 @@ std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const 
 		const Ref r = FromIndex(i);
 		if (f > cost[i] + guess(r) + 1e-3f)
 			continue; // entrée périmée
-		ForNeighbours(r, false, [&](const Ref &n, float step) {
+		ForNeighbours(r, pass, [&](const Ref &n, float step) {
 			const uint32_t k = uint32_t(Index(n));
 			const float c = cost[i] + step;
 			if (mark[k] == stamp && cost[k] <= c)
@@ -169,7 +176,10 @@ std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const 
 			break;
 	}
 	std::reverse(cells.begin(), cells.end());
-	// Lissage : on garde un point seulement si la ligne droite vers le suivant est barrée.
+	return cells;
+}
+
+std::vector<math::FVector3> NavGrid::Smoothed(const std::vector<Ref> &cells) const {
 	std::vector<math::FVector3> path;
 	for (size_t i = 0; i + 1 < cells.size();) {
 		size_t j = i + 1;
@@ -178,6 +188,32 @@ std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const 
 		path.push_back(Center(cells[j]));
 		i = j;
 	}
+	return path;
+}
+
+std::vector<math::FVector3> NavGrid::FindPath(const math::FVector3 &from, const math::FVector3 &to) const {
+	const auto start = Locate(Nearest(from)), goal = Locate(Nearest(to));
+	if (!start || !goal)
+		return {};
+	if (*start == *goal)
+		return {Center(*goal)};
+	return Smoothed(Search(*start, *goal, Pass::Open));
+}
+
+std::vector<math::FVector3> NavGrid::Approach(const math::FVector3 &from, const math::FVector3 &to, Barrier &barrier) const {
+	const auto start = Locate(Nearest(from)), goal = Locate(Nearest(to));
+	if (!start || !goal || *start == *goal)
+		return {};
+	std::vector<Ref> cells = Search(*start, *goal, Pass::Furniture);
+	const auto shut = std::ranges::find_if(cells, [&](const Ref &r) { return !Open(m_cells[Index(r)]); });
+	if (shut == cells.end())
+		return {};
+	const Cell &c = m_cells[Index(*shut)];
+	barrier = {Center(*shut), Barred(c.door) ? c.door : uint16_t(0)};
+	cells.erase(shut, cells.end());
+	std::vector<math::FVector3> path = Smoothed(cells);
+	if (path.empty())
+		path.push_back(Center(*start));
 	return path;
 }
 
@@ -192,27 +228,107 @@ float NavGrid::PathLength(const math::FVector3 &from, const math::FVector3 &to) 
 }
 
 int NavGrid::KeepReachable(const math::FVector3 &from) {
-	std::vector<uint8_t> seen(m_cells.size(), 0);
-	int kept = 0;
-	if (const auto start = Locate(Nearest(from))) {
-		std::vector<Ref> stack{*start};
-		seen[Index(*start)] = 1;
-		while (!stack.empty()) {
-			const Ref r = stack.back();
-			stack.pop_back();
-			++kept;
-			ForNeighbours(r, true, [&](const Ref &n, float) {
-				if (uint8_t &s = seen[Index(n)]; !s) {
-					s = 1;
-					stack.push_back(n);
-				}
-			});
-		}
+	const auto start = Locate(Nearest(from));
+	std::vector<uint8_t> seen, free;
+	const std::vector<Ref> first = start ? std::vector<Ref>{*start} : std::vector<Ref>{};
+	(void)Flood(first, Pass::All, seen);
+	const int kept = Flood(first, Pass::Rubble, free);
+	for (size_t i = 0; i < m_cells.size(); ++i) {
+		m_cells[i].walkable = m_cells[i].walkable && seen[i];
+		m_cells[i].sealed = m_cells[i].walkable && !free[i];
 	}
-	for (size_t i = 0; i < m_cells.size(); ++i)
-		if (!seen[i])
-			m_cells[i].walkable = false;
 	return kept;
+}
+
+int NavGrid::Flood(std::vector<Ref> stack, Pass pass, std::vector<uint8_t> &seen) const {
+	seen.assign(m_cells.size(), 0);
+	for (const Ref &r : stack)
+		seen[Index(r)] = 1;
+	int reached = 0;
+	while (!stack.empty()) {
+		const Ref r = stack.back();
+		stack.pop_back();
+		++reached;
+		ForNeighbours(r, pass, [&](const Ref &n, float) {
+			if (uint8_t &s = seen[Index(n)]; !s) {
+				s = 1;
+				stack.push_back(n);
+			}
+		});
+	}
+	return reached;
+}
+
+int NavGrid::CountReachable(const math::FVector3 &from, bool digging) const {
+	const auto start = Locate(Nearest(from));
+	std::vector<uint8_t> seen;
+	return start ? Flood({*start}, digging ? Pass::Rubble : Pass::Open, seen) : 0;
+}
+
+int NavGrid::CountOpen(bool digging) const noexcept {
+	return int(std::ranges::count_if(m_cells, [&](const Cell &c) { return Allows(c, digging ? Pass::Rubble : Pass::Open); }));
+}
+
+std::vector<int> NavGrid::Regions(const math::FVector3 &at, float radius) const {
+	const auto here = Locate(Nearest(at));
+	if (!here)
+		return {};
+	const int reach = int(std::ceil(radius / kCell)), side = 2 * reach + 1;
+	const int x0 = int(std::floor((at.x - m_minX) / kCell)) - reach, z0 = int(std::floor((at.z - m_minZ) / kCell)) - reach;
+	const auto slot = [&](const Ref &r) { return size_t(r.z - z0) * size_t(side) + size_t(r.x - x0); };
+	std::vector<int> label(size_t(side) * size_t(side), 0);
+	std::vector<Ref> stack;
+	int next = 0;
+	for (int z = z0; z < z0 + side; ++z)
+		for (int x = x0; x < x0 + side; ++x) {
+			const Ref first{here->storey, x, z};
+			const Cell *c = At(first);
+			if (!c || !Allows(*c, Pass::Open) || label[slot(first)] != 0)
+				continue;
+			label[slot(first)] = ++next;
+			stack.assign(1, first);
+			while (!stack.empty()) {
+				const Ref r = stack.back();
+				stack.pop_back();
+				ForNeighbours(r, Pass::Open, [&](const Ref &n, float) {
+					if (n.storey != here->storey || n.x < x0 || n.z < z0 || n.x >= x0 + side || n.z >= z0 + side || label[slot(n)] != 0)
+						return;
+					label[slot(n)] = next;
+					stack.push_back(n);
+				});
+			}
+		}
+	return label;
+}
+
+void NavGrid::Unseal() {
+	// De proche en proche, depuis les cellules libres qui touchent un recoin fermé.
+	std::vector<Ref> stack;
+	for (size_t i = 0; i < m_cells.size(); ++i)
+		if (m_cells[i].sealed && m_cells[i].crowd == 0) {
+			bool beside = false;
+			ForNeighbours(FromIndex(i), Pass::Rubble, [&](const Ref &, float) { beside = true; });
+			if (beside)
+				stack.push_back(FromIndex(i));
+		}
+	for (const Ref &r : stack)
+		m_cells[Index(r)].sealed = false;
+	while (!stack.empty()) {
+		const Ref r = stack.back();
+		stack.pop_back();
+		ForNeighbours(r, Pass::All, [&](const Ref &n, float) {
+			if (Cell &c = m_cells[Index(n)]; c.sealed && c.crowd == 0) {
+				c.sealed = false;
+				stack.push_back(n);
+			}
+		});
+	}
+}
+
+void NavGrid::SetBarred(uint16_t door, bool barred) {
+	if (door >= m_barred.size())
+		m_barred.resize(size_t(door) + 1, 0);
+	m_barred[door] = barred;
 }
 
 void NavGrid::ClearRubble(uint16_t rubble) noexcept {

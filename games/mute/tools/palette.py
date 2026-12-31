@@ -40,6 +40,7 @@ PALETTE = {
     "Soil": dict(kind="pbr", color="#3a2e24", accent="#261e18", pattern="stone", scale=0.4, roughness=1.0, bump=0.01),
     # Verre et lumière
     "Glass": dict(kind="glass", color="#9fb6b8", opacity=0.3, roughness=0.06),
+    "ClearGlass": dict(kind="glass", color="#3c484a", opacity=0.14, roughness=0.05),  # vitrages de meuble
     "DarkGlass": dict(kind="pbr", color="#11161a", roughness=0.08, metallic=0.2),
     "Cyan": dict(kind="glass", color="#66d2e6", opacity=0.5, roughness=0.05),
     "GreenLiquid": dict(kind="glass", color="#6fbf6a", opacity=0.55, roughness=0.1),

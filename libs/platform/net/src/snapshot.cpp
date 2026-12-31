@@ -147,8 +147,31 @@ bool ReadObjectState(ReadBytes &r, ObjectState &o) {
 	return true;
 }
 
+void WriteFixtureState(WriteBytes &w, const FixtureState &f) {
+	w.U16(f.id);
+	WriteVec3(w, f.position);
+	w.U8(f.turn).U8(f.state).U16(f.holder);
+}
+
+bool ReadFixtureState(ReadBytes &r, FixtureState &f) {
+	auto id = r.U16();
+	f = {};
+	if (!id || !ReadVec3(r, f.position))
+		return false;
+	auto turn = r.U8();
+	auto state = r.U8();
+	auto holder = r.U16();
+	if (!turn || !state || !holder)
+		return false;
+	f.id = *id;
+	f.turn = *turn;
+	f.state = *state;
+	f.holder = *holder;
+	return true;
+}
+
 void WriteEvent(WriteBytes &w, const WorldEvent &e) {
-	w.U32(e.serial).U8(e.type).U8(e.kind).U8(e.detail).U16(e.player).U16(e.subject);
+	w.U32(e.serial).U8(e.type).U8(e.kind).U8(e.detail).U8(e.surface).U16(e.player).U16(e.subject);
 	WriteVec3(w, e.position);
 	w.F32(e.intensity).F32(e.value);
 }
@@ -158,10 +181,11 @@ bool ReadEvent(ReadBytes &r, WorldEvent &e) {
 	auto type = r.U8();
 	auto kind = r.U8();
 	auto detail = r.U8();
+	auto surface = r.U8();
 	auto player = r.U16();
 	auto subject = r.U16();
 	e = {};
-	if (!serial || !type || !kind || !detail || !player || !subject || !ReadVec3(r, e.position))
+	if (!serial || !type || !kind || !detail || !surface || !player || !subject || !ReadVec3(r, e.position))
 		return false;
 	auto intensity = r.F32();
 	auto value = r.F32();
@@ -171,6 +195,7 @@ bool ReadEvent(ReadBytes &r, WorldEvent &e) {
 	e.type = *type;
 	e.kind = *kind;
 	e.detail = *detail;
+	e.surface = *surface;
 	e.player = *player;
 	e.subject = *subject;
 	e.intensity = *intensity;
@@ -328,6 +353,7 @@ std::vector<uint8_t> EncodeSnapshot(const GameSnapshot &snapshot) {
 	WriteList(w, snapshot.items, kMaxItemsInSnapshot, WriteItemState);
 	WriteList(w, snapshot.enemies, kMaxEnemiesInSnapshot, WriteEnemyState);
 	WriteList(w, snapshot.objects, kMaxObjectsInSnapshot, WriteObjectState);
+	WriteList(w, snapshot.fixtures, kMaxFixturesInSnapshot, WriteFixtureState);
 	WriteList(w, snapshot.events, kMaxEventsInSnapshot, WriteEvent);
 	return std::move(w.Data());
 }
@@ -345,7 +371,7 @@ Option<GameSnapshot> DecodeSnapshot(std::span<const uint8_t> bytes) {
 		return NONE;
 	if (!ReadList(r, snap.players, kMaxPlayersInSnapshot, ReadPlayerState) || !ReadList(r, snap.items, kMaxItemsInSnapshot, ReadItemState) ||
 		!ReadList(r, snap.enemies, kMaxEnemiesInSnapshot, ReadEnemyState) || !ReadList(r, snap.objects, kMaxObjectsInSnapshot, ReadObjectState) ||
-		!ReadList(r, snap.events, kMaxEventsInSnapshot, ReadEvent))
+		!ReadList(r, snap.fixtures, kMaxFixturesInSnapshot, ReadFixtureState) || !ReadList(r, snap.events, kMaxEventsInSnapshot, ReadEvent))
 		return NONE;
 	return Some(std::move(snap));
 }

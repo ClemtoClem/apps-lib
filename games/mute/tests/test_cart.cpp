@@ -58,7 +58,7 @@ FVector3 Handle(const MissionSimulation &sim) { return sim.Cart().feet + FVector
 TEST(Cart, IsPushedLoadedAndUnloadedAtTheTruck) {
 	MissionSimulation sim;
 	StartHeavy(sim, 1);
-	Behind(sim, 1, {0.f, 0.f, -2.f});
+	Behind(sim, 1, {1.4f, 0.f, -3.2f});
 	ASSERT_TRUE(sim.LoadCart(1));
 	ASSERT_TRUE(sim.LoadCart(2));
 	CartView cart = sim.Cart();
@@ -73,12 +73,12 @@ TEST(Cart, IsPushedLoadedAndUnloadedAtTheTruck) {
 	// Demi-tour, passage d'un mètre quatre-vingts, puis le camion : tout y est débarqué.
 	const auto toward = [&](const FVector3 &goal, float seconds) {
 		return Until(sim, seconds, [&] {
-			sim.SetPlayerInput(1, Look(Eye(sim, 1), goal, 1.f));
+			sim.SetPlayerInput(1, Look(Eye(sim, 1), goal, 1.f, net::kInputCrouch)); // en douceur : la charge n'est pas arrimée
 			return sim.Player(1)->feet.Distance(goal) < 0.4f || sim.Mission().extractedItems == 2;
 		});
 	};
-	CHECK(toward({0.f, 0.f, -0.2f}, 6.f));
-	CHECK(toward({0.f, 0.f, 1.8f}, 6.f));
+	CHECK(toward({0.f, 0.f, -1.f}, 9.f));
+	CHECK(toward({0.f, 0.f, 2.4f}, 9.f));
 	sim.SetPlayerInput(1, Look(Eye(sim, 1), {0.f, 1.f, 6.f}));
 	CHECK(Until(sim, 4.f, [&] { return sim.Mission().extractedItems == 2; }));
 	CHECK_EQ(sim.Cart().count, 0);

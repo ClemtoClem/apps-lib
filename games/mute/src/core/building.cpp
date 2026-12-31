@@ -184,6 +184,7 @@ public:
 		Decay();
 		Loot();
 		Spawns();
+		Clutter();
 		IndexProps(m_level);
 		return std::move(m_level);
 	}
@@ -559,6 +560,9 @@ private:
 		const Rect r{x - h.x, z - h.z, x + h.x, z + h.z}, f = Floor(room);
 		if (r.x0 < f.x0 + kWall || r.z0 < f.z0 + kWall || r.x1 > f.x1 - kWall || r.z1 > f.z1 - kWall)
 			return false;
+		// Des gravats au pied d'une porte l'empêcheraient de s'ouvrir.
+		if (kind == PK::Debris && std::ranges::any_of(m_level.doors, [&](const Door &d) { return SweepsOver(d, {p.position - math::FVector3{h.x, 0.f, h.z}, p.position + math::FVector3{h.x, 2.f * h.y, h.z}}); }))
+			return false;
 		if (PropDef(kind).solid) {
 			for (const Rect &k : m_keep)
 				if (k.Overlaps(r))
@@ -738,12 +742,12 @@ private:
 		case RK::Living:
 			(void)Place(i, PK::Sofa, cx, cz - 0.6f, 0, 0.6f);
 			(void)Place(i, PK::Television, cx, f.z1 - 0.4f, 2, 0.2f);
-			Walls(i, {PK::Bookshelf, PK::Wardrobe, PK::Planter, PK::Desk, PK::Chair}, 0.38f);
+			Walls(i, {PK::Bookshelf, PK::Wardrobe, PK::Dresser, PK::Planter, PK::Desk, PK::Chair}, 0.38f);
 			Dinette(i, PK::DiningTable, PK::Chair, f.x0 + 1.9f, f.z0 + 1.8f);
 			break;
 		case RK::Bedroom:
 			(void)Place(i, PK::Bed, cx, f.z0 + 1.2f, 0, 0.5f);
-			Walls(i, {PK::Wardrobe, PK::Desk, PK::Chair, PK::Bookshelf}, 0.4f);
+			Walls(i, {PK::Wardrobe, PK::Dresser, PK::Desk, PK::Chair, PK::Bookshelf}, 0.4f);
 			break;
 		case RK::Kitchen:
 			Walls(i, {PK::KitchenCounter, PK::KitchenCounter, PK::Fridge, PK::Sink}, 0.6f, 0.02f);
@@ -833,9 +837,20 @@ private:
 				const float in = side == 0 || side == 2 ? line + d : line - d;
 				p.position = alongX ? math::FVector3{at, m_level.rooms[size_t(room)].box.min.y + y, in} : math::FVector3{in, m_level.rooms[size_t(room)].box.min.y + y, at};
 				p.room = room;
-				m_level.props.push_back(p);
+				if (!Covered(p, 0.f))
+					m_level.props.push_back(p);
 			}
 		}
+	}
+
+	/// Un meuble creux, ou plus haut que `tall`, est adossé là où l'on accrocherait `p`, qui le traverserait.
+	[[nodiscard]] bool Covered(const PropSpawn &p, float tall) const {
+		const math::FVector3 h = p.Half();
+		return std::ranges::any_of(m_level.props, [&](const PropSpawn &o) {
+			const PropDefinition &def = PropDef(o.kind);
+			return o.room == p.room && def.solid && def.size.y > tall && (tall > 0.f || HasOpenable(o.kind)) && p.position.y < o.position.y + def.size.y && std::abs(o.position.x - p.position.x) < o.Half().x + h.x &&
+				   std::abs(o.position.z - p.position.z) < o.Half().z + h.z;
+		});
 	}
 
 	// ── Navigation ─────────────────────────────────────────────────────────
@@ -1019,7 +1034,9 @@ private:
 					p.position = {x, room.box.min.y + 1.0f, south ? f.z1 - kWall - 0.065f : f.z0 + kWall + 0.065f};
 					p.quarter = south ? 2 : 0;
 					p.room = i;
-					m_level.props.push_back(p);
+					// Un meuble haut adossé à la façade cache la fenêtre : ses planches n'y entrent pas.
+					if (!Covered(p, 1.05f))
+						m_level.props.push_back(p);
 				}
 		}
 	}
@@ -1100,6 +1117,46 @@ private:
 				return m_dice.Pick(std::vector<ItemKind>{ItemKind::GoldBar, ItemKind::Crystal, ItemKind::Safe, ItemKind::Jewels, ItemKind::Statue});
 			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, int(ItemKind::Count) - 1));
 		};
+		// Des objets cachés dans des compartiments tirés au sort : il faut ouvrir les meubles pour les trouver.
+		std::vector<std::pair<int, int>> hides;
+		for (size_t p = 0; p < m_level.props.size(); ++p) {
+			const PropSpawn &prop = m_level.props[p];
+			if (prop.room < 0 || IsPassage(prop.room) || prop.room == m_bay)
+				continue;
+			const math::FVector3 before = prop.Point({0.f, 0.f, PropDef(prop.kind).size.z * 0.5f + 0.45f}), near = m_level.nav.Nearest(before, 1.f);
+			if (!m_level.nav.Walkable(near) || std::hypot(near.x - before.x, near.z - before.z) > 0.6f || std::abs(near.y - before.y) > 0.5f)
+				continue; // on ne peut pas se tenir devant
+			for (size_t k = 0; k < CompartmentsOf(prop.kind).size(); ++k)
+				hides.emplace_back(int(p), int(k));
+		}
+		const size_t hidden = std::min(hides.size(), size_t(std::max(3, m_theme.loot / 5)));
+		std::vector<int> stowed(m_level.rooms.size(), 0);
+		size_t done = 0;
+		for (size_t left = hides.size(); left > 0 && done < hidden; --left) {
+			std::swap(hides[left - 1], hides[size_t(m_dice.Int(0, int(left) - 1))]);
+			const PropSpawn &p = m_level.props[size_t(hides[left - 1].first)];
+			if (stowed[size_t(p.room)] >= 2)
+				continue;
+			const Compartment &c = CompartmentsOf(p.kind)[size_t(hides[left - 1].second)];
+			LootSpawn l;
+			l.kind = ItemKind::Count;
+			for (int tries = 0; tries < 16 && l.kind == ItemKind::Count; ++tries)
+				if (const ItemKind kind = pick(m_level.rooms[size_t(p.room)].treasure || m_dice.Chance(0.3f)); kind != ItemKind::Safe && FitsIn(c, ItemDef(kind).half))
+					l.kind = kind;
+			if (l.kind == ItemKind::Count)
+				l.kind = m_dice.Chance(0.5f) ? ItemKind::Jewels : ItemKind::RubberDuck; // un tiroir ne contient que de petites choses
+			if (!FitsIn(c, ItemDef(l.kind).half))
+				continue;
+			l.half = ItemDef(l.kind).half;
+			l.center = p.Point(c.inside);
+			l.room = p.room;
+			l.container = int16_t(hides[left - 1].first);
+			l.compartment = uint8_t(hides[left - 1].second);
+			l.id = uint16_t(m_level.loots.size() + 1);
+			m_level.loots.push_back(l);
+			++stowed[size_t(p.room)];
+			++done;
+		}
 		std::vector<int> order(spots.size());
 		std::iota(order.begin(), order.end(), 0);
 		for (size_t i = order.size(); i > 1; --i)
@@ -1110,7 +1167,7 @@ private:
 				(void)place(spots[size_t(k)], pick(true));
 		for (const int cap : {1, 2, 3})
 			for (const int k : order) {
-				if (int(m_level.loots.size()) >= m_theme.loot)
+				if (int(m_level.loots.size()) >= m_theme.loot + int(done))
 					return;
 				const Spot &s = spots[size_t(k)];
 				if (perRoom[size_t(s.room)] < cap && (s.shelf || cap > 1))
@@ -1142,6 +1199,150 @@ private:
 		std::sort(far.begin(), far.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 		for (const auto &[d, at] : far)
 			m_level.enemySpawns.push_back(at);
+	}
+
+	// ── Encombrement ───────────────────────────────────────────────────────
+
+	/// Ajoute un meuble déplaçable dans un bâtiment déjà réglé, sans rien traverser ni couper aucune
+	/// pièce. `barring` : porte qu'il condamne volontairement.
+	bool Add(PK kind, const math::FVector3 &at, int quarter, float lean, int room, const Door *barring = nullptr) {
+		PropSpawn p;
+		p.kind = kind;
+		p.position = at;
+		p.quarter = uint8_t(quarter & 3);
+		p.lean = lean;
+		p.room = room;
+		const math::FVector3 h = p.Half();
+		const math::FAABB box{at + math::FVector3{-h.x, 0.005f, -h.z}, at + math::FVector3{h.x, 2.f * h.y, h.z}};
+		const Rect r{box.min.x, box.min.z, box.max.x, box.max.z}, f = Floor(room);
+		if (r.x0 < f.x0 + kWall || r.z0 < f.z0 + kWall || r.x1 > f.x1 - kWall || r.z1 > f.z1 - kWall)
+			return false;
+		const math::FAABB roomy{box.min - math::FVector3{0.03f, 0.f, 0.03f}, box.max + math::FVector3{0.03f, 0.f, 0.03f}};
+		for (const PropSpawn &o : m_level.props)
+			if (std::abs(o.position.x - at.x) < 5.f && std::abs(o.position.z - at.z) < 5.f)
+				for (const math::FAABB &b : PropBoxes(o))
+					if (b.Intersects(roomy))
+						return false;
+		for (const LootSpawn &l : m_level.loots) { // un objet, ou la porte du meuble qui le cache, reste accessible
+			const math::FVector3 to = l.center - at;
+			if (roomy.Intersects({l.center - l.half, l.center + l.half}) || (std::abs(to.y) < 2.f && std::hypot(to.x, to.z) < (l.container >= 0 ? 1.4f : 0.9f)))
+				return false;
+		}
+		for (const Door &d : m_level.doors)
+			if (&d != barring && SweepsOver(d, roomy))
+				return false;
+		for (const Opening &o : m_openings) {
+			const math::FVector3 c = o.alongX ? math::FVector3{o.Middle(), 0.f, o.line} : math::FVector3{o.line, 0.f, o.Middle()};
+			const bool own = barring && std::hypot(c.x - barring->center.x, c.z - barring->center.z) < 0.1f;
+			if (!own && (o.a == room || o.b == room) && std::hypot(c.x - at.x, c.z - at.z) < (o.to - o.from) * 0.5f + 0.9f)
+				return false;
+		}
+		for (const auto *spawns : {&m_level.playerSpawns, &m_level.enemySpawns})
+			for (const math::FVector3 &s : *spawns)
+				if (std::abs(s.y - at.y) < 1.f && std::hypot(s.x - at.x, s.z - at.z) < 1.3f)
+					return false;
+		// Rien d'autre que sa propre place ne doit devenir inaccessible.
+		const auto cut = [&](bool digging) { return m_level.nav.CountOpen(digging) - m_level.nav.CountReachable(BaySpot(), digging); };
+		const int apart = barring ? cut(false) : 0, buried = barring ? cut(true) : 0;
+		constexpr float kAround = 3.f;
+		const std::vector<int> zones = barring ? std::vector<int>{} : m_level.nav.Regions(at, kAround);
+		m_level.props.push_back(p);
+		SettleProp(m_level, m_level.props.size() - 1);
+		if (barring)
+			m_level.nav.SetBarred(barring->id, true);
+		if (barring ? cut(false) <= apart && cut(true) <= buried : StillWhole(zones, m_level.nav.Regions(at, kAround)))
+			return true;
+		LiftProp(m_level, m_level.props.size() - 1);
+		m_level.props.pop_back();
+		m_level.nav.Unseal();
+		if (barring)
+			m_level.nav.SetBarred(barring->id, false);
+		return false;
+	}
+
+	/// Chaque zone d'avant l'est-elle restée, à ses cellules occupées près ? Un carton se contourne de tout
+	/// près : inutile de reparcourir le bâtiment.
+	[[nodiscard]] static bool StillWhole(const std::vector<int> &before, const std::vector<int> &after) {
+		if (before.empty() || before.size() != after.size())
+			return false;
+		std::vector<int> became(before.size() + 1, 0);
+		for (size_t i = 0; i < before.size(); ++i) {
+			if (before[i] == 0 || after[i] == 0)
+				continue;
+			int &zone = became[size_t(before[i])];
+			if (zone != 0 && zone != after[i])
+				return false;
+			zone = after[i];
+		}
+		return true;
+	}
+
+	/// Cartons oubliés le long des murs ou empilés, et une ou deux portes que l'on a condamnées de
+	/// l'intérieur : il faut faire le tour, et dégager le meuble. Dés à part : le reste n'en dépend pas.
+	void Clutter() {
+		Dice dice(m_level.seed * 2654435761ull + uint64_t(m_level.map) * 104729ull + 5ull);
+		const math::FVector3 carton = PropDef(PK::CardboardBox).size;
+		std::vector<size_t> doors(m_level.doors.size());
+		std::iota(doors.begin(), doors.end(), size_t(0));
+		for (size_t i = doors.size(); i > 1; --i)
+			std::swap(doors[i - 1], doors[size_t(dice.Int(0, int(i) - 1))]);
+		int barred = dice.Int(0, 2);
+		for (const size_t k : doors) {
+			if (barred == 0)
+				break;
+			const Door &d = m_level.doors[k];
+			const PK kind = dice.Pick(std::vector<PK>{PK::Chair, PK::Crate, PK::Barrel, PK::CardboardBox, PK::OfficeChair});
+			const int quarter = d.alongX ? (d.swing > 0 ? 0 : 2) : (d.swing > 0 ? 1 : 3);
+			PropSpawn probe;
+			probe.kind = kind;
+			probe.quarter = uint8_t(quarter);
+			const float out = float(d.swing) * (kWall + 0.06f + (d.alongX ? probe.Half().z : probe.Half().x));
+			const math::FVector3 at = d.center + (d.alongX ? math::FVector3{0.f, 0.f, out} : math::FVector3{out, 0.f, 0.f});
+			const int room = m_level.RoomAt(at + math::FVector3{0.f, 0.1f, 0.f});
+			if (room < 0 || IsPassage(room) || m_level.rooms[size_t(room)].treasure || Doors(room) < 2)
+				continue;
+			const bool stairs = std::ranges::any_of(m_openings, [&](const Opening &o) {
+				return (m_level.rooms[size_t(o.a)].kind == RK::Stairs || m_level.rooms[size_t(o.b)].kind == RK::Stairs) && std::abs((o.alongX ? o.Middle() : o.line) - d.center.x) < 0.1f && std::abs((o.alongX ? o.line : o.Middle()) - d.center.z) < 0.1f;
+			});
+			if (!stairs && Add(kind, at, quarter, 0.f, room, &d))
+				--barred;
+		}
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			int most = 0;
+			switch (m_level.rooms[size_t(i)].kind) {
+			case RK::Storage: most = 5; break;
+			case RK::Archive:
+			case RK::Grocery: most = 4; break;
+			case RK::Shop:
+			case RK::Clothing:
+			case RK::Workshop:
+			case RK::Office:
+			case RK::OpenSpace: most = 2; break;
+			case RK::Living:
+			case RK::Bedroom:
+			case RK::Control: most = 1; break;
+			default: break;
+			}
+			const Rect f = Floor(i);
+			const float y = m_level.rooms[size_t(i)].box.min.y;
+			for (int n = dice.Int(most / 2, most), tries = 0; n > 0 && tries < 14; ++tries) {
+				const int side = dice.Int(0, 3);
+				const bool alongX = side < 2;
+				const float in = kWall + 0.05f + carton.z * 0.5f, along = alongX ? dice.Range(f.x0 + 0.5f, f.x1 - 0.5f) : dice.Range(f.z0 + 0.5f, f.z1 - 0.5f);
+				const math::FVector3 at = side == 0 ? math::FVector3{along, y, f.z0 + in} : side == 1 ? math::FVector3{along, y, f.z1 - in} : side == 2 ? math::FVector3{f.x0 + in, y, along} : math::FVector3{f.x1 - in, y, along};
+				const int quarter = side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3;
+				if (!Add(PK::CardboardBox, at, quarter, dice.Range(-0.08f, 0.08f), i))
+					continue;
+				--n;
+				if (dice.Chance(0.4f))
+					(void)Add(PK::CardboardBox, at + math::FVector3{0.f, carton.y, 0.f}, quarter, dice.Range(-0.14f, 0.14f), i);
+			}
+		}
+		for (size_t k = 0, count = m_level.props.size(); k < count; ++k) {
+			const PropSpawn p = m_level.props[k];
+			if (p.kind == PK::Crate && p.room >= 0 && p.room != m_bay && dice.Chance(0.25f))
+				(void)Add(PK::CardboardBox, p.position + math::FVector3{dice.Range(-0.15f, 0.15f), PropDef(p.kind).size.y, dice.Range(-0.15f, 0.15f)}, dice.Int(0, 3), dice.Range(-0.1f, 0.1f), p.room);
+		}
 	}
 
 	const Theme &m_theme;

@@ -4,11 +4,18 @@
  * @brief Catalogue du mobilier et du décor : encombrement, cachettes (dessous d'un bureau),
  *        surfaces où poser un objet, bruit des machines. Chaque entrée porte l'identifiant du
  *        modèle 3D créé dans Sandbox (`assets/models/props.gltf`, groupe `Prop_<id>`).
+ *
+ * Un meuble doté d'une masse (`massKg`) se déplace : un robot le tire ou le pousse pour dégager un
+ * passage, ou pour condamner une porte. Les autres sont scellés, ou trop lourds.
  */
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <math/math.hpp>
+
+#include "mute/core/items.hpp"
+#include "mute/core/types.hpp"
 
 namespace mute {
 
@@ -18,7 +25,7 @@ enum class PropKind : uint8_t {
 	TrashBin, Crate, Pallet, Barrel, Turbine, Generator, ControlPanel, ElectricCabinet, Tank, Pump,
 	LabBench, ServerRack, CryoPod, Pedestal, Showcase, StoneStatue, WallPainting, Workbench, Basin, PipeRack,
 	Toilet, Sink, Television, Debris, CeilingLamp, ExitSign, HangingCables, Vines, BoardedWindow, Truck,
-	Cart, ShoppingCart, Column, WallPipe, Kiosk, Count,
+	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, Count,
 };
 
 struct PropDefinition {
@@ -29,9 +36,45 @@ struct PropDefinition {
 	float surface = 0.f;	///< > 0 : hauteur d'un plateau où poser un objet
 	float noiseDb = 0.f;	///< > 0 : machine bruyante quand elle tourne
 	bool solid = true;		///< faux : décor sans collision (câbles, lampes, lierre)
+	float massKg = 0.f;		///< > 0 : un robot peut le déplacer
+	bool wheels = false;	///< sur roulettes : il glisse sans effort et presque sans bruit
 };
 
 [[nodiscard]] const PropDefinition &PropDef(PropKind kind) noexcept;
+/// Un robot peut-il le traîner ?
+[[nodiscard]] inline bool Movable(PropKind kind) noexcept { return PropDef(kind).massKg > 0.f; }
+/// Matière dominante du meuble : choisit le son des objets qu'on y pose.
+[[nodiscard]] SurfaceMaterial PropMaterial(PropKind kind) noexcept;
+
+/// Façon dont s'ouvre un compartiment ; gauche et droite vues par qui fait face au meuble.
+enum class LeafMotion : uint8_t { HingeLeft, HingeRight, Drawer };
+
+/**
+ * Compartiment d'un meuble, derrière sa porte ou dans son tiroir : chacun s'ouvre séparément.
+ * Coordonnées dans le repère du meuble (sol au centre, l'avant vers +z). Le compartiment `k` anime
+ * les parties `door_l_k`, `door_r_k` et `drawer_k` du modèle.
+ */
+struct Compartment {
+	LeafMotion motion = LeafMotion::HingeLeft;
+	math::FVector3 front{};			   ///< centre de la façade
+	float halfWidth = 0.3f, halfHeight = 0.3f;
+	math::FVector3 inside{}, room{};   ///< volume utile : centre et demi-dimensions
+	SurfaceMaterial material = SurfaceMaterial::Wood; ///< parois : bruit et dégâts quand on en tire un objet
+	float travel = 0.f;				   ///< course du tiroir (m)
+	bool clear = false;				   ///< porte vitrée : le contenu se voit fermé
+};
+
+inline constexpr float kLeafAngle = 1.75f; ///< ouverture complète d'une porte de meuble (rad)
+
+/// Compartiments d'un meuble ; vide s'il n'a ni porte ni tiroir.
+[[nodiscard]] std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept;
+/// Meuble doté de portes ou de tiroirs que l'on peut ouvrir.
+[[nodiscard]] inline bool HasOpenable(PropKind kind) noexcept { return !CompartmentsOf(kind).empty(); }
+/// L'objet tient-il dans le compartiment ? `turned` : en travers seulement.
+[[nodiscard]] bool FitsIn(const Compartment &compartment, const math::FVector3 &half, bool *turned = nullptr) noexcept;
+
+/// Un robot replié tient-il derrière cette porte ?
+[[nodiscard]] bool Hideable(const Compartment &compartment) noexcept;
 
 /// Un meuble posé : `position` au sol, au centre ; `quarter` quarts de tour (0 : l'avant vers +z).
 struct PropSpawn {
@@ -44,6 +87,10 @@ struct PropSpawn {
 	bool running = false; ///< machine en marche
 
 	[[nodiscard]] float Yaw() const noexcept { return float(quarter) * 1.57079632679f + lean; }
+	/// Direction de l'avant du meuble.
+	[[nodiscard]] math::FVector3 Front() const noexcept { return ForwardXZ(Yaw()) * -1.f; }
+	/// Point du repère du meuble, dans le monde.
+	[[nodiscard]] math::FVector3 Point(const math::FVector3 &local) const noexcept;
 	/// Demi-dimensions au sol, quart de tour compris.
 	[[nodiscard]] math::FVector3 Half() const noexcept;
 };

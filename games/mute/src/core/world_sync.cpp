@@ -22,7 +22,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.pitch = t.pitch;
 		s.health = p.health;
 		s.stamina = p.stamina;
-		s.heldItem = p.pushing ? kHeldCart : p.seat != 0 ? uint16_t(kHeldSeat + p.seat) : p.mate != 0 ? uint16_t(kHeldMate | p.mate) : p.heldItem;
+		s.heldItem = p.pushing ? kHeldCart : p.seat != 0 ? uint16_t(kHeldSeat + p.seat) : p.mate != 0 ? uint16_t(kHeldMate | p.mate) : p.nook >= 0 ? uint16_t(kHeldNook | p.nook) : p.hauling >= 0 ? uint16_t(kHeldProp | p.hauling) : p.heldItem;
 		s.collectedValue = p.tally.collectedValue;
 		s.flags = p.flags;
 		s.voiceDb = p.voiceDb;
@@ -38,7 +38,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.integrity = uint16_t(std::clamp(std::lround(ic.integrity * 10.f), 0l, 1000l));
 		s.value = CurrentValue(ItemDef(ic.kind), ic.integrity);
 		s.state = ic.state;
-		s.heldBy = ic.heldBy;
+		s.heldBy = ic.state == net::kItemHidden ? uint16_t(ic.container) : ic.heldBy;
 		s.weightGrams = uint16_t(std::min(ItemDef(ic.kind).massKg * 1000.f, 65535.f));
 		snap.items.push_back(s);
 	});
@@ -67,10 +67,18 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		snap.objects.push_back({im.level.doors[i].id, uint8_t(im.doors[i].opening), uint8_t(std::lround(im.doors[i].open * 255.f))});
 	for (size_t i = 0; i < im.rubble.size(); ++i)
 		snap.objects.push_back({im.level.rubble[i].id, uint8_t(im.rubble[i].cleared >= 1.f), uint8_t(im.rubble[i].cleared * 255.f)});
+	// Un compartiment absent est fermé.
+	for (size_t i = 0; i < im.containers.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i)
+		if (im.containers[i].opening || im.containers[i].open > 0.f)
+			snap.objects.push_back({uint16_t(kContainerObjectBase | uint16_t(i)), uint8_t(im.containers[i].opening), uint8_t(std::lround(im.containers[i].open * 255.f))});
+	for (const auto &[prop, m] : im.moved) {
+		const PropSpawn &p = im.level.props[prop];
+		snap.fixtures.push_back({prop, p.position, p.quarter, uint8_t(m.loose), m.holder});
+	}
 	const size_t skip = im.recent.size() > net::kMaxEventsInSnapshot ? im.recent.size() - net::kMaxEventsInSnapshot : 0;
 	for (size_t i = skip; i < im.recent.size(); ++i) {
 		const SimEvent &ev = im.recent[i].second;
-		snap.events.push_back({ev.serial, uint8_t(ev.type), ev.kind, ev.detail, ev.player, ev.subject, ev.position, ev.intensity, ev.value});
+		snap.events.push_back({ev.serial, uint8_t(ev.type), ev.kind, ev.detail, ev.surface, ev.player, ev.subject, ev.position, ev.intensity, ev.value});
 	}
 	return snap;
 }
@@ -110,12 +118,19 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		p.pushing = s.heldItem == kHeldCart;
 		p.mate = (s.heldItem & kHeldMate) != 0 ? uint16_t(s.heldItem & ~kHeldMate) : uint16_t(0);
 		p.seat = s.heldItem > kHeldSeat && s.heldItem < kHeldCart ? uint8_t(s.heldItem - kHeldSeat) : uint8_t(0);
-		p.heldItem = p.pushing || p.seat != 0 || p.mate != 0 ? uint16_t(0) : s.heldItem;
+		p.nook = p.hauling = -1;
+		if (p.seat == 0 && !p.pushing && p.mate == 0) {
+			if ((s.heldItem & kHeldNook) != 0 && size_t(s.heldItem & (kHeldNook - 1)) < im.containers.size())
+				p.nook = int(s.heldItem & (kHeldNook - 1));
+			else if ((s.heldItem & kHeldProp) != 0 && size_t(s.heldItem & (kHeldProp - 1)) < im.level.props.size())
+				p.hauling = int(s.heldItem & (kHeldProp - 1));
+		}
+		p.heldItem = p.pushing || p.seat != 0 || s.heldItem >= kHeldProp ? uint16_t(0) : s.heldItem;
 		p.carriedBy = 0;
 		for (const net::PlayerState &o : snapshot.players)
 			if (o.heldItem == uint16_t(kHeldMate | s.id))
 				p.carriedBy = o.id;
-		body.enabled = p.carriedBy == 0 && p.seat == 0;
+		body.enabled = p.carriedBy == 0 && p.seat == 0 && p.nook < 0;
 		p.voiceDb = s.voiceDb;
 		p.voice = (s.flags & net::kPlayerSpeaking) != 0;
 		p.tally.collectedValue = s.collectedValue;
@@ -134,7 +149,7 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 				t.visual = s.position;
 			continue;
 		}
-		if (s.health <= 0.f || p.seat != 0) { // hors service ou à bord du chariot, il ne prédit rien
+		if (s.health <= 0.f || p.seat != 0 || p.nook >= 0) { // hors service, à bord du chariot ou caché, il ne prédit rien
 			im.inputTrail.clear();
 			t.position = s.position;
 			body.center = s.position + FVector3{0.f, body.half.y + 0.01f, 0.f};
@@ -182,11 +197,14 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		ic->yaw = s.yaw;
 		ic->integrity = float(s.integrity) * 0.1f;
 		ic->state = s.state;
-		ic->heldBy = s.heldBy;
+		// Caché, un objet voyage avec le rang de son compartiment à la place du porteur.
+		const bool hidden = s.state == net::kItemHidden;
+		ic->heldBy = hidden ? uint16_t(0) : s.heldBy;
+		ic->container = hidden && s.heldBy < im.containers.size() ? int(s.heldBy) : -1;
 		physics::Body &body = *im.BodyOf(im.items, s.id);
 		body.center = s.position;
-		body.velocity = {};
-		// Un objet tenu ne gêne pas le robot prédit qui le porte.
+		body.velocity = s.state == net::kItemWorld ? s.velocity : FVector3{};
+		// Un objet tenu, rangé ou caché ne gêne pas le robot prédit qui le porte.
 		body.enabled = s.state == net::kItemWorld;
 	}
 
@@ -206,7 +224,22 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		body.center = s.position + FVector3{0.f, body.half.y, 0.f};
 	}
 
+	for (const net::FixtureState &f : snapshot.fixtures)
+		im.MirrorProp(f.id, f.position, f.turn, f.state != 0, f.holder);
+
+	for (ContainerState &c : im.containers) {
+		c.opening = false;
+		c.goal = 0.f;
+	}
 	for (const net::ObjectState &o : snapshot.objects) {
+		if ((o.id & kContainerObjectBase) != 0) {
+			const size_t index = size_t(o.id & uint16_t(~kContainerObjectBase));
+			if (index < im.containers.size()) {
+				im.containers[index].opening = o.state != 0;
+				im.containers[index].goal = float(o.progress) / 255.f;
+			}
+			continue;
+		}
 		for (size_t i = 0; i < im.doors.size(); ++i)
 			if (im.level.doors[i].id == o.id) {
 				const float open = float(o.progress) / 255.f;
@@ -229,11 +262,12 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			continue;
 		im.lastSerial = e.serial;
 		SimEvent ev;
-		ev.type = SimEvent::Type(std::min<uint8_t>(e.type, uint8_t(SimEvent::Type::MissionEnd)));
+		ev.type = SimEvent::Type(std::min<uint8_t>(e.type, uint8_t(SimEvent::Type::Count) - 1));
 		ev.player = e.player;
 		ev.subject = e.subject;
 		ev.kind = e.kind;
 		ev.detail = e.detail;
+		ev.surface = e.surface;
 		ev.position = e.position;
 		ev.intensity = e.intensity;
 		ev.value = e.value;
@@ -241,7 +275,7 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		im.events.push_back(ev);
 		// Rejoué dans le champ acoustique : jauge et indicateur de menace vivent aussi chez le client.
 		using T = SimEvent::Type;
-		const bool creature = ev.type == T::Growl || ev.type == T::Scream || ev.type == T::Alert || ev.type == T::Swing || (ev.type == T::Footstep && ev.player == 0);
+		const bool creature = ev.type == T::Growl || ((ev.type == T::DoorStuck || ev.type == T::PropKnock) && ev.player == 0) || ev.type == T::Scream || ev.type == T::Alert || ev.type == T::Swing || (ev.type == T::Footstep && ev.player == 0);
 		if (ev.intensity > 30.f)
 			im.MakeNoise(creature ? audio::NoiseSourceKind::Enemy : audio::NoiseSourceKind::Other, ev.position, ev.intensity, 0.4f, 6000.f, creature ? uint16_t(0) : ev.player);
 	}

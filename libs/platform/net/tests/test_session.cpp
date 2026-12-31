@@ -125,6 +125,7 @@ GameSnapshot MakeSnapshot(uint32_t sequence, uint64_t timeMs) {
 	enemy.alert = 0.6f;
 	snap.enemies.push_back(enemy);
 	snap.objects.push_back({12, 1, 128});
+	snap.fixtures.push_back({301, {4.f, 0.f, -2.5f}, 3, 1, 2});
 	WorldEvent scream;
 	scream.serial = 77;
 	scream.type = 9;
@@ -165,6 +166,11 @@ TEST(Snapshot, SerializationRoundTripAndValidation) {
 	CHECK_EQ(back->mission.difficulty, uint8_t(2));
 	ASSERT_EQ(back->objects.size(), size_t(1));
 	CHECK_EQ(back->objects[0].progress, uint8_t(128));
+	ASSERT_EQ(back->fixtures.size(), size_t(1));
+	CHECK_EQ(back->fixtures[0].id, uint16_t(301));
+	CHECK_NEAR(back->fixtures[0].position.z, -2.5f, 1e-5f);
+	CHECK_EQ(back->fixtures[0].turn, uint8_t(3));
+	CHECK_EQ(back->fixtures[0].holder, uint16_t(2));
 	ASSERT_EQ(back->events.size(), size_t(1));
 	CHECK_EQ(back->events[0].serial, uint32_t(77));
 	CHECK_NEAR(back->events[0].intensity, 96.f, 1e-5f);
