@@ -26,7 +26,15 @@ enum class PropKind : uint8_t {
 	TrashBin, Crate, Pallet, Barrel, Turbine, Generator, ControlPanel, ElectricCabinet, Tank, Pump,
 	LabBench, ServerRack, CryoPod, Pedestal, Showcase, StoneStatue, WallPainting, Workbench, Basin, PipeRack,
 	Toilet, Sink, Television, Debris, CeilingLamp, ExitSign, HangingCables, Vines, BoardedWindow, Truck,
-	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, ToolLocker, ToolCabinet, TVStand, ConferenceTable, Wheelchair, Nightstand, Count,
+	Cart, ShoppingCart, Column, WallPipe, Kiosk, Dresser, CardboardBox, ToolLocker, ToolCabinet, TVStand, ConferenceTable, Wheelchair, Nightstand,
+	StreetLamp, PhoneBooth,
+	Chandelier, Rug, CandleSconce, Cobweb, Fireplace, ArmorStand, Piano, GlobeStand, HayBale, MilkCan, SchoolDesk, BulletinBoard, FireExtinguisher, Tapestry, Curtain,
+	// Quarante meubles et éléments décoratifs uniques répartis sur les quatorze cartes.
+	IndustrialFan, ToolBoard, WarningBeacon, CableReel, BarrelShelf, HookChain, GaugePanel, SteelDrum, MannequinBust, ClothesRackCurved,
+	CashRegister, PaddedPanel, NeonSign, FloorLamp, WallClock, PottedFern, Radiator, VanityTable, MirrorOrnate, CoatRack,
+	CarpetRunner, WaterCooler, FilingCart, Whiteboard, MedicineCabinet, VelvetRope, MarblePlinth, PortraitGrim, StoneAngel, RoyalBanner,
+	CoatOfArms, Sarcophagus, IronChandelier, FireplaceTools, MilkChurnRack, PitchforkStand, FeedTrough, Scarecrow, Chalkboard, AnatomyPoster,
+	Count,
 };
 
 struct PropDefinition {

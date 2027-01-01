@@ -19,6 +19,8 @@ namespace {
 constexpr std::array<const char *, size_t(RoomKind::Count)> kRoomNames = {
 	"bay", "corridor", "stairs", "atrium", "office", "open_space", "meeting", "archive", "server", "reception", "living", "bedroom", "kitchen", "bathroom",
 	"shop", "clothing", "grocery", "storage", "cafe", "gallery", "exhibit", "turbine", "control", "electrical", "workshop", "lab", "cryo", "filter", "pumps", "chemical", "lift",
+	"tall_grass", "parking", "road", "moat", "barn", "lecture", "library", "dorm",
+	"crypt", "chapel", "cell", "ward", "morgue",
 };
 
 constexpr float kClearance = 0.28f; ///< marge entre un mur et l'axe d'une créature
@@ -163,13 +165,54 @@ FloorKind FloorOf(Surface surface) noexcept {
 	case Surface::MetalPlate:
 	case Surface::MetalPanel:
 	case Surface::Steel: return FloorKind::Metal;
+	case Surface::Grass: return FloorKind::Carpet;
 	default: return FloorKind::Hard;
 	}
 }
 
+bool LevelData::HasOutdoor() const noexcept {
+	return std::ranges::any_of(rooms, [](const Room &r) { return r.outdoor; });
+}
+
+bool LevelData::InExtractionAt(const math::FVector3 &feet, size_t index, float margin) const noexcept {
+	const math::FVector3 c = ExtractionCenter(index), h = ExtractionHalf(index);
+	if (feet.y <= -1.f || feet.y >= 2.f + std::max(c.y, 0.f))
+		return false;
+	return std::abs(feet.x - c.x) <= h.x + margin && std::abs(feet.z - c.z) <= h.z + margin;
+}
+
 bool LevelData::InExtraction(const math::FVector3 &feet, float margin) const noexcept {
-	return std::abs(feet.x - extractionCenter.x) <= extractionHalf.x + margin && std::abs(feet.z - extractionCenter.z) <= extractionHalf.z + margin &&
-		   feet.y > -1.f && feet.y < 2.f;
+	if (InExtractionAt(feet, 0, margin))
+		return true;
+	for (size_t i = 0; i < extraExtractions.size(); ++i)
+		if (extraExtractions[i].safe && InExtractionAt(feet, i + 1, margin))
+			return true;
+	return false;
+}
+
+bool LevelData::InAnyExtraction(const math::FVector3 &feet, float margin) const noexcept {
+	for (size_t i = 0; i < ExtractionPointCount(); ++i)
+		if (InExtractionAt(feet, i, margin))
+			return true;
+	return false;
+}
+
+math::FVector3 LevelData::ExtractionCenter(size_t index) const noexcept {
+	if (index == 0 || index > extraExtractions.size())
+		return extractionCenter;
+	return extraExtractions[index - 1].center;
+}
+
+math::FVector3 LevelData::ExtractionHalf(size_t index) const noexcept {
+	if (index == 0 || index > extraExtractions.size())
+		return extractionHalf;
+	return extraExtractions[index - 1].half;
+}
+
+math::FVector3 LevelData::ExtractionConsole(size_t index) const noexcept {
+	if (index == 0 || index > extraExtractions.size())
+		return console;
+	return extraExtractions[index - 1].console;
 }
 
 int LevelData::RoomAt(const math::FVector3 &p) const noexcept {
@@ -634,11 +677,19 @@ LevelData LoadFacilityLevel(const std::string &path, std::string *error) {
 	return level;
 }
 
-LevelData MakeLevel(MapId map, uint64_t seed) {
+LevelData MakeLevel(MapId map, uint64_t seed, MapSize size, int campaignLevel, int rounds) {
 	if (map != MapId::Facility)
-		return AssembleBuilding(map, seed);
+		return AssembleBuilding(map, seed, size, campaignLevel, rounds);
 	LevelData level = LoadFacilityLevel(ResolveAsset("world/facility.json").string());
 	level.seed = seed;
+	level.mapSize = size;
+	level.night = true;
+	DecorateUnique(level, map, seed); // le dépôt dessiné reçoit aussi ses décors signature
+	IndexProps(level);
+	if (campaignLevel > 0) {
+		// Le dépôt dessiné garde son plan, mais la progression étend son nombre d'objets.
+		level.extraExtractions.clear();
+	}
 	return level;
 }
 

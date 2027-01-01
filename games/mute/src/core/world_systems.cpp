@@ -21,6 +21,7 @@ void MissionSimulation::Impl::BuildSystems() {
 	lift = {};
 	water = {};
 	platform = {};
+	extraPlatforms.assign(level.extraExtractions.size(), {});
 	if (level.elevator) {
 		const Elevator &e = *level.elevator;
 		field.SetSurfaceLoss(kLiftUser, 14.f);
@@ -60,8 +61,10 @@ std::array<HudState::Reach, 2> MissionSimulation::Impl::ToolsFor(uint16_t player
 	const FVector3 feet = Of<TransformC>(players, playerId)->position;
 	for (size_t i = 0; i < 2; ++i) {
 		const ItemKind kind = system.tools[i];
-		const auto carries = [&](const PlayerC &o) { return std::ranges::any_of(o.tools, [&](uint16_t id) { return fits(id, kind); }); };
-		if (fits(p->tools[p->slot], kind)) {
+		const auto carries = [&](const PlayerC &o) {
+			return fits(o.hand, kind) || std::ranges::any_of(o.tools, [&](uint16_t id) { return fits(id, kind); });
+		};
+		if (fits(p->hand, kind)) {
 			out[i] = Reach::Hand;
 		} else if (carries(*p)) {
 			out[i] = Reach::Pocket;
@@ -127,29 +130,37 @@ void MissionSimulation::Impl::WearTools(uint16_t playerId, const RepairSystem &s
 	const FVector3 feet = Of<TransformC>(players, playerId)->position;
 	for (const ItemKind kind : system.tools) {
 		PlayerC *owner = nullptr;
-		size_t pocket = 0;
+		int pocket = -2; // -1 : en main, >= 0 : emplacement
 		float best = 1e9f;
 		Each<PlayerC>(players, [&](uint16_t id, TransformC &t, physics::Body &, PlayerC &o) {
 			const float d = id == playerId ? 0.f : t.position.Distance(feet);
 			if (d >= kPartnerRange || o.health <= 0.f || o.nook >= 0)
 				return;
+			if (const ItemC *ic = Of<ItemC>(items, o.hand); ic && ic->kind == kind && ic->integrity > 0.f && d < best) {
+				best = d;
+				owner = &o;
+				pocket = -1;
+			}
 			for (size_t i = 0; i < o.tools.size(); ++i)
-				if (const ItemC *ic = Of<ItemC>(items, o.tools[i]); ic && ic->kind == kind && ic->integrity > 0.f && d + (i == o.slot ? 0.f : 0.01f) < best) {
-					best = d + (i == o.slot ? 0.f : 0.01f);
+				if (const ItemC *ic = Of<ItemC>(items, o.tools[i]); ic && ic->kind == kind && ic->integrity > 0.f && d + 0.01f < best) {
+					best = d + 0.01f;
 					owner = &o;
-					pocket = i;
+					pocket = int(i);
 				}
 		});
-		if (!owner)
+		if (!owner || pocket < -1)
 			continue;
-		const uint16_t id = owner->tools[pocket];
+		const uint16_t id = pocket < 0 ? owner->hand : owner->tools[size_t(pocket)];
 		ItemC &tool = *Of<ItemC>(items, id);
 		tool.integrity -= 100.f / float(std::max(1, ToolUses(kind)));
 		if (tool.integrity > 0.5f)
 			continue;
 		tool.integrity = 0.f;
 		if (Consumable(kind)) {
-			owner->tools[pocket] = 0;
+			if (pocket < 0)
+				owner->hand = 0;
+			else
+				owner->tools[size_t(pocket)] = 0;
 			tool.state = net::kItemBroken;
 			tool.heldBy = 0;
 		}
@@ -344,6 +355,10 @@ void MissionSimulation::Impl::AimAtMachines(uint16_t playerId, const FVector3 &e
 	};
 	const auto button = [&](Aim::Kind kind, uint16_t id, const FVector3 &at, const FVector3 &half) { offer(kind, id, RayBox(eye, dir, at - half, at + half)); };
 	button(Aim::Kind::Button, 0, level.console + FVector3{0.f, 0.95f, 0.f}, {0.24f, 0.22f, 0.24f});
+	for (size_t i = 0; i < level.extraExtractions.size(); ++i)
+		button(Aim::Kind::Button, uint16_t(i + 1), level.extraExtractions[i].console + FVector3{0.f, 0.95f, 0.f}, {0.24f, 0.22f, 0.24f});
+	if (level.trapButton)
+		button(Aim::Kind::FireAlarm, 0, level.trapButton->position, level.trapButton->half);
 	if (level.elevator)
 		for (int i = 0; i < 3; ++i)
 			button(Aim::Kind::Lift, uint16_t(i), level.elevator->Panel(i, LiftFloor().y), {0.2f, 0.24f, 0.2f});
@@ -363,7 +378,7 @@ void MissionSimulation::Impl::AimAtMachines(uint16_t playerId, const FVector3 &e
 			best = {Aim::Kind::System, uint16_t(i), d};
 	}
 	const PlayerC &p = *Of<PlayerC>(players, playerId);
-	if (p.tools[p.slot] != 0)
+	if (p.hand != 0)
 		Each<PlayerC>(players, [&](uint16_t id, const TransformC &, const physics::Body &body, const PlayerC &o) {
 			if (id != playerId && o.health > 0.f && o.seat == 0 && o.nook < 0)
 				offer(Aim::Kind::Partner, id, RayBox(eye, dir, body.center - body.half - FVector3{0.08f, 0.f, 0.08f}, body.center + body.half + FVector3{0.08f, 0.1f, 0.08f}));

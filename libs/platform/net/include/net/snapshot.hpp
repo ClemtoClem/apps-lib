@@ -20,9 +20,9 @@
 
 namespace net {
 
-inline constexpr uint16_t kProtocolVersion = 7;
+inline constexpr uint16_t kProtocolVersion = 11;
 inline constexpr size_t kMaxPlayersInSnapshot = 16;
-inline constexpr size_t kMaxItemsInSnapshot = 256;
+inline constexpr size_t kMaxItemsInSnapshot = 512;
 inline constexpr size_t kMaxEnemiesInSnapshot = 64;
 inline constexpr size_t kMaxObjectsInSnapshot = 512;
 inline constexpr size_t kMaxFixturesInSnapshot = 256;
@@ -45,6 +45,7 @@ enum InputFlags : uint16_t {
 	kInputRotateY = 1u << 11, ///< T : quart de tour autour de Y (ou maintenu : rotation continue)
 	kInputRotateX = 1u << 12, ///< Maj+T : quart de tour autour de X
 	kInputRotateZ = 1u << 13, ///< Ctrl+T : quart de tour autour de Z
+	kInputSlotSelect = 1u << 14, ///< touche 1 à 4 : échange l'outil en main avec `slot`
 };
 
 enum PlayerFlags : uint8_t {
@@ -72,7 +73,7 @@ struct PlayerInput {
 	float yaw = 0.f;
 	float pitch = 0.f;
 	uint16_t flags = 0;
-	uint8_t slot = 0; ///< emplacement actif parmi ses poches
+	uint8_t slot = 0; ///< emplacement 1 à 4 sélectionné (avec `kInputSlotSelect`)
 
 	[[nodiscard]] bool Has(uint16_t flag) const noexcept { return (flags & flag) != 0; }
 };
@@ -87,8 +88,9 @@ struct PlayerState {
 	float health = 100.f;
 	float stamina = 100.f;
 	uint16_t heldItem = 0;
-	std::array<uint16_t, kPockets> pockets{}; ///< identifiants des objets portés sur soi, 0 : vide
-	uint8_t slot = 0;						   ///< emplacement actif
+	std::array<uint16_t, kPockets> pockets{}; ///< emplacements 1 à 4, 0 : vide
+	uint16_t hand = 0;						   ///< outil en main, 0 : main vide
+	uint8_t slot = 0;						   ///< dernier emplacement sélectionné
 	uint32_t carriedValue = 0;
 	uint32_t collectedValue = 0;
 	uint8_t flags = kPlayerAlive;
@@ -109,6 +111,7 @@ struct ItemState {
 	math::FQuaternion rotation{}; ///< orientation complète
 	uint8_t flags = 0;			  ///< `ItemFlags`
 	int16_t socketProp = -1;	  ///< meuble dont un emplacement porte l'objet, −1 sinon
+	uint8_t chestOpen = 0;		  ///< caisse à outils : ouverture du couvercle (0 … 255)
 };
 
 struct EnemyState {
@@ -158,6 +161,7 @@ struct WorldEvent {
 struct MissionState {
 	uint8_t phase = kPhaseLobby;
 	uint8_t map = 0;		///< lieu, défini par le jeu
+	uint8_t mapSize = 0;	///< taille choisie (petite, moyenne, grande)
 	uint8_t difficulty = 0;
 	uint32_t seed = 0;
 	uint32_t quota = 0;
@@ -172,6 +176,17 @@ struct MissionState {
 	uint32_t cartValue = 0;
 	float evacuation = 0.f; ///< progression du trajet aller, puis du départ, 0 … 1
 	float tension = 0.f;	///< pression ressentie, 0 … 1 (musique)
+	// ── Campagne, manches, exploration et radar ──────────────────────────────
+	uint8_t rounds = 1;        ///< nombre de manches de la mission (5 à 20 en campagne)
+	uint8_t round = 1;         ///< manche en cours (1 … rounds)
+	uint8_t campaignLevel = 0; ///< paliers de campagne accomplis (0 = première mission)
+	uint8_t lunarPhase = 0;    ///< cycle lunaire 0 … 7
+	uint8_t radar = 0;         ///< 1 : détecteur d'objets obtenu
+	uint8_t explored = 0;      ///< pourcentage de la carte explorée (0 … 100)
+	uint32_t totalObjects = 0; ///< objets de valeur générés sur la carte
+	uint32_t requiredObjects = 0; ///< objectif global : 80 % des objets
+	uint32_t roundTarget = 0;  ///< total cumulé d'objets à extraire pour la manche en cours
+	uint32_t roundValueTarget = 0; ///< total cumulé de valeur économique exigé pour la manche
 	std::vector<uint8_t> custom; ///< paramètres propres au jeu, opaques ici ; 255 octets au plus
 };
 

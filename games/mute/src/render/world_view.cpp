@@ -145,6 +145,7 @@ void WorldView::ReleaseLevel() {
 	m_flicker.clear();
 	m_presence.clear();
 	m_shards.clear();
+	m_chestLids.clear();
 	m_beams.clear();
 	m_rigs.Clear();
 }
@@ -171,7 +172,7 @@ void WorldView::BuildChunks(const LevelData &level, int quality) {
 		view.box.min.y -= 0.3f;
 		view.box.max.y += 0.4f;
 		view.storey = r.storey;
-		view.open = r.kind == RoomKind::Stairs || r.kind == RoomKind::Atrium || r.kind == RoomKind::Turbine || r.kind == RoomKind::Filter || r.kind == RoomKind::Lift;
+		view.open = r.outdoor || r.kind == RoomKind::Stairs || r.kind == RoomKind::Atrium || r.kind == RoomKind::Turbine || r.kind == RoomKind::Filter || r.kind == RoomKind::Lift;
 		m_rooms.push_back(std::move(view));
 		if (r.kind != RoomKind::Bay)
 			height = r.box.max.y - r.box.min.y;
@@ -287,6 +288,10 @@ void WorldView::PlaceProps(const LevelData &level) {
 				turn = turn * FMatrix4::Translation({-0.6f, 0.08f, 0.f}) * FMatrix4::Rotation({0.f, 0.f, 1.f}, -p.lean) * FMatrix4::Translation({0.6f, -0.08f, 0.f});
 			for (size_t i = 0; i < level.lights.size(); ++i)
 				if (level.lights[i].room == p.room && math::FVector3{level.lights[i].position.x - p.position.x, 0.f, level.lights[i].position.z - p.position.z}.Length() < 0.2f)
+					placed.lamp = int(i);
+		} else if (p.kind == PropKind::StreetLamp) {
+			for (size_t i = 0; i < level.lights.size(); ++i)
+				if (level.lights[i].room == p.room && level.lights[i].position.y > 3.5f && math::FVector3{level.lights[i].position.x - p.position.x, 0.f, level.lights[i].position.z - p.position.z}.Length() < 1.2f)
 					placed.lamp = int(i);
 		}
 		math::FVector3 scale{p.scale, p.scale, p.scale};
@@ -469,7 +474,11 @@ void WorldView::DrawAimedProp(const MissionSimulation &sim, uint16_t self) {
 	switch (aim.kind) {
 	case Aim::Kind::Prop: outline(level.props[aim.id]); break;
 	case Aim::Kind::System: outline(level.props[size_t(level.systems[aim.id].prop)]); break;
-	case Aim::Kind::Button: button(level.console + math::FVector3{0.f, 0.95f, 0.f}, {0.17f, 0.13f, 0.17f}); break;
+	case Aim::Kind::Button: button(level.ExtractionConsole(aim.id) + math::FVector3{0.f, 0.95f, 0.f}, {0.17f, 0.13f, 0.17f}); break;
+	case Aim::Kind::FireAlarm:
+		if (level.trapButton)
+			button(level.trapButton->position, {0.14f, 0.14f, 0.14f});
+		break;
 	case Aim::Kind::Lift:
 		if (const auto lift = sim.Lift())
 			button(lift->shaft->Panel(aim.id, lift->platform.y), {0.12f, 0.18f, 0.12f});
@@ -528,7 +537,7 @@ void WorldView::DrawCart(const MissionSimulation &sim, uint16_t self, float dt) 
 	DrawText(screen, std::to_string(int(std::lround(cart.weight))) + " / " + std::to_string(int(std::lround(cart.limit))) + " kg", -0.056f, 0.0082f, kWidth, cart.full ? 0xff3a28 : 0x7fe0a0);
 }
 
-void WorldView::DrawItems(const MissionSimulation &sim, uint16_t self) {
+void WorldView::DrawItems(const MissionSimulation &sim, uint16_t self, float dt) {
 	const Aim aim = self != 0 ? sim.AimOf(self) : Aim{};
 	for (const ItemView &item : sim.Items()) {
 		if (item.state == net::kItemExtracted || item.state == net::kItemBroken || item.state == net::kItemPocket || item.state == net::kItemPacked)
@@ -541,7 +550,20 @@ void WorldView::DrawItems(const MissionSimulation &sim, uint16_t self) {
 		const Model *model = m_models.Find(std::string("Loot_") + ItemDef(item.kind).id);
 		if (!model)
 			continue;
-		AddModel(*model, FMatrix4::Translation(item.visualCenter - math::FVector3{0.f, item.half.y, 0.f}) * Yaw(item.yaw), true, 0.6f);
+		const FMatrix4 base = FMatrix4::Translation(item.visualCenter - math::FVector3{0.f, item.half.y, 0.f}) * Yaw(item.yaw);
+		if (item.kind == ItemKind::ToolChest) {
+			float &lid = m_chestLids[item.id];
+			lid += (item.chestOpen - lid) * (1.f - std::exp(-14.f * dt));
+			const float eased = lid * lid * (3.f - 2.f * lid);
+			for (const ModelPart &part : model->parts) {
+				FMatrix4 at = base * FMatrix4::Translation(part.pivot);
+				if (part.name == "lid")
+					at = at * FMatrix4::Rotation({1.f, 0.f, 0.f}, 1.75f * eased);
+				AddPart(part, at, true, 0.6f);
+			}
+		} else {
+			AddModel(*model, base, true, 0.6f);
+		}
 		if (aim.kind == Aim::Kind::Item && aim.id == item.id && item.heldBy == 0)
 			m_renderer->WireBox({item.half * -1.06f, item.half * 1.06f}, FMatrix4::Translation(item.visualCenter) * Yaw(item.yaw), sdl3::LineStyle{232, 190, 96, 120, 1.5f, false});
 	}
@@ -574,14 +596,24 @@ void WorldView::DrawActors(const MissionSimulation &sim, uint16_t hidden, float 
 			const Rigs::Grip grip = m_rigs.DrawRobot(*robot, shown, busy, dt, [&](const ModelMesh &mesh, const FMatrix4 &world) {
 				Add(mesh, world, mesh.accent ? FVector4{c.x, c.y, c.z, 1.f} : kWhite, p.lamp && !p.downed);
 			});
-			// L'outil choisi en main, les autres à la ceinture.
-			for (size_t i = 0; i < p.tools.size(); ++i) {
-				const Model *tool = p.tools[i].id != 0 ? m_models.Find(std::string("Loot_") + ItemDef(p.tools[i].kind).id) : nullptr;
-				if (!tool)
-					continue;
+			// L'outil en main d'un côté, ceux rangés dans les emplacements 1 à 4 à la ceinture.
+			const auto belt = [&](const ToolView &tool, size_t i, float scale) {
+				const Model *model = tool.id != 0 ? m_models.Find(std::string("Loot_") + ItemDef(tool.kind).id) : nullptr;
+				if (!model)
+					return;
 				const float around = (float(i) - 1.5f) * 0.13f;
-				const bool inHand = i == p.slot && !busy && !p.downed;
-				AddModel(*tool, inHand ? grip.hand * Yaw(-kPi * 0.5f) : grip.belt * FMatrix4::Translation({around, 0.f, -0.17f}) * FMatrix4::Rotation({0.f, 0.f, 1.f}, kPi * 0.5f) * FMatrix4::Scale({0.8f, 0.8f, 0.8f}), true, 0.6f);
+				AddModel(*model, grip.belt * FMatrix4::Translation({around, 0.f, -0.17f}) * FMatrix4::Rotation({0.f, 0.f, 1.f}, kPi * 0.5f) * FMatrix4::Scale({scale, scale, scale}), true, 0.6f);
+			};
+			for (size_t i = 0; i < p.tools.size(); ++i)
+				belt(p.tools[i], i, 0.8f);
+			if (p.hand.id != 0) {
+				const Model *tool = m_models.Find(std::string("Loot_") + ItemDef(p.hand.kind).id);
+				if (tool) {
+					if (!busy && !p.downed)
+						AddModel(*tool, grip.hand * Yaw(-kPi * 0.5f), true, 0.6f);
+					else
+						belt(p.hand, 2, 0.72f);
+				}
 			}
 		}
 	for (const MonsterView &m : sim.Monsters())
@@ -764,7 +796,7 @@ void WorldView::Render(sdl3::GpuCommandBuffer &cmd, sdl3::RenderTarget3D &target
 	DrawPassages(sim);
 	DrawMachines(sim, dt);
 	DrawCart(sim, self, dt);
-	DrawItems(sim, self);
+	DrawItems(sim, self, dt);
 	DrawAimedProp(sim, self);
 	if (self != 0 && !settings.ownBody)
 		DrawOwnTool(sim, self, camera);

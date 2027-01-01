@@ -32,10 +32,14 @@ enum class SoundId : uint8_t {
 	Crack,
 	DoorCreakWood, DoorCreakSteel, DoorClose, DoorSlam, RubbleHit, RubbleFall,
 	// Créatures, dans l'ordre de `Species`.
-	GrowlListener, GrowlMoth, GrowlWatcher, GrowlCrawler, GrowlHowler, GrowlShade,
-	AlertListener, AlertMoth, AlertWatcher, AlertCrawler, AlertHowler, AlertShade,
-	PaceListener, PaceMoth, PaceWatcher, PaceCrawler, PaceHowler, PaceShade,
-	BreathListener, BreathMoth, BreathWatcher, BreathCrawler, BreathHowler, BreathShade, ///< boucles
+	GrowlListener, GrowlMoth, GrowlWatcher, GrowlCrawler, GrowlHowler, GrowlShade, GrowlSerpent,
+	GrowlSkeleton, GrowlDoll, GrowlReaper, GrowlFleshMass, GrowlBanshee, GrowlGargoyle, GrowlGhoul, GrowlSpectre, GrowlAnimatedArmor, GrowlZombie, GrowlFleshHead,
+	AlertListener, AlertMoth, AlertWatcher, AlertCrawler, AlertHowler, AlertShade, AlertSerpent,
+	AlertSkeleton, AlertDoll, AlertReaper, AlertFleshMass, AlertBanshee, AlertGargoyle, AlertGhoul, AlertSpectre, AlertAnimatedArmor, AlertZombie, AlertFleshHead,
+	PaceListener, PaceMoth, PaceWatcher, PaceCrawler, PaceHowler, PaceShade, PaceSerpent,
+	PaceSkeleton, PaceDoll, PaceReaper, PaceFleshMass, PaceBanshee, PaceGargoyle, PaceGhoul, PaceSpectre, PaceAnimatedArmor, PaceZombie, PaceFleshHead,
+	BreathListener, BreathMoth, BreathWatcher, BreathCrawler, BreathHowler, BreathShade, BreathSerpent,
+	BreathSkeleton, BreathDoll, BreathReaper, BreathFleshMass, BreathBanshee, BreathGargoyle, BreathGhoul, BreathSpectre, BreathAnimatedArmor, BreathZombie, BreathFleshHead, ///< boucles
 	Scream, Swing, Hit,
 	LampClick, Grab, Drop, Extract, Alarm, Downed, Revived, RadioOn, RadioOff,
 	UiMove, UiConfirm, UiDeny,
@@ -43,13 +47,15 @@ enum class SoundId : uint8_t {
 	FarGroan, FarBang, FarCreak, ///< vie lointaine du bâtiment
 	Rattle, ///< cahot : la caisse et son chargement tressautent
 	SlideGlass, SlideCeramic, SlideMetal, SlideElectronics, SlideWood, SlidePlastic, SlideFabric, SlideConcrete, SlidePaper,
-	PhoneTone, PhoneHangup,
+	PhoneTone, PhoneHangup, PhoneRing,
+	FireAlarm, Sprinkler, ///< alarme incendie et sprinklers (boucles)
 	// Meubles : ouverture puis fermeture, dans l'ordre de `FurnitureSound`.
 	CabinetOpenWood, CabinetOpenMetal, CabinetOpenGlass, FridgeOpen, DrawerOpenWood, DrawerOpenMetal,
 	CabinetShutWood, CabinetShutMetal, CabinetShutGlass, FridgeShut, DrawerShutWood, DrawerShutMetal,
 	// Installations : geste de réparation dans l'ordre de `SystemKind`, remise en marche, verrou, grille du monte-charge.
 	RepairHydraulic, RepairElectrical, RepairElectronic, PowerUp, Bolt, LiftGate,
 	PlatformStart, PlatformBeam, ///< plateforme du camion ; `PlatformBeam` : boucle
+	FleshBurst, ///< éclatement d'une tête de la masse de chair
 	Count,
 };
 

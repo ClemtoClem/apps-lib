@@ -284,6 +284,23 @@ bool MissionSimulation::Impl::SetPlugged(uint16_t itemId, bool plugged, uint16_t
 }
 
 void MissionSimulation::Impl::UpdateDevices(float dt) {
+	// Caisse à outils : le couvercle s'ouvre tant qu'un robot consulte son contenu.
+	Each<ItemC>(items, [&](uint16_t id, const TransformC &, const physics::Body &, ItemC &ic) {
+		if (ic.kind != ItemKind::ToolChest) {
+			ic.chestOpen = 0.f;
+			return;
+		}
+		bool open = false;
+		if (ic.state == net::kItemWorld || ic.state == net::kItemHeld)
+			Each<PlayerC>(players, [&](uint16_t, const TransformC &, const physics::Body &, const PlayerC &p) {
+				if (p.openChest == id && p.health > 0.f)
+					open = true;
+			});
+		const float target = open ? 1.f : 0.f;
+		const float speed = open ? 4.2f : 6.5f;
+		const float step = speed * dt;
+		ic.chestOpen = ic.chestOpen < target ? std::min(target, ic.chestOpen + step) : std::max(target, ic.chestOpen - step);
+	});
 	// Un téléviseur branché bourdonne discrètement : les créatures proches l'entendent.
 	Each<ItemC>(items, [&](uint16_t id, const TransformC &t, const physics::Body &body, ItemC &ic) {
 		if (ic.state != net::kItemWorld || !ic.plugged || !ic.powered)
@@ -574,5 +591,332 @@ std::optional<WheelchairView> MissionSimulation::Wheelchair(uint16_t prop) const
 	}
 	return v;
 }
+
+// ── Alarme incendie et cabines téléphoniques ─────────────────────────────────
+
+int MissionSimulation::Impl::PhoneIndex(uint16_t prop) const noexcept {
+	for (size_t i = 0; i < phones.size(); ++i)
+		if (phones[i].prop == prop)
+			return int(i);
+	return -1;
+}
+
+bool MissionSimulation::Impl::PhoneConnected(uint16_t playerId) const noexcept {
+	const PlayerC *p = Of<PlayerC>(players, playerId);
+	if (!p || p->nook < 0 || size_t(p->nook) >= containers.size())
+		return false;
+	if (Furniture(size_t(p->nook)).kind != PropKind::PhoneBooth)
+		return false;
+	const int index = PhoneIndex(containers[size_t(p->nook)].prop);
+	return index >= 0 && phones[size_t(index)].state == PhoneState::Connected;
+}
+
+void MissionSimulation::Impl::InitSpecial() {
+	phones.clear();
+	fireAlarm = {};
+	if (level.trapButton)
+		fireAlarm.position = level.trapButton->position;
+	for (const PhoneBoothSpawn &sp : level.phoneBooths)
+		if (sp.prop < level.props.size() && level.props[sp.prop].kind == PropKind::PhoneBooth)
+			phones.push_back(PhoneBoothState{sp.prop, sp.room});
+}
+
+void MissionSimulation::Impl::TriggerFireAlarm(uint16_t playerId) {
+	if (fireAlarm.active || !level.trapButton)
+		return;
+	fireAlarm.active = true;
+	fireAlarm.sprinklers = true;
+	fireAlarm.elapsed = 0.f;
+	fireAlarm.duration = 180.f;
+	fireAlarm.tick = 0.f;
+	fireAlarm.sprinklerTick = 0.f;
+	fireAlarm.position = level.trapButton->position;
+	MakeNoise(audio::NoiseSourceKind::Alarm, fireAlarm.position, 88.f, 2.2f, 4500.f, 0);
+	SimEvent &ev = Emit(SimEvent::Type::FireAlarm, fireAlarm.position, 86.f);
+	ev.player = playerId;
+	ev.value = fireAlarm.duration;
+}
+
+FireAlarmView MissionSimulation::Impl::FireAlarmViewOf() const noexcept {
+	FireAlarmView v;
+	v.position = level.trapButton ? level.trapButton->position : fireAlarm.position;
+	v.duration = fireAlarm.duration;
+	v.active = fireAlarm.active;
+	v.sprinklers = fireAlarm.active && fireAlarm.sprinklers;
+	v.elapsed = std::min(fireAlarm.elapsed, fireAlarm.duration);
+	v.remaining = fireAlarm.active ? std::max(0.f, fireAlarm.duration - fireAlarm.elapsed) : 0.f;
+	if (fireAlarm.active) {
+		const float t = std::clamp(fireAlarm.elapsed / std::max(1.f, fireAlarm.duration), 0.f, 1.f);
+		const float s = t * t * (3.f - 2.f * t);
+		v.volume = 1.f - s; // atténuation progressive
+		v.distortion = std::clamp(t * 1.15f, 0.f, 1.f); // déformation du buzzer 555
+	}
+	return v;
+}
+
+bool MissionSimulation::Impl::DialPhone(PhoneBoothState &from, PhoneBoothState &to) {
+	if (&from == &to || from.state != PhoneState::Idle || to.state != PhoneState::Idle)
+		return false;
+	from.state = PhoneState::Calling;
+	from.peer = to.prop;
+	from.timer = 0.f;
+	from.ringTimer = 0.f;
+	to.state = PhoneState::Ringing;
+	to.peer = from.prop;
+	to.timer = 0.f;
+	to.ringTimer = 0.1f;
+	const FVector3 atFrom = level.props[from.prop].position + FVector3{0.f, 1.4f, 0.f};
+	const FVector3 atTo = level.props[to.prop].position + FVector3{0.f, 1.4f, 0.f};
+	MakeNoise(audio::NoiseSourceKind::Other, atFrom, 34.f, 0.25f, 5000.f, 0);
+	SimEvent &call = Emit(SimEvent::Type::PhoneCall, atFrom, 38.f);
+	call.subject = from.prop;
+	call.value = float(to.prop);
+	SimEvent &ring = Emit(SimEvent::Type::PhoneRing, atTo, 74.f);
+	ring.subject = to.prop;
+	return true;
+}
+
+void MissionSimulation::Impl::HangupPhone(PhoneBoothState &booth, uint16_t player, bool quiet) {
+	if (booth.state == PhoneState::Idle)
+		return;
+	const uint16_t otherProp = booth.peer;
+	if (const int other = PhoneIndex(otherProp); other >= 0 && &phones[size_t(other)] != &booth) {
+		PhoneBoothState &peer = phones[size_t(other)];
+		if (peer.peer == booth.prop) {
+			peer.state = PhoneState::Idle;
+			peer.peer = 0xffff;
+			peer.timer = 0.f;
+			peer.ringTimer = 0.f;
+		}
+	}
+	booth.state = PhoneState::Idle;
+	booth.peer = 0xffff;
+	booth.timer = 0.f;
+	booth.ringTimer = 0.f;
+	if (!quiet) {
+		const FVector3 at = level.props[booth.prop].position + FVector3{0.f, 1.4f, 0.f};
+		SimEvent &ev = Emit(SimEvent::Type::PhoneHangup, at, 34.f);
+		ev.subject = booth.prop;
+		ev.player = player;
+	}
+}
+
+bool MissionSimulation::Impl::TogglePhone(uint16_t playerId, uint16_t targetProp) {
+	PlayerC *p = Of<PlayerC>(players, playerId);
+	if (!p || p->health <= 0.f || p->nook < 0 || size_t(p->nook) >= containers.size())
+		return false;
+	if (Furniture(size_t(p->nook)).kind != PropKind::PhoneBooth)
+		return false;
+	const uint16_t prop = containers[size_t(p->nook)].prop;
+	const int self = PhoneIndex(prop);
+	if (self < 0)
+		return false;
+	PhoneBoothState &booth = phones[size_t(self)];
+	if (booth.state == PhoneState::Ringing) {
+		const int peer = PhoneIndex(booth.peer);
+		booth.state = PhoneState::Connected;
+		booth.timer = 0.f;
+		booth.ringTimer = 0.f;
+		if (peer >= 0 && phones[size_t(peer)].peer == prop) {
+			phones[size_t(peer)].state = PhoneState::Connected;
+			phones[size_t(peer)].timer = 0.f;
+			phones[size_t(peer)].ringTimer = 0.f;
+		}
+		const FVector3 at = level.props[prop].position + FVector3{0.f, 1.4f, 0.f};
+		SimEvent &ev = Emit(SimEvent::Type::PhoneAnswer, at, 40.f);
+		ev.player = playerId;
+		ev.subject = prop;
+		return true;
+	}
+	if (booth.state == PhoneState::Calling || booth.state == PhoneState::Connected) {
+		HangupPhone(booth, playerId);
+		return true;
+	}
+	// Idle : appeler la cabine demandée, sinon la suivante libre.
+	int target = -1;
+	if (targetProp != 0xffff) {
+		target = PhoneIndex(targetProp);
+		if (target == self)
+			target = -1;
+	} else if (phones.size() > 1) {
+		for (size_t step = 1; step < phones.size(); ++step) {
+			const int k = int((size_t(self) + step) % phones.size());
+			if (k != self && phones[size_t(k)].state == PhoneState::Idle) {
+				target = k;
+				break;
+			}
+		}
+	}
+	if (target < 0 || phones[size_t(target)].state != PhoneState::Idle) {
+		const FVector3 at = level.props[prop].position + FVector3{0.f, 1.4f, 0.f};
+		SimEvent &ev = Emit(SimEvent::Type::PhoneBusy, at, 30.f);
+		ev.player = playerId;
+		ev.subject = prop;
+		return false;
+	}
+	return DialPhone(booth, phones[size_t(target)]);
+}
+
+void MissionSimulation::Impl::UpdateSpecial(float dt) {
+	if (fireAlarm.active) {
+		fireAlarm.elapsed += dt;
+		const float t = std::clamp(fireAlarm.elapsed / std::max(1.f, fireAlarm.duration), 0.f, 1.f);
+		const float s = t * t * (3.f - 2.f * t);
+		const float volume = 1.f - s;
+		const float distortion = std::clamp(t * 1.15f, 0.f, 1.f);
+		if ((fireAlarm.tick -= dt) <= 0.f) {
+			fireAlarm.tick = 0.85f;
+			MakeNoise(audio::NoiseSourceKind::Alarm, fireAlarm.position, 60.f + 28.f * volume, 1.1f, std::max(700.f, 5200.f - 3800.f * distortion), 0);
+		}
+		if ((fireAlarm.sprinklerTick -= dt) <= 0.f) {
+			fireAlarm.sprinklerTick = 1.3f;
+			MakeNoise(audio::NoiseSourceKind::Machine, fireAlarm.position, 48.f, 1.5f, 6500.f, 0);
+		}
+		if (fireAlarm.elapsed >= fireAlarm.duration) {
+			fireAlarm.active = false;
+			fireAlarm.sprinklers = false;
+			Emit(SimEvent::Type::FireAlarmEnd, fireAlarm.position, 40.f);
+		}
+	}
+	for (size_t i = 0; i < phones.size(); ++i) {
+		PhoneBoothState &booth = phones[i];
+		if (booth.state == PhoneState::Idle)
+			continue;
+		const int container = ContainerAt(int(booth.prop), 0);
+		const uint16_t occupant = container >= 0 ? Sitter(size_t(container)) : uint16_t(0);
+		const int peer = PhoneIndex(booth.peer);
+		if (booth.state == PhoneState::Calling) {
+			booth.timer += dt;
+			if (occupant == 0 || peer < 0 || phones[size_t(peer)].state == PhoneState::Idle || booth.timer > 35.f) {
+				HangupPhone(booth, 0, true);
+				continue;
+			}
+		} else if (booth.state == PhoneState::Ringing) {
+			booth.timer += dt;
+			if ((booth.ringTimer -= dt) <= 0.f) {
+				booth.ringTimer = 1.6f;
+				const FVector3 at = level.props[booth.prop].position + FVector3{0.f, 1.5f, 0.f};
+				MakeNoise(audio::NoiseSourceKind::Other, at, 86.f, 1.35f, 4200.f, 0); // la sonnerie attire les créatures
+			}
+			if (peer < 0 || phones[size_t(peer)].state == PhoneState::Idle || booth.timer > 35.f) {
+				HangupPhone(booth, 0, true);
+				continue;
+			}
+		} else if (booth.state == PhoneState::Connected) {
+			booth.timer += dt;
+			if (occupant == 0 || peer < 0 || phones[size_t(peer)].state != PhoneState::Connected) {
+				HangupPhone(booth, 0, true);
+				continue;
+			}
+		}
+	}
+}
+
+std::vector<PhoneBoothView> MissionSimulation::PhoneBooths() const {
+	std::vector<PhoneBoothView> out;
+	const Impl &im = *m_impl;
+	for (const PhoneBoothState &p : im.phones) {
+		PhoneBoothView v;
+		v.prop = p.prop;
+		v.room = p.room;
+		v.position = im.level.props[p.prop].position;
+		v.state = p.state;
+		v.peer = p.peer;
+		v.timer = p.timer;
+		if (const int c = im.ContainerAt(int(p.prop), 0); c >= 0) {
+			v.occupied = im.Sitter(size_t(c)) != 0;
+			v.doorOpen = im.containers[size_t(c)].open > 0.1f;
+		}
+		out.push_back(v);
+	}
+	return out;
+}
+
+std::optional<PhoneBoothView> MissionSimulation::PhoneBooth(uint16_t prop) const {
+	for (const PhoneBoothView &v : PhoneBooths())
+		if (v.prop == prop)
+			return v;
+	return std::nullopt;
+}
+
+bool MissionSimulation::UsePhoneBooth(uint16_t playerId, uint16_t targetProp) { return m_impl->TogglePhone(playerId, targetProp); }
+
+bool MissionSimulation::CallPhoneBooth(uint16_t playerId, uint16_t boothProp, uint16_t targetProp) {
+	Impl &im = *m_impl;
+	PlayerC *p = im.Of<PlayerC>(im.players, playerId);
+	if (!p || p->health <= 0.f)
+		return false;
+	const int self = im.PhoneIndex(boothProp);
+	if (self < 0 || im.phones[size_t(self)].state != PhoneState::Idle)
+		return false;
+	if (p->nook >= 0 && size_t(p->nook) < im.containers.size() && im.containers[size_t(p->nook)].prop == boothProp) {
+		const int target = targetProp == 0xffff ? -1 : im.PhoneIndex(targetProp);
+		if (targetProp == 0xffff)
+			return im.TogglePhone(playerId, 0xffff);
+		if (target < 0 || target == self || im.phones[size_t(target)].state != PhoneState::Idle) {
+			SimEvent &ev = im.Emit(SimEvent::Type::PhoneBusy, im.level.props[boothProp].position + FVector3{0.f, 1.4f, 0.f}, 30.f);
+			ev.player = playerId;
+			ev.subject = boothProp;
+			return false;
+		}
+		return im.DialPhone(im.phones[size_t(self)], im.phones[size_t(target)]);
+	}
+	const TransformC *t = im.Of<TransformC>(im.players, playerId);
+	if (!t || FlatDistance(t->position, im.level.props[boothProp].position) > 3.f)
+		return false;
+	int target = targetProp == 0xffff ? -1 : im.PhoneIndex(targetProp);
+	if (target < 0) {
+		for (size_t step = 1; step < im.phones.size(); ++step) {
+			const int k = int((size_t(self) + step) % im.phones.size());
+			if (k != self && im.phones[size_t(k)].state == PhoneState::Idle) {
+				target = k;
+				break;
+			}
+		}
+	}
+	if (target < 0 || target == self || im.phones[size_t(target)].state != PhoneState::Idle)
+		return false;
+	return im.DialPhone(im.phones[size_t(self)], im.phones[size_t(target)]);
+}
+
+bool MissionSimulation::HangupPhoneBooth(uint16_t playerId) {
+	Impl &im = *m_impl;
+	PlayerC *p = im.Of<PlayerC>(im.players, playerId);
+	if (!p || p->nook < 0 || size_t(p->nook) >= im.containers.size() || im.Furniture(size_t(p->nook)).kind != PropKind::PhoneBooth)
+		return false;
+	const int index = im.PhoneIndex(im.containers[size_t(p->nook)].prop);
+	if (index < 0 || im.phones[size_t(index)].state == PhoneState::Idle)
+		return false;
+	im.HangupPhone(im.phones[size_t(index)], playerId);
+	return true;
+}
+
+bool MissionSimulation::OnPhone(uint16_t playerId) const noexcept { return m_impl->PhoneConnected(playerId); }
+
+uint16_t MissionSimulation::PhonePartner(uint16_t playerId) const noexcept {
+	const Impl &im = *m_impl;
+	const PlayerC *p = im.Of<PlayerC>(im.players, playerId);
+	if (!p || p->nook < 0 || size_t(p->nook) >= im.containers.size() || im.Furniture(size_t(p->nook)).kind != PropKind::PhoneBooth)
+		return 0;
+	const int self = im.PhoneIndex(im.containers[size_t(p->nook)].prop);
+	if (self < 0 || im.phones[size_t(self)].state != PhoneState::Connected)
+		return 0;
+	const int peer = im.PhoneIndex(im.phones[size_t(self)].peer);
+	if (peer < 0)
+		return 0;
+	const int container = im.ContainerAt(int(im.phones[size_t(peer)].prop), 0);
+	return container >= 0 ? im.Sitter(size_t(container)) : uint16_t(0);
+}
+
+bool MissionSimulation::TriggerFireAlarm(uint16_t playerId) {
+	if (m_impl->Client())
+		return false;
+	if (m_impl->fireAlarm.active || !m_impl->level.trapButton)
+		return false;
+	m_impl->TriggerFireAlarm(playerId);
+	return true;
+}
+
+FireAlarmView MissionSimulation::FireAlarm() const { return m_impl->FireAlarmViewOf(); }
 
 } // namespace mute

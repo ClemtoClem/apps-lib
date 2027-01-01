@@ -25,7 +25,7 @@
 namespace mute {
 
 /// Identifie MUTE et son protocole dans les annonces du réseau local.
-inline constexpr const char *kLanApp = "mute/8";
+inline constexpr const char *kLanApp = "mute/11";
 
 struct ChatLine {
 	uint16_t playerId = 0;
@@ -84,6 +84,10 @@ public:
 	[[nodiscard]] std::vector<SimEvent> TakeEvents();
 	[[nodiscard]] std::vector<VoicePlayback> TakeVoicePlayback();
 	[[nodiscard]] std::vector<ChatLine> TakeChat();
+	/// Sauvegarde serveur de la session en cours (mission, escouade, monde) pour la reprendre plus tard.
+	bool SaveSession(const std::string &path) const;
+	/// Restaure une session sauvegardée et la diffuse aux clients qui se reconnectent.
+	bool LoadSession(const std::string &path);
 
 private:
 	explicit HostRuntime(const HostRuntimeConfig &config);

@@ -15,7 +15,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr std::array<const char *, size_t(MapId::Count)> kMaps = {"facility", "mall", "apartments", "offices", "museum", "power_plant", "research", "water_works"};
+constexpr std::array<const char *, size_t(MapId::Count)> kMaps = {"facility", "mall", "apartments", "offices", "museum", "power_plant", "research", "water_works", "haunted_house", "castle", "farm", "university", "crypt", "asylum"};
+constexpr std::array<const char *, size_t(MapSize::Count)> kSizes = {"small", "medium", "large"};
 constexpr std::array<const char *, size_t(Difficulty::Count)> kDifficulties = {"calm", "standard", "hard", "nightmare", "custom"};
 
 template <typename E, size_t N> E FromName(const std::array<const char *, N> &names, std::string_view name, E fallback) noexcept {
@@ -29,6 +30,8 @@ template <typename E, size_t N> E FromName(const std::array<const char *, N> &na
 
 const char *MapName(MapId map) noexcept { return kMaps[std::min(size_t(map), kMaps.size() - 1)]; }
 MapId MapFromName(std::string_view name, MapId fallback) noexcept { return FromName(kMaps, name, fallback); }
+const char *MapSizeName(MapSize size) noexcept { return kSizes[std::min(size_t(size), kSizes.size() - 1)]; }
+MapSize MapSizeFromName(std::string_view name, MapSize fallback) noexcept { return FromName(kSizes, name, fallback); }
 const char *DifficultyName(Difficulty difficulty) noexcept { return kDifficulties[std::min(size_t(difficulty), kDifficulties.size() - 1)]; }
 Difficulty DifficultyFromName(std::string_view name, Difficulty fallback) noexcept { return FromName(kDifficulties, name, fallback); }
 

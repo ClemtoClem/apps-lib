@@ -26,6 +26,7 @@ constexpr float kStairLength = 9.f, kStairDepth = 5.f, kLanding = 1.5f;
 constexpr int kStairSteps = 18;
 constexpr float kShaftWidth = 3.5f, kShaftDepth = 3.f, kLiftGate = 1.8f;
 constexpr float kWaterLine = -0.9f; ///< eau du sous-sol, sous le rez-de-chaussée
+constexpr float RoundHalf(float v) noexcept { return std::round(v * 2.f) * 0.5f; }
 
 /// Rectangle au sol.
 struct Rect {
@@ -100,7 +101,7 @@ const Theme &ThemeOf(MapId map) {
 		 {Wear::Flooded, Wear::Burnt, Wear::Overgrown}, 0.32f, 0.42f, {0.95f, 0.98f, 0.9f}, 25, {I::Monitor, I::ServerDrive, I::ArchiveTape, I::SmallSafe}, 0.5f, 0.35f, 1.f},
 		{MapId::Museum, 2, 40.f, 13.f, 4.4f, 5.f, false, RK::Corridor, {S::Marble, S::PaintedWall, S::Plaster}, 9.f, 14.f, 0.3f, 0.6f, 0.65f,
 		 {RK::Gallery, RK::Exhibit, RK::Gallery, RK::Reception, RK::Storage, RK::Exhibit}, {RK::Gallery, RK::Exhibit, RK::Gallery, RK::Archive, RK::Workshop},
-		 {Wear::Overgrown, Wear::Flooded}, 0.3f, 0.3f, {1.f, 0.88f, 0.7f}, 24, {I::Painting, I::Statue, I::Vase, I::Jewels, I::Painting, I::Crystal}, 0.4f, 0.4f, 1.f},
+		 {Wear::Overgrown, Wear::Flooded}, 0.3f, 0.3f, {1.f, 0.88f, 0.7f}, 24, {I::Painting, I::Statue, I::Vase, I::Jewels, I::Painting, I::Crystal, I::Fossil, I::AntiqueKey}, 0.4f, 0.4f, 1.f},
 		{MapId::PowerPlant, 2, 40.f, 10.f, 4.6f, 12.f, true, RK::Turbine, {S::DarkConcrete, S::MetalPanel, S::Concrete}, 7.f, 11.f, 0.35f, 0.4f, 0.15f,
 		 {RK::Electrical, RK::Workshop, RK::Pumps, RK::Storage, RK::Control}, {RK::Control, RK::Electrical, RK::Office, RK::Workshop, RK::Archive},
 		 {Wear::Rust, Wear::Burnt, Wear::Rust}, 0.6f, 0.36f, {1.f, 0.78f, 0.5f}, 24, {I::ServerDrive, I::Toolbox, I::GoldBar, I::Safe}, 1.f, 0.45f, 0.4f},
@@ -110,6 +111,24 @@ const Theme &ThemeOf(MapId map) {
 		{MapId::WaterWorks, 2, 40.f, 10.f, 4.2f, 11.f, true, RK::Filter, {S::Concrete, S::Tiles, S::Concrete}, 7.f, 11.f, 0.35f, 0.4f, 0.15f,
 		 {RK::Pumps, RK::Chemical, RK::Workshop, RK::Pumps, RK::Storage}, {RK::Control, RK::Lab, RK::Pumps, RK::Office, RK::Electrical},
 		 {Wear::Flooded, Wear::Rust, Wear::Overgrown, Wear::Flooded}, 0.65f, 0.34f, {0.8f, 1.f, 0.92f}, 24, {I::Toolbox, I::Microscope, I::Specimen, I::SmallSafe}, 0.45f, 1.f, 0.4f},
+		{MapId::HauntedHouse, 2, 32.f, 9.f, 2.9f, 2.8f, false, RK::Corridor, {S::Parquet, S::Wallpaper, S::Plaster}, 5.f, 7.5f, 0.72f, 0.5f, 0.f,
+		 {RK::Living, RK::Bedroom, RK::Kitchen, RK::Storage, RK::Bathroom, RK::Archive}, {RK::Living, RK::Bedroom, RK::Bedroom, RK::Bathroom, RK::Storage, RK::Living},
+		 {Wear::Burnt, Wear::Overgrown, Wear::Flooded, Wear::Rust}, 0.5f, 0.18f, {1.f, 0.72f, 0.42f}, 26, {I::Painting, I::Vase, I::Clock, I::Jewels, I::BookPristine, I::Crystal, I::AntiqueKey, I::Lantern, I::WineBottle, I::Teapot}, 0.3f, 0.4f, 0.5f},
+		{MapId::Castle, 3, 44.f, 12.f, 4.4f, 6.f, false, RK::Corridor, {S::Marble, S::StoneBlock, S::Slate}, 7.f, 11.f, 0.4f, 0.5f, 0.3f,
+		 {RK::Gallery, RK::Exhibit, RK::Living, RK::Kitchen, RK::Storage, RK::Archive, RK::Workshop}, {RK::Gallery, RK::Exhibit, RK::Living, RK::Bedroom, RK::Storage, RK::Archive, RK::Office},
+		 {Wear::Overgrown, Wear::Rust, Wear::Burnt}, 0.35f, 0.2f, {1.f, 0.76f, 0.46f}, 30, {I::GoldBar, I::Jewels, I::Statue, I::Painting, I::Crystal, I::SmallSafe, I::AntiqueKey, I::WineBottle, I::Teapot, I::Lantern}, 0.4f, 0.3f, 0.7f},
+		{MapId::Farm, 2, 38.f, 11.f, 3.f, 3.2f, false, RK::Corridor, {S::Wood, S::Plaster, S::Concrete}, 6.f, 10.f, 0.55f, 0.45f, 0.15f,
+		 {RK::Barn, RK::Living, RK::Kitchen, RK::Storage, RK::Workshop, RK::Grocery, RK::Bathroom}, {RK::Living, RK::Bedroom, RK::Storage, RK::Archive, RK::Barn},
+		 {Wear::Overgrown, Wear::Rust, Wear::Flooded}, 0.5f, 0.22f, {1.f, 0.82f, 0.6f}, 28, {I::Toolbox, I::GoldBar, I::Jewels, I::Vase, I::Clock, I::Specimen, I::Lantern, I::WineBottle, I::Teapot}, 0.4f, 0.45f, 0.5f},
+		{MapId::University, 2, 48.f, 12.f, 3.3f, 5.f, false, RK::Corridor, {S::Linoleum, S::PaintedWall, S::CeilingPanel}, 6.5f, 11.f, 0.45f, 0.55f, 0.25f,
+		 {RK::Lecture, RK::Library, RK::Office, RK::Lab, RK::Meeting, RK::Cafe, RK::Reception, RK::Bathroom, RK::Storage}, {RK::Lecture, RK::Library, RK::Office, RK::Lab, RK::OpenSpace, RK::Archive, RK::Server, RK::Dorm},
+		 {Wear::Burnt, Wear::Flooded, Wear::Overgrown, Wear::Rust}, 0.32f, 0.38f, {0.82f, 0.9f, 1.f}, 34, {I::Monitor, I::ServerDrive, I::BookPristine, I::Microscope, I::ArchiveTape, I::StorageDisk, I::Crystal, I::Trophy, I::Fossil, I::Teapot}, 0.55f, 0.35f, 1.f},
+		{MapId::Crypt, 2, 42.f, 11.f, 3.8f, 4.2f, false, RK::Crypt, {S::Cobble, S::StoneBlock, S::Slate}, 6.5f, 10.5f, 0.4f, 0.55f, 0.3f,
+		 {RK::Crypt, RK::Crypt, RK::Chapel, RK::Archive, RK::Storage, RK::Workshop, RK::Exhibit}, {RK::Crypt, RK::Chapel, RK::Archive, RK::Exhibit, RK::Storage, RK::Living},
+		 {Wear::Overgrown, Wear::Rust, Wear::Flooded}, 0.42f, 0.14f, {1.f, 0.68f, 0.4f}, 28, {I::GoldBar, I::Jewels, I::AntiqueKey, I::Fossil, I::Statue, I::Teapot, I::Lantern, I::Crystal}, 0.35f, 0.35f, 0.6f},
+		{MapId::Asylum, 2, 46.f, 12.f, 3.2f, 3.f, false, RK::Corridor, {S::Tiles, S::PaintedWall, S::CeilingPanel}, 6.f, 10.5f, 0.5f, 0.55f, 0.15f,
+		 {RK::Cell, RK::Ward, RK::Morgue, RK::Bathroom, RK::Office, RK::Archive, RK::Lab, RK::Kitchen, RK::Storage}, {RK::Cell, RK::Ward, RK::Morgue, RK::Dorm, RK::Lab, RK::Office, RK::Archive, RK::Bathroom, RK::Storage},
+		 {Wear::Flooded, Wear::Burnt, Wear::Overgrown, Wear::Rust}, 0.42f, 0.24f, {0.84f, 0.93f, 1.f}, 30, {I::Trophy, I::Fossil, I::Microscope, I::Specimen, I::AntiqueKey, I::Lantern, I::Teapot, I::Clock, I::Crystal}, 0.5f, 0.35f, 0.8f},
 	};
 	for (const Theme &t : kThemes)
 		if (t.map == map)
@@ -120,6 +139,39 @@ const Theme &ThemeOf(MapId map) {
 /// Matières d'une pièce ; celles du lieu quand la fonction ne les impose pas.
 Finish FinishOf(RK kind, const Theme &theme) {
 	const S wall = theme.hallFinish.wall, ceiling = theme.hallFinish.ceiling;
+	if (theme.map == MapId::Castle) {
+		switch (kind) {
+		case RK::Gallery:
+		case RK::Exhibit:
+		case RK::Atrium:
+		case RK::Corridor: return {S::Marble, S::StoneBlock, S::Slate};
+		case RK::Living:
+		case RK::Bedroom: return {S::Parquet, S::StoneBlock, S::Plaster};
+		case RK::Archive: return {S::Wood, S::StoneBlock, S::Slate};
+		case RK::Workshop:
+		case RK::Storage: return {S::Concrete, S::StoneBlock, S::Concrete};
+		case RK::Kitchen: return {S::Tiles, S::Tiles, S::Plaster};
+		default: break;
+		}
+	} else if (theme.map == MapId::Farm && (kind == RK::Living || kind == RK::Bedroom || kind == RK::Archive)) {
+		return {S::Wood, kind == RK::Archive ? S::Wood : S::Plaster, S::Plaster};
+	} else if (theme.map == MapId::Crypt) {
+		switch (kind) {
+		case RK::Crypt:
+		case RK::Archive: return {S::Cobble, S::StoneBlock, S::Slate};
+		case RK::Chapel: return {S::Marble, S::StoneBlock, S::Slate};
+		case RK::Living:
+		case RK::Bedroom: return {S::Parquet, S::StoneBlock, S::Plaster};
+		default: break;
+		}
+	} else if (theme.map == MapId::Asylum) {
+		switch (kind) {
+		case RK::Cell: return {S::Tiles, S::PaintedWall, S::Plaster};
+		case RK::Ward: return {S::Linoleum, S::PaintedWall, S::CeilingPanel};
+		case RK::Morgue: return {S::WhiteTiles, S::Tiles, S::Plaster};
+		default: break;
+		}
+	}
 	switch (kind) {
 	case RK::Bay: return {S::DarkConcrete, S::MetalPanel, S::Concrete};
 	case RK::Stairs: return {S::Concrete, S::Concrete, S::Concrete};
@@ -147,6 +199,19 @@ Finish FinishOf(RK kind, const Theme &theme) {
 	case RK::Cryo:
 	case RK::Chemical: return {S::WhiteTiles, S::WhiteTiles, S::CeilingPanel};
 	case RK::Pumps: return {S::MetalPlate, S::Tiles, S::Concrete};
+	case RK::TallGrass: return {S::Concrete, S::Brick, S::Concrete};
+	case RK::Parking: return {S::DarkConcrete, S::Concrete, S::Concrete};
+	case RK::Road: return {S::DarkConcrete, S::Concrete, S::Concrete};
+	case RK::Moat: return {S::Concrete, S::Brick, S::Concrete};
+	case RK::Barn: return {S::Wood, S::Wood, S::Concrete};
+	case RK::Lecture: return {S::Parquet, S::PaintedWall, S::CeilingPanel};
+	case RK::Library: return {S::Parquet, S::Wallpaper, S::Plaster};
+	case RK::Dorm: return {S::Carpet, S::Wallpaper, S::Plaster};
+	case RK::Crypt: return {S::Cobble, S::StoneBlock, S::Slate};
+	case RK::Chapel: return {S::Marble, S::StoneBlock, S::Slate};
+	case RK::Cell: return {S::Tiles, S::PaintedWall, S::Plaster};
+	case RK::Ward: return {S::Linoleum, S::PaintedWall, S::CeilingPanel};
+	case RK::Morgue: return {S::WhiteTiles, S::Tiles, S::Plaster};
 	default: return {theme.hallFinish.floor, wall, ceiling};
 	}
 }
@@ -170,11 +235,93 @@ struct Flight {
 	bool rising = true; ///< monte vers +x
 };
 
+enum class DecorPlacement : uint8_t { Wall, Floor, Ceiling, Solid };
+struct UniqueDecorEntry {
+	PropKind kind;
+	DecorPlacement place;
+};
+
+const std::vector<UniqueDecorEntry> &UniqueDecorFor(MapId map) {
+	using P = PropKind;
+	using D = DecorPlacement;
+	static const std::vector<UniqueDecorEntry> kFacility = {{P::IndustrialFan, D::Wall}, {P::ToolBoard, D::Wall}, {P::WarningBeacon, D::Wall}, {P::CableReel, D::Floor}, {P::BarrelShelf, D::Wall}, {P::HookChain, D::Ceiling}};
+	static const std::vector<UniqueDecorEntry> kMall = {{P::MannequinBust, D::Floor}, {P::ClothesRackCurved, D::Floor}, {P::CashRegister, D::Floor}, {P::NeonSign, D::Wall}, {P::PottedFern, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kApartments = {{P::ClothesRackCurved, D::Floor}, {P::FloorLamp, D::Floor}, {P::WallClock, D::Wall}, {P::PottedFern, D::Floor}, {P::Radiator, D::Wall}, {P::VanityTable, D::Solid}, {P::MirrorOrnate, D::Wall}, {P::CoatRack, D::Solid}, {P::CarpetRunner, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kOffices = {{P::FloorLamp, D::Floor}, {P::WallClock, D::Wall}, {P::PottedFern, D::Floor}, {P::Radiator, D::Wall}, {P::WaterCooler, D::Solid}, {P::FilingCart, D::Solid}, {P::Whiteboard, D::Wall}};
+	static const std::vector<UniqueDecorEntry> kMuseum = {{P::VelvetRope, D::Floor}, {P::MarblePlinth, D::Solid}, {P::PortraitGrim, D::Wall}, {P::StoneAngel, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kPowerPlant = {{P::IndustrialFan, D::Wall}, {P::ToolBoard, D::Wall}, {P::WarningBeacon, D::Wall}, {P::BarrelShelf, D::Wall}, {P::GaugePanel, D::Wall}, {P::SteelDrum, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kResearch = {{P::ToolBoard, D::Wall}, {P::GaugePanel, D::Wall}, {P::MedicineCabinet, D::Wall}, {P::Whiteboard, D::Wall}, {P::Chalkboard, D::Wall}};
+	static const std::vector<UniqueDecorEntry> kWaterWorks = {{P::IndustrialFan, D::Wall}, {P::CableReel, D::Floor}, {P::HookChain, D::Ceiling}, {P::GaugePanel, D::Wall}, {P::SteelDrum, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kHaunted = {{P::FloorLamp, D::Floor}, {P::VanityTable, D::Solid}, {P::MirrorOrnate, D::Wall}, {P::CoatRack, D::Solid}, {P::PaddedPanel, D::Wall}, {P::PortraitGrim, D::Wall}, {P::StoneAngel, D::Floor}, {P::IronChandelier, D::Ceiling}, {P::FireplaceTools, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kCastle = {{P::MirrorOrnate, D::Wall}, {P::CarpetRunner, D::Floor}, {P::StoneAngel, D::Floor}, {P::RoyalBanner, D::Wall}, {P::CoatOfArms, D::Wall}, {P::Sarcophagus, D::Solid}, {P::IronChandelier, D::Ceiling}, {P::FireplaceTools, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kFarm = {{P::MilkChurnRack, D::Floor}, {P::PitchforkStand, D::Floor}, {P::FeedTrough, D::Solid}, {P::Scarecrow, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kUniversity = {{P::WallClock, D::Wall}, {P::CarpetRunner, D::Floor}, {P::FilingCart, D::Solid}, {P::Whiteboard, D::Wall}, {P::MarblePlinth, D::Solid}, {P::Chalkboard, D::Wall}, {P::AnatomyPoster, D::Wall}, {P::PottedFern, D::Floor}};
+	static const std::vector<UniqueDecorEntry> kCrypt = {{P::HookChain, D::Ceiling}, {P::StoneAngel, D::Floor}, {P::Sarcophagus, D::Solid}, {P::IronChandelier, D::Ceiling}, {P::PortraitGrim, D::Wall}};
+	static const std::vector<UniqueDecorEntry> kAsylum = {{P::PaddedPanel, D::Wall}, {P::MedicineCabinet, D::Wall}, {P::AnatomyPoster, D::Wall}, {P::WallClock, D::Wall}};
+	switch (map) {
+	case MapId::Mall: return kMall;
+	case MapId::Apartments: return kApartments;
+	case MapId::Offices: return kOffices;
+	case MapId::Museum: return kMuseum;
+	case MapId::PowerPlant: return kPowerPlant;
+	case MapId::Research: return kResearch;
+	case MapId::WaterWorks: return kWaterWorks;
+	case MapId::HauntedHouse: return kHaunted;
+	case MapId::Castle: return kCastle;
+	case MapId::Farm: return kFarm;
+	case MapId::University: return kUniversity;
+	case MapId::Crypt: return kCrypt;
+	case MapId::Asylum: return kAsylum;
+	default: return kFacility;
+	}
+}
+
+ItemKind NewCurioForMap(MapId map, Dice &dice) {
+	using I = ItemKind;
+	static const std::array<I, 20> kAll = {I::MarbleBust, I::VintageCamera, I::OilLamp, I::PocketWatch, I::SilverCandelabra, I::ShipModel, I::VinylRecord, I::GameCartridge, I::VHSTape, I::Typewriter,
+										   I::SewingMachine, I::PorcelainDoll, I::AlchemistFlask, I::BrassCompass, I::WarMedal, I::CeramicMask, I::FilmReel, I::SilverCutlery, I::ChessSet, I::Spyglass};
+	std::vector<I> pool;
+	const auto add = [&](std::initializer_list<I> list) { pool.insert(pool.end(), list); };
+	switch (map) {
+	case MapId::Castle: add({I::SilverCandelabra, I::PocketWatch, I::WarMedal, I::CeramicMask, I::BrassCompass, I::PorcelainDoll, I::MarbleBust}); break;
+	case MapId::HauntedHouse: add({I::PorcelainDoll, I::OilLamp, I::PocketWatch, I::VintageCamera, I::CeramicMask, I::MarbleBust}); break;
+	case MapId::Farm: add({I::OilLamp, I::BrassCompass, I::WarMedal, I::PocketWatch, I::ShipModel, I::ChessSet}); break;
+	case MapId::University: add({I::Typewriter, I::VintageCamera, I::VinylRecord, I::GameCartridge, I::Spyglass, I::BrassCompass, I::ChessSet, I::MarbleBust}); break;
+	case MapId::Crypt: add({I::SilverCandelabra, I::CeramicMask, I::WarMedal, I::PocketWatch, I::AlchemistFlask, I::BrassCompass, I::MarbleBust}); break;
+	case MapId::Asylum: add({I::PorcelainDoll, I::VintageCamera, I::AlchemistFlask, I::Typewriter, I::VHSTape, I::PocketWatch}); break;
+	case MapId::Museum: add({I::MarbleBust, I::CeramicMask, I::SilverCandelabra, I::PocketWatch, I::BrassCompass, I::Spyglass}); break;
+	case MapId::Mall: add({I::VinylRecord, I::VHSTape, I::GameCartridge, I::VintageCamera, I::SilverCutlery, I::PorcelainDoll}); break;
+	case MapId::Apartments: add({I::VinylRecord, I::VHSTape, I::VintageCamera, I::SewingMachine, I::PocketWatch, I::SilverCutlery, I::PorcelainDoll}); break;
+	case MapId::Offices: add({I::Typewriter, I::VintageCamera, I::PocketWatch, I::VHSTape, I::GameCartridge, I::SilverCutlery}); break;
+	case MapId::PowerPlant: add({I::AlchemistFlask, I::BrassCompass, I::FilmReel, I::OilLamp}); break;
+	case MapId::Research: add({I::AlchemistFlask, I::VintageCamera, I::FilmReel, I::BrassCompass, I::Spyglass}); break;
+	case MapId::WaterWorks: add({I::BrassCompass, I::OilLamp, I::FilmReel, I::AlchemistFlask}); break;
+	default: pool.assign(kAll.begin(), kAll.end()); break;
+	}
+	return pool.empty() ? kAll[size_t(dice.Int(0, int(kAll.size()) - 1))] : dice.Pick(pool);
+}
+
 class Builder {
 public:
-	Builder(MapId map, uint64_t seed) : m_theme(ThemeOf(map)), m_seed(seed), m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull), m_fate(seed * 7368787ull + uint64_t(map) * 15485863ull + 3ull) {
+	Builder(MapId map, uint64_t seed, MapSize size, int campaignLevel = 0, int rounds = 0)
+		: m_theme(ThemeOf(map)), m_size(size), m_campaignLevel(std::max(0, campaignLevel)), m_rounds(rounds), m_seed(seed),
+		  m_dice(seed * 1000003ull + uint64_t(map) * 7919ull + 17ull), m_fate(seed * 7368787ull + uint64_t(map) * 15485863ull + 3ull) {
 		m_level.map = map;
+		m_level.mapSize = size;
 		m_level.seed = seed;
+		m_level.night = true;
+		const float wide = size == MapSize::Medium ? 1.15f : size == MapSize::Large ? 1.3f : 1.f;
+		const float deep = size == MapSize::Medium ? 1.08f : size == MapSize::Large ? 1.15f : 1.f;
+		// La campagne étend les cartes horizontalement et verticalement à chaque palier.
+		const float growth = std::min(float(m_campaignLevel), 8.f);
+		m_theme.width = RoundHalf(m_theme.width * wide * (1.f + 0.055f * growth));
+		m_theme.wing = RoundHalf(m_theme.wing * deep * (1.f + 0.04f * growth));
+		m_theme.hall = std::max(m_theme.hall, RoundHalf(m_theme.hall * (size == MapSize::Medium ? 1.08f : size == MapSize::Large ? 1.15f : 1.f)));
+		m_theme.loot = int(std::round(float(m_theme.loot) * (size == MapSize::Medium ? 1.5f : size == MapSize::Large ? 2.1f : 1.f) * (1.f + 0.04f * growth)));
+		const int extra = size == MapSize::Medium ? 1 : size == MapSize::Large ? 2 : 0;
+		const int spread = size == MapSize::Medium ? 1 : size == MapSize::Large ? 1 : 0;
+		m_storeys = m_theme.storeys + extra + (spread > 0 ? int(seed % uint64_t(spread + 1)) : 0) + m_campaignLevel / 2;
+		m_theme.storeys = m_storeys;
 		m_pitch = m_theme.height + kSlab;
 	}
 
@@ -188,12 +335,20 @@ public:
 		Equip();
 		Furnish();
 		Truck();
+		DecorateUnique(m_level, m_level.map, m_seed);
 		Navigate();
+		if (m_level.map == MapId::University)
+			PlaceTrapButton();
+		ExtraExtractions();
 		Lights();
 		Decay();
 		Loot();
+		TopUpLoot();
 		Spawns();
 		Clutter();
+		for (size_t i = 0; i < m_level.props.size(); ++i)
+			if (m_level.props[i].kind == PK::PhoneBooth)
+				m_level.phoneBooths.push_back({uint16_t(i), m_level.props[i].room});
 		IndexProps(m_level);
 		return std::move(m_level);
 	}
@@ -214,7 +369,10 @@ private:
 		room.floor = f.floor;
 		room.wall = f.wall;
 		room.ceiling = f.ceiling;
-		if (kind != RK::Bay && kind != RK::Stairs && m_dice.Chance(m_theme.wearChance))
+		room.outdoor = IsOutdoorRoom(kind);
+		if (room.outdoor)
+			room.light = 0.1f;
+		if (!room.outdoor && kind != RK::Bay && kind != RK::Stairs && m_dice.Chance(m_theme.wearChance))
 			room.wear = m_dice.Pick(m_theme.wear);
 		if (storey > 0 && kind == m_theme.hallKind && m_theme.atrium && m_theme.map != MapId::Mall)
 			room.floor = S::MetalPlate; // passerelles au-dessus des machines
@@ -260,7 +418,7 @@ private:
 		m_bay = AddRoom(RK::Bay, 0, {-bay, middle - 5.f, 0.f, middle + 5.f});
 		const bool lift = m_fate.Chance(t.lift), flood = m_fate.Chance(t.flood);
 		m_stairs = {Rect{3.f, c1, 3.f + kStairLength, c1 + kStairDepth}, Rect{w - 4.f - kStairLength, c0 - kStairDepth, w - 4.f, c0}};
-		for (int s = 0; s < t.storeys; ++s) {
+		for (int s = 0; s < m_storeys; ++s) {
 			const int hall = AddRoom(t.hallKind, s, {0.f, c0, w, c1});
 			m_halls.push_back(hall);
 			std::vector<int> front;
@@ -302,6 +460,119 @@ private:
 				m_level.rooms[size_t(room)].wear = Wear::Flooded;
 				m_level.rooms[size_t(room)].steps = FloorKind::Water;
 			}
+		}
+		if (t.map == MapId::University)
+			PlanCampus();
+		else if (t.map == MapId::Castle)
+			PlanMoat();
+		else if (t.map == MapId::Farm)
+			PlanField(15.f);
+		else if (t.map == MapId::HauntedHouse)
+			PlanField(11.f);
+	}
+
+	int AddOutdoorRoom(RK kind, int storey, const Rect &r) {
+		Room room;
+		room.kind = kind;
+		room.storey = storey;
+		room.box = {{r.x0, Base(storey), r.z0}, {r.x1, Base(storey) + m_theme.height, r.z1}};
+		const Finish f = FinishOf(kind, m_theme);
+		room.floor = f.floor;
+		room.wall = f.wall;
+		room.ceiling = f.ceiling;
+		room.outdoor = true;
+		room.steps = FloorOf(room.floor);
+		room.light = 0.1f;
+		if (kind == RK::TallGrass) {
+			room.floor = S::Grass;
+			room.wear = Wear::None;
+			room.steps = FloorKind::Carpet;
+		} else if (kind == RK::Moat) {
+			room.floor = S::Cobble;
+			room.wear = Wear::None;
+			room.steps = FloorKind::Hard;
+		} else if (kind == RK::Road || kind == RK::Parking) {
+			room.floor = S::Asphalt;
+			room.steps = FloorKind::Hard;
+		}
+		m_level.rooms.push_back(room);
+		return int(m_level.rooms.size()) - 1;
+	}
+
+	/// Extérieur simple au nord du bâtiment (ferme, maison hantée).
+	void PlanField(float depth) {
+		const float s = m_size == MapSize::Medium ? 1.15f : m_size == MapSize::Large ? 1.35f : 1.f;
+		const float W = m_theme.width, D = m_theme.wing;
+		m_grass = AddOutdoorRoom(RK::TallGrass, 0, {-4.f, -D - RoundHalf(depth * s), W + 4.f, -D});
+	}
+
+	/// Université : campus extérieur avec herbe haute, parking, route et deux bâtiments annexes.
+	void PlanCampus() {
+		const float s = m_size == MapSize::Medium ? 1.18f : m_size == MapSize::Large ? 1.4f : 1.f;
+		const float W = m_theme.width, D = m_theme.wing;
+		const float yard = RoundHalf(16.f * s), strip = RoundHalf(8.f * s), parkW = RoundHalf(18.f * s), annexW = RoundHalf(16.f * s);
+		m_grass = AddOutdoorRoom(RK::TallGrass, 0, {-3.f, -D - yard, W + 3.f, -D});
+		m_parking = AddOutdoorRoom(RK::Parking, 0, {W + 3.f, -D - yard, W + 3.f + parkW, -D});
+		m_road = AddOutdoorRoom(RK::Road, 0, {-3.f, -D - yard - strip, W + 3.f + parkW, -D - yard});
+		// Bâtiment est (amphithéâtre et dortoir) : quatre salles.
+		const float ax0 = W + 3.f + parkW, ax1 = ax0 + annexW, az0 = -D - yard, az1 = -D;
+		const float axm = RoundHalf((ax0 + ax1) * 0.5f), azm = RoundHalf((az0 + az1) * 0.5f);
+		m_annexBuildings.push_back({
+			AddRoom(RK::Lecture, 0, {ax0, az0, axm, azm}),
+			AddRoom(RK::Lecture, 0, {axm, az0, ax1, azm}),
+			AddRoom(RK::Dorm, 0, {ax0, azm, axm, az1}),
+			AddRoom(RK::Dorm, 0, {axm, azm, ax1, az1}),
+		});
+		// Bâtiment ouest (bibliothèque et laboratoires) : quatre salles.
+		const float bx1 = -3.f, bx0 = bx1 - annexW, bz0 = -D - yard, bz1 = -D;
+		const float bxm = RoundHalf((bx0 + bx1) * 0.5f), bzm = RoundHalf((bz0 + bz1) * 0.5f);
+		m_annexBuildings.push_back({
+			AddRoom(RK::Library, 0, {bx0, bz0, bxm, bzm}),
+			AddRoom(RK::Library, 0, {bxm, bz0, bx1, bzm}),
+			AddRoom(RK::Lab, 0, {bx0, bzm, bxm, bz1}),
+			AddRoom(RK::Office, 0, {bxm, bzm, bx1, bz1}),
+		});
+	}
+
+	/// Château : douves asséchées au sud, accessibles depuis le rez-de-chaussée.
+	void PlanMoat() {
+		const float s = m_size == MapSize::Medium ? 1.2f : m_size == MapSize::Large ? 1.45f : 1.f;
+		const float W = m_theme.width, D = m_theme.wing;
+		m_moat = AddOutdoorRoom(RK::Moat, 0, {-4.f, m_theme.hall + D, W + 4.f, m_theme.hall + D + RoundHalf(14.f * s)});
+	}
+
+	/// Relie les annexes et les extérieurs au bâtiment principal.
+	void ConnectExtras() {
+		const auto outdoorIds = [&] {
+			std::vector<int> ids;
+			for (const int id : {m_grass, m_parking, m_road, m_moat})
+				if (id >= 0)
+					ids.push_back(id);
+			return ids;
+		}();
+		for (size_t i = 0; i < outdoorIds.size(); ++i)
+			for (size_t j = i + 1; j < outdoorIds.size(); ++j)
+				if (Shared(outdoorIds[i], outdoorIds[j]))
+					(void)Pierce(outdoorIds[i], outdoorIds[j], Gap::Arch, 2.4f);
+		for (const int out : outdoorIds) {
+			for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+				const Room &r = m_level.rooms[size_t(i)];
+				if (i == out || r.outdoor || r.storey != 0)
+					continue;
+				const float width = r.kind == RK::Stairs || r.kind == RK::Bay ? 1.8f : 3.f;
+				if (Shared(i, out) && Pierce(i, out, Gap::Arch, width))
+					break;
+			}
+		}
+		for (std::vector<int> &chain : m_annexBuildings) {
+			for (size_t i = 0; i < chain.size(); ++i)
+				for (size_t j = i + 1; j < chain.size(); ++j)
+					if (Shared(chain[i], chain[j]))
+						(void)Pierce(chain[i], chain[j], Gap::Door, kDoorWidth);
+			for (const int room : chain)
+				for (const int out : outdoorIds)
+					if (Shared(room, out) && Pierce(room, out, Gap::Door, kDoorWidth))
+						break;
 		}
 	}
 
@@ -376,7 +647,7 @@ private:
 		}
 		if (m_sunk >= 0)
 			(void)Pierce(m_sunk, m_basin, Gap::Door, kDoorWidth, m_stairs[1].x1 - 0.75f);
-		for (int s = 0; s < t.storeys; ++s) {
+		for (int s = 0; s < m_storeys; ++s) {
 			const int hall = m_halls[size_t(s)];
 			// Cages d'escalier : la porte donne sur le palier d'où part (ou arrive) la volée.
 			for (size_t k = 0; k < m_stairs.size(); ++k) {
@@ -396,12 +667,13 @@ private:
 		const int n = int(m_level.rooms.size());
 		for (int a = 0; a < n; ++a)
 			for (int b = a + 1; b < n; ++b) {
-				if (IsPassage(a) || IsPassage(b) || !Shared(a, b))
+				if (IsPassage(a) || IsPassage(b) || m_level.rooms[size_t(a)].outdoor || m_level.rooms[size_t(b)].outdoor || !Shared(a, b))
 					continue;
 				const bool behind = Shared(a, b)->alongX; // arrière-pièce : toujours une porte
 				if (behind || m_dice.Chance(t.links))
 					(void)Pierce(a, b, Gap::Door);
 			}
+		ConnectExtras();
 		// Toute pièce doit rejoindre le hall.
 		for (bool changed = true; changed;) {
 			changed = false;
@@ -442,11 +714,12 @@ private:
 
 	/// Bouche des passages par des gravats : quelques raccourcis, et une pièce au trésor par étage.
 	void Block() {
-		for (int s = 0; s < m_theme.storeys; ++s) {
+		for (int s = 0; s < m_storeys; ++s) {
 			std::vector<size_t> dead, loops;
 			for (size_t i = 0; i < m_openings.size(); ++i) {
 				const Opening &o = m_openings[i];
-				if (o.kind != Gap::Door || m_level.rooms[size_t(o.a)].storey != s || m_level.rooms[size_t(o.a)].kind == RK::Stairs)
+				if (o.kind != Gap::Door || m_level.rooms[size_t(o.a)].storey != s || m_level.rooms[size_t(o.a)].kind == RK::Stairs ||
+					m_level.rooms[size_t(o.a)].outdoor || m_level.rooms[size_t(o.b)].outdoor)
 					continue;
 				const std::vector<bool> open = Reached(int(i), false);
 				const auto lost = std::count(open.begin(), open.end(), false) - std::count(m_cut.begin(), m_cut.end(), true);
@@ -473,7 +746,7 @@ private:
 			return;
 		std::vector<std::pair<float, int>> order;
 		for (int i = 0; i < int(m_level.rooms.size()); ++i)
-			if (const Room &r = m_level.rooms[size_t(i)]; !IsPassage(i) && !r.treasure && r.storey >= 0 && r.Area() >= 14.f)
+			if (const Room &r = m_level.rooms[size_t(i)]; !IsPassage(i) && !r.treasure && !r.outdoor && r.storey >= 0 && r.Area() >= 14.f)
 				order.push_back({m_fate.Range(0.f, 6.f) - 3.f * float(r.storey) + 0.05f * r.Area() + 2.f * float(Doors(i)), i});
 		std::ranges::sort(order);
 		for (const auto &[score, room] : order) {
@@ -534,16 +807,44 @@ private:
 			const Room room = m_level.rooms[size_t(i)];
 			const Rect r = Floor(i);
 			const float y0 = room.box.min.y, y1 = y0 + m_pitch;
+			if (room.outdoor) {
+				(void)AddBox({r.x0, y0 - 0.2f, r.z0}, {r.x1, y0, r.z1}, room.floor, i);
+				continue;
+			}
 			const std::vector<Rect> below = HolesAt(room.storey), above = HolesAt(room.storey + 1);
 			for (const Rect &p : Cut(r, below))
 				(void)AddBox({p.x0, y0 - 0.2f, p.z0}, {p.x1, y0, p.z1}, room.floor, i);
-			if (room.kind != RK::Stairs || room.storey == m_theme.storeys - 1)
+			if (room.kind != RK::Stairs || room.storey == m_storeys - 1)
 				for (const Rect &p : Cut(r, above))
 					(void)AddBox({p.x0, room.box.max.y, p.z0}, {p.x1, room.box.max.y + 0.1f, p.z1}, room.ceiling, i);
 			Wall(i, true, r.z0, r.z0 + kWall, r.x0, r.x1, y0, y1);
 			Wall(i, true, r.z1 - kWall, r.z1, r.x0, r.x1, y0, y1);
 			Wall(i, false, r.x0, r.x0 + kWall, r.z0, r.z1, y0, y1);
 			Wall(i, false, r.x1 - kWall, r.x1, r.z0, r.z1, y0, y1);
+		}
+		// Frontières des extérieurs : un muret ou une clôture là où aucune pièce ne borde.
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &room = m_level.rooms[size_t(i)];
+			if (!room.outdoor)
+				continue;
+			const Rect r = Floor(i);
+			const float y0 = room.box.min.y, t = 0.14f, h = 2.25f;
+			const auto touches = [&](const Rect &side) {
+				for (int j = 0; j < int(m_level.rooms.size()); ++j)
+					if (j != i && m_level.rooms[size_t(j)].storey == room.storey && Floor(j).Overlaps(side))
+						return true;
+				return false;
+			};
+			const Rect north{r.x0, r.z0 - t, r.x1, r.z0}, south{r.x0, r.z1, r.x1, r.z1 + t};
+			const Rect west{r.x0 - t, r.z0, r.x0, r.z1}, east{r.x1, r.z0, r.x1 + t, r.z1};
+			if (!touches(north))
+				(void)AddBox({north.x0, y0, north.z0}, {north.x1, y0 + h, north.z1}, S::Brick, i);
+			if (!touches(south))
+				(void)AddBox({south.x0, y0, south.z0}, {south.x1, y0 + h, south.z1}, S::Brick, i);
+			if (!touches(west))
+				(void)AddBox({west.x0, y0, west.z0}, {west.x1, y0 + h, west.z1}, S::Brick, i);
+			if (!touches(east))
+				(void)AddBox({east.x0, y0, east.z0}, {east.x1, y0 + h, east.z1}, S::Brick, i);
 		}
 		// Garde-corps des vides, et chant de la dalle qu'on voit d'en bas.
 		for (const auto &[s, v] : m_voids) {
@@ -607,7 +908,7 @@ private:
 
 	void Stairs() {
 		const float rise = m_pitch / float(kStairSteps);
-		for (int s = m_sunk >= 0 ? -1 : 0; s + 1 < m_theme.storeys; ++s)
+		for (int s = m_sunk >= 0 ? -1 : 0; s + 1 < m_storeys; ++s)
 			for (size_t k = s < 0 ? size_t(1) : size_t(0); k < m_stairs.size(); ++k) {
 				const Rect lane = Lane(m_stairs[k], s);
 				const int room = s < 0 ? m_sunk : m_stairRooms[size_t(std::max(s, 0)) * m_stairs.size() + k];
@@ -707,7 +1008,7 @@ private:
 		std::vector<std::pair<float, int>> order;
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room &r = m_level.rooms[size_t(i)];
-			if (IsPassage(i) || r.annex != 0 || r.treasure || !open[size_t(i)] || r.Area() < 9.f)
+			if (IsPassage(i) || r.outdoor || r.annex != 0 || r.treasure || !open[size_t(i)] || r.Area() < 9.f)
 				continue;
 			const auto rank = std::ranges::find(homes, r.kind) - homes.begin();
 			const bool shared = std::ranges::any_of(m_level.systems, [&](const RepairSystem &o) { return o.room == i; });
@@ -870,6 +1171,27 @@ private:
 		return false;
 	}
 
+	/// Cherche finement le long des quatre murs une place pour un grand meuble (âtre, piano).
+	bool AccentAlongWall(int room, PK kind) {
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(kind).size;
+		const float w = size.x, off = size.z * 0.5f + kWall + 0.05f;
+		for (int side = 0; side < 4; ++side) {
+			const bool alongX = side < 2;
+			const float from = alongX ? f.x0 : f.z0, to = alongX ? f.x1 : f.z1;
+			if (to - from < w + 0.4f)
+				continue;
+			const int quarter = side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3;
+			for (float s = from + w * 0.5f + 0.18f; s <= to - w * 0.5f - 0.18f; s += 0.18f) {
+				const float x = alongX ? s : (side == 2 ? f.x0 + off : f.x1 - off);
+				const float z = alongX ? (side == 0 ? f.z0 + off : f.z1 - off) : s;
+				if (Place(room, kind, x, z, quarter, 0.06f))
+					return true;
+			}
+		}
+		return false;
+	}
+
 	/// Les nouveaux meubles sont ajoutés après le mobilier historique, aux mêmes dimensions fixes.
 	void Accents(int room) {
 		const Room &r = m_level.rooms[size_t(room)];
@@ -925,15 +1247,385 @@ private:
 		}
 	}
 
+	void NonSolidDecor(int room, PK kind, const math::FVector3 &position, uint8_t quarter = 0) {
+		PropSpawn p;
+		p.kind = kind;
+		p.position = position;
+		p.quarter = quarter;
+		p.room = room;
+		m_level.props.push_back(p);
+	}
+
+	const math::FVector3 *FloorOf3() const = delete;
+	void WallDecor(int room, PK kind, int side, float along, float bottom) {
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(kind).size;
+		const float off = size.z * 0.5f + kWall + 0.015f;
+		const float half = size.x * 0.5f + 0.08f;
+		const float lo = side < 2 ? f.x0 + half : f.z0 + half, hi = side < 2 ? f.x1 - half : f.z1 - half;
+		if (lo > hi)
+			return;
+		along = std::clamp(along, lo, hi);
+		const float y = m_level.rooms[size_t(room)].box.min.y + bottom;
+		const math::FVector3 pos = side == 0 ? math::FVector3{along, y, f.z0 + off}
+								: side == 1 ? math::FVector3{along, y, f.z1 - off}
+								: side == 2 ? math::FVector3{f.x0 + off, y, along}
+											: math::FVector3{f.x1 - off, y, along};
+		NonSolidDecor(room, kind, pos, uint8_t(side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3));
+	}
+
+	void CeilingDecor(int room, PK kind) {
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(kind).size;
+		NonSolidDecor(room, kind, {(f.x0 + f.x1) * 0.5f, m_level.rooms[size_t(room)].box.max.y - size.y - 0.02f, (f.z0 + f.z1) * 0.5f}, 0);
+	}
+
+	void FloorDecor(int room, PK kind, float ox = 0.f, float oz = 0.f) {
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(kind).size;
+		if (f.Width() < std::min(size.x, size.z) + 0.5f || f.Depth() < std::min(size.x, size.z) + 0.5f)
+			return;
+		const bool turn = f.Depth() > f.Width() * 1.15f;
+		const float hx = (turn ? size.z : size.x) * 0.5f + 0.3f, hz = (turn ? size.x : size.z) * 0.5f + 0.3f;
+		const math::FVector3 pos{std::clamp((f.x0 + f.x1) * 0.5f + ox, f.x0 + hx, f.x1 - hx), m_level.rooms[size_t(room)].box.min.y + 0.014f,
+								 std::clamp((f.z0 + f.z1) * 0.5f + oz, f.z0 + hz, f.z1 - hz)};
+		NonSolidDecor(room, kind, pos, uint8_t(turn ? 1 : 0));
+	}
+
+	void CornerCobweb(int room) {
+		const Room &r = m_level.rooms[size_t(room)];
+		const Rect f = Floor(room);
+		const math::FVector3 size = PropDef(PK::Cobweb).size;
+		const float h = r.box.max.y - r.box.min.y;
+		if (h < size.y + 0.2f || f.Width() < size.x + 0.5f || f.Depth() < size.x + 0.5f)
+			return;
+		const bool east = m_dice.Chance(0.5f), south = m_dice.Chance(0.5f);
+		const float y = r.box.min.y + h - size.y - 0.14f;
+		WallDecor(room, PK::Cobweb, south ? 1 : 0, east ? f.x1 - size.x * 0.5f - 0.12f : f.x0 + size.x * 0.5f + 0.12f, y - r.box.min.y);
+	}
+
+	/// Décors et mobilier supplémentaires des nouveaux lieux.
+	void Decorate(int room) {
+		const Room &r = m_level.rooms[size_t(room)];
+		if (r.outdoor || r.kind == RK::Bay || r.kind == RK::Stairs || r.kind == RK::Lift)
+			return;
+		const bool castle = m_theme.map == MapId::Castle, haunted = m_theme.map == MapId::HauntedHouse;
+		const bool farm = m_theme.map == MapId::Farm, uni = m_theme.map == MapId::University;
+		const bool crypt = m_theme.map == MapId::Crypt, asylum = m_theme.map == MapId::Asylum;
+		if (!castle && !haunted && !farm && !uni && !crypt && !asylum)
+			return;
+		const Rect f = Floor(room);
+		const float cx = (f.x0 + f.x1) * 0.5f, cz = (f.z0 + f.z1) * 0.5f;
+		const bool historic = castle || haunted || farm;
+		const auto chandelier = [&] {
+			if (r.Area() >= 20.f && m_dice.Chance(castle || haunted ? 0.72f : 0.35f))
+				CeilingDecor(room, PK::Chandelier);
+		};
+		const auto cobweb = [&] {
+			if (m_dice.Chance(0.55f))
+				CornerCobweb(room);
+		};
+		const auto sconces = [&](const std::vector<int> &sides) {
+			for (const int side : sides) {
+				const float along = side < 2 ? (side == 0 ? f.x0 + 1.0f : f.x1 - 1.0f) : (side == 2 ? f.z0 + 1.0f : f.z1 - 1.0f);
+				WallDecor(room, PK::CandleSconce, side, along, 1.45f);
+			}
+		};
+		const auto rug = [&](float ox = 0.f, float oz = 0.f) {
+			if (r.Area() >= 11.f)
+				FloorDecor(room, PK::Rug, ox, oz);
+		};
+		switch (r.kind) {
+		case RK::Living:
+		case RK::Reception:
+			if (historic || uni) {
+				rug();
+				if (r.Area() >= 12.f && (castle || haunted || farm))
+					(void)AccentAlongWall(room, PK::Fireplace);
+				if (castle || uni) {
+					if (haunted && r.Area() >= 26.f)
+						Accent(room, PK::Piano);
+					if (castle)
+						WallDecor(room, PK::Tapestry, 0, cx, 0.75f);
+				}
+				if (uni) {
+					Accent(room, PK::GlobeStand);
+					WallDecor(room, PK::BulletinBoard, 2, cz - 0.9f, 1.08f);
+					WallDecor(room, PK::Curtain, 1, f.x0 + 1.6f, 0.08f);
+				}
+				if (historic) {
+					sconces({0, 1});
+					WallDecor(room, PK::Curtain, 1, f.x1 - 1.35f, 0.08f);
+				}
+				chandelier();
+				cobweb();
+			}
+			break;
+		case RK::Bedroom:
+		case RK::Dorm:
+			rug(0.f, 0.1f);
+			if (uni) {
+				Accent(room, PK::SchoolDesk);
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.35f, 0.08f);
+				if (m_dice.Chance(0.6f))
+					WallDecor(room, PK::BulletinBoard, 1, f.x1 - 0.9f, 1.15f);
+			} else {
+				sconces({0});
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.35f, 0.08f);
+				if (castle)
+					WallDecor(room, PK::Tapestry, 0, cx, 0.7f);
+			}
+			cobweb();
+			break;
+		case RK::Gallery:
+		case RK::Exhibit:
+			if (castle || haunted) {
+				chandelier();
+				if (castle) {
+					Accent(room, PK::ArmorStand);
+					WallDecor(room, PK::Tapestry, 0, cx - 1.8f, 0.7f);
+					WallDecor(room, PK::Tapestry, 1, cx + 1.8f, 0.7f);
+					sconces({2, 3});
+				}
+				rug();
+				cobweb();
+			}
+			break;
+		case RK::Corridor:
+			if (uni) {
+				WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+			} else if (castle) {
+				WallDecor(room, PK::Tapestry, 0, cx, 0.65f);
+				sconces({2, 3});
+				cobweb();
+			} else if (haunted) {
+				sconces({2});
+				cobweb();
+			} else if (farm) {
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				cobweb();
+			}
+			break;
+		case RK::Atrium:
+		case RK::Meeting:
+			if (castle || haunted || uni) {
+				chandelier();
+				if (castle) {
+					WallDecor(room, PK::Tapestry, 0, cx - 1.5f, 0.7f);
+					Accent(room, PK::ArmorStand);
+				}
+				if (uni) {
+					WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+					WallDecor(room, PK::Curtain, 1, f.x0 + 1.4f, 0.08f);
+					if (r.Area() >= 28.f)
+						Accent(room, PK::Piano);
+				}
+				rug();
+				cobweb();
+			}
+			break;
+		case RK::Kitchen:
+			if (farm || castle || haunted) {
+				if (r.Area() >= 11.f && (farm || m_dice.Chance(0.5f)))
+					(void)AccentAlongWall(room, PK::Fireplace);
+				sconces({0});
+				if (farm) {
+					Accent(room, PK::MilkCan);
+					WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				}
+			}
+			break;
+		case RK::Barn:
+			if (farm) {
+				Scatter(room, {PK::HayBale}, std::max(2, int(r.Area() / 24.f)), 0.75f);
+				for (int k = 0; k < 2; ++k)
+					Accent(room, PK::MilkCan);
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.95f, 1.0f);
+				cobweb();
+			}
+			break;
+		case RK::Storage:
+			if (farm) {
+				Scatter(room, {PK::HayBale}, 2, 0.8f);
+				Accent(room, PK::MilkCan);
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+			} else if (uni || castle) {
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				if (castle)
+					sconces({0});
+				cobweb();
+			}
+			break;
+		case RK::Workshop:
+		case RK::Lab:
+			if (uni || farm || castle) {
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				cobweb();
+			}
+			break;
+		case RK::Library:
+			if (uni) {
+				chandelier();
+				Accent(room, PK::GlobeStand);
+				Accent(room, PK::SchoolDesk);
+				WallDecor(room, PK::Tapestry, 0, f.x0 + 1.5f, 0.7f);
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.4f, 0.08f);
+				rug();
+				cobweb();
+			}
+			break;
+		case RK::Lecture:
+			if (uni) {
+				chandelier();
+				WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.5f, 0.08f);
+				WallDecor(room, PK::FireExtinguisher, 2, f.z1 - 0.9f, 1.0f);
+				Accent(room, PK::SchoolDesk);
+				if (r.Area() >= 26.f)
+					rug();
+				cobweb();
+			}
+			break;
+		case RK::Office:
+		case RK::OpenSpace:
+			if (uni) {
+				WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				if (m_dice.Chance(0.65f))
+					Accent(room, PK::SchoolDesk);
+				cobweb();
+			}
+			break;
+		case RK::Cafe:
+			if (uni) {
+				chandelier();
+				WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.4f, 0.08f);
+				cobweb();
+			}
+			break;
+		case RK::Archive:
+			if (castle || haunted || farm || uni || crypt || asylum) {
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				if (historic || crypt)
+					sconces({0});
+				cobweb();
+			}
+			break;
+		case RK::Crypt:
+			if (crypt || castle || haunted) {
+				sconces({2, 3});
+				if (m_dice.Chance(0.45f))
+					Accent(room, PK::ArmorStand);
+				if (r.Area() >= 22.f && m_dice.Chance(0.4f))
+					CeilingDecor(room, PK::Chandelier);
+				if (m_dice.Chance(0.4f))
+					WallDecor(room, PK::Tapestry, 0, cx, 0.7f);
+				cobweb();
+			}
+			break;
+		case RK::Chapel:
+			if (crypt || castle || haunted || uni) {
+				chandelier();
+				WallDecor(room, PK::Tapestry, 0, cx, 0.65f);
+				sconces({2, 3});
+				cobweb();
+			}
+			break;
+		case RK::Cell:
+			if (asylum || haunted) {
+				if (m_dice.Chance(0.5f))
+					WallDecor(room, PK::Cobweb, 0, f.x0 + 1.f, 1.2f);
+			}
+			break;
+		case RK::Ward:
+			if (asylum || uni) {
+				WallDecor(room, PK::Curtain, 1, f.x0 + 1.4f, 0.08f);
+				if (m_dice.Chance(0.6f))
+					WallDecor(room, PK::BulletinBoard, 0, cx, 1.15f);
+				cobweb();
+			}
+			break;
+		case RK::Morgue:
+			if (asylum || uni || farm) {
+				WallDecor(room, PK::FireExtinguisher, 1, f.x1 - 0.9f, 1.0f);
+				cobweb();
+			}
+			break;
+		default: break;
+		}
+	}
+
 	void Furnish() {
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			KeepPassages(i);
 			m_taken = m_reserved[i];
 			FurnishRoom(i);
+			m_reserved[i] = m_taken; // les places prises restent connues des accessoires suivants
 		}
+		if (m_size != MapSize::Small)
+			PhoneBooths(); // les cartes moyennes et grandes relient leurs points d'extraction
 		for (PropSpawn &p : m_level.props) // même encombrement : la table de réunion devient une table à combiné
 			if (p.kind == PK::MeetingTable)
 				p.kind = PK::ConferenceTable;
+	}
+
+	/// Quelques cabines téléphoniques sur les cartes moyennes et grandes, réparties dans les pièces et dehors.
+	void PhoneBooths() {
+		std::vector<std::pair<float, int>> order;
+		Dice pick(m_seed * 0x9e3779b97f4a7c15ull + uint64_t(m_level.map) * 0xbf58476d1ce4e5b9ull + uint64_t(m_size) * 17ull + 0x5048ull);
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &r = m_level.rooms[size_t(i)];
+			if (r.kind == RK::Bay || r.kind == RK::Stairs || r.kind == RK::Lift || r.storey != 0 || r.Area() < 8.f)
+				continue;
+			const float bonus = r.outdoor ? 0.35f : (r.kind == RK::Corridor || r.kind == RK::Atrium ? 0.2f : 0.f);
+			order.push_back({pick.Range(0.f, 1.f) + bonus, i});
+		}
+		std::ranges::sort(order);
+		const int wanted = std::min(5, std::max(2, int(m_level.rooms.size()) / 12));
+		int placed = 0;
+		for (const auto &[score, i] : order) {
+			if (placed >= wanted)
+				break;
+			KeepPassages(i);
+			m_taken = m_reserved[i];
+			if (Accent(i, PK::PhoneBooth)) {
+				m_reserved[i] = m_taken;
+				++placed;
+			}
+		}
+		// S'il en manque encore, on retente dans les plus grandes pièces.
+		if (placed < 2) {
+			std::ranges::sort(order, [&](const auto &a, const auto &b) { return m_level.rooms[size_t(a.second)].Area() > m_level.rooms[size_t(b.second)].Area(); });
+			for (const auto &[score, i] : order) {
+				if (placed >= 2)
+					break;
+				KeepPassages(i);
+				m_taken = m_reserved[i];
+				if (Accent(i, PK::PhoneBooth)) {
+					m_reserved[i] = m_taken;
+					++placed;
+				}
+			}
+		}
+	}
+
+	/// Lampadaires le long des allées des pièces extérieures.
+	void OutdoorLamps(int room, int count) {
+		const Rect f = Floor(room);
+		int placed = 0;
+		for (int k = 0; k < count; ++k) {
+			const float t = (float(k) + 0.5f) / float(count);
+			const float x = f.x0 + f.Width() * t;
+			const float z = k % 2 == 0 ? f.z0 + 0.5f : f.z1 - 0.5f;
+			if (!Place(room, PK::StreetLamp, x, z, 0, 0.08f))
+				(void)Place(room, PK::StreetLamp, x, (f.z0 + f.z1) * 0.5f, 0, 0.08f);
+			else
+				++placed;
+		}
+		(void)placed;
 	}
 
 	void FurnishRoom(int i) {
@@ -1068,8 +1760,13 @@ private:
 			Rows(i, PK::Workbench, 1.8f, 2.4f, 0.6f);
 			break;
 		case RK::Lab:
-			Rows(i, PK::LabBench, 1.0f, 1.8f, 0.85f, PK::OfficeChair);
-			Walls(i, {PK::LabBench, PK::Locker, PK::Fridge, PK::Sink, PK::FilingCabinet}, 0.4f);
+			if (m_theme.map == MapId::Asylum) {
+				Rows(i, PK::LabBench, 2.2f, 2.6f, 0.6f, PK::OfficeChair);
+				Walls(i, {PK::LabBench, PK::Locker, PK::Fridge, PK::Sink, PK::FilingCabinet}, 0.28f);
+			} else {
+				Rows(i, PK::LabBench, 1.0f, 1.8f, 0.85f, PK::OfficeChair);
+				Walls(i, {PK::LabBench, PK::Locker, PK::Fridge, PK::Sink, PK::FilingCabinet}, 0.4f);
+			}
 			break;
 		case RK::Cryo:
 			Rows(i, PK::CryoPod, 1.3f, 1.9f, 0.85f);
@@ -1083,9 +1780,64 @@ private:
 			Walls(i, {PK::Barrel, PK::Barrel, PK::Locker, PK::Tank, PK::LabBench}, 0.5f);
 			Rows(i, PK::LabBench, 1.4f, 2.0f, 0.6f);
 			break;
+		case RK::TallGrass:
+			Scatter(i, {PK::Planter, PK::Planter, PK::Debris, PK::CardboardBox}, std::max(2, int(room.Area() / 70.f)), 1.1f);
+			if (m_theme.map == MapId::University)
+				OutdoorLamps(i, 4);
+			break;
+		case RK::Parking:
+			Scatter(i, {PK::Crate, PK::Barrel, PK::CardboardBox, PK::ShoppingCart, PK::Debris}, std::max(2, int(room.Area() / 70.f)), 1.0f);
+			if (m_theme.map == MapId::University)
+				OutdoorLamps(i, 4);
+			break;
+		case RK::Road:
+			Scatter(i, {PK::Barrel, PK::Debris, PK::CardboardBox, PK::Crate}, std::max(1, int(room.Area() / 100.f)), 1.2f);
+			if (m_theme.map == MapId::University)
+				OutdoorLamps(i, 3);
+			break;
+		case RK::Moat:
+			Scatter(i, {PK::Debris, PK::Barrel, PK::Crate, PK::Pallet}, std::max(2, int(room.Area() / 80.f)), 1.1f);
+			break;
+		case RK::Barn:
+			Walls(i, {PK::Crate, PK::Pallet, PK::Barrel, PK::ShopShelf, PK::Locker}, 0.42f);
+			Scatter(i, {PK::Crate, PK::Pallet, PK::Barrel}, std::max(2, int(room.Area() / 28.f)), 0.8f);
+			break;
+		case RK::Lecture:
+			Rows(i, PK::Desk, 1.5f, 1.9f, 0.75f, PK::OfficeChair);
+			Walls(i, {PK::Bench, PK::Planter, PK::Bookshelf}, 0.2f);
+			break;
+		case RK::Library:
+			Rows(i, PK::Bookshelf, 0.05f, 1.4f, 0.88f);
+			Walls(i, {PK::Bookshelf, PK::Desk, PK::Chair, PK::Bench}, 0.3f);
+			break;
+		case RK::Dorm:
+			Rows(i, PK::Bed, 1.4f, 2.2f, 0.62f);
+			Walls(i, {PK::Wardrobe, PK::Desk, PK::Chair, PK::Nightstand, PK::Bookshelf}, 0.35f);
+			break;
+		case RK::Crypt:
+			Rows(i, PK::StoneStatue, 3.2f, 3.2f, 0.4f);
+			Walls(i, {PK::Pedestal, PK::Showcase, PK::Crate, PK::Barrel, PK::Locker}, 0.26f);
+			Scatter(i, {PK::Crate, PK::Barrel}, std::max(1, int(room.Area() / 45.f)), 0.9f);
+			break;
+		case RK::Chapel:
+			Rows(i, PK::Bench, 1.1f, 2.1f, 0.7f);
+			Walls(i, {PK::Pedestal, PK::Column, PK::StoneStatue, PK::Showcase}, 0.16f, 0.7f);
+			break;
+		case RK::Cell:
+			Walls(i, {PK::Bed, PK::Toilet, PK::Sink, PK::Locker}, 0.45f, 0.25f);
+			break;
+		case RK::Ward:
+			Rows(i, PK::Bed, m_theme.map == MapId::Asylum ? 2.1f : 1.5f, 2.5f, 0.5f);
+			Walls(i, {PK::Wardrobe, PK::Locker, PK::Nightstand, PK::FilingCabinet}, 0.28f);
+			break;
+		case RK::Morgue:
+			Rows(i, PK::LabBench, m_theme.map == MapId::Asylum ? 2.2f : 1.3f, 2.6f, 0.6f);
+			Walls(i, {PK::FilingCabinet, PK::Locker, PK::Fridge, PK::Sink, PK::Showcase}, 0.3f);
+			break;
 		case RK::Count: break;
 		}
 		Accents(i);
+		Decorate(i);
 	}
 
 	/// Accroche des éléments sans collision sur les murs, à la hauteur `y`.
@@ -1126,10 +1878,17 @@ private:
 	// ── Navigation ─────────────────────────────────────────────────────────
 
 	void OpenCells() {
-		const Theme &t = m_theme;
 		NavGrid &nav = m_level.nav;
 		const int below = m_shaft >= 0 || m_sunk >= 0 ? 1 : 0; // le sous-sol est la première couche
-		nav.Resize(-9.f, -t.wing - 0.5f, t.width + 0.5f, t.hall + t.wing + 0.5f, t.storeys + below);
+		float minX = 1e9f, maxX = -1e9f, minZ = 1e9f, maxZ = -1e9f;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Rect r = Floor(i);
+			minX = std::min(minX, r.x0);
+			maxX = std::max(maxX, r.x1);
+			minZ = std::min(minZ, r.z0);
+			maxZ = std::max(maxZ, r.z1);
+		}
+		nav.Resize(minX - 0.5f, minZ - 0.5f, maxX + 0.5f, maxZ + 0.5f, m_storeys + below);
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room &room = m_level.rooms[size_t(i)];
 			const Rect r = Floor(i);
@@ -1218,9 +1977,89 @@ private:
 
 	// ── Lumière, dégradations, objets ──────────────────────────────────────
 
+	/// Bouton piège dans une pièce de l'université : visible, sans collision, atteignable au viseur.
+	void PlaceTrapButton() {
+		std::vector<int> candidates;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &r = m_level.rooms[size_t(i)];
+			if (!r.outdoor && !IsPassage(i) && r.storey == 0 && r.annex == 0 && r.Area() >= 12.f)
+				candidates.push_back(i);
+		}
+		if (candidates.empty())
+			return;
+		// Ordre stable mais varié selon la graine.
+		Dice pick(m_seed * 0x5851f42d4c957f2dull + uint64_t(m_level.map) * 31ull + 0x74726170ull);
+		for (size_t i = candidates.size(); i > 1; --i)
+			std::swap(candidates[i - 1], candidates[size_t(pick.Int(0, int(i) - 1))]);
+		for (const int room : candidates) {
+			const Room &r = m_level.rooms[size_t(room)];
+			const Rect f = Floor(room);
+			const float y0 = r.box.min.y;
+			struct Side {
+				float x, z, lx, lz; // position murale et normale vers l'intérieur
+			};
+			const std::array<Side, 4> sides = {{
+				{f.x0, (f.z0 + f.z1) * 0.5f, 1.f, 0.f},
+				{f.x1, (f.z0 + f.z1) * 0.5f, -1.f, 0.f},
+				{(f.x0 + f.x1) * 0.5f, f.z0, 0.f, 1.f},
+				{(f.x0 + f.x1) * 0.5f, f.z1, 0.f, -1.f},
+			}};
+			int first = pick.Int(0, 3);
+			for (int n = 0; n < 4; ++n) {
+				const Side &sd = sides[size_t((first + n) % 4)];
+				const float off = kWall + 0.08f;
+				const math::FVector3 at{sd.x + sd.lx * off, y0 + 1.32f, sd.z + sd.lz * off};
+				const math::FVector3 stand{sd.x + sd.lx * 0.65f, y0, sd.z + sd.lz * 0.65f};
+				const math::FVector3 near = m_level.nav.Nearest(stand, 1.2f);
+				if (!m_level.nav.Walkable(near) || std::hypot(near.x - stand.x, near.z - stand.z) > 0.7f || std::abs(near.y - y0) > 0.5f)
+					continue;
+				bool blocked = false;
+				for (const PropSpawn &p : m_level.props) {
+					if (p.room != room)
+						continue;
+					for (const math::FAABB &b : PropBoxes(p))
+						if (b.Intersects({at - math::FVector3{0.35f, 0.35f, 0.35f}, at + math::FVector3{0.35f, 0.35f, 0.35f}}) ||
+							b.Intersects({stand + math::FVector3{-0.28f, 0.f, -0.28f}, stand + math::FVector3{0.28f, 1.7f, 0.28f}}))
+							blocked = true;
+					if (blocked)
+						break;
+				}
+				// Ne pas poser le bouton dans l'ouverture d'une porte.
+				for (const Opening &o : m_openings)
+					if ((o.a == room || o.b == room) && o.alongX == (std::abs(sd.lz) > 0.5f) && std::abs(o.line - (o.alongX ? sd.z : sd.x)) < 0.2f) {
+						const float along = o.alongX ? at.x : at.z;
+						if (along > o.from - 0.5f && along < o.to + 0.5f)
+							blocked = true;
+					}
+				if (blocked)
+					continue;
+				TrapButtonSpawn tb;
+				tb.position = at;
+				tb.half = {0.18f, 0.18f, 0.18f};
+				tb.room = room;
+				m_level.trapButton = tb;
+				LevelBox box;
+				box.center = at;
+				box.half = {std::abs(sd.lx) > 0.5f ? 0.07f : 0.15f, 0.15f, std::abs(sd.lz) > 0.5f ? 0.07f : 0.15f};
+				box.surface = S::Steel;
+				box.color = 0xff3828;
+				box.room = int16_t(room);
+				box.solid = false;
+				box.visible = true;
+				box.emissive = true;
+				m_level.statics.push_back(box);
+				return;
+			}
+		}
+	}
+
 	void Lights() {
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			Room &room = m_level.rooms[size_t(i)];
+			if (room.outdoor) {
+				room.light = 0.1f;
+				continue;
+			}
 			const Rect f = Floor(i);
 			const bool longX = f.Width() >= f.Depth(), bay = room.kind == RK::Bay;
 			const float length = longX ? f.Width() : f.Depth(), across = longX ? f.Depth() : f.Width();
@@ -1279,6 +2118,55 @@ private:
 			glow.sign = true;
 			m_level.lights.push_back(glow);
 		}
+		// Lampadaires de l'université : une moitié éclaire faiblement, l'autre clignote.
+		int idx = 0;
+		for (const PropSpawn &p : m_level.props) {
+			if (p.kind != PK::StreetLamp)
+				continue;
+			LightSpawn lamp;
+			lamp.position = p.Point({0.56f, 4.11f, 0.f});
+			lamp.color = {1.f, 0.74f, 0.45f};
+			lamp.room = p.room;
+			lamp.on = true;
+			const bool bad = (idx % 2) == 1;
+			lamp.flicker = bad ? 0.92f : 0.1f;
+			lamp.intensity = bad ? 1.45f : 2.35f;
+			lamp.range = bad ? 7.f : 8.5f;
+			m_level.lights.push_back(lamp);
+			if (p.room >= 0 && p.room < int(m_level.rooms.size()))
+				m_level.rooms[size_t(p.room)].light = std::max(m_level.rooms[size_t(p.room)].light, bad ? 0.11f : 0.16f);
+			++idx;
+		}
+		// Bougies, lustres et âtres : petites sources chaudes et vacillantes des nouveaux lieux.
+		for (const PropSpawn &p : m_level.props) {
+			LightSpawn lamp;
+			lamp.room = p.room;
+			lamp.on = true;
+			if (p.kind == PK::Chandelier) {
+				lamp.position = p.position + math::FVector3{0.f, 0.58f, 0.f};
+				lamp.color = {1.f, 0.62f, 0.34f};
+				lamp.intensity = 2.3f;
+				lamp.range = 6.5f;
+				lamp.flicker = 0.22f;
+			} else if (p.kind == PK::CandleSconce) {
+				lamp.position = p.Point({0.f, 0.52f, 0.18f});
+				lamp.color = {1.f, 0.66f, 0.36f};
+				lamp.intensity = 1.0f;
+				lamp.range = 4.2f;
+				lamp.flicker = 0.36f;
+			} else if (p.kind == PK::Fireplace) {
+				lamp.position = p.Point({0.f, 0.34f, 0.38f});
+				lamp.color = {1.f, 0.46f, 0.2f};
+				lamp.intensity = 1.9f;
+				lamp.range = 5.0f;
+				lamp.flicker = 0.85f;
+			} else {
+				continue;
+			}
+			m_level.lights.push_back(lamp);
+			if (p.room >= 0 && p.room < int(m_level.rooms.size()))
+				m_level.rooms[size_t(p.room)].light = std::max(m_level.rooms[size_t(p.room)].light, 0.13f);
+		}
 	}
 
 	void Decay() {
@@ -1287,7 +2175,7 @@ private:
 		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
 			const Room room = m_level.rooms[size_t(i)];
 			const bool industrial = m_theme.map == MapId::PowerPlant || m_theme.map == MapId::WaterWorks;
-			if (room.kind == RK::Stairs || room.kind == RK::Lift)
+			if (room.kind == RK::Stairs || room.kind == RK::Lift || room.outdoor)
 				continue;
 			const int mess = int(room.Area() / 22.f);
 			if (room.wear == Wear::Overgrown) {
@@ -1398,6 +2286,8 @@ private:
 		const auto pick = [&](bool rich) {
 			if (rich)
 				return m_dice.Pick(std::vector<ItemKind>{ItemKind::GoldBar, ItemKind::Crystal, ItemKind::Safe, ItemKind::Jewels, ItemKind::Statue});
+			if (m_dice.Chance(0.28f))
+				return NewCurioForMap(m_level.map, m_dice);
 			return m_dice.Chance(0.6f) ? m_dice.Pick(m_theme.treasure) : ItemKind(m_dice.Int(0, int(ItemKind::RubberDuck)));
 		};
 		// Meubles TV et tables de réunion : la télévision est posée sur son emplacement, le combiné
@@ -1520,6 +2410,187 @@ private:
 			}
 	}
 
+	/// Grandes cartes : points d'extraction secondaires, dont certains sont des zones sûres.
+	void ExtraExtractions() {
+		int want = m_size == MapSize::Large ? 2 : m_size == MapSize::Medium ? 1 : 0;
+		want += m_campaignLevel / 2;
+		want = std::min(want, 4);
+		if (want <= 0)
+			return;
+		Dice dice(m_seed * 0x9e3779b97f4a7c15ull + uint64_t(m_level.map) * 0x45d9f3bull + 0xE87Aull);
+		std::vector<int> order;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &r = m_level.rooms[size_t(i)];
+			if (r.annex != 0 || r.treasure || r.outdoor || IsPassage(i) || r.Area() < 11.f || r.kind == RK::Server || r.kind == RK::Cryo)
+				continue;
+			order.push_back(i);
+		}
+		for (size_t i = order.size(); i > 1; --i)
+			std::swap(order[i - 1], order[size_t(dice.Int(0, int(i - 1)))]);
+		int added = 0;
+		for (const int room : order) {
+			if (added >= want)
+				break;
+			const Rect f = Floor(room);
+			const float y = m_level.rooms[size_t(room)].box.min.y;
+			const math::FVector3 c = m_level.nav.Nearest({(f.x0 + f.x1) * 0.5f, y, (f.z0 + f.z1) * 0.5f}, 2.f);
+			if (!m_level.nav.Walkable(c) || std::abs(c.y - y) > 0.5f || math::FVector3{c.x - m_level.extractionCenter.x, 0.f, c.z - m_level.extractionCenter.z}.Length() < 9.f)
+				continue;
+			bool far = true;
+			for (const ExtractionPoint &e : m_level.extraExtractions)
+				far = far && math::FVector3{c.x - e.center.x, 0.f, c.z - e.center.z}.Length() > 9.f;
+			if (!far)
+				continue;
+			ExtractionPoint pt;
+			pt.center = c;
+			pt.half = {1.5f, 0.5f, 1.5f};
+			pt.safe = added % 2 == 0; // le premier point secondaire est un refuge, le suivant non
+			pt.console = c;
+			for (const math::FVector3 &off : {math::FVector3{1.05f, 0.f, 0.f}, math::FVector3{-1.05f, 0.f, 0.f}, math::FVector3{0.f, 0.f, 1.05f}, math::FVector3{0.f, 0.f, -1.05f}}) {
+				const math::FVector3 probe = c + off;
+				if (m_level.nav.Walkable(probe) && std::abs(m_level.nav.Nearest(probe, 0.4f).y - y) < 0.5f) {
+					pt.console = probe;
+					break;
+				}
+			}
+			m_level.extraExtractions.push_back(pt);
+			++added;
+		}
+	}
+
+	int CollectibleCount() const noexcept {
+		int n = 0;
+		for (const LootSpawn &l : m_level.loots)
+			n += ItemDef(l.kind).baseValue > 0 ? 1 : 0;
+		return n;
+	}
+
+	/// Complète la carte pour atteindre la moyenne de 20 objets par manche (campagne).
+	void TopUpLoot() {
+		if (m_rounds <= 0)
+			return;
+		const int target = m_rounds * 20;
+		int have = CollectibleCount();
+		if (have >= target)
+			return;
+		Dice dice(uint64_t(m_seed) * uint64_t{0xd6e8feb86659fd93u} + uint64_t(m_level.map) * uint64_t{0x9e3779b9u} + uint64_t(m_rounds) * 97u + uint64_t{0x707570u});
+		struct Spot {
+			int room;
+			math::FVector3 at;
+			float yaw = 0.f;
+			float width = 2.f;
+			bool surface = false;
+		};
+		std::vector<Spot> surfaces, floors;
+		for (int i = 0; i < int(m_level.rooms.size()); ++i) {
+			const Room &r = m_level.rooms[size_t(i)];
+			if (IsPassage(i))
+				continue; // le quai et les passages restent dégagés : on y circule et on y extrait
+			const Rect f = Floor(i);
+			const float cx = (f.x0 + f.x1) * 0.5f, cz = (f.z0 + f.z1) * 0.5f;
+			// D'abord les surfaces des meubles : hors du passage des créatures, donc sans bruit parasite.
+			for (const PropSpawn &p : m_level.props) {
+				if (p.room != i || p.system >= 0)
+					continue;
+				const PropDefinition &def = PropDef(p.kind);
+				if (def.surface > 0.f && def.surface < 1.35f)
+					surfaces.push_back({i, p.position + math::FVector3{0.f, def.surface, 0.f}, p.Yaw(), std::min(def.size.x, def.size.z), true});
+			}
+			// Le sol, à l'écart du centre de la pièce et des portes que les rondes traversent.
+			for (float x = f.x0 + 0.7f; x <= f.x1 - 0.7f; x += 1.1f)
+				for (float z = f.z0 + 0.7f; z <= f.z1 - 0.7f; z += 1.1f) {
+					if (std::hypot(x - cx, z - cz) < 1.15f)
+						continue;
+					floors.push_back({i, math::FVector3{x, r.box.min.y, z}});
+				}
+		}
+		const auto shuffle = [&](std::vector<Spot> &list) {
+			for (size_t i = list.size(); i > 1; --i)
+				std::swap(list[i - 1], list[size_t(dice.Int(0, int(i - 1)))]);
+		};
+		// Les surfaces sont mélangées par pièce pour ne pas tout concentrer au même endroit.
+		for (size_t si = floors.size(); si > 0; --si) {
+			const Spot &s = floors[si - 1];
+			bool nearDoor = false;
+			for (const Door &d : m_level.doors)
+				if (std::hypot(s.at.x - d.center.x, s.at.z - d.center.z) < 1.15f && std::abs(s.at.y - d.center.y) < 1.1f) {
+					nearDoor = true;
+					break;
+				}
+			if (nearDoor) {
+				floors[si - 1] = floors.back();
+				floors.pop_back();
+			}
+		}
+		shuffle(surfaces);
+		shuffle(floors);
+		std::vector<ItemKind> extras;
+		for (int k = 0; k < int(ItemKind::RubberDuck); ++k)
+			if (ItemDef(ItemKind(k)).baseValue > 0)
+				extras.push_back(ItemKind(k));
+		std::vector<int> perRoom(m_level.rooms.size(), 0);
+		std::vector<bool> usedFloor(floors.size(), false);
+		const auto tryPlace = [&](const Spot &s, bool surface) -> bool {
+			const ItemKind kind = dice.Chance(0.35f) ? NewCurioForMap(m_level.map, dice) : (dice.Chance(0.55f) && !m_theme.treasure.empty() ? dice.Pick(m_theme.treasure) : dice.Pick(extras));
+			const ItemDefinition &def = ItemDef(kind);
+			if (def.baseValue == 0)
+				return false;
+			LootSpawn l;
+			l.kind = kind;
+			l.half = def.half;
+			if (surface) {
+				if (2.f * std::min(l.half.x, l.half.z) > s.width + 0.02f)
+					return false;
+				l.yaw = s.yaw;
+			} else {
+				l.yaw = dice.Range(0.f, 6.f);
+			}
+			l.center = s.at + math::FVector3{0.f, l.half.y + 0.012f, 0.f};
+			l.room = s.room;
+			const math::FAABB box{l.center - l.half, l.center + l.half};
+			const auto hits = [&](const math::FAABB &o) {
+				return box.min.x < o.max.x + 0.05f && o.min.x < box.max.x + 0.05f && box.min.y < o.max.y && o.min.y < box.max.y && box.min.z < o.max.z + 0.05f && o.min.z < box.max.z + 0.05f;
+			};
+			for (const LootSpawn &o : m_level.loots)
+				if (hits({o.center - o.half, o.center + o.half}))
+					return false;
+			for (const PropSpawn &p : m_level.props)
+				if (p.room == s.room)
+					for (const math::FAABB &b : PropBoxes(p))
+						if (hits(b))
+							return false;
+			const math::FVector3 base{s.at.x, m_level.rooms[size_t(s.room)].box.min.y, s.at.z}, near = m_level.nav.Nearest(base, 1.5f);
+			if (!m_level.nav.Walkable(near) || std::hypot(near.x - base.x, near.z - base.z) > 1.2f || std::abs(near.y - base.y) > 0.5f)
+				return false;
+			l.id = uint16_t(m_level.loots.size() + 1);
+			m_level.loots.push_back(l);
+			++have;
+			++perRoom[size_t(s.room)];
+			return true;
+		};
+		// Priorité aux meubles (deux par pièce au plus), puis au sol par vagues croissantes.
+		for (const Spot &s : surfaces) {
+			if (have >= target)
+				break;
+			if (perRoom[size_t(s.room)] < 2)
+				(void)tryPlace(s, true);
+		}
+		for (const int cap : {2, 4, 8, 999}) {
+			for (size_t si = 0; si < floors.size() && have < target; ++si) {
+				if (usedFloor[si] || perRoom[size_t(floors[si].room)] >= cap)
+					continue;
+				usedFloor[si] = true;
+				(void)tryPlace(floors[si], false);
+			}
+			if (have >= target)
+				break;
+		}
+		if (have < target) // dernier recours : les surfaces restantes, même au-delà de deux par pièce
+			for (const Spot &s : surfaces)
+				if (have < target)
+					(void)tryPlace(s, true);
+	}
+
 	/// Plateforme de récupération, derrière le camion, et son pupitre.
 	void Truck() {
 		const Rect f = Floor(m_bay);
@@ -1545,6 +2616,8 @@ private:
 			const float d = m_level.nav.PathLength(BaySpot(), at);
 			if (d > 16.f)
 				far.push_back({d, at});
+			if (room.outdoor && d > 10.f)
+				m_level.outdoorEnemySpawns.push_back(at);
 		}
 		std::sort(far.begin(), far.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 		for (const auto &[d, at] : far)
@@ -1700,7 +2773,11 @@ private:
 		}
 	}
 
-	const Theme &m_theme;
+	Theme m_theme;
+	MapSize m_size = MapSize::Small;
+	int m_campaignLevel = 0;
+	int m_rounds = 0;
+	int m_storeys = 2;
 	uint64_t m_seed = 0;
 	Dice m_dice;
 	Dice m_fate; ///< dés des installations en panne
@@ -1710,6 +2787,8 @@ private:
 	int m_shaft = -1, m_pit = -1, m_vault = -1; ///< monte-charge : gaine en haut et en bas, pièce desservie
 	int m_sunk = -1, m_basin = -1;				///< escalier noyé, première salle du bas
 	int m_safe = -1;							///< pièce fermée par la porte de sécurité
+	int m_grass = -1, m_parking = -1, m_road = -1, m_moat = -1; ///< pièces extérieures
+	std::vector<std::vector<int>> m_annexBuildings; ///< bâtiments annexes de l'université
 	std::map<int, std::vector<Rect>> m_reserved; ///< places prises avant le mobilier, par pièce
 	RK m_lastKind = RK::Count;
 	std::vector<int> m_halls, m_stairRooms;
@@ -1724,6 +2803,118 @@ private:
 
 } // namespace
 
-LevelData AssembleBuilding(MapId map, uint64_t seed) { return Builder(map, seed).Build(); }
+void DecorateUnique(LevelData &level, MapId map, uint64_t seed) {
+	const auto &list = UniqueDecorFor(map);
+	if (list.empty())
+		return;
+	Dice dice(seed * 0x9e3779b97f4a7c15ull + uint64_t(map) * 0x517cc1b727220a95ull + 0xD3C0ull);
+	// Pour les cartes dessinées (dépôt), on connaît déjà les pièces ; pour les bâtiments assemblés,
+	// cette passe suit le mobilier et précède la navigation.
+	for (size_t ri = 0; ri < level.rooms.size() && ri < 80; ++ri) {
+		const Room &room = level.rooms[ri];
+		if (RoomName(room.kind) == std::string_view("bay") || RoomName(room.kind) == std::string_view("stairs") || RoomName(room.kind) == std::string_view("lift"))
+			continue;
+		if (room.outdoor || room.storey < 0)
+			continue;
+		const math::FAABB box = room.box;
+		const float y0 = box.min.y;
+		const float cx = (box.min.x + box.max.x) * 0.5f, cz = (box.min.z + box.max.z) * 0.5f;
+		const float wx = box.max.x - box.min.x, wz = box.max.z - box.min.z;
+		int placed = 0;
+		for (const UniqueDecorEntry &e : list) {
+			if (placed >= 2)
+				break;
+			if (!dice.Chance(0.22f))
+				continue;
+			const PropDefinition &def = PropDef(e.kind);
+			if (e.place == DecorPlacement::Solid) {
+				// Grand meuble scellé : contre un mur, à l'écart des portes et des autres meubles.
+				if (std::min(wx, wz) < 4.5f || room.Area() < 12.f)
+					continue;
+				bool done = false;
+				for (int tries = 0; tries < 16 && !done; ++tries) {
+					const int side = dice.Int(0, 3);
+					const bool alongX = side < 2;
+					const float w = alongX ? def.size.x : def.size.z, d = alongX ? def.size.z : def.size.x;
+					const float span = alongX ? wx : wz;
+					if (span < w + 0.8f)
+						continue;
+					const float along = alongX ? dice.Range(box.min.x + w * 0.5f + 0.35f, box.max.x - w * 0.5f - 0.35f) : dice.Range(box.min.z + w * 0.5f + 0.35f, box.max.z - w * 0.5f - 0.35f);
+					const float off = d * 0.5f + 0.17f;
+					const math::FVector3 at = side == 0 ? math::FVector3{along, y0, box.min.z + off} : side == 1 ? math::FVector3{along, y0, box.max.z - off}
+											: side == 2 ? math::FVector3{box.min.x + off, y0, along} : math::FVector3{box.max.x - off, y0, along};
+					const math::FAABB probe{at - math::FVector3{w * 0.5f, 0.1f, (alongX ? d : w) * 0.5f}, at + math::FVector3{w * 0.5f, def.size.y, (alongX ? d : w) * 0.5f}};
+					bool blocked = false;
+					for (const PropSpawn &p : level.props)
+						for (const math::FAABB &b : PropBoxes(p))
+							if (b.min.x - 0.22f < probe.max.x && probe.min.x < b.max.x + 0.22f && b.min.y - 0.22f < probe.max.y && probe.min.y < b.max.y + 0.22f &&
+								b.min.z - 0.22f < probe.max.z && probe.min.z < b.max.z + 0.22f) {
+								blocked = true;
+								break;
+							}
+					for (const Door &dr : level.doors)
+						if (dr.center.Distance(at) < 2.2f) {
+							blocked = true;
+							break;
+						}
+					for (const Rubble &rb : level.rubble)
+						if (rb.center.Distance(at) < 2.0f) {
+							blocked = true;
+							break;
+						}
+					if (blocked)
+						continue;
+					PropSpawn p;
+					p.kind = e.kind;
+					p.position = at;
+					p.quarter = uint8_t(side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3);
+					p.room = int(ri);
+					level.props.push_back(p);
+					done = true;
+				}
+				if (done)
+					++placed;
+			} else if (e.place == DecorPlacement::Wall) {
+				const float half = def.size.x * 0.5f + 0.08f;
+				const int side = dice.Int(0, 3);
+				const bool alongX = side < 2;
+				const float span = alongX ? wx : wz;
+				if (span < def.size.x + 0.4f)
+					continue;
+				const float along = alongX ? dice.Range(box.min.x + half + 0.15f, box.max.x - half - 0.15f) : dice.Range(box.min.z + half + 0.15f, box.max.z - half - 0.15f);
+				const float off = def.size.z * 0.5f + 0.165f;
+				const float bottom = def.size.y > 1.5f ? 0.35f : std::clamp(1.55f - def.size.y * 0.5f, 0.55f, 1.6f);
+				PropSpawn p;
+				p.kind = e.kind;
+				p.position = side == 0 ? math::FVector3{along, y0 + bottom, box.min.z + off} : side == 1 ? math::FVector3{along, y0 + bottom, box.max.z - off}
+							 : side == 2 ? math::FVector3{box.min.x + off, y0 + bottom, along} : math::FVector3{box.max.x - off, y0 + bottom, along};
+				p.quarter = uint8_t(side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3);
+				p.room = int(ri);
+				level.props.push_back(p);
+				++placed;
+			} else if (e.place == DecorPlacement::Ceiling) {
+				if (room.Area() < 10.f)
+					continue;
+				PropSpawn p;
+				p.kind = e.kind;
+				p.position = {cx, box.max.y - def.size.y - 0.02f, cz};
+				p.room = int(ri);
+				level.props.push_back(p);
+				++placed;
+			} else {
+				const float rx = std::max(0.f, wx * 0.5f - def.size.x * 0.5f - 0.4f), rz = std::max(0.f, wz * 0.5f - def.size.z * 0.5f - 0.4f);
+				PropSpawn p;
+				p.kind = e.kind;
+				p.position = {cx + dice.Range(-rx, rx), y0 + 0.014f, cz + dice.Range(-rz, rz)};
+				p.quarter = uint8_t(dice.Int(0, 3));
+				p.room = int(ri);
+				level.props.push_back(p);
+				++placed;
+			}
+		}
+	}
+}
+
+LevelData AssembleBuilding(MapId map, uint64_t seed, MapSize size, int campaignLevel, int rounds) { return Builder(map, seed, size, campaignLevel, rounds).Build(); }
 
 } // namespace mute

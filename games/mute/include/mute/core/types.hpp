@@ -77,7 +77,10 @@ inline constexpr float kLampRange = 15.f;		 ///< portée utile de la lampe d'un 
 }
 
 /// Lieux de mission. L'ordre est transmis sur le réseau : n'ajouter qu'à la fin.
-enum class MapId : uint8_t { Facility, Mall, Apartments, Offices, Museum, PowerPlant, Research, WaterWorks, Count };
+enum class MapId : uint8_t { Facility, Mall, Apartments, Offices, Museum, PowerPlant, Research, WaterWorks, HauntedHouse, Castle, Farm, University, Crypt, Asylum, Count };
+/// Taille d'un lieu : dimensions, étages, durée et présence de cabines téléphoniques.
+/// L'ordre est transmis sur le réseau.
+enum class MapSize : uint8_t { Small, Medium, Large, Count };
 /// Difficulté choisie par l'hôte. `Custom` : règles écrites par un joueur (`rules.hpp`).
 enum class Difficulty : uint8_t { Calm, Standard, Hard, Nightmare, Custom, Count };
 inline constexpr int kPresets = int(Difficulty::Custom); ///< modes intégrés
@@ -85,6 +88,8 @@ inline constexpr int kPresets = int(Difficulty::Custom); ///< modes intégrés
 /// Identifiant stable (« mall ») : ligne de commande, clés i18n `mute.map.<id>`.
 [[nodiscard]] const char *MapName(MapId map) noexcept;
 [[nodiscard]] MapId MapFromName(std::string_view name, MapId fallback = MapId::Facility) noexcept;
+[[nodiscard]] const char *MapSizeName(MapSize size) noexcept;
+[[nodiscard]] MapSize MapSizeFromName(std::string_view name, MapSize fallback = MapSize::Small) noexcept;
 [[nodiscard]] const char *DifficultyName(Difficulty difficulty) noexcept;
 [[nodiscard]] Difficulty DifficultyFromName(std::string_view name, Difficulty fallback = Difficulty::Standard) noexcept;
 

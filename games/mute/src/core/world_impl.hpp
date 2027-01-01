@@ -24,7 +24,9 @@ inline constexpr float kRepairSeconds = 4.f; ///< remise en service au camion
 inline constexpr uint16_t kCartItem = 0xffff; ///< identifiant du chariot dans la liste d'objets d'un instantané
 inline constexpr uint16_t kContainerObjectBase = 0x8000; ///< bit des meubles dans les objets d'un instantané
 inline constexpr uint16_t kLiftObject = 0x7ff0, kGateObject = 0x7ff1, kWaterObject = 0x7ff2, kPlatformObject = 0x7ff3; ///< …et le reste des machines
+inline constexpr uint16_t kFireAlarmObject = 0x7ff4;
 inline constexpr uint16_t kWheelchairObjectBase = 0x4000; ///< bit des chaises roulantes dans les objets d'un instantané
+inline constexpr uint16_t kPhoneObjectBase = 0x5000; ///< bit des cabines téléphoniques dans les objets d'un instantané
 inline constexpr uint16_t kFirstTool = 4000; ///< les outils sont numérotés après les objets du niveau
 inline constexpr float kPlatformRun = 1.1f;	 ///< la plateforme se met en route, puis enlève un objet après l'autre (s)
 
@@ -70,8 +72,9 @@ struct PlayerC {
 	bool spent = false;			 ///< l'appui en cours a déjà servi
 	int spares = 0;				 ///< redémarrages de secours restants (seul)
 	float reboot = 0.f;			 ///< temps avant le redémarrage de secours (s)
-	std::array<uint16_t, kToolSlots> tools{}; ///< outils portés, 0 : emplacement vide
-	uint8_t slot = 0;			 ///< celui qu'il a en main
+	std::array<uint16_t, kToolSlots> tools{}; ///< outils rangés dans les emplacements 1 à 4
+	uint16_t hand = 0; ///< outil en main, 0 : main vide
+	uint8_t slot = 0;			 ///< dernier emplacement sélectionné
 	FVector3 momentum{};		 ///< vitesse avant les chocs du pas
 	float bumped = 0.f;			 ///< temps avant de pouvoir être bousculé à nouveau (s)
 	uint8_t rotateAxis = 0;		 ///< 0 aucun, 1 X, 2 Y, 3 Z
@@ -109,6 +112,8 @@ struct ItemC {
 	float emerging = 0.f;		///< il sort d'un meuble : l'image l'accompagne (s)
 	bool soft = false;			///< posé par un robot accroupi
 	bool wasAirborne = true;	///< l'objet doit encore se poser et faire entendre son contact
+	bool dormant = false;		///< au repos loin des robots : son corps physique est en veille
+	float restTime = 0.f;		///< temps passé posé et immobile avant la veille
 	math::FQuaternion rotation{}; ///< orientation complète dans le monde
 	math::FQuaternion localRotation{}; ///< orientation relative au chariot quand il est rangé
 	bool oriented = false;		///< orienté à la main : ne plus aligner sur le regard du porteur
@@ -117,6 +122,7 @@ struct ItemC {
 	int16_t socketProp = -1;	///< meuble dont l'emplacement porte l'objet
 	int wheelchair = -1;		///< chaise roulante qui porte l'objet
 	uint16_t media = 0;			///< cassette ou DVD inséré dans un lecteur
+	float chestOpen = 0.f; ///< caisse à outils : couverture animée 0..1
 };
 
 struct MonsterC {
@@ -139,6 +145,9 @@ struct MonsterC {
 	float bang = 0.f;		   ///< temps avant le coup suivant contre l'obstacle (s)
 	int bangs = 0;
 	uint16_t probe = 0;		   ///< robot dont elle va fouiller la cachette
+	uint8_t heads = 0;		   ///< masse de chair : têtes encore attachées
+	float headTimer = 0.f;	   ///< temps avant de détacher une nouvelle tête
+	float fuse = 0.f;		   ///< tête détachée : compte à rebours avant explosion
 };
 
 struct CartState {
@@ -180,6 +189,27 @@ struct SystemState {
 	bool repaired = false;
 	float work = 0.f;  ///< quelqu'un y travaille encore (s)
 	float tick = 0.f;  ///< temps avant le prochain bruit (s)
+};
+
+/// Alarme incendie : bruiteur 555 et sprinklers pendant trois minutes.
+struct FireAlarmState {
+	bool active = false;
+	bool sprinklers = false;
+	float elapsed = 0.f;
+	float duration = 180.f;
+	float tick = 0.f;
+	float sprinklerTick = 0.f;
+	FVector3 position{};
+};
+
+/// Cabine téléphonique en cours d'appel.
+struct PhoneBoothState {
+	uint16_t prop = 0;
+	int room = -1;
+	PhoneState state = PhoneState::Idle;
+	uint16_t peer = 0xffff;
+	float timer = 0.f;
+	float ringTimer = 0.f;
 };
 
 struct LiftState {
@@ -260,12 +290,20 @@ struct MissionSimulation::Impl {
 	LiftState lift;
 	WaterState water;
 	PlatformState platform;
+	std::vector<PlatformState> extraPlatforms; ///< points d'extraction secondaires
+	bool campaignObjective = false; ///< objectif 80 % sur plusieurs manches (sinon quota historique)
+	bool radarPending = false;      ///< 40 % explorés : radar à délivrer à la prochaine manche réussie
+	float roundDuration = 0.f, exploreTimer = 0.f;
+	std::vector<uint8_t> exploredCells; ///< cellules de navigation déjà parcourues
+	int exploredWalkable = 0, exploredSeen = 0;
 	bool stocked = false; ///< les outils sont en place
 	uint16_t nextTool = kFirstTool;
 	std::vector<ContainerState> containers; ///< compartiments ouvrables, dans l'ordre de `level.props`
 	std::vector<int> firstContainer;		///< par meuble : rang de son premier compartiment, −1 s'il n'en a pas
 	std::map<uint16_t, MovedProp> moved;	///< par rang de meuble
 	std::map<uint16_t, WheelchairState> wheelchairs; ///< par rang de meuble
+	std::vector<PhoneBoothState> phones; ///< cabines téléphoniques, dans l'ordre de `level.phoneBooths`
+	FireAlarmState fireAlarm;
 	CartState cart;
 	std::vector<Noise> noises;
 	std::deque<std::pair<uint32_t, FVector3>> inputTrail; ///< client : positions prédites
@@ -304,6 +342,10 @@ struct MissionSimulation::Impl {
 	[[nodiscard]] bool CloseToPlayers(const FVector3 &point, float distance) const;
 	[[nodiscard]] static float EyeHeight(const PlayerC &p) noexcept { return p.health <= 0.f ? kDownedEyeHeight : p.crouching ? kCrouchEyeHeight : kEyeHeight; }
 	void FixQuota();
+	void RefreshRoundTargets();
+	void CompleteRound();
+	void UpdateExploration(float dt);
+	void InitExploration();
 	/// Remplace les objets que l'escouade, même au complet, ne pourrait pas soulever.
 	void FitLoot();
 	void SetKind(uint16_t itemId, ItemKind kind);
@@ -350,6 +392,8 @@ struct MissionSimulation::Impl {
 	bool Drop(uint16_t playerId, bool throwIt, bool forced = false);
 	void CarryItems(float dt);
 	void UpdateItems(float dt);
+	/// Endort les objets posés loin des robots et réveille ceux qu'on approche.
+	void UpdateItemSleep(float dt);
 	void Extract(uint16_t itemId);
 	void Break(uint16_t itemId);
 	/// Robots nécessaires pour soulever un objet.
@@ -364,11 +408,15 @@ struct MissionSimulation::Impl {
 	[[nodiscard]] ToolView ToolInfo(uint16_t itemId) const;
 	/// Poche libre, de préférence celle en main ; −1 si elles sont pleines.
 	[[nodiscard]] static int FreePocket(const PlayerC &p) noexcept;
+	[[nodiscard]] static int ToolCount(const PlayerC &p) noexcept;
+	/// Échange l'outil en main avec l'emplacement `slot` (prendre, ranger ou permuter).
+	static void SelectToolSlot(PlayerC &p, size_t slot) noexcept;
 	/// Crée un outil, dans aucune poche ni aucun meuble.
 	uint16_t MakeTool(ItemKind kind, const FVector3 &at, float integrity = 100.f);
 	bool Pocket(uint16_t playerId, uint16_t itemId);
 	/// Sort un outil d'une poche ; il redevient un corps libre devant le robot. 0 si elle est vide.
 	uint16_t EmptyPocket(uint16_t playerId, size_t slot, const FVector3 &velocity, bool rolls);
+	uint16_t EmptyHand(uint16_t playerId, const FVector3 &velocity, bool rolls);
 	bool DropTool(uint16_t playerId);
 	bool Give(uint16_t fromId, uint16_t toId);
 	/// Bousculade d'impulsion `push` (N·s) : il risque de laisser échapper un outil.
@@ -395,7 +443,7 @@ struct MissionSimulation::Impl {
 	void CloseChest(uint16_t playerId);
 	bool ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId);
 	bool ChestDeposit(uint16_t playerId, uint16_t boxId);
-	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop);
+	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop, int compartment = -1);
 
 	// ── world_extra.cpp ────────────────────────────────────────────────────
 	bool RotateObject(uint16_t playerId, int axis, float degrees);
@@ -416,6 +464,17 @@ struct MissionSimulation::Impl {
 	void UpdateWheelchairs(float dt);
 	void TipWheelchair(size_t prop, const FVector3 &velocity);
 	[[nodiscard]] FVector3 WheelchairSeatPoint(size_t prop, const ItemC &ic) const noexcept;
+
+	// ── world_extra.cpp (alarme et cabines) ───────────────────────────────
+	[[nodiscard]] int PhoneIndex(uint16_t prop) const noexcept;
+	[[nodiscard]] bool PhoneConnected(uint16_t playerId) const noexcept;
+	void InitSpecial();
+	void UpdateSpecial(float dt);
+	bool TogglePhone(uint16_t playerId, uint16_t targetProp);
+	bool DialPhone(PhoneBoothState &from, PhoneBoothState &to);
+	void HangupPhone(PhoneBoothState &booth, uint16_t player = 0, bool quiet = false);
+	void TriggerFireAlarm(uint16_t playerId);
+	[[nodiscard]] FireAlarmView FireAlarmViewOf() const noexcept;
 
 	// ── world_systems.cpp ──────────────────────────────────────────────────
 	void BuildSystems();
@@ -442,9 +501,10 @@ struct MissionSimulation::Impl {
 
 	// ── world_platform.cpp ─────────────────────────────────────────────────
 	/// Objets que la plateforme prendrait maintenant.
-	[[nodiscard]] std::vector<uint16_t> OnPlatform() const;
-	bool RunPlatform(uint16_t playerId);
+	[[nodiscard]] std::vector<uint16_t> OnPlatform(size_t point = 0) const;
+	bool RunPlatform(uint16_t playerId, size_t point = 0);
 	void UpdatePlatform(float dt);
+	void UpdateOnePlatform(PlatformState &state, size_t point, float dt);
 
 	// ── world_cart.cpp ─────────────────────────────────────────────────────
 	void PlaceCart();
@@ -551,6 +611,7 @@ struct MissionSimulation::Impl {
 
 	// ── world_monsters.cpp ─────────────────────────────────────────────────
 	uint16_t SpawnMonster(Species species, const FVector3 &feet, uint16_t forced = 0);
+	void RemoveMonster(uint16_t id);
 	void UpdateMonsters(float dt);
 	void Sense(MonsterC &m, const FVector3 &feet);
 	void Walk(MonsterC &m, TransformC &t, physics::Body &body, const Intent &intent, float dt);

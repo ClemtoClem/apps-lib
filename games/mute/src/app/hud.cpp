@@ -51,7 +51,7 @@ WidgetBuilder Meter(std::function<float()> value, std::function<sdl3::Color()> c
 }
 
 /// Ce qu'on manœuvre même les mains prises.
-bool UsableLaden(Aim::Kind kind) { return kind == Aim::Kind::Door || kind == Aim::Kind::Container || kind == Aim::Kind::Cart || kind == Aim::Kind::Button || kind == Aim::Kind::Lift; }
+bool UsableLaden(Aim::Kind kind) { return kind == Aim::Kind::Door || kind == Aim::Kind::Container || kind == Aim::Kind::Cart || kind == Aim::Kind::Button || kind == Aim::Kind::Lift || kind == Aim::Kind::FireAlarm; }
 
 void Arc(sdl3::Canvas &c, float x, float y, float radius, float from, float to, sdl3::Color color, float thickness) {
 	const int n = std::max(3, int(std::abs(to - from) * 10.f));
@@ -173,6 +173,25 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 			Say(T(e.detail != 0 ? "mute.say.wheelchair.heavy" : "mute.say.wheelchair.shape"), true);
 		return;
 	case Type::WheelchairTipped: Say(T("mute.say.wheelchair.tipped"), true); return;
+	case Type::FireAlarm: Say(T("mute.say.fire_alarm"), true); return;
+	case Type::FireAlarmEnd: Say(T("mute.say.fire_alarm.end")); return;
+	case Type::PhoneCall:
+		if (mine)
+			Say(T("mute.say.phone.call"));
+		return;
+	case Type::PhoneAnswer:
+		if (mine)
+			Say(T("mute.say.phone.answer"));
+		return;
+	case Type::PhoneBusy:
+		if (mine)
+			Say(T("mute.say.phone.busy"), true);
+		return;
+	case Type::PhoneRing:
+		if (!mine && !m_captions)
+			return;
+		Say(T("mute.say.phone.ring"));
+		return;
 	case Type::WheelchairLoad:
 		if (mine)
 			Say(i18n::Fmt("mute.say.wheelchair.load", ItemName(e.Item())));
@@ -187,7 +206,10 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 		if (mine)
 			Say(T("mute.say.lift.dead"), true);
 		return;
-	case Type::PlatformStart: Say(i18n::Fmt("mute.say.platform", e.subject, style::Number(uint32_t(e.value)))); return;
+	case Type::PlatformStart:
+	case Type::ExtractionPoint: Say(i18n::Fmt("mute.say.platform", e.subject, style::Number(uint32_t(e.value)))); return;
+	case Type::RoundComplete: Say(i18n::Fmt("mute.say.round", int(e.detail), style::Number(uint32_t(e.value)))); return;
+	case Type::RadarFound: Say(T("mute.say.radar")); return;
 	case Type::PlatformEmpty:
 		if (mine)
 			Say(T("mute.say.platform.empty"), true);
@@ -241,6 +263,7 @@ void Hud::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t self) {
 	case Type::RubbleHit:
 	case Type::RubbleCleared: say(T("mute.sub.rubble")); break;
 	case Type::Arrival: say(T("mute.sub.arrival")); break;
+	case Type::FleshBurst: say(T("mute.sub.flesh_burst")); break;
 	case Type::DoorLocked: say(T(e.detail != 0 ? "mute.sub.unlock" : "mute.sub.latch")); break;
 	case Type::ToolLost: say(i18n::Fmt("mute.sub.tool", ItemName(e.Item()))); break;
 	case Type::RepairTick:
@@ -411,6 +434,7 @@ std::string Hud::AimName() const {
 	case Aim::Kind::System: return T(std::string("mute.system.") + SystemDef(m_state.aimSystem).id);
 	case Aim::Kind::Lift: return T("mute.hud.lift");
 	case Aim::Kind::Button: return T("mute.hud.platform");
+	case Aim::Kind::FireAlarm: return T("mute.hud.fire_alarm");
 	case Aim::Kind::None: break;
 	}
 	return {};
@@ -427,21 +451,25 @@ std::string Hud::AimHint() const {
 		return T("mute.hud.book.tear");
 	if (m_state.aim.kind == Aim::Kind::Item && m_state.aimKind == ItemKind::ToolChest)
 		return T("mute.hud.chest.open");
-	if (m_state.aim.kind == Aim::Kind::Container && m_state.aimCabinet && m_state.heldItem == 0 && m_state.tools[m_state.slot].id != 0)
-		return i18n::Fmt("mute.hud.cabinet.store", ItemName(m_state.tools[m_state.slot].kind));
+	if (m_state.aim.kind == Aim::Kind::Container && m_state.aimCabinet && m_state.aimInterior && m_state.heldItem == 0 && m_state.hand.id != 0)
+		return i18n::Fmt("mute.hud.cabinet.store", ItemName(m_state.hand.kind));
 	switch (m_state.aim.kind) {
 	case Aim::Kind::Item: return T("mute.hud.take");
 	case Aim::Kind::Cart: return T(m_state.heldItem != 0 ? "mute.hud.cart.load" : m_state.carriedMate != 0 ? "mute.hud.cart.mate" : m_state.aim.id == kCartHandle ? "mute.hud.cart.push" : "mute.hud.cart.ride");
 	case Aim::Kind::Nook: return T("mute.hud.nook");
 	case Aim::Kind::Prop: return {};
 	case Aim::Kind::Door: return m_locked || m_state.doorBlocker >= 0 || m_state.aimLocked ? std::string{} : T(m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
-	case Aim::Kind::Container: return m_locked ? std::string{} : T(m_state.aimStow ? "mute.hud.stow" : m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
+	case Aim::Kind::Container:
+		if (m_state.aimCabinet && m_state.aimInterior)
+			return {};
+		return m_locked ? std::string{} : T(m_state.aimStow ? "mute.hud.stow" : m_state.aimDoorOpen ? "mute.hud.close" : "mute.hud.open");
 	case Aim::Kind::Rubble: return T("mute.hud.dig");
 	case Aim::Kind::Teammate: return T("mute.hud.revive");
 	case Aim::Kind::System: return AimFault().empty() ? T("mute.hud.mend") : std::string{};
 	case Aim::Kind::Lift: return m_state.aimLocked || m_state.liftMoving ? std::string{} : T(m_state.aim.id == 0 ? "mute.hud.lift.ride" : "mute.hud.lift.call");
 	case Aim::Kind::Button: return m_state.platformBusy || m_state.pendingCount == 0 ? std::string{} : T("mute.hud.platform.run");
-	case Aim::Kind::Partner: return i18n::Fmt("mute.hud.give", ItemName(m_state.tools[m_state.slot].kind));
+	case Aim::Kind::FireAlarm: return m_state.fireAlarm ? std::string{} : T("mute.hud.fire_alarm.trigger");
+	case Aim::Kind::Partner: return m_state.hand.id != 0 ? i18n::Fmt("mute.hud.give", ItemName(m_state.hand.kind)) : std::string{};
 	case Aim::Kind::None: break;
 	}
 	return {};
@@ -490,7 +518,7 @@ std::string Hud::BoxHint() const {
 		return {};
 	const ItemKind kind = h.aim.kind == Aim::Kind::Item && h.boxTools >= 0 ? h.aimKind : h.heldKind;
 	const int slots = int(BoxSlots(kind));
-	if (const ToolView &tool = h.tools[h.slot]; tool.id != 0)
+	if (const ToolView &tool = h.hand; tool.id != 0)
 		return h.boxTools < slots ? i18n::Fmt("mute.hud.box.pack", ItemName(tool.kind)) : std::string{};
 	return h.boxTools > 0 ? T("mute.hud.box.take") : std::string{};
 }
@@ -549,21 +577,17 @@ WidgetBuilder Hud::RepairSheet() const {
 	return sheet;
 }
 
-/// Quatre poches : l'outil choisi est cerné, les points comptent les réparations qu'il lui reste.
+/// Outil en main séparé des quatre emplacements : les touches 1 à 4 échangent main et emplacement.
 WidgetBuilder Hud::ToolBar() const {
 	const HudState &h = m_state;
-	const auto chosen = [&h]() -> const ToolView & { return h.tools[h.slot]; };
 	WidgetBuilder slots = ui::Row().Gap(6.f);
 	for (size_t i = 0; i < kToolSlots; ++i)
 		slots.Child(ui::Custom([&h, i](sdl3::Canvas &c, const sdl3::FRect &r) {
 			const ToolView &tool = h.tools[i];
-			const bool on = i == h.slot;
-			c.FillRect(r, sdl3::WithAlpha(style::kText, on ? 34 : 14));
-			if (on)
-				c.FillRect({r.x, r.y + r.h - 2.f, r.w, 2.f}, style::kAccent);
+			c.FillRect(r, sdl3::WithAlpha(style::kText, 14));
 			if (tool.id == 0)
 				return;
-			const sdl3::Color color = tool.uses <= 0 ? style::kRust : on ? style::kText : style::kDim;
+			const sdl3::Color color = tool.uses <= 0 ? style::kRust : style::kText;
 			DrawToolIcon(c, {r.x + 13.f, r.y + 9.f, 24.f, 24.f}, tool.kind, color);
 			for (int k = 0, most = ToolUses(tool.kind); k < most; ++k)
 				c.FillRect({r.x + r.w * 0.5f + (float(k) - float(most) * 0.5f) * 7.f + 1.f, r.y + r.h - 9.f, 5.f, 3.f}, k < tool.uses ? color : sdl3::WithAlpha(style::kText, 40));
@@ -571,13 +595,23 @@ WidgetBuilder Hud::ToolBar() const {
 	WidgetBuilder numbers = ui::Row().Gap(6.f);
 	for (size_t i = 0; i < kToolSlots; ++i)
 		numbers.Child(ui::Text(std::to_string(i + 1)).Class("dim").FontSize(10.f).TextAlign(ui::TextAlign::Center).Width(48.5f));
+	const auto hand = [&h]() -> const ToolView & { return h.hand; };
 	return ui::Column().Id("tools").Class("hud").Width(236.f).Padding(12.f).Gap(5.f).BindShown([&h] { return !h.downed; }).Children({
-		ui::Row().Gap(8.f).AlignItems(ui::Align::Center).BindShown([chosen] { return chosen().id != 0; }).Children({
-			ui::Text("").FontSize(13.f).Ellipsis().Grow().MinWidth(0.f).BindText([chosen] { return chosen().id != 0 ? ItemName(chosen().kind) : std::string{}; }),
-			Hint(KeyOf(GameAction::LetGo), [chosen] { return chosen().id != 0 ? T("mute.hud.let") : std::string{}; }),
+		ui::Row().Gap(8.f).AlignItems(ui::Align::Center).Children({
+			ui::Custom([hand](sdl3::Canvas &c, const sdl3::FRect &r) {
+				const ToolView &tool = hand();
+				if (tool.id != 0)
+					DrawToolIcon(c, r, tool.kind, tool.uses <= 0 ? style::kRust : style::kText);
+				else {
+					c.StrokeRect({r.x + 3.f, r.y + 3.f, r.w - 6.f, r.h - 6.f}, sdl3::WithAlpha(style::kText, 55));
+					c.FillRect({r.x + 8.f, r.y + r.h * 0.5f - 1.f, r.w - 16.f, 2.f}, sdl3::WithAlpha(style::kText, 45));
+				}
+			}).Width(24.f).Height(24.f),
+			ui::Text("").FontSize(13.f).Ellipsis().Grow().MinWidth(0.f).BindText([hand] { return hand().id != 0 ? ItemName(hand().kind) : T("mute.hud.hand.empty"); }),
+			ui::Text("").Class("dim").FontSize(11.f).BindText([hand] { return hand().id != 0 ? UsesText(hand()) : std::string{}; }),
+			Hint(KeyOf(GameAction::LetGo), [hand] { return hand().id != 0 ? T("mute.hud.let") : std::string{}; }),
 		}),
 		std::move(slots), std::move(numbers),
-		ui::Text("").Class("dim").FontSize(11.f).BindText([chosen] { return chosen().id != 0 ? UsesText(chosen()) : std::string{}; }).BindShown([chosen] { return chosen().id != 0; }),
 	});
 }
 
@@ -609,6 +643,11 @@ WidgetBuilder Hud::Build() {
 		ui::Row().AlignItems(ui::Align::End).Children({Small("mute.hud.quota"), ui::Spacer(), ui::Text("").FontSize(13.f).BindText([mission] { return style::Clock(mission().timeLimitSeconds - mission().elapsedSeconds); })}),
 		ui::Text("").FontSize(19.f).BindText([mission] { return style::Number(mission().collected) + " / " + style::Number(mission().quota); }),
 		Meter([mission] { return mission().quota > 0 ? float(mission().collected) / float(mission().quota) : 0.f; }, [mission] { return mission().collected >= mission().quota ? style::kAccent : style::kAmber; }, 226.f),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([mission] { return i18n::Fmt("mute.hud.round", int(mission().round), int(mission().rounds)); }).BindShown([mission] { return mission().rounds > 1; }),
+		ui::Text("").Class("dim").FontSize(12.f).BindText([mission] { return i18n::Fmt("mute.hud.objective", mission().extractedItems, mission().roundTarget > 0 ? mission().roundTarget : mission().requiredObjects, style::Number(mission().requiredObjects)); }).BindShown([mission] { return mission().totalObjects > 0; }),
+		Meter([mission] { const float goal = mission().roundTarget > 0 ? float(mission().roundTarget) : float(mission().requiredObjects); return goal > 0.f ? float(mission().extractedItems) / goal : 0.f; }, [mission] { return mission().extractedItems >= (mission().roundTarget > 0 ? mission().roundTarget : mission().requiredObjects) ? style::kAccent : style::kAmber; }, 226.f, 4.f),
+		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return h.radar ? i18n::Fmt("mute.hud.radar.ping", int(std::lround(h.radarDistance))) : T("mute.hud.radar.pending"); }).BindShown([&h] { return h.mission.radar || h.mission.explored >= 40; }),
+		ui::Text("").Class("dim").FontSize(11.f).BindText([mission] { return T(std::string("mute.lunar.") + LunarPhaseName(mission().lunarPhase)); }),
 		ui::Text("").Class("dim").FontSize(12.f).BindText([mission] { return i18n::Fmt("mute.hud.tally", mission().extractedItems, mission().brokenItems); }),
 		ui::Text("").Class("amber").FontSize(12.f).BindText([&h] { return i18n::Fmt("mute.hud.pending", h.pendingCount, style::Number(h.pendingValue)); }).BindShown([&h] { return h.pendingCount > 0; }),
 	}));
@@ -627,6 +666,10 @@ WidgetBuilder Hud::Build() {
 		ui::Column().Class("alarm").Padding(math::Sides{16.f, 7.f, 16.f, 9.f}).Gap(6.f).Margin(math::Sides{0.f, 8.f, 0.f, 0.f}).AlignItems(ui::Align::Center).BindShown(leaving).Children({
 			ui::Text("").FontSize(14.f).BindText([&h] { return T(h.inExtraction ? "mute.hud.leaving.wait" : "mute.hud.leaving"); }),
 			Meter([mission] { return mission().evacuation; }, [] { return style::kText; }, 260.f, 4.f),
+		}),
+		ui::Column().Class("alarm").Padding(math::Sides{12.f, 6.f, 12.f, 8.f}).Gap(4.f).Margin(math::Sides{0.f, 6.f, 0.f, 0.f}).AlignItems(ui::Align::Center).BindShown([&h] { return h.fireAlarm; }).Children({
+			ui::Text("").FontSize(13.f).BindText([&h] { return i18n::Fmt("mute.hud.fire_alarm.banner", style::Clock(h.fireAlarmRemaining)); }),
+			ui::Text("").Class("dim").FontSize(11.f).BindText([&h] { return T(h.sprinklers ? "mute.hud.fire_alarm.sprinklers" : "mute.hud.fire_alarm.silent"); }),
 		}),
 	}));
 
@@ -703,9 +746,27 @@ WidgetBuilder Hud::Build() {
 	}));
 
 	// Caché dans un meuble.
-	root.Child(Pinned(ui::Column().Id("nook").Class("hud").Padding(12.f).Gap(7.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.inside; }).Children({
+	root.Child(Pinned(ui::Column().Id("nook").Class("hud").Padding(12.f).Gap(7.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.inside && !m_state.inPhoneBooth; }).Children({
 		ui::Text("").FontSize(15.f).BindText([&h] { return i18n::Fmt(h.hidden ? "mute.hud.nook.in" : h.lamp ? "mute.hud.nook.lamp" : "mute.hud.nook.seen", PropName(h.shelter)); }),
 		Hint(KeyOf(GameAction::Interact), [] { return T("mute.hud.nook.out"); }),
+	}));
+
+	// Cabine téléphonique : appel, sonnerie, conversation.
+	root.Child(Pinned(ui::Column().Id("phone").Class("hud").Width(330.f).Padding(12.f).Gap(5.f).AlignItems(ui::Align::Center).Bottom(18.f), ui::Anchor::Bottom).BindShown([this] { return !m_state.downed && m_state.inPhoneBooth; }).Children({
+		ui::Text("").FontSize(15.f).BindText([&h] {
+			switch (h.phoneState) {
+			case PhoneState::Calling: return T("mute.hud.phone.calling");
+			case PhoneState::Ringing: return T("mute.hud.phone.ringing");
+			case PhoneState::Connected: return T("mute.hud.phone.connected");
+			default: return T("mute.hud.phone.idle");
+			}
+		}),
+		Hint(KeyOf(GameAction::Grab), [&h] {
+			if (h.phoneState == PhoneState::Idle) return T("mute.hud.phone.call");
+			if (h.phoneState == PhoneState::Ringing) return T("mute.hud.phone.answer");
+			return T("mute.hud.phone.hangup");
+		}),
+		Hint(KeyOf(GameAction::Interact), [] { return T("mute.hud.phone.leave"); }),
 	}));
 
 	// Coéquipier transporté.

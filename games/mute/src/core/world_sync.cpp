@@ -27,6 +27,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.flags = p.flags;
 		s.voiceDb = p.voiceDb;
 		s.pockets = p.tools;
+		s.hand = p.hand;
 		s.slot = p.slot;
 		snap.players.push_back(std::move(s));
 	});
@@ -45,6 +46,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.rotation = ic.rotation;
 		s.flags = uint8_t((ic.plugged ? net::kItemPlugged : 0) | (ic.powered ? net::kItemPowered : 0) | (ic.handsetOff ? net::kItemHandsetOff : 0));
 		s.socketProp = ic.socketProp;
+		s.chestOpen = uint8_t(std::clamp(std::lround(ic.chestOpen * 255.f), 0l, 255l));
 		snap.items.push_back(s);
 	});
 	net::ItemState trolley; // le chariot voyage avec les objets
@@ -66,6 +68,7 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		s.state = uint8_t(m.brain.State());
 		s.targetPlayer = uint8_t(m.brain.Target());
 		s.alert = m.brain.Awareness();
+		s.health = m.brain.Kind() == Species::FleshMass ? float(m.heads) : 100.f;
 		snap.enemies.push_back(s);
 	});
 	for (size_t i = 0; i < im.doors.size(); ++i)
@@ -82,6 +85,18 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 		snap.objects.push_back({kWaterObject, uint8_t(im.water.drained >= 1.f), uint8_t(std::lround(im.water.drained * 255.f))});
 	if (im.platform.clock >= 0.f)
 		snap.objects.push_back({kPlatformObject, 1, uint8_t(std::min(255.f, im.platform.clock * 10.f))});
+	if (im.fireAlarm.active) {
+		const float t = std::clamp(im.fireAlarm.elapsed / std::max(1.f, im.fireAlarm.duration), 0.f, 1.f);
+		snap.objects.push_back({kFireAlarmObject, uint8_t(1 | (im.fireAlarm.sprinklers ? 2 : 0)), uint8_t(std::lround(t * 255.f))});
+	}
+	for (size_t i = 0; i < im.phones.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i) {
+		const PhoneBoothState &p = im.phones[i];
+		const int peer = p.peer == 0xffff ? -1 : im.PhoneIndex(p.peer);
+		const uint8_t peerBits = uint8_t(std::clamp(peer + 1, 0, 63));
+		const uint8_t state = uint8_t((uint8_t(p.state) & 3u) | (peerBits << 2));
+		const uint8_t progress = uint8_t(std::clamp(std::lround(std::min(p.timer, 35.f) / 35.f * 255.f), 0l, 255l));
+		snap.objects.push_back({uint16_t(kPhoneObjectBase | uint16_t(p.prop)), state, progress});
+	}
 	// Chaises roulantes : inclinaison, bascule et poussée en cours.
 	for (size_t i = 0; i < im.level.props.size() && snap.objects.size() < net::kMaxObjectsInSnapshot; ++i) {
 		if (im.level.props[i].kind != PropKind::Wheelchair)
@@ -109,15 +124,34 @@ net::GameSnapshot MissionSimulation::MakeSnapshot(uint32_t sequence, uint64_t ti
 	return snap;
 }
 
+void MissionSimulation::RestoreSnapshot(const net::GameSnapshot &snapshot, uint16_t localPlayer) {
+	ApplySnapshot(snapshot, 0); // tous les robots sont restaurés comme distants, positions comprises
+	Impl &im = *m_impl;
+	im.localPlayer = localPlayer;
+	im.inputTrail.clear();
+	for (auto &[id, entity] : im.players) // une reprise serveur reste autoritaire pour tous les robots
+		if (physics::Body *body = im.BodyOf(im.players, id))
+			body->dynamic = !im.Client();
+	// Une exploration déjà suffisante mais sans radar reste en attente de la prochaine manche réussie.
+	im.radarPending = im.campaignObjective && im.mission.radar == 0 && im.mission.explored >= 40;
+}
+
 void MissionSimulation::ApplyMission(const net::MissionState &mission) {
 	Impl &im = *m_impl;
 	const MapId map = MapId(std::min<uint8_t>(mission.map, uint8_t(MapId::Count) - 1));
+	const MapSize mapSize = MapSize(std::min<uint8_t>(mission.mapSize, uint8_t(MapSize::Count) - 1));
 	const bool restart = mission.phase == net::kPhaseLobby && im.mission.phase != net::kPhaseLobby;
-	if (restart || map != im.setup.map || mission.seed != im.setup.seed || mission.difficulty != uint8_t(im.setup.difficulty) || mission.custom != im.mission.custom) {
+	const bool campaign = mission.totalObjects >= 20 && im.setup.quota == 0;
+	if (restart || map != im.setup.map || mapSize != im.setup.mapSize || mission.seed != im.setup.seed || mission.difficulty != uint8_t(im.setup.difficulty) || mission.campaignLevel != im.setup.campaignLevel ||
+		(campaign && mission.rounds != im.setup.rounds) || mission.custom != im.mission.custom) {
 		MissionSetup setup;
 		setup.map = map;
+		setup.mapSize = mapSize;
 		setup.seed = mission.seed;
 		setup.difficulty = Difficulty(std::min<uint8_t>(mission.difficulty, uint8_t(Difficulty::Count) - 1));
+		setup.timeLimit = mission.timeLimitSeconds;
+		setup.rounds = mission.rounds;
+		setup.campaignLevel = mission.campaignLevel;
 		if (setup.difficulty == Difficulty::Custom)
 			setup.custom = UnpackMode(mission.custom).value_or(CustomMode{});
 		Reset(setup, GameMode::Client);
@@ -158,6 +192,7 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 				p.carriedBy = o.id;
 		body.enabled = p.carriedBy == 0 && p.seat == 0 && p.nook < 0;
 		p.tools = s.pockets;
+		p.hand = s.hand;
 		if (!local || fresh)
 			p.slot = s.slot;
 		p.voiceDb = s.voiceDb;
@@ -205,6 +240,15 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			RemovePlayer(id);
 	}
 
+	im.fireAlarm.active = false;
+	im.fireAlarm.sprinklers = false;
+	im.fireAlarm.elapsed = 0.f;
+	for (PhoneBoothState &p : im.phones) {
+		p.state = PhoneState::Idle;
+		p.peer = 0xffff;
+		p.timer = 0.f;
+		p.ringTimer = 0.f;
+	}
 	im.cart.load.clear();
 	for (size_t i = 0; i < im.level.props.size(); ++i)
 		if (im.level.props[i].kind == PropKind::Wheelchair) {
@@ -251,6 +295,7 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		ic->powered = (s.flags & net::kItemPowered) != 0;
 		ic->handsetOff = (s.flags & net::kItemHandsetOff) != 0;
 		ic->socketProp = s.socketProp;
+		ic->chestOpen = float(s.chestOpen) / 255.f;
 		// Caché, un objet voyage avec le rang de son compartiment à la place du porteur.
 		const bool hidden = s.state == net::kItemHidden;
 		const bool mounted = s.state == net::kItemMounted;
@@ -280,6 +325,7 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 	});
 	im.WeighCart();
 
+	std::vector<uint16_t> alive;
 	for (const net::EnemyState &s : snapshot.enemies) {
 		const Species species = Species(std::min<uint8_t>(s.kind, uint8_t(Species::Count) - 1));
 		if (!im.monsters.contains(s.id))
@@ -291,8 +337,17 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 		t.position = s.position;
 		t.yaw = m.yaw = s.yaw;
 		m.brain.Mirror(AIState(std::min<uint8_t>(s.state, uint8_t(AIState::Count) - 1)), s.targetPlayer, s.alert, s.investigateTarget);
+		if (species == Species::FleshMass)
+			m.heads = uint8_t(std::clamp(std::lround(s.health), 0l, 6l));
 		body.center = s.position + FVector3{0.f, body.half.y, 0.f};
+		alive.push_back(s.id);
 	}
+	std::vector<uint16_t> gone;
+	for (const auto &[id, entity] : im.monsters)
+		if (std::ranges::find(alive, id) == alive.end())
+			gone.push_back(id);
+	for (const uint16_t id : gone) // têtes éclatées ou masse effondrée, disparues de l'instantané
+		im.RemoveMonster(id);
 
 	for (const net::FixtureState &f : snapshot.fixtures)
 		im.MirrorProp(f.id, f.position, f.turn, f.state != 0, f.holder);
@@ -327,6 +382,25 @@ void MissionSimulation::ApplySnapshot(const net::GameSnapshot &snapshot, uint16_
 			running = true;
 			if (const float t = float(o.progress) * 0.1f; std::abs(im.platform.clock - t) > 0.4f)
 				im.platform.clock = t;
+			continue;
+		}
+		if (o.id == kFireAlarmObject) {
+			im.fireAlarm.active = (o.state & 1) != 0;
+			im.fireAlarm.sprinklers = im.fireAlarm.active && (o.state & 2) != 0;
+			im.fireAlarm.elapsed = share * im.fireAlarm.duration;
+			continue;
+		}
+		if ((o.id & 0xf000u) == kPhoneObjectBase) {
+			const size_t prop = size_t(o.id & 0x0fffu);
+			const int index = im.PhoneIndex(uint16_t(prop));
+			if (index >= 0) {
+				PhoneBoothState &p = im.phones[size_t(index)];
+				p.state = PhoneState(o.state & 3u);
+				const uint8_t peerBits = uint8_t(o.state >> 2);
+				p.peer = peerBits > 0 && size_t(peerBits - 1) < im.phones.size() ? im.phones[size_t(peerBits - 1)].prop : 0xffff;
+				p.timer = share * 35.f;
+				p.ringTimer = 0.4f;
+			}
 			continue;
 		}
 		if (o.id >= kWheelchairObjectBase && o.id < kContainerObjectBase) {

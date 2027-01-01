@@ -16,6 +16,11 @@ enum class ItemKind : uint8_t {
 	Vase, Statue, Clock, Radio, Monitor, Safe, SmallSafe, Crystal, Painting, ServerDrive, ArchiveTape, Jewels, Microscope, GoldBar, Specimen, Toolbox, RubberDuck,
 	// Objets du quotidien et multimédias, puis livres : extractibles, mais pas des outils de poche.
 	Cassette, DVDBundle, StorageDisk, TVBox, DVDPlayer, BookPristine, BookDamaged, CordedPhone, Television, ToolChest, Paper,
+	// Objets anciens et pièces de collection des nouveaux lieux.
+	AntiqueKey, Trophy, Lantern, WineBottle, Fossil, Teapot,
+	// Vingt nouvelles pièces de collection, réparties sur les quatorze cartes.
+	MarbleBust, VintageCamera, OilLamp, PocketWatch, SilverCandelabra, ShipModel, VinylRecord, GameCartridge, VHSTape, Typewriter,
+	SewingMachine, PorcelainDoll, AlchemistFlask, BrassCompass, WarMedal, CeramicMask, FilmReel, SilverCutlery, ChessSet, Spyglass,
 	// Outils : un robot en porte quatre, à part de ce qu'il tient dans les bras.
 	Wrench, Screwdriver, Fuse, Wire, ValveKey, Multimeter, Plunger,
 	Count,

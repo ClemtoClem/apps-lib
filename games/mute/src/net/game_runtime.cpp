@@ -6,6 +6,8 @@
 
 #include <net/lan.hpp>
 
+#include "mute/core/save.hpp"
+
 namespace mute {
 
 namespace {
@@ -13,7 +15,7 @@ namespace {
 constexpr float kSnapshotEvery = 0.05f, kReliableEvery = 2.f, kLobbyEvery = 1.f;
 constexpr uint64_t kInputEveryMs = 33;
 /// Appuis brefs : répétés dans deux envois, une perte UDP ne les efface pas.
-constexpr uint16_t kPressFlags = net::kInputInteract | net::kInputDrop | net::kInputJump | net::kInputGrab | net::kInputLetGo;
+constexpr uint16_t kPressFlags = net::kInputInteract | net::kInputDrop | net::kInputJump | net::kInputGrab | net::kInputLetGo | net::kInputSlotSelect;
 
 ChatLine LineOf(const net::session::SessionEvent &ev, uint64_t nowMs) { return {ev.playerId, ev.text, nowMs}; }
 
@@ -53,7 +55,7 @@ Result<std::unique_ptr<HostRuntime>, std::string> HostRuntime::Start(const HostR
 	std::unique_ptr<HostRuntime> rt(new HostRuntime(config));
 	Impl &im = *rt->m_impl;
 	im.session = std::move(session.Value());
-	im.voice.Configure(config.jitterPackets);
+	im.voice.Configure(im.config.jitterPackets);
 	if (config.announce)
 		if (auto announcer = net::lan::Announcer::Open(); announcer.IsOk())
 			im.announcer = std::move(announcer.Value());
@@ -237,6 +239,31 @@ bool HostRuntime::SendChat(const std::string &text) {
 	line.text = text;
 	im.chat.push_back(line);
 	return im.session->SendChat(0, text);
+}
+
+bool HostRuntime::SaveSession(const std::string &path) const { return SaveMission(m_impl->sim, path, true); }
+
+bool HostRuntime::LoadSession(const std::string &path) {
+	Impl &im = *m_impl;
+	SavedGameData data;
+	if (!ReadSave(path, data))
+		return false;
+	im.config.mission = data.info.setup;
+	const uint16_t local = im.config.dedicated ? 0 : net::session::kHostPlayerId;
+	if (!LoadMission(im.sim, path, im.config.dedicated ? GameMode::Dedicated : GameMode::Host, local))
+		return false;
+	if (!im.config.dedicated && !im.sim.HasPlayer(net::session::kHostPlayerId)) // sauvegarde de serveur reprise en hôte joueur
+		(void)im.sim.AddPlayer(net::session::kHostPlayerId, im.config.session.nickname.empty() ? "Hote" : im.config.session.nickname);
+	im.events.clear();
+	im.voice = VoiceReceiver{};
+	im.voice.Configure(im.config.jitterPackets);
+	im.resultSent = false;
+	im.snapshotIn = 0.f;
+	im.reliableIn = kReliableEvery;
+	(void)im.session->BroadcastMissionState(im.sim.Mission());
+	if (im.sim.MissionActive() || im.sim.MissionEnded())
+		(void)im.session->BroadcastSnapshot(im.sim.MakeSnapshot(++im.sequence, 0), true);
+	return true;
 }
 
 void HostRuntime::Kick(uint16_t playerId, const std::string &reason) { m_impl->session->Kick(playerId, reason); }

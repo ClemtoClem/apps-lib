@@ -272,6 +272,7 @@ void MissionSimulation::Impl::AimAtContainers(const FVector3 &eye, const FVector
 	const uint16_t inside = opening && handsFree ? Occupant(size_t(found)) : uint16_t(0);
 	const bool nook = opening && handsFree && inside == 0 && Hideable(Shape(size_t(found))) && Sitter(size_t(found)) == 0;
 	best = inside != 0 ? Aim{Aim::Kind::Item, inside, shown} : Aim{nook ? Aim::Kind::Nook : Aim::Kind::Container, uint16_t(found), shown};
+	best.interior = inside == 0 && opening; // le pointeur touche l'intérieur, pas la porte
 }
 
 } // namespace mute

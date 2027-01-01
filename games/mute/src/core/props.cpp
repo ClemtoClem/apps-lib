@@ -77,6 +77,63 @@ constexpr std::array<PropDefinition, size_t(K::Count)> kProps = {{
 	{K::ConferenceTable, "conference_table", {2.6f, 0.78f, 1.2f}, kDeskUnder, 0.78f, 0.f, true, 60.f},
 	{K::Wheelchair, "wheelchair", {0.68f, 0.95f, 0.95f}, 0.f, 0.f, 0.f, true, 18.f, true},
 	{K::Nightstand, "nightstand", {0.5f, 0.52f, 0.42f}, 0.f, 0.52f, 0.f, true, 12.f},
+	{K::StreetLamp, "street_lamp", {0.26f, 4.4f, 0.26f}, 0.f, 0.f, 0.f, true},
+	{K::PhoneBooth, "phone_booth", {1.15f, 2.35f, 1.15f}, 0.f, 0.f, 0.f, true},
+	{K::Chandelier, "chandelier", {1.15f, 1.15f, 1.15f}, 0.f, 0.f, 0.f, false},
+	{K::Rug, "rug", {2.6f, 0.04f, 1.8f}, 0.f, 0.f, 0.f, false},
+	{K::CandleSconce, "candle_sconce", {0.30f, 0.56f, 0.17f}, 0.f, 0.f, 0.f, false},
+	{K::Cobweb, "cobweb", {0.95f, 0.92f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::Fireplace, "fireplace", {2.1f, 1.42f, 0.62f}, 0.f, 1.22f, 0.f, true},
+	{K::ArmorStand, "armor_stand", {0.78f, 2.12f, 0.66f}, 0.f, 0.f, 0.f, true},
+	{K::Piano, "piano", {1.55f, 1.28f, 0.68f}, 0.f, 1.28f, 0.f, true},
+	{K::GlobeStand, "globe_stand", {0.62f, 1.22f, 0.62f}, 0.f, 0.f, 0.f, true, 22.f},
+	{K::HayBale, "hay_bale", {1.20f, 0.72f, 0.86f}, 0.f, 0.72f, 0.f, true, 22.f},
+	{K::MilkCan, "milk_can", {0.44f, 0.82f, 0.44f}, 0.f, 0.f, 0.f, true, 7.f},
+	{K::SchoolDesk, "school_desk", {0.68f, 0.78f, 0.54f}, 0.70f, 0.78f, 0.f, true, 16.f},
+	{K::BulletinBoard, "bulletin_board", {1.30f, 0.92f, 0.07f}, 0.f, 0.f, 0.f, false},
+	{K::FireExtinguisher, "fire_extinguisher", {0.30f, 0.64f, 0.18f}, 0.f, 0.f, 0.f, false},
+	{K::Tapestry, "tapestry", {1.35f, 2.0f, 0.06f}, 0.f, 0.f, 0.f, false},
+	{K::Curtain, "curtain", {1.5f, 2.15f, 0.16f}, 0.f, 0.f, 0.f, false},
+	{K::IndustrialFan, "industrial_fan", {1.1f, 1.1f, 0.3f}, 0.f, 0.f, 0.f, false},
+	{K::ToolBoard, "tool_board", {1.2f, 0.9f, 0.1f}, 0.f, 0.f, 0.f, false},
+	{K::WarningBeacon, "warning_beacon", {0.22f, 0.3f, 0.18f}, 0.f, 0.f, 0.f, false},
+	{K::CableReel, "cable_reel", {0.7f, 0.65f, 0.7f}, 0.f, 0.f, 0.f, false},
+	{K::BarrelShelf, "barrel_shelf", {1.2f, 1.8f, 0.35f}, 0.f, 0.f, 0.f, false},
+	{K::HookChain, "hook_chain", {0.5f, 1.4f, 0.25f}, 0.f, 0.f, 0.f, false},
+	{K::GaugePanel, "gauge_panel", {0.8f, 0.6f, 0.12f}, 0.f, 0.f, 0.f, false},
+	{K::SteelDrum, "steel_drum", {0.55f, 0.9f, 0.55f}, 0.f, 0.f, 0.f, false},
+	{K::MannequinBust, "mannequin_bust", {0.45f, 1.25f, 0.35f}, 0.f, 0.f, 0.f, false},
+	{K::ClothesRackCurved, "clothes_rack_curved", {1.4f, 1.55f, 0.5f}, 0.f, 0.f, 0.f, false},
+	{K::CashRegister, "cash_register", {0.45f, 0.32f, 0.4f}, 0.f, 0.f, 0.f, false},
+	{K::PaddedPanel, "padded_panel", {1.0f, 1.8f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::NeonSign, "neon_sign", {0.9f, 0.45f, 0.06f}, 0.f, 0.f, 0.f, false},
+	{K::FloorLamp, "floor_lamp", {0.35f, 1.55f, 0.35f}, 0.f, 0.f, 0.f, false},
+	{K::WallClock, "wall_clock", {0.38f, 0.38f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::PottedFern, "potted_fern", {0.5f, 1.1f, 0.5f}, 0.f, 0.f, 0.f, false},
+	{K::Radiator, "radiator", {1.1f, 0.7f, 0.18f}, 0.f, 0.f, 0.f, false},
+	{K::VanityTable, "vanity_table", {1.25f, 0.82f, 0.55f}, 0.f, 0.82f, 0.f, false},
+	{K::MirrorOrnate, "mirror_ornate", {0.75f, 1.4f, 0.1f}, 0.f, 0.f, 0.f, false},
+	{K::CoatRack, "coat_rack", {0.5f, 1.75f, 0.5f}, 0.f, 0.f, 0.f, false},
+	{K::CarpetRunner, "carpet_runner", {2.4f, 0.03f, 1.0f}, 0.f, 0.f, 0.f, false},
+	{K::WaterCooler, "water_cooler", {0.45f, 1.05f, 0.45f}, 0.f, 0.f, 0.f, false},
+	{K::FilingCart, "filing_cart", {0.65f, 1.0f, 0.5f}, 0.f, 0.f, 0.f, false},
+	{K::Whiteboard, "whiteboard", {1.6f, 1.0f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::MedicineCabinet, "medicine_cabinet", {0.8f, 1.0f, 0.25f}, 0.f, 0.f, 0.f, false},
+	{K::VelvetRope, "velvet_rope", {1.1f, 0.95f, 0.3f}, 0.f, 0.f, 0.f, false},
+	{K::MarblePlinth, "marble_plinth", {0.55f, 1.05f, 0.55f}, 0.f, 1.05f, 0.f, false},
+	{K::PortraitGrim, "portrait_grim", {1.1f, 1.35f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::StoneAngel, "stone_angel", {0.8f, 1.9f, 0.7f}, 0.f, 0.f, 0.f, false},
+	{K::RoyalBanner, "royal_banner", {0.9f, 1.9f, 0.06f}, 0.f, 0.f, 0.f, false},
+	{K::CoatOfArms, "coat_of_arms", {0.7f, 0.8f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::Sarcophagus, "sarcophagus", {2.0f, 0.85f, 0.85f}, 0.f, 0.85f, 0.f, false},
+	{K::IronChandelier, "iron_chandelier", {1.0f, 1.0f, 1.0f}, 0.f, 0.f, 0.f, false},
+	{K::FireplaceTools, "fireplace_tools", {0.35f, 1.0f, 0.25f}, 0.f, 0.f, 0.f, false},
+	{K::MilkChurnRack, "milk_churn_rack", {1.0f, 1.2f, 0.45f}, 0.f, 0.f, 0.f, false},
+	{K::PitchforkStand, "pitchfork_stand", {0.5f, 1.5f, 0.4f}, 0.f, 0.f, 0.f, false},
+	{K::FeedTrough, "feed_trough", {1.8f, 0.65f, 0.55f}, 0.f, 0.65f, 0.f, false},
+	{K::Scarecrow, "scarecrow", {0.8f, 1.9f, 0.4f}, 0.f, 0.f, 0.f, false},
+	{K::Chalkboard, "chalkboard", {1.6f, 1.1f, 0.08f}, 0.f, 0.f, 0.f, false},
+	{K::AnatomyPoster, "anatomy_poster", {0.8f, 1.1f, 0.05f}, 0.f, 0.f, 0.f, false},
 }};
 
 constexpr bool Ordered() {
@@ -96,7 +153,12 @@ SurfaceMaterial PropMaterial(PropKind kind) noexcept {
 	case K::Bed:
 	case K::Sofa:
 	case K::ClothesRack:
-	case K::OfficeChair: return SurfaceMaterial::Fabric;
+	case K::OfficeChair:
+	case K::Rug:
+	case K::Cobweb:
+	case K::HayBale:
+	case K::Tapestry:
+	case K::Curtain: return SurfaceMaterial::Fabric;
 	case K::Toilet:
 	case K::Sink:
 	case K::LabBench: return SurfaceMaterial::Ceramic;
@@ -106,6 +168,10 @@ SurfaceMaterial PropMaterial(PropKind kind) noexcept {
 	case K::KitchenCounter:
 	case K::Dresser:
 	case K::Desk:
+	case K::Piano:
+	case K::GlobeStand:
+	case K::SchoolDesk:
+	case K::BulletinBoard:
 	case K::MeetingTable:
 	case K::DiningTable:
 	case K::Chair:
@@ -126,7 +192,26 @@ SurfaceMaterial PropMaterial(PropKind kind) noexcept {
 	case K::StoneStatue:
 	case K::Basin:
 	case K::Column:
-	case K::Debris: return SurfaceMaterial::Concrete;
+	case K::Debris:
+	case K::Fireplace:
+	case K::MarblePlinth:
+	case K::StoneAngel:
+	case K::Sarcophagus:
+	case K::FeedTrough: return SurfaceMaterial::Concrete;
+	case K::CarpetRunner:
+	case K::VelvetRope:
+	case K::CoatRack:
+	case K::PaddedPanel:
+	case K::Scarecrow:
+	case K::RoyalBanner: return SurfaceMaterial::Fabric;
+	case K::VanityTable:
+	case K::CashRegister:
+	case K::PortraitGrim:
+	case K::CoatOfArms:
+	case K::Chalkboard:
+	case K::AnatomyPoster:
+	case K::PitchforkStand:
+	case K::MilkChurnRack: return SurfaceMaterial::Wood;
 	default: return SurfaceMaterial::Metal; // machines, casiers, rayonnages
 	}
 }
@@ -189,6 +274,9 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 	static constexpr Compartment kNightstand[] = {
 		{Drawer, {0.f, 0.26f, 0.213f}, 0.23f, 0.16f, {0.f, 0.26f, -0.01f}, {0.21f, 0.14f, 0.19f}, kWood, 0.32f},
 	};
+	static constexpr Compartment kPhoneBooth[] = {
+		{HingeLeft, {0.f, 1.12f, 0.575f}, 0.5f, 1.02f, {0.f, 1.12f, 0.f}, {0.43f, 0.93f, 0.4f}, kMetal},
+	};
 	static constexpr Compartment kBookshelf[] = {
 		{Open, {0.f, 0.78f, 0.0f}, 0.46f, 0.34f, {0.f, 0.78f, -0.02f}, {0.44f, 0.32f, 0.15f}, kWood, 0.f, true},
 		{Open, {0.f, 1.55f, 0.0f}, 0.46f, 0.34f, {0.f, 1.55f, -0.02f}, {0.44f, 0.32f, 0.15f}, kWood, 0.f, true},
@@ -216,6 +304,7 @@ std::span<const Compartment> CompartmentsOf(PropKind kind) noexcept {
 	case K::Television: return kTelevision;
 	case K::TVStand: return kTVStand;
 	case K::Nightstand: return kNightstand;
+	case K::PhoneBooth: return kPhoneBooth;
 	case K::Bookshelf: return kBookshelf;
 	case K::ShopShelf: return kShopShelf;
 	case K::VendingMachine: return kVending;

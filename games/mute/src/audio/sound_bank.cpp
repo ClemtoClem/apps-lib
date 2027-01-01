@@ -492,10 +492,67 @@ std::vector<float> Growl(Species species, uint64_t seed) {
 	case Species::Howler:
 		t.Voice(0.f, 2.5f, [=](float s) { return (150.f + 46.f * std::sin(1.15f * s) + 5.f * std::sin(kTau * 5.2f * s)) * p; }, 0.25f, 0.2f, {{430.f, 6.f, 1.f}, {1050.f, 8.f, 0.6f}, {2500.f, 8.f, 0.2f}}, kSwell, 1.f);
 		break;
-	default: // Shade : un murmure sans mots
+	case Species::Serpent: // un long sifflement qui fait vibrer le sol
+		t.Air(0.f, 1.85f, 320.f, 2200.f, 0.75f, [=](float s, float u) { return Smooth(s * 10.f) * Smooth((1.f - u) * 2.2f) * (0.55f + 0.45f * std::sin(kTau * 5.5f * s)); }, 1.8f);
+		t.Voice(0.1f, 1.7f, [=](float s) { return (58.f + 18.f * std::sin(1.6f * s)) * p; }, 0.7f, 0.45f, {{210.f, 4.f, 1.f}, {640.f, 6.f, 0.6f}, {1700.f, 5.f, 0.25f}}, kSwell, 0.9f);
+		t.Drive(1.5f);
+		t.Filter(audio::BiQuadKind::LowPass, 1300.f);
+		break;
+	case Species::Shade: // un murmure sans mots
 		t.Air(0.f, 1.8f, 700.f, 2600.f, 1.f, [=](float s, float u) { return std::sin(kPi * u) * (0.25f + 0.75f * std::pow(std::abs(std::sin(kTau * 2.7f * p * s + 1.3f * std::sin(9.f * s))), 2.f)); });
 		t.Air(0.f, 1.8f, 3500.f, 7000.f, 0.35f, [=](float s, float u) { return std::sin(kPi * u) * std::pow(std::abs(std::sin(kTau * 1.9f * p * s)), 8.f); });
 		break;
+	case Species::Skeleton: // os qui s'entrechoquent
+		t.Shower(16, 0.f, 0.75f, [&](float at) { t.Struck(at, t.Random().Range(0.8f, 1.35f), 0.62f, {{1180.f, 0.02f, 1.f}, {2260.f, 0.014f, 0.6f}, {420.f, 0.035f, 0.4f}}); });
+		t.Struck(0.04f, 1.f, 0.8f, {{186.f, 0.09f, 1.f}, {440.f, 0.06f, 0.5f}});
+		break;
+	case Species::Doll: { // boîte à musique désaccordée et petit rire
+		const float notes[] = {784.f, 988.f, 1175.f, 988.f, 1319.f, 1568.f, 1175.f};
+		for (int i = 0; i < 7; ++i)
+			t.Tone(0.04f + 0.21f * float(i), 0.3f, notes[i] * p, notes[i] * p, 0.34f, 0.004f, 0.25f);
+		t.Voice(0.75f, 0.75f, [=](float s) { return (520.f + 160.f * std::sin(11.f * s)) * p; }, 0.25f, 0.3f, {{1500.f, 6.f, 1.f}, {2800.f, 7.f, 0.5f}}, kSwell, 0.35f);
+		break;
+	}
+	case Species::Reaper: // glas lointain et murmure
+		t.Struck(0.f, 0.72f, 1.f, {{72.f, 1.3f, 1.f}, {144.f, 1.f, 0.6f}, {293.f, 0.75f, 0.35f}, {510.f, 0.5f, 0.2f}});
+		t.Voice(0.1f, 1.5f, [=](float s) { return (52.f + 8.f * std::sin(2.1f * s)) * p; }, 0.9f, 0.4f, {{220.f, 4.f, 1.f}, {640.f, 5.f, 0.4f}}, kSwell, 0.55f);
+		break;
+	case Species::FleshMass: // gargouillis de chair
+		t.Air(0.f, 1.75f, 90.f, 950.f, 0.8f, [=](float s, float u) { return Smooth(s * 7.f) * Smooth((1.f - u) * 2.f) * (0.55f + 0.45f * std::sin(kTau * 2.4f * s + std::sin(6.f * s))); }, 1.4f);
+		t.Voice(0.1f, 1.55f, [=](float s) { return (58.f + 16.f * std::sin(4.3f * s)) * p; }, 0.75f, 0.5f, {{260.f, 4.f, 1.f}, {760.f, 5.f, 0.6f}}, kSwell, 0.65f);
+		t.Shower(8, 0.1f, 1.25f, [&](float at) { t.Tone(at, 0.065f, 280.f * t.Random().Range(0.7f, 1.45f), 520.f, 0.16f, 0.004f, 0.2f); });
+		break;
+	case Species::Banshee: // lamentation aiguë
+		t.Voice(0.f, 2.05f, [=](float s) { return (340.f + 90.f * std::sin(2.4f * s) + 14.f * std::sin(kTau * 5.8f * s)) * p; }, 0.35f, 0.25f, {{780.f, 5.f, 1.f}, {1650.f, 6.f, 0.7f}, {2900.f, 7.f, 0.4f}}, kSwell, 1.f);
+		t.Air(0.f, 2.f, 600.f, 3000.f, 0.35f, kSwell);
+		break;
+	case Species::Gargoyle: // pierre qui grince
+		t.Air(0.f, 1.65f, 120.f, 850.f, 0.9f, [=](float s, float u) { return Smooth(s * 6.f) * Smooth((1.f - u) * 2.f) * (0.45f + 0.4f * std::abs(std::sin(kTau * 7.f * s))); }, 1.3f);
+		t.Struck(0.15f, p, 0.8f, {{95.f, 0.35f, 1.f}, {260.f, 0.22f, 0.5f}, {740.f, 0.15f, 0.25f}});
+		t.Shower(5, 0.2f, 0.9f, [&](float at) { t.Burst(at, 0.025f, 1800.f, 6000.f, 0.25f); });
+		break;
+	case Species::Ghoul: // cliquetis et souffle rauque
+		Clicks(t, 0.05f, 10, 0.06f, 0.95f, 0.85f);
+		t.Air(0.1f, 1.25f, 500.f, 3400.f, 0.65f, [=](float s, float u) { return Smooth(s * 10.f) * (1.f - u) * (0.5f + 0.5f * std::sin(kTau * 17.f * s)); }, 1.1f);
+		t.Voice(0.3f, 1.f, [=](float s) { return (115.f + 30.f * std::sin(5.f * s)) * p; }, 0.8f, 0.5f, {{420.f, 6.f, 1.f}, {1100.f, 7.f, 0.5f}}, kSwell, 0.55f);
+		break;
+	case Species::Spectre: // souffle vide et murmures
+		t.Air(0.f, 1.8f, 500.f, 3200.f, 0.8f, [=](float s, float u) { return std::sin(kPi * u) * (0.25f + 0.75f * std::pow(std::abs(std::sin(kTau * 2.3f * s + 1.7f * std::sin(7.f * s))), 2.f)); }, 1.1f);
+		t.Air(0.1f, 1.6f, 2800.f, 7000.f, 0.3f, [=](float s, float u) { return std::sin(kPi * u) * std::pow(std::abs(std::sin(kTau * 1.4f * s)), 8.f); });
+		break;
+	case Species::AnimatedArmor: // plaques qui s'entrechoquent
+		t.Shower(5, 0.f, 0.85f, [&](float at) { t.Struck(at, t.Random().Range(0.8f, 1.25f), 0.6f, {{180.f, 0.35f, 1.f}, {420.f, 0.28f, 0.5f}, {890.f, 0.2f, 0.35f}, {1620.f, 0.12f, 0.2f}}); });
+		t.Voice(0.2f, 1.3f, [=](float) { return 74.f * p; }, 0.9f, 0.3f, {{240.f, 3.f, 1.f}, {560.f, 4.f, 0.5f}}, kSwell, 0.5f);
+		break;
+	case Species::Zombie: // gémissement sourd
+		t.Voice(0.05f, 1.7f, [=](float s) { return (92.f + 14.f * std::sin(1.4f * s)) * p; }, 0.75f, 0.35f, {{340.f, 4.f, 1.f}, {830.f, 5.f, 0.6f}, {1500.f, 6.f, 0.25f}}, kSwell, 0.95f);
+		t.Air(0.1f, 1.4f, 220.f, 1300.f, 0.3f, kSwell);
+		break;
+	case Species::FleshHead: // glapissement étouffé
+		t.Voice(0.f, 0.95f, [=](float s) { return (135.f + 55.f * std::sin(7.f * s)) * p; }, 0.8f, 0.55f, {{480.f, 5.f, 1.f}, {1180.f, 6.f, 0.5f}}, kSwell, 0.85f);
+		t.Air(0.f, 0.85f, 300.f, 2400.f, 0.45f, kSwell);
+		break;
+	default: break;
 	}
 	return t.Finish();
 }
@@ -526,10 +583,64 @@ std::vector<float> Alert(Species species, uint64_t seed) {
 	case Species::Howler:
 		t.Voice(0.f, 1.3f, [=](float s) { return (210.f + 330.f * Smooth(s * 1.6f)) * p; }, 0.35f, 0.3f, {{560.f, 5.f, 1.f}, {1350.f, 6.f, 0.8f}, {2900.f, 7.f, 0.4f}}, kFallAway, 1.f);
 		break;
-	default:
+	case Species::Serpent:
+		t.Air(0.f, 1.25f, 450.f, 3600.f, 0.95f, [](float s, float u) { return Smooth(s * 25.f) * Smooth((1.f - u) * 3.f) * (0.5f + 0.5f * std::sin(kTau * 27.f * s)); }, 1.4f);
+		t.Voice(0.f, 1.1f, [=](float s) { return (92.f + 28.f * std::sin(kTau * 3.1f * s)) * p; }, 0.8f, 0.6f, {{320.f, 4.f, 1.f}, {920.f, 5.f, 0.6f}}, kFallAway, 0.9f);
+		break;
+	case Species::Shade:
 		t.Air(0.f, 1.2f, 500.f, 4500.f, 1.f, [](float, float u) { return std::pow(u, 2.f) * Smooth((1.f - u) * 9.f); }); // inspiration qui s'arrête net
 		t.Voice(0.75f, 0.5f, [=](float) { return 88.f * p; }, 0.9f, 1.4f, {{700.f, 4.f, 1.f}, {1700.f, 4.f, 0.7f}}, kFallAway, 0.6f);
 		break;
+	case Species::Skeleton:
+		t.Shower(22, 0.f, 0.8f, [&](float at) { t.Struck(at, t.Random().Range(0.9f, 1.5f), 0.6f, {{1400.f, 0.012f, 1.f}, {2600.f, 0.01f, 0.6f}, {520.f, 0.03f, 0.4f}}); });
+		t.Tone(0.f, 0.25f, 880.f * p, 420.f * p, 0.25f, 0.005f, 0.3f);
+		break;
+	case Species::Doll:
+		t.Tone(0.f, 0.42f, 1568.f * p, 1568.f * p, 0.5f, 0.003f, 0.3f);
+		t.Tone(0.12f, 0.5f, 2093.f * p, 1975.f * p, 0.4f, 0.003f, 0.2f);
+		t.Voice(0.2f, 0.8f, [=](float s) { return (680.f + 220.f * std::sin(14.f * s)) * p; }, 0.2f, 0.25f, {{1800.f, 6.f, 1.f}, {3200.f, 7.f, 0.5f}}, kFallAway, 0.35f);
+		break;
+	case Species::Reaper:
+		t.Struck(0.f, 0.6f, 1.f, {{58.f, 1.5f, 1.f}, {116.f, 1.1f, 0.7f}, {233.f, 0.8f, 0.4f}});
+		t.Air(0.05f, 1.2f, 140.f, 1200.f, 0.7f, [](float, float u) { return Smooth(u * 5.f) * std::pow(1.f - u, 1.5f); }, 1.2f);
+		break;
+	case Species::FleshMass:
+		t.Air(0.f, 1.25f, 100.f, 1500.f, 1.f, [=](float s, float u) { return Smooth(s * 12.f) * Smooth((1.f - u) * 2.f) * (0.5f + 0.5f * std::sin(kTau * 11.f * s)); }, 1.2f);
+		t.Voice(0.f, 1.1f, [=](float s) { return (92.f + 48.f * std::sin(8.f * s)) * p; }, 0.8f, 0.55f, {{310.f, 4.f, 1.f}, {900.f, 5.f, 0.6f}}, kFallAway, 0.75f);
+		t.Shower(9, 0.05f, 0.9f, [&](float at) { t.Tone(at, 0.07f, 340.f * t.Random().Range(0.7f, 1.5f), 640.f, 0.2f, 0.003f, 0.25f); });
+		break;
+	case Species::Banshee:
+		t.Voice(0.f, 1.35f, [=](float s) { return (520.f + 520.f * Smooth(s * 1.8f) + 24.f * std::sin(kTau * 8.f * s)) * p; }, 0.3f, 0.25f, {{1150.f, 5.f, 1.f}, {2400.f, 6.f, 0.8f}, {3800.f, 7.f, 0.4f}}, kFallAway, 1.f);
+		t.Drive(1.5f);
+		break;
+	case Species::Gargoyle:
+		t.Struck(0.f, 0.68f, 1.f, {{74.f, 0.6f, 1.f}, {190.f, 0.35f, 0.6f}, {560.f, 0.2f, 0.35f}});
+		t.Air(0.f, 1.2f, 150.f, 1900.f, 0.85f, [](float s, float u) { return Smooth(s * 8.f) * Smooth((1.f - u) * 2.f) * (0.5f + 0.5f * std::sin(kTau * 19.f * s)); }, 1.2f);
+		t.Shower(7, 0.05f, 0.8f, [&](float at) { t.Burst(at, 0.025f, 1600.f, 6500.f, 0.3f); });
+		break;
+	case Species::Ghoul:
+		t.Air(0.f, 0.8f, 800.f, 6500.f, 1.f, [](float s, float u) { return Smooth(s * 50.f) * (1.f - u) * (0.5f + 0.5f * std::sin(kTau * 42.f * s)); });
+		t.Voice(0.f, 0.75f, [=](float s) { return (230.f - 120.f * s) * p; }, 0.85f, 0.45f, {{640.f, 5.f, 1.f}, {1600.f, 6.f, 0.6f}}, kFallAway, 0.8f);
+		Clicks(t, 0.3f, 9, 0.045f, 0.95f, 0.6f);
+		break;
+	case Species::Spectre:
+		t.Air(0.f, 1.3f, 600.f, 5200.f, 1.f, [=](float s, float u) { return std::sin(kPi * std::min(1.f, u * 1.3f)) * std::pow(std::abs(std::sin(kTau * 3.4f * s + 1.2f * std::sin(11.f * s))), 2.f) * (1.f - u * 0.4f); }, 1.2f);
+		t.Voice(0.2f, 0.9f, [=](float s) { return (430.f - 140.f * s) * p; }, 0.5f, 0.5f, {{920.f, 6.f, 1.f}, {2100.f, 7.f, 0.6f}}, kFallAway, 0.4f);
+		break;
+	case Species::AnimatedArmor:
+		t.Struck(0.f, 0.85f, 1.f, {{140.f, 0.5f, 1.f}, {318.f, 0.42f, 0.7f}, {760.f, 0.3f, 0.5f}, {1480.f, 0.2f, 0.3f}});
+		t.Struck(0.22f, 1.05f, 0.75f, {{210.f, 0.4f, 1.f}, {520.f, 0.3f, 0.6f}, {1120.f, 0.2f, 0.3f}});
+		t.Air(0.05f, 0.9f, 300.f, 2600.f, 0.35f, kFallAway);
+		break;
+	case Species::Zombie:
+		t.Voice(0.f, 1.25f, [=](float s) { return (110.f + 45.f * Smooth(s * 2.f)) * p; }, 0.85f, 0.4f, {{390.f, 4.f, 1.f}, {930.f, 5.f, 0.65f}}, kFallAway, 0.95f);
+		t.Air(0.05f, 1.1f, 260.f, 1800.f, 0.45f, kFallAway);
+		break;
+	case Species::FleshHead:
+		t.Voice(0.f, 0.85f, [=](float s) { return (240.f + 120.f * std::sin(12.f * s)) * p; }, 0.8f, 0.55f, {{610.f, 5.f, 1.f}, {1550.f, 6.f, 0.6f}}, kFallAway, 0.9f);
+		t.Air(0.f, 0.8f, 350.f, 3600.f, 0.6f, kFallAway);
+		break;
+	default: break;
 	}
 	return t.Finish();
 }
@@ -553,7 +664,55 @@ std::vector<float> Pace(Species species, uint64_t seed) {
 		t.Struck(0.f, p, 0.8f, {{70.f, 0.14f, 1.f}, {205.f, 0.05f, 0.3f}});
 		t.Burst(0.04f, 0.06f, 1500.f, 5000.f, 0.16f); // ongles
 		break;
-	default: t.Air(0.f, 0.4f, 300.f, 1700.f, 1.f, kSwell); break; // étoffe traînée
+	case Species::Serpent:
+		t.Struck(0.f, p * 0.7f, 1.f, {{38.f, 0.32f, 1.f}, {72.f, 0.18f, 0.7f}, {190.f, 0.08f, 0.35f}});
+		t.Air(0.02f, 0.36f, 500.f, 3200.f, 0.55f, [](float s, float u) { return Smooth(s * 14.f) * (1.f - u) * (0.5f + 0.5f * std::sin(kTau * 23.f * s)); }, 1.2f);
+		break;
+	case Species::Shade: t.Air(0.f, 0.4f, 300.f, 1700.f, 1.f, kSwell); break; // étoffe traînée
+	case Species::Skeleton: // os secs qui cliquettent
+		t.Struck(0.f, p * 1.2f, 0.8f, {{1240.f, 0.025f, 1.f}, {2320.f, 0.018f, 0.6f}, {360.f, 0.04f, 0.45f}});
+		t.Shower(3, 0.03f, 0.1f, [&](float at) { t.Struck(at, p, 0.5f, {{1680.f, 0.014f, 1.f}, {420.f, 0.03f, 0.5f}}); });
+		break;
+	case Species::Doll: // petits talons de porcelaine
+		t.Struck(0.f, p * 1.5f, 0.75f, {{1650.f, 0.02f, 1.f}, {2860.f, 0.014f, 0.6f}, {620.f, 0.035f, 0.3f}});
+		t.Tone(0.f, 0.08f, 1480.f * p, 1720.f * p, 0.14f, 0.004f, 0.2f);
+		break;
+	case Species::Reaper: // froissement lourd et cloche sourde
+		t.Air(0.f, 0.4f, 150.f, 1500.f, 0.75f, kSwell);
+		t.Struck(0.f, p * 0.55f, 0.7f, {{48.f, 0.26f, 1.f}, {92.f, 0.16f, 0.6f}});
+		break;
+	case Species::FleshMass: // pas mou et humide
+		t.Struck(0.f, p * 0.6f, 0.9f, {{58.f, 0.22f, 1.f}, {118.f, 0.14f, 0.7f}, {290.f, 0.08f, 0.35f}});
+		t.Air(0.02f, 0.3f, 240.f, 1900.f, 0.55f, [](float s, float u) { return Smooth(s * 20.f) * (1.f - u) * (0.5f + 0.5f * std::sin(kTau * 28.f * s)); }, 1.4f);
+		break;
+	case Species::Banshee: // glissement d'étoffe portée par le vent
+		t.Air(0.f, 0.4f, 350.f, 2600.f, 0.9f, [](float s, float u) { return Smooth(s * 8.f) * (1.f - u) * (0.6f + 0.4f * std::sin(kTau * 9.f * s)); }, 1.0f);
+		break;
+	case Species::Gargoyle: // pas de pierre lourd
+		t.Struck(0.f, p * 0.8f, 1.f, {{62.f, 0.2f, 1.f}, {158.f, 0.1f, 0.6f}, {460.f, 0.06f, 0.35f}});
+		t.Burst(0.f, 0.07f, 400.f, 3000.f, 0.3f);
+		break;
+	case Species::Ghoul: // course griffue
+		Scratch(t, 0.f, 7, 0.22f, 1.f);
+		t.Air(0.f, 0.3f, 900.f, 4000.f, 0.3f, kSwell);
+		break;
+	case Species::Spectre: // souffle presque silencieux
+		t.Air(0.f, 0.42f, 500.f, 2400.f, 0.8f, [](float s, float u) { return kSwell(0.f, u) * (0.5f + 0.5f * std::sin(kTau * 4.f * s)); }, 1.2f);
+		break;
+	case Species::AnimatedArmor: // cliquetis métallique
+		t.Struck(0.f, p, 1.f, {{128.f, 0.22f, 1.f}, {312.f, 0.18f, 0.65f}, {760.f, 0.13f, 0.45f}, {1520.f, 0.08f, 0.25f}});
+		t.Burst(0.f, 0.025f, 1200.f, 7000.f, 0.3f);
+		t.Struck(0.07f, p * 1.15f, 0.3f, {{640.f, 0.1f, 1.f}, {1640.f, 0.07f, 0.5f}});
+		break;
+	case Species::Zombie: // pas traînant
+		t.Struck(0.f, p * 0.85f, 0.9f, {{68.f, 0.16f, 1.f}, {150.f, 0.08f, 0.5f}});
+		t.Air(0.05f, 0.28f, 300.f, 2200.f, 0.35f, [](float s, float u) { return Smooth(s * 18.f) * (1.f - u); });
+		break;
+	case Species::FleshHead: // bond visqueux
+		t.Struck(0.f, p * 1.2f, 0.8f, {{110.f, 0.08f, 1.f}, {280.f, 0.06f, 0.5f}});
+		t.Air(0.f, 0.22f, 450.f, 3200.f, 0.55f, [](float s, float u) { return Smooth(s * 25.f) * (1.f - u); }, 1.5f);
+		break;
+	default: t.Air(0.f, 0.4f, 300.f, 1700.f, 1.f, kSwell); break;
 	}
 	return t.Finish();
 }
@@ -589,10 +748,63 @@ std::vector<float> Breath(Species species, uint64_t seed) {
 		t.Air(0.f, seconds, 400.f, 1500.f, 0.6f, lungs(1.667f, 0.f));
 		t.Voice(0.f, seconds, [](float s) { return 205.f + 22.f * std::sin(kTau * 0.6f * s); }, 0.3f, 0.3f, {{520.f, 7.f, 1.f}, {1180.f, 8.f, 0.5f}}, lungs(1.667f, 0.5f), 0.4f);
 		break;
-	default:
+	case Species::Serpent:
+		t.Air(0.f, seconds, 650.f, 3800.f, 0.85f, [](float s, float) { return 0.45f + 0.35f * std::sin(kTau * 0.42f * s) * std::sin(kTau * 0.17f * s); }, 1.7f);
+		t.Voice(0.f, seconds, [](float s) { return 52.f + 7.f * std::sin(kTau * 0.35f * s); }, 0.85f, 0.25f, {{190.f, 4.f, 1.f}}, lungs(3.2f, 0.f), 0.35f);
+		break;
+	case Species::Shade:
 		t.Air(0.f, seconds, 380.f, 1300.f, 1.f, lungs(5.f / 3.f, 0.f), 1.4f);
 		t.Air(0.f, seconds, 2200.f, 5200.f, 0.22f, lungs(5.f / 3.f, 0.08f));
 		break;
+	case Species::Skeleton:
+		t.Air(0.f, seconds, 900.f, 3800.f, 0.45f, lungs(2.f, 0.f), 1.f);
+		for (float at = 0.2f; at < 4.6f; at += t.Random().Range(0.4f, 1.1f))
+			t.Struck(at, t.Random().Range(0.9f, 1.4f), 0.35f, {{1280.f, 0.02f, 1.f}, {2460.f, 0.014f, 0.5f}});
+		break;
+	case Species::Doll:
+		t.Air(0.f, seconds, 500.f, 2600.f, 0.35f, lungs(3.2f, 0.f));
+		for (float at = 0.3f; at < 4.3f; at += 1.45f)
+			t.Tone(at, 0.3f, 1175.f + 120.f * std::sin(at * 5.f), 1175.f, 0.2f, 0.004f, 0.25f);
+		break;
+	case Species::Reaper:
+		t.Air(0.f, seconds, 120.f, 900.f, 0.9f, [](float s, float) { return 0.4f + 0.3f * std::sin(kTau * 0.2f * s); }, 1.5f);
+		t.Voice(0.f, seconds, [](float s) { return 44.f + 4.f * std::sin(kTau * 0.3f * s); }, 0.9f, 0.3f, {{180.f, 3.f, 1.f}}, lungs(5.f, 0.f), 0.35f);
+		break;
+	case Species::FleshMass:
+		t.Air(0.f, seconds, 100.f, 1100.f, 1.f, [](float s, float) { return 0.45f + 0.3f * std::sin(kTau * 0.4f * s) * std::sin(kTau * 0.17f * s); }, 1.5f);
+		for (float at = 0.1f; at < 4.5f; at += t.Random().Range(0.3f, 0.8f))
+			t.Tone(at, 0.07f, 300.f * t.Random().Range(0.7f, 1.3f), 520.f, 0.2f, 0.004f, 0.2f);
+		break;
+	case Species::Banshee:
+		t.Air(0.f, seconds, 700.f, 3200.f, 0.8f, [](float s, float) { return 0.45f + 0.3f * std::sin(kTau * 0.18f * s); }, 1.3f);
+		t.Voice(0.f, seconds, [](float s) { return 310.f + 28.f * std::sin(kTau * 0.5f * s); }, 0.4f, 0.25f, {{820.f, 5.f, 1.f}, {1750.f, 6.f, 0.6f}}, lungs(2.5f, 0.f), 0.22f);
+		break;
+	case Species::Gargoyle:
+		t.Air(0.f, seconds, 100.f, 700.f, 0.9f, [](float s, float) { return 0.45f + 0.35f * std::abs(std::sin(kTau * 0.25f * s)); }, 1.4f);
+		t.Struck(0.f, 1.f, 0.4f, {{84.f, 0.5f, 1.f}, {210.f, 0.3f, 0.5f}});
+		break;
+	case Species::Ghoul:
+		t.Air(0.f, seconds, 400.f, 3200.f, 1.f, lungs(0.833f, 0.f), 1.f);
+		for (float at = 0.1f; at < 4.6f; at += t.Random().Range(0.2f, 0.6f))
+			Clicks(t, at, 2, 0.045f, 1.f, 0.45f);
+		break;
+	case Species::Spectre:
+		t.Air(0.f, seconds, 500.f, 2800.f, 0.9f, [](float s, float) { return 0.35f + 0.3f * std::pow(std::abs(std::sin(kTau * 0.21f * s)), 2.f); }, 1.2f);
+		t.Air(0.f, seconds, 2600.f, 6200.f, 0.25f, [](float s, float) { return 0.2f + 0.2f * std::sin(kTau * 0.45f * s); });
+		break;
+	case Species::AnimatedArmor:
+		t.Air(0.f, seconds, 110.f, 900.f, 0.7f, lungs(5.f, 0.f), 1.3f);
+		t.Voice(0.f, seconds, [](float s) { return 68.f + 4.f * std::sin(kTau * 0.25f * s); }, 0.9f, 0.25f, {{250.f, 3.f, 1.f}, {560.f, 4.f, 0.4f}}, lungs(5.f, 0.5f), 0.32f);
+		break;
+	case Species::Zombie:
+		t.Air(0.f, seconds, 240.f, 1500.f, 1.f, lungs(1.667f, 0.f), 1.2f);
+		t.Voice(0.f, seconds, [](float s) { return 98.f + 10.f * std::sin(kTau * 0.4f * s); }, 0.8f, 0.35f, {{360.f, 4.f, 1.f}, {850.f, 5.f, 0.5f}}, lungs(1.667f, 0.5f), 0.4f);
+		break;
+	case Species::FleshHead:
+		t.Air(0.f, seconds, 280.f, 2200.f, 0.9f, lungs(0.833f, 0.f), 1.3f);
+		t.Air(0.f, seconds, 120.f, 900.f, 0.5f, [](float s, float) { return 0.4f + 0.25f * std::sin(kTau * 0.6f * s); }, 1.4f);
+		break;
+	default: break;
 	}
 	return t.FinishLoop(kOverlap);
 }
@@ -625,13 +837,13 @@ std::vector<float> Make(SoundId id, size_t take) {
 	}
 	if (id >= SoundId::CabinetOpenWood && id <= SoundId::DrawerShutMetal)
 		return Cabinet(id, seed);
-	if (id >= SoundId::GrowlListener && id <= SoundId::GrowlShade)
+	if (id >= SoundId::GrowlListener && id <= SoundId::GrowlFleshHead)
 		return Growl(Species(from(SoundId::GrowlListener)), seed);
-	if (id >= SoundId::AlertListener && id <= SoundId::AlertShade)
+	if (id >= SoundId::AlertListener && id <= SoundId::AlertFleshHead)
 		return Alert(Species(from(SoundId::AlertListener)), seed);
-	if (id >= SoundId::PaceListener && id <= SoundId::PaceShade)
+	if (id >= SoundId::PaceListener && id <= SoundId::PaceFleshHead)
 		return Pace(Species(from(SoundId::PaceListener)), seed);
-	if (id >= SoundId::BreathListener && id <= SoundId::BreathShade)
+	if (id >= SoundId::BreathListener && id <= SoundId::BreathFleshHead)
 		return Breath(Species(from(SoundId::BreathListener)), seed);
 	const auto tape = [&](float seconds, auto &&play) {
 		Tape t(seconds, seed);
@@ -722,6 +934,40 @@ std::vector<float> Make(SoundId id, size_t take) {
 			t.Burst(0.f, 0.03f, 500.f, 3800.f, 0.35f);
 			t.Tone(0.06f, 0.12f, 196.f, 180.f, 0.25f, 0.01f, 0.2f);
 		});
+	case SoundId::PhoneRing: {
+		Tape t(2.4f, seed);
+		for (int k = 0; k < 3; ++k) {
+			const float at = 0.12f + 0.72f * float(k);
+			t.Tone(at, 0.28f, 1180.f, 1190.f, 0.7f, 0.008f, 0.55f);
+			t.Tone(at + 0.02f, 0.26f, 1480.f, 1490.f, 0.38f, 0.008f, 0.3f);
+			t.Air(at, 0.24f, 2000.f, 5200.f, 0.22f, kSwell);
+		}
+		t.Filter(audio::BiQuadKind::HighPass, 600.f, 0.75f);
+		return t.FinishLoop(0.2f);
+	}
+	case SoundId::FireAlarm: { // bruiteur 555 : deux tons carrés, avec le tremblement d'un buzzer
+		Tape t(4.8f, seed);
+		float phase = 0.f;
+		t.Each(0.f, 4.8f, [&](float s) {
+			const float cycle = std::fmod(s, 0.9f);
+			const float hz = cycle < 0.42f ? 3100.f : cycle < 0.48f ? 0.f : 2480.f;
+			phase += hz / kSoundRate;
+			const float sq = std::sin(kTau * phase) >= 0.f ? 1.f : -1.f;
+			const float gate = cycle < 0.48f ? 1.f : 0.72f;
+			return 0.5f * gate * sq * (0.82f + 0.18f * std::sin(kTau * 7.f * s));
+		});
+		t.Filter(audio::BiQuadKind::BandPass, 2700.f, 1.6f, 2.f);
+		t.Drive(1.2f);
+		return t.FinishLoop(0.25f);
+	}
+	case SoundId::Sprinkler: {
+		Tape t(4.5f, seed);
+		t.Air(0.f, 4.5f, 900.f, 7200.f, 0.7f, [](float s, float) { return 0.75f + 0.25f * std::sin(kTau * 1.3f * s); }, 0.8f);
+		for (float at = 0.2f; at < 4.2f; at += t.Random().Range(0.12f, 0.35f))
+			t.Burst(at, 0.04f, 1800.f, 8000.f, 0.18f);
+		t.Filter(audio::BiQuadKind::HighPass, 500.f);
+		return t.FinishLoop(0.4f);
+	}
 	case SoundId::Machine: {
 		Tape t(4.5f, seed);
 		t.Each(0.f, 4.5f, [&](float s) { // 50 Hz et ses harmoniques, arbre légèrement voilé
@@ -832,6 +1078,13 @@ std::vector<float> Make(SoundId id, size_t take) {
 		});
 		return t.FinishLoop(0.4f);
 	}
+	case SoundId::FleshBurst: // éclatement mou et humide d'une tête charnue
+		return tape(1.3f, [](Tape &t) {
+			t.Struck(0.f, 0.8f, 1.f, {{52.f, 0.35f, 1.f}, {118.f, 0.25f, 0.8f}, {290.f, 0.16f, 0.5f}});
+			t.Burst(0.f, 0.16f, 120.f, 4200.f, 0.9f);
+			t.Air(0.04f, 0.75f, 220.f, 2400.f, 0.55f, [](float s, float) { return std::exp(-s * 5.f) * (0.5f + 0.5f * std::sin(kTau * 18.f * s)); }, 1.2f);
+			t.Shower(10, 0.02f, 0.5f, [&](float at) { t.Burst(at, 0.03f, 500.f, 3500.f, 0.35f); });
+		});
 	default: return tape(0.05f, [](Tape &) {});
 	}
 }
@@ -848,7 +1101,10 @@ size_t TakesOf(SoundId id) {
 
 } // namespace
 
-bool IsLoop(SoundId id) noexcept { return (id >= SoundId::BreathListener && id <= SoundId::BreathShade) || (id >= SoundId::Machine && id <= SoundId::Engine) || id == SoundId::PlatformBeam; }
+bool IsLoop(SoundId id) noexcept {
+	return (id >= SoundId::BreathListener && id <= SoundId::BreathFleshHead) || (id >= SoundId::Machine && id <= SoundId::Engine) || id == SoundId::PlatformBeam ||
+		   id == SoundId::PhoneRing || id == SoundId::FireAlarm || id == SoundId::Sprinkler;
+}
 
 SoundId FurnitureSound(PropKind furniture, bool open) noexcept {
 	const auto shapes = CompartmentsOf(furniture);

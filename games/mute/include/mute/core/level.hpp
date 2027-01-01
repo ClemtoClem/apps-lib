@@ -27,7 +27,8 @@ namespace mute {
 /// Matière d'une paroi : choisit la texture (rendu) et, au sol, le son des pas.
 enum class Surface : uint8_t {
 	Concrete, DarkConcrete, Tiles, WhiteTiles, Linoleum, Carpet, Parquet, Marble, MetalPlate,
-	Plaster, PaintedWall, Wallpaper, Brick, MetalPanel, CeilingPanel, Steel, Hazard, Wood, Glass, Count,
+	Plaster, PaintedWall, Wallpaper, Brick, MetalPanel, CeilingPanel, Steel, Hazard, Wood, Glass,
+	Asphalt, Cobble, Grass, StoneBlock, Slate, Count,
 };
 /// Sol sous les pieds : le bruit des pas en dépend.
 enum class FloorKind : uint8_t { Hard, Tile, Carpet, Wood, Metal, Water, Count };
@@ -38,8 +39,14 @@ enum class RoomKind : uint8_t {
 	Bay, Corridor, Stairs, Atrium, Office, OpenSpace, Meeting, Archive, Server, Reception, Living, Bedroom, Kitchen, Bathroom,
 	Shop, Clothing, Grocery, Storage, Cafe, Gallery, Exhibit, Turbine, Control, Electrical, Workshop, Lab, Cryo, Filter, Pumps, Chemical,
 	Lift, ///< gaine du monte-charge
+	TallGrass, Parking, Road, Moat, Barn, Lecture, Library, Dorm, ///< nouveaux lieux et extérieurs
+	Crypt, Chapel, Cell, Ward, Morgue, ///< crypte et asile
 	Count,
 };
+/// Un extérieur : sans plafond ni cloisons de salle.
+[[nodiscard]] constexpr bool IsOutdoorRoom(RoomKind kind) noexcept {
+	return kind == RoomKind::TallGrass || kind == RoomKind::Parking || kind == RoomKind::Road || kind == RoomKind::Moat;
+}
 /// Identifiant stable (« open_space »), clé i18n `mute.room.<id>`.
 [[nodiscard]] const char *RoomName(RoomKind kind) noexcept;
 
@@ -57,6 +64,7 @@ struct Room {
 	FloorKind steps = FloorKind::Hard;
 	Wear wear = Wear::None;
 	bool treasure = false;	///< fermée par des gravats, mieux dotée
+	bool outdoor = false;	///< extérieur (parc, parking, route, douves) : pas de plafond
 	uint16_t annex = 0;		///< hors d'atteinte tant qu'une installation est en panne : ce qui la ferme, 0 sinon
 	float light = 0.1f;		///< éclairement moyen 0..1 (vision des créatures)
 	[[nodiscard]] bool Contains(const math::FVector3 &p) const noexcept {
@@ -130,9 +138,32 @@ struct MachineSpawn {
 	bool alarm = false;
 };
 
+/// Bouton d'alarme incendie posé dans une pièce : le presser déclenche l'alarme et les sprinklers.
+struct TrapButtonSpawn {
+	math::FVector3 position{};
+	math::FVector3 half{0.14f, 0.14f, 0.08f};
+	int room = -1;
+};
+
+/// Point d'extraction secondaire des grandes cartes : zone de dépôt, pupitre et refuge éventuel.
+struct ExtractionPoint {
+	math::FVector3 center{};
+	math::FVector3 half{1.5f, 0.5f, 1.5f};
+	math::FVector3 console{};
+	bool safe = false; ///< zone sûre : les créatures n'y entrent pas
+};
+
+/// Cabine téléphonique extérieure ou intérieure.
+struct PhoneBoothSpawn {
+	uint16_t prop = 0;
+	int room = -1;
+};
+
 struct LevelData {
 	MapId map = MapId::Facility;
+	MapSize mapSize = MapSize::Small;
 	uint64_t seed = 0;
+	bool night = false; ///< la mission se déroule de nuit (extérieurs des nouveaux lieux)
 	std::vector<Room> rooms;
 	std::vector<LevelBox> statics;
 	std::vector<PropSpawn> props;
@@ -141,6 +172,7 @@ struct LevelData {
 	std::vector<LootSpawn> loots;
 	std::vector<math::FVector3> playerSpawns;
 	std::vector<math::FVector3> enemySpawns;
+	std::vector<math::FVector3> outdoorEnemySpawns; ///< points de spawning extérieurs (serpent géant)
 	std::vector<math::FAABB> hideSpots; ///< volumes où un robot replié échappe aux regards
 	std::vector<int> spotOf;			///< par meuble : rang de sa cachette, −1 s'il n'en offre pas
 	std::vector<LightSpawn> lights;
@@ -148,6 +180,9 @@ struct LevelData {
 	std::vector<RepairSystem> systems;
 	std::optional<Elevator> elevator;
 	std::optional<Flood> flood;
+	std::optional<TrapButtonSpawn> trapButton; ///< bouton piège déclenchant l'alarme incendie
+	std::vector<PhoneBoothSpawn> phoneBooths;  ///< cabines des grandes cartes
+	std::vector<ExtractionPoint> extraExtractions; ///< points d'extraction secondaires (grandes cartes)
 	math::FVector3 extractionCenter{};
 	math::FVector3 extractionHalf{2.1f, 0.5f, 1.5f};
 	math::FVector3 cartPosition{};
@@ -155,6 +190,13 @@ struct LevelData {
 	NavGrid nav;
 
 	[[nodiscard]] bool InExtraction(const math::FVector3 &feet, float margin = 0.f) const noexcept;
+	/// Point d'extraction `index` (0 : camion ; 1 … : `extraExtractions`).
+	[[nodiscard]] bool InExtractionAt(const math::FVector3 &feet, size_t index, float margin = 0.f) const noexcept;
+	[[nodiscard]] bool InAnyExtraction(const math::FVector3 &feet, float margin = 0.f) const noexcept;
+	[[nodiscard]] size_t ExtractionPointCount() const noexcept { return 1 + extraExtractions.size(); }
+	[[nodiscard]] math::FVector3 ExtractionCenter(size_t index) const noexcept;
+	[[nodiscard]] math::FVector3 ExtractionHalf(size_t index) const noexcept;
+	[[nodiscard]] math::FVector3 ExtractionConsole(size_t index) const noexcept;
 	/// Pièce contenant `p`, −1 hors du bâtiment.
 	[[nodiscard]] int RoomAt(const math::FVector3 &p) const noexcept;
 	[[nodiscard]] FloorKind FloorAt(const math::FVector3 &p) const noexcept;
@@ -163,14 +205,16 @@ struct LevelData {
 	/// Valeur totale des objets intacts en vue ; ceux que cachent les meubles, ou que ferme une panne, sont un supplément.
 	[[nodiscard]] uint32_t LootValue() const noexcept;
 	[[nodiscard]] math::FAABB Bounds() const noexcept;
+	/// Le niveau possède-t-il au moins une pièce extérieure ?
+	[[nodiscard]] bool HasOutdoor() const noexcept;
 };
 
 /// Niveau minuscule (deux pièces) : tests, et repli si le fichier Sandbox est illisible.
 [[nodiscard]] LevelData BuiltinFacilityLevel();
 /// Charge le dépôt produit par Sandbox. En cas d'échec : niveau de repli et message dans `error`.
 [[nodiscard]] LevelData LoadFacilityLevel(const std::string &path, std::string *error = nullptr);
-/// Niveau d'une mission : le dépôt, ou un bâtiment assemblé d'après la graine.
-[[nodiscard]] LevelData MakeLevel(MapId map, uint64_t seed);
+/// Niveau d'une mission : le dépôt, ou un bâtiment assemblé d'après la graine et la taille.
+[[nodiscard]] LevelData MakeLevel(MapId map, uint64_t seed, MapSize size = MapSize::Small, int campaignLevel = 0, int rounds = 0);
 
 /// Dresse le pupitre au bord de la plateforme, là où il ne gêne rien ; à appeler avant `BlockNavigation`.
 void PlaceConsole(LevelData &level);

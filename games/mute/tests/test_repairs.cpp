@@ -63,7 +63,9 @@ FVector3 Face(MissionSimulation &sim, uint16_t id, int system) {
 /// Garde la commande enfoncée jusqu'à ce que la réparation soit faite.
 bool Mend(MissionSimulation &sim, uint16_t id, int system, uint8_t slot, float seconds) {
 	const FVector3 at = Face(sim, id, system);
-	PlayerSimInput in = Look(Eye(sim, id), at, 0.f, net::kInputInteract);
+	const PlayerView p = *sim.Player(id);
+	const bool handOk = p.hand.id != 0 && std::ranges::contains(sim.Level().systems[size_t(system)].tools, p.hand.kind);
+	PlayerSimInput in = Look(Eye(sim, id), at, 0.f, handOk ? uint16_t(net::kInputInteract) : uint16_t(net::kInputInteract | net::kInputSlotSelect));
 	in.slot = slot;
 	sim.SetPlayerInput(id, in);
 	const bool done = Until(sim, seconds, [&] { return sim.Systems()[size_t(system)].repaired; });
@@ -75,7 +77,7 @@ bool Mend(MissionSimulation &sim, uint16_t id, int system, uint8_t slot, float s
 
 int Tools(const MissionSimulation &sim, uint16_t id) {
 	const PlayerView p = *sim.Player(id);
-	return int(std::ranges::count_if(p.tools, [](const ToolView &t) { return t.id != 0; }));
+	return int((p.hand.id != 0 ? 1 : 0) + std::ranges::count_if(p.tools, [](const ToolView &t) { return t.id != 0; }));
 }
 
 } // namespace
@@ -100,6 +102,7 @@ TEST(Repairs, EverySystemStandsWithinReach) {
 				// Sans rien dégager ni réparer d'autre, on arrive devant.
 				const FVector3 post = Post(level, s), near = level.nav.Nearest(post, 1.f);
 				CHECK(std::hypot(near.x - post.x, near.z - post.z) < 0.75f && std::abs(near.y - post.y) < 1.f);
+
 				CHECK(level.nav.PathLength(level.extractionCenter, near) > 0.f);
 				if (s.needs >= 0)
 					CHECK(level.systems[size_t(s.needs)].kind == SystemKind::Electrical);
@@ -158,11 +161,19 @@ TEST(Tools, FourPocketsDropAndPickUp) {
 	for (const ItemKind kind : {ItemKind::Wrench, ItemKind::Fuse, ItemKind::Wire, ItemKind::Plunger})
 		CHECK(sim.GiveTool(1, kind) != 0);
 	CHECK_EQ(int(sim.GiveTool(1, ItemKind::Multimeter)), 0); // quatre, pas un de plus
+	CHECK_EQ(sim.Player(1)->hand.id, 0);
 	sim.Teleport(1, {0.f, 0.f, 1.6f});
 	Run(sim, 0.2f);
-	Press(sim, 1, {0.f, 0.4f, 0.6f}, net::kInputLetGo, 1);
+	// Touche 2 : le fusible passe en main, l'emplacement 2 se vide.
+	const uint16_t fuseSlot = sim.Player(1)->tools[1].id;
+	SelectSlot(sim, 1, 1);
+	CHECK_EQ(sim.Player(1)->hand.id, fuseSlot);
+	CHECK_EQ(sim.Player(1)->tools[1].id, 0);
+	CHECK_EQ(sim.Player(1)->hand.kind, ItemKind::Fuse);
+	Press(sim, 1, {0.f, 0.4f, 0.6f}, net::kInputLetGo);
 	CHECK_EQ(Tools(sim, 1), 3);
 	CHECK_EQ(int(sim.Player(1)->tools[1].id), 0);
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
 	uint16_t fuse = 0;
 	Run(sim, 1.f);
 	for (const ItemView &i : sim.Items())
@@ -179,6 +190,43 @@ TEST(Tools, FourPocketsDropAndPickUp) {
 	CHECK_EQ(sim.Player(1)->heldItem, uint16_t(0));
 }
 
+TEST(Tools, HandAndSlotsAreSeparateAndSwap) {
+	MissionSimulation sim;
+	StartSmall(sim);
+	const uint16_t wrench = sim.GiveTool(1, ItemKind::Wrench);
+	const uint16_t fuse = sim.GiveTool(1, ItemKind::Fuse);
+	ASSERT_TRUE(wrench != 0 && fuse != 0);
+	CHECK_EQ(int(sim.Player(1)->tools[0].id), int(wrench));
+	CHECK_EQ(int(sim.Player(1)->tools[1].id), int(fuse));
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0); // les outils sont rangés, la main est vide
+	// Touche 1 : l'outil du slot 1 passe en main, le slot 1 se vide.
+	SelectSlot(sim, 1, 0);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(wrench));
+	CHECK_EQ(int(sim.Player(1)->tools[0].id), 0);
+	CHECK_EQ(int(sim.Player(1)->tools[1].id), int(fuse));
+	// Touche 2 : le fusible passe en main, le marteau prend sa place dans un slot disponible.
+	SelectSlot(sim, 1, 1);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(fuse));
+	CHECK_EQ(int(sim.Player(1)->tools[1].id), int(wrench));
+	// Touche 3 (slot vide) avec un outil en main : l'outil y est rangé, la main se vide.
+	SelectSlot(sim, 1, 2);
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
+	CHECK_EQ(int(sim.Player(1)->tools[2].id), int(fuse));
+	CHECK_EQ(int(sim.Player(1)->tools[1].id), int(wrench));
+	// Touche 4 (slot vide) main vide : rien ne bouge.
+	SelectSlot(sim, 1, 3);
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
+	CHECK_EQ(int(sim.Player(1)->tools[3].id), 0);
+	// Touche 3 : le fusible revient en main ; touche 3 à nouveau le range.
+	SelectSlot(sim, 1, 2);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(fuse));
+	CHECK_EQ(int(sim.Player(1)->tools[2].id), 0);
+	SelectSlot(sim, 1, 2);
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
+	CHECK_EQ(int(sim.Player(1)->tools[2].id), int(fuse));
+	CHECK_EQ(Tools(sim, 1), 2);
+}
+
 TEST(Tools, HandedToATeammate) {
 	MissionSimulation sim;
 	StartSmall(sim, Difficulty::Standard, 2);
@@ -186,6 +234,7 @@ TEST(Tools, HandedToATeammate) {
 	sim.Teleport(2, {0.6f, 0.f, 1.6f});
 	Run(sim, 0.2f);
 	const uint16_t wrench = sim.GiveTool(1, ItemKind::Wrench);
+	SelectSlot(sim, 1, 0);
 	PlayerSimInput in = Look(Eye(sim, 1), sim.Player(2)->feet + FVector3{0.f, 1.f, 0.f}, 0.f, net::kInputInteract);
 	sim.SetPlayerInput(1, in);
 	sim.Step(kSimDt);
@@ -260,12 +309,15 @@ TEST(Tools, ToolboxHoldsTwentyAndGetsHeavier) {
 	CHECK(full.aimKg > ItemDef(ItemKind::Toolbox).massKg + 14.f);
 	// Pleine, elle refuse ; main vide, on se sert.
 	(void)sim.GiveTool(1, ItemKind::Fuse);
+	SelectSlot(sim, 1, 0); // le fusible passe en main
 	Press(sim, 1, sim.Item(box.id)->center, net::kInputGrab);
 	CHECK_EQ(Count(sim.TakeEvents(), T::ToolRefused), 1);
-	Press(sim, 1, sim.Item(box.id)->center, net::kInputGrab, 1);
+	SelectSlot(sim, 1, 0); // main vide : le fusible est rangé dans l'emplacement 1
+	Press(sim, 1, sim.Item(box.id)->center, net::kInputGrab);
 	CHECK_EQ(sim.ToolsIn(box.id).size(), kToolboxSlots - 1);
 	CHECK_EQ(Tools(sim, 1), 2);
-	Press(sim, 1, sim.Item(box.id)->center, net::kInputGrab, 0); // et le fusible y entre
+	SelectSlot(sim, 1, 0); // reprend le fusible en main ; l'outil pris prend sa place
+	Press(sim, 1, sim.Item(box.id)->center, net::kInputGrab); // et le fusible y entre
 	CHECK_EQ(sim.ToolsIn(box.id).size(), kToolboxSlots);
 	CHECK(sim.Hud(1).aimKg < full.aimKg);
 	// Dans le chariot, c'est tout son poids qui compte.
@@ -345,7 +397,7 @@ TEST(Repairs, SecurityDoorOpensOnceTheServerRuns) {
 	CHECK_EQ(Count(events, T::Repaired), 1);
 	CHECK(Count(events, T::RepairTick) >= 3);
 	CHECK_NEAR(sim.Item(wire)->integrity, 50.f, 0.1f);
-	CHECK_NEAR(sim.Player(1)->tools[0].integrity, 75.f, 0.1f);
+	CHECK_NEAR(sim.Player(1)->hand.integrity, 75.f, 0.1f);
 	CHECK(sim.Level().nav.PathLength(sim.Level().extractionCenter, inside) > 0.f);
 	// Et la porte obéit.
 	const Door &d = sim.Level().doors[index];
@@ -499,6 +551,7 @@ TEST(Repairs, ClientsFollowToolsLiftAndWater) {
 	sync();
 	CHECK_EQ(client.Items().size(), host.Items().size());
 	CHECK_EQ(client.Player(2)->tools[0].id, wrench);
+	CHECK_EQ(client.Player(2)->hand.id, host.Player(2)->hand.id);
 	for (const ItemView &i : host.Items()) {
 		const ItemView c = *client.Item(i.id);
 		CHECK_EQ(int(c.state), int(i.state));

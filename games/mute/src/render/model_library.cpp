@@ -18,7 +18,8 @@ namespace {
 
 /// Matières lumineuses de `tools/palette.py` : force de l'émission.
 float GlowOf(std::string_view material) {
-	constexpr std::array<std::pair<std::string_view, float>, 8> kGlow = {{{"Tube", 5.f}, {"ExitGreen", 2.6f}, {"Screen", 1.3f}, {"LedRed", 3.f}, {"LedAmber", 2.4f}, {"Lens", 3.f}, {"Eye", 2.6f}, {"EyePale", 1.6f}}};
+	constexpr std::array<std::pair<std::string_view, float>, 11> kGlow = {{{"Tube", 5.f}, {"ExitGreen", 2.6f}, {"Screen", 1.3f}, {"LedRed", 3.f}, {"LedAmber", 2.4f},
+																			{"Lens", 3.f}, {"Eye", 2.6f}, {"EyePale", 1.6f}, {"CandleFlame", 2.8f}, {"Ember", 2.2f}, {"SpectralGlow", 1.8f}}};
 	for (const auto &[name, strength] : kGlow)
 		if (name == material)
 			return strength;

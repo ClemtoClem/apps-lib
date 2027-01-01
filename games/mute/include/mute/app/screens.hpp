@@ -52,6 +52,7 @@ struct Command {
 		PlayMode,	  ///< la mission du salon prend le mode affiché
 		ChooseCustom, ///< salon : `value`, rang dans la bibliothèque ; -1 : le premier, ou un nouveau
 		KeepChanges, DropChanges, Stay, ///< réponses à `Shell::asking`
+		SaveGame, ResumeSave, ///< sauvegarde de la partie ou de la session, reprise d'une sauvegarde
 	};
 	Kind kind = Kind::Back;
 	int value = 0;

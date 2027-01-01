@@ -14,6 +14,8 @@
 
 namespace mute {
 
-[[nodiscard]] LevelData AssembleBuilding(MapId map, uint64_t seed);
+[[nodiscard]] LevelData AssembleBuilding(MapId map, uint64_t seed, MapSize size = MapSize::Small, int campaignLevel = 0, int rounds = 0);
+/// Ajoute les décors signature de chaque carte (40 éléments uniques répartis sur les lieux).
+void DecorateUnique(LevelData &level, MapId map, uint64_t seed);
 
 } // namespace mute

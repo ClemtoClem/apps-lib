@@ -106,13 +106,13 @@ private:
 	void DrawRooms(const sdl3::Camera3D &camera, float aspect, const MissionSimulation &sim);
 	void DrawActors(const MissionSimulation &sim, uint16_t hidden, float dt);
 	void DrawCart(const MissionSimulation &sim, uint16_t self, float dt);
-	void DrawItems(const MissionSimulation &sim, uint16_t self);
+	void DrawItems(const MissionSimulation &sim, uint16_t self, float dt);
 	void DrawPassages(const MissionSimulation &sim);
 	// ── world_machines.cpp ─────────────────────────────────────────────────
 	/// Voyants des installations, serrures, monte-charge, eau du sous-sol, plateforme du camion.
 	void DrawMachines(const MissionSimulation &sim, float dt);
 	void DrawLift(const LiftView &lift);
-	void DrawPlatform(const PlatformView &platform, float dt);
+	void DrawPlatform(const PlatformView &platform, float dt, bool ghosts = true);
 	/// L'outil choisi, dans le bas de l'image à la première personne.
 	void DrawOwnTool(const MissionSimulation &sim, uint16_t self, const sdl3::Camera3D &camera);
 	void LightMachines(const MissionSimulation &sim);
@@ -151,6 +151,7 @@ private:
 	sdl3::MeshId m_cube = 0, m_ball = 0, m_water = 0;
 	sdl3::TextureId m_ripples = 0;
 	std::vector<Shard> m_shards;
+	std::map<uint16_t, float> m_chestLids; ///< couvercle des caisses à outils, lissé (0 … 1)
 	std::vector<Sheet> m_sheets;
 	std::vector<Ghost> m_ghosts;
 	std::vector<Mote> m_motes;

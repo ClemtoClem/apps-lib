@@ -58,8 +58,11 @@ Result<std::unique_ptr<DedicatedServer>, std::string> DedicatedServer::Start(con
 	auto runtime = HostRuntime::Start(cfg);
 	if (runtime.IsError())
 		return Err(runtime.Error());
+	if (!options.loadPath.empty() && !runtime.Value()->LoadSession(options.loadPath))
+		return Err(std::string("sauvegarde de session illisible"));
 	std::unique_ptr<DedicatedServer> server(new DedicatedServer(options));
 	server->m_host = std::move(runtime.Value());
+
 	server->Note(ServerNote::Kind::Proposed);
 	return Ok(std::move(server));
 }
@@ -67,8 +70,15 @@ Result<std::unique_ptr<DedicatedServer>, std::string> DedicatedServer::Start(con
 DedicatedServer::~DedicatedServer() {
 	if (!m_host)
 		return;
+	(void)SaveSession();
 	m_host->DisconnectAll("arrêt du serveur");
 	m_host->Update(m_last, 0.f);
+}
+
+bool DedicatedServer::SaveSession() const {
+	if (!m_host || m_options.savePath.empty())
+		return false;
+	return m_host->SaveSession(m_options.savePath);
 }
 
 void DedicatedServer::Note(ServerNote::Kind kind, std::string text) {
@@ -77,9 +87,12 @@ void DedicatedServer::Note(ServerNote::Kind kind, std::string text) {
 }
 
 void DedicatedServer::Propose(const MissionSetup &mission) {
-	if (m_host->AbortMission(mission))
+	if (m_host->AbortMission(mission)) {
+
 		Note(ServerNote::Kind::Proposed);
+	}
 	m_endedAt = 0;
+	m_savedAt = 0;
 }
 
 std::vector<ServerNote> DedicatedServer::TakeNotes() { return std::exchange(m_notes, {}); }
@@ -99,7 +112,12 @@ void DedicatedServer::Update(uint64_t nowMs) {
 	}
 	const uint8_t phase = host.Sim().Mission().phase;
 	const bool empty = host.Sim().Players().empty();
-	const MissionSetup next = NextMission(host.Config().mission, m_options.rotate);
+	const bool won = host.MissionEnded() && host.Outcome().success != 0;
+	if (!m_options.savePath.empty() && host.Sim().MissionActive() && !host.MissionEnded() && (m_savedAt == 0 || nowMs >= m_savedAt + 15000)) {
+		m_savedAt = nowMs;
+		(void)SaveSession();
+	}
+	const MissionSetup next = NextMission(host.Config().mission, m_options.rotate, won || phase == net::kPhaseLobby);
 	if (phase == net::kPhaseLobby) {
 		if (!empty && host.Session().AllReady() && host.StartMission())
 			Note(ServerNote::Kind::Departure);

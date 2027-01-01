@@ -77,10 +77,15 @@ void MissionSimulation::Impl::MovePlayer(uint16_t id, TransformC &t, physics::Bo
 	put(net::kPlayerAlive, !down);
 	put(net::kPlayerDowned, down);
 	put(net::kPlayerSpeaking, p.voice && p.voiceDb > -62.f);
-	put(net::kPlayerRadio, in.Has(net::kInputRadio) && p.voice);
+	put(net::kPlayerRadio, (in.Has(net::kInputRadio) && p.voice) || PhoneConnected(id));
 	t.yaw = WrapAngle(in.yaw);
 	t.pitch = in.pitch;
-	p.slot = std::min<uint8_t>(in.slot, uint8_t(kToolSlots - 1));
+	{
+		const size_t wanted = size_t(std::min<uint8_t>(in.slot, uint8_t(kToolSlots - 1)));
+		const bool pressed = in.Has(net::kInputSlotSelect) && (p.before & net::kInputSlotSelect) == 0;
+		if (pressed)
+			SelectToolSlot(p, wanted);
+	}
 	p.momentum = body.velocity;
 	SetPosture(p, body, down || p.seat != 0 || p.nook >= 0 || in.Has(net::kInputCrouch));
 	put(net::kPlayerCrouching, p.crouching);
@@ -299,8 +304,14 @@ void MissionSimulation::Impl::Interact(float dt) {
 		}
 		const bool moves = p.input.Has(net::kInputGrab) && (p.before & net::kInputGrab) == 0;
 		const bool usePressed = p.input.Has(net::kInputUse) && (p.before & net::kInputUse) == 0;
-		if (p.health > 0.f && p.nook >= 0) { // caché : sortir
+		if (p.health > 0.f && p.nook >= 0) { // caché : sortir, ou se servir du téléphone de la cabine
 			p.action = 0.f;
+			const bool booth = size_t(p.nook) < containers.size() && Furniture(size_t(p.nook)).kind == PropKind::PhoneBooth;
+			if (booth && (usePressed || moves)) {
+				(void)TogglePhone(id, 0xffff);
+				p.spent = held;
+				continue;
+			}
 			if (pressed || (p.input.Has(net::kInputJump) && (p.before & net::kInputJump) == 0))
 				Emerge(id);
 			p.spent = held;
@@ -494,15 +505,23 @@ void MissionSimulation::Impl::Interact(float dt) {
 				if (level.doors[i].id == aim.id)
 					UseDoor(i, !doors[i].opening, p.crouching, p.sprinting, id);
 		} else if (aim.kind == Aim::Kind::Button) {
-			(void)RunPlatform(id);
+			(void)RunPlatform(id, aim.id);
+		} else if (aim.kind == Aim::Kind::FireAlarm) {
+			TriggerFireAlarm(id);
 		} else if (aim.kind == Aim::Kind::Lift) {
 			CallLift(id, int(aim.id));
 		} else if (aim.kind == Aim::Kind::Container) {
 			const ContainerState &c = containers[aim.id];
 			const uint16_t prop = c.prop;
 			const PropKind fk = Furniture(aim.id).kind;
-			if (IsToolCabinet(fk) && p.heldItem == 0 && p.tools[p.slot] != 0) {
-				(void)StoreToolInCabinet(id, prop);
+			if (IsToolCabinet(fk)) {
+				// Le pointeur décide : sur l'intérieur d'un casier on y dépose l'outil en main ;
+				// sur la porte on ouvre ou ferme sans rien déposer.
+				if (aim.interior) {
+					if (p.heldItem == 0 && p.hand != 0)
+						(void)StoreToolInCabinet(id, prop, int(c.compartment));
+				} else if (c.opening ? c.open > 0.9f : c.open < 0.1f)
+					UseContainer(aim.id, !c.opening, p.crouching, p.sprinting || p.input.Has(net::kInputSprint), id);
 			} else if (CanStow(aim.id, p.heldItem))
 				(void)Stow(id, aim.id);
 			else if (c.opening ? c.open > 0.9f : c.open < 0.1f)

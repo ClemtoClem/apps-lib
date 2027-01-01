@@ -30,6 +30,7 @@ void WritePlayerState(WriteBytes &w, const PlayerState &p) {
 	w.F32(p.yaw).F32(p.pitch).F32(p.health).F32(p.stamina).U16(p.heldItem).U32(p.carriedValue).U32(p.collectedValue).U8(p.flags).F32(p.voiceDb).U8(p.slot);
 	for (const uint16_t item : p.pockets)
 		w.U16(item);
+	w.U16(p.hand);
 }
 
 bool ReadPlayerState(ReadBytes &r, PlayerState &p) {
@@ -64,6 +65,10 @@ bool ReadPlayerState(ReadBytes &r, PlayerState &p) {
 			return false;
 		item = *id_;
 	}
+	auto hand = r.U16();
+	if (!hand)
+		return false;
+	p.hand = *hand;
 	p.slot = *slot;
 	p.yaw = *yaw;
 	p.pitch = *pitch;
@@ -82,7 +87,7 @@ void WriteItemState(WriteBytes &w, const ItemState &i) {
 	WriteVec3(w, i.position);
 	WriteVec3(w, i.velocity);
 	w.F32(i.yaw).U16(i.integrity).U32(i.value).U8(i.state).U16(i.heldBy).U16(i.weightGrams);
-	w.F32(i.rotation.x).F32(i.rotation.y).F32(i.rotation.z).F32(i.rotation.w).U8(i.flags).U16(uint16_t(i.socketProp + 1));
+	w.F32(i.rotation.x).F32(i.rotation.y).F32(i.rotation.z).F32(i.rotation.w).U8(i.flags).U16(uint16_t(i.socketProp + 1)).U8(i.chestOpen);
 }
 
 bool ReadItemState(ReadBytes &r, ItemState &i) {
@@ -104,7 +109,8 @@ bool ReadItemState(ReadBytes &r, ItemState &i) {
 	auto qx = r.F32(), qy = r.F32(), qz = r.F32(), qw = r.F32();
 	auto flags = r.U8();
 	auto socket = r.U16();
-	if (!yaw || !integrity || !value || !state || !heldBy || !weight || !qx || !qy || !qz || !qw || !flags || !socket)
+	auto chest = r.U8();
+	if (!yaw || !integrity || !value || !state || !heldBy || !weight || !qx || !qy || !qz || !qw || !flags || !socket || !chest)
 		return false;
 	if (!std::isfinite(*qx) || !std::isfinite(*qy) || !std::isfinite(*qz) || !std::isfinite(*qw))
 		return false;
@@ -117,6 +123,7 @@ bool ReadItemState(ReadBytes &r, ItemState &i) {
 	i.rotation = math::FQuaternion{*qx, *qy, *qz, *qw}.Normalized();
 	i.flags = *flags;
 	i.socketProp = int16_t(int(*socket) - 1);
+	i.chestOpen = *chest;
 	return true;
 }
 
@@ -260,7 +267,8 @@ template <typename T, typename Fn> bool ReadList(ReadBytes &r, std::vector<T> &l
 }
 
 void WriteMission(WriteBytes &w, const MissionState &m) {
-	w.U8(m.phase).U8(m.map).U8(m.difficulty).U32(m.seed).U32(m.quota).U32(m.collected).U32(m.extractedItems).U32(m.brokenItems).U32(m.brokenValue).U32(m.noiseEvents).F32(m.elapsedSeconds).F32(m.timeLimitSeconds).F32(m.extractionDistance).U32(m.cartValue).F32(m.evacuation).F32(m.tension);
+	w.U8(m.phase).U8(m.map).U8(m.mapSize).U8(m.difficulty).U32(m.seed).U32(m.quota).U32(m.collected).U32(m.extractedItems).U32(m.brokenItems).U32(m.brokenValue).U32(m.noiseEvents).F32(m.elapsedSeconds).F32(m.timeLimitSeconds).F32(m.extractionDistance).U32(m.cartValue).F32(m.evacuation).F32(m.tension);
+	w.U8(m.rounds).U8(m.round).U8(m.campaignLevel).U8(m.lunarPhase).U8(m.radar).U8(m.explored).U32(m.totalObjects).U32(m.requiredObjects).U32(m.roundTarget).U32(m.roundValueTarget);
 	const size_t custom = std::min<size_t>(m.custom.size(), 255);
 	w.U8(uint8_t(custom));
 	for (size_t i = 0; i < custom; ++i)
@@ -270,6 +278,7 @@ void WriteMission(WriteBytes &w, const MissionState &m) {
 bool ReadMission(ReadBytes &r, MissionState &m) {
 	auto phase = r.U8();
 	auto map = r.U8();
+	auto mapSize = r.U8();
 	auto difficulty = r.U8();
 	auto seed = r.U32();
 	auto quota = r.U32();
@@ -284,11 +293,23 @@ bool ReadMission(ReadBytes &r, MissionState &m) {
 	auto cart = r.U32();
 	auto evacuation = r.F32();
 	auto tension = r.F32();
-	if (!map || !difficulty || !evacuation || !tension || !phase || !seed || !quota || !collected || !extracted || !broken || !brokenValue || !noise || !elapsed || !limit || !extraction || !cart)
+	auto rounds = r.U8();
+	auto round = r.U8();
+	auto campaign = r.U8();
+	auto lunar = r.U8();
+	auto radar = r.U8();
+	auto explored = r.U8();
+	auto totalObjects = r.U32();
+	auto requiredObjects = r.U32();
+	auto roundTarget = r.U32();
+	auto roundValueTarget = r.U32();
+	if (!map || !mapSize || *mapSize >= 3 || !difficulty || !evacuation || !tension || !phase || !seed || !quota || !collected || !extracted || !broken || !brokenValue || !noise || !elapsed || !limit || !extraction || !cart ||
+		!rounds || !round || !campaign || !lunar || !radar || !explored || !totalObjects || !requiredObjects || !roundTarget || !roundValueTarget)
 		return false;
 	m = {};
 	m.phase = *phase;
 	m.map = *map;
+	m.mapSize = *mapSize;
 	m.difficulty = *difficulty;
 	m.evacuation = *evacuation;
 	m.tension = *tension;
@@ -313,6 +334,16 @@ bool ReadMission(ReadBytes &r, MissionState &m) {
 	m.timeLimitSeconds = *limit;
 	m.extractionDistance = *extraction;
 	m.cartValue = *cart;
+	m.rounds = *rounds;
+	m.round = *round;
+	m.campaignLevel = *campaign;
+	m.lunarPhase = *lunar;
+	m.radar = *radar;
+	m.explored = *explored;
+	m.totalObjects = *totalObjects;
+	m.requiredObjects = *requiredObjects;
+	m.roundTarget = *roundTarget;
+	m.roundValueTarget = *roundValueTarget;
 	return true;
 }
 

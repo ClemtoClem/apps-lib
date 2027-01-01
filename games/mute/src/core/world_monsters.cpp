@@ -51,11 +51,13 @@ uint16_t MissionSimulation::Impl::SpawnMonster(Species species, const FVector3 &
 	const uint16_t id = forced != 0 ? forced : nextMonster++;
 	physics::Body body;
 	body.center = feet + FVector3{0.f, def.half.y + 0.03f, 0.f};
-	body.half = {std::min(def.half.x, 0.3f), def.half.y, std::min(def.half.z, 0.3f)}; // passe les portes sans s'y accrocher
-	body.mass = 90.f;
+	const bool giant = species == Species::Serpent || species == Species::FleshMass;
+	body.half = species == Species::FleshHead ? FVector3{0.2f, def.half.y, 0.2f}
+				: giant ? FVector3{def.half.x, def.half.y, def.half.z} : FVector3{std::min(def.half.x, 0.3f), def.half.y, std::min(def.half.z, 0.3f)}; // les petites espèces passent les portes
+	body.mass = species == Species::Serpent ? 380.f : species == Species::FleshMass ? 260.f : species == Species::FleshHead ? 14.f : 90.f;
 	body.bounce = 0.f;
-	body.friction = 0.6f;
-	body.stepHeight = 0.36f;
+	body.friction = giant ? 0.7f : 0.6f;
+	body.stepHeight = giant ? 0.5f : 0.36f;
 	body.dynamic = !Client();
 	body.user = kMonsterUser + id;
 	body.ignoreUser = kCartUser; // elle passe outre : un chariot ne bouche pas un couloir
@@ -69,8 +71,24 @@ uint16_t MissionSimulation::Impl::SpawnMonster(Species species, const FVector3 &
 	m.visits.assign(level.rooms.size(), kNeverSeen);
 	m.patience = dice.Range(8.f, 14.f);
 	m.rest = dice.Range(0.5f, 3.f);
+	if (species == Species::FleshMass) {
+		m.heads = 6;
+		m.headTimer = 3.f;
+	} else if (species == Species::FleshHead) {
+		m.fuse = 3.4f;
+		m.brain.Mirror(AIState::Chase, 0, 1.f, feet);
+	}
 	monsters[id] = ecs.Spawn(TransformC{feet, feet, 0.f, 0.f}, BodyC{physics.AddBody(body)}, std::move(m));
 	return id;
+}
+
+void MissionSimulation::Impl::RemoveMonster(uint16_t id) {
+	const auto it = monsters.find(id);
+	if (it == monsters.end())
+		return;
+	physics.RemoveBody(ecs.Get<BodyC>(it->second)->id);
+	ecs.Despawn(it->second);
+	monsters.erase(it);
 }
 
 // ── Perceptions ──────────────────────────────────────────────────────────────
@@ -107,7 +125,7 @@ void MissionSimulation::Impl::Sense(MonsterC &m, const FVector3 &feet) {
 	}
 
 	int hunting = 0;
-	Each<MonsterC>(monsters, [&](uint16_t, TransformC &, physics::Body &, MonsterC &o) { hunting += o.brain.Hunting() && o.id != m.id; });
+	Each<MonsterC>(monsters, [&](uint16_t, TransformC &, physics::Body &, MonsterC &o) { hunting += o.brain.Hunting() && o.id != m.id && o.brain.Kind() != Species::FleshHead; });
 	in.mayChase = hunting < rules.Int(Rule::Hunters);
 
 	const FVector3 forward = ForwardXZ(m.yaw);
@@ -127,7 +145,8 @@ void MissionSimulation::Impl::Sense(MonsterC &m, const FVector3 &feet) {
 		const float d = to.Length();
 		const bool target = !shelter && id == m.brain.Target();
 		// Une cachette ne trompe pas celle qui vient de vous y voir entrer.
-		const bool searched = m.probe == id && d < 1.9f; // elle ouvre, ou se penche dessous
+		const bool booth = p.nook >= 0 && size_t(p.nook) < containers.size() && Furniture(size_t(p.nook)).kind == PropKind::PhoneBooth;
+		const bool searched = m.probe == id && d < 1.9f && !booth; // elle ouvre, ou se penche dessous ; la cabine fermée tient
 		const bool hidden = Concealed(p, t.position) && (d > kNear || p.nook >= 0) && !searched && !(target && m.brain.Hunting() && m.brain.Blind() < 1.f);
 		const bool clear = d < 40.f && (ClearSight(ear, eye) || (!p.crouching && ClearSight(ear, chest)));
 		if (target) {
@@ -420,12 +439,64 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 		const bool sign = p.health > 0.f && (std::hypot(body.velocity.x, body.velocity.z) > 0.3f || (p.flags & (net::kPlayerLamp | net::kPlayerSpeaking)) != 0 || p.ownNoise > 15.f);
 		p.still = sign ? 0.f : p.still + dt;
 	});
+	std::vector<uint16_t> removed;
+	std::vector<FVector3> pendingHeads;
 	for (const auto &[id, entity] : monsters) {
 		TransformC &t = *ecs.Get<TransformC>(entity);
 		MonsterC &m = *ecs.Get<MonsterC>(entity);
 		physics::Body &body = physics.GetBody(ecs.Get<BodyC>(entity)->id);
 		const SpeciesDefinition &def = Def(m.brain.Kind());
 		t.position = body.center - FVector3{0.f, body.half.y, 0.f};
+		if (def.kind == Species::FleshHead) { // tête détachée : file droit sur le robot le plus proche puis éclate
+			m.fuse -= dt;
+			uint16_t prey = 0;
+			FVector3 goal = t.position;
+			float best = 1e9f;
+			Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
+				if (p.health <= 0.f || Sheltered(pt.position))
+					return;
+				const float d = FlatDistance(pt.position, t.position) + 2.f * std::abs(pt.position.y - t.position.y);
+				if (d < best) {
+					best = d;
+					prey = pid;
+					goal = pt.position;
+				}
+			});
+			Intent intent;
+			if (prey != 0) {
+				intent.move = true;
+				intent.goal = goal;
+				intent.speed = def.chaseSpeed;
+				intent.face = true;
+				intent.toward = goal;
+			}
+			Walk(m, t, body, intent, dt);
+			m.stride += m.speed * dt;
+			bool burst = m.fuse <= 0.f;
+			Each<PlayerC>(players, [&](uint16_t, TransformC &pt, physics::Body &, PlayerC &p) {
+				if (p.health > 0.f && !Sheltered(pt.position) && FlatDistance(pt.position, t.position) < 1.5f && std::abs(pt.position.y - t.position.y) < 1.6f)
+					burst = true;
+			});
+			if (burst) {
+				const FVector3 at = t.position + FVector3{0.f, 0.25f, 0.f};
+				MakeNoise(audio::NoiseSourceKind::Enemy, at, 102.f, 0.8f, 5200.f, 0);
+				SimEvent &ev = Emit(SimEvent::Type::FleshBurst, at, 100.f);
+				ev.subject = id;
+				ev.kind = uint8_t(Species::FleshHead);
+				ev.value = 2.8f;
+				Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
+					if (p.health <= 0.f || Sheltered(pt.position))
+						return;
+					const float d = FlatDistance(pt.position, t.position);
+					if (d > 2.8f || std::abs(pt.position.y - t.position.y) > 2.f)
+						return;
+					const float damage = 32.f * (1.f - 0.45f * d / 2.8f);
+					(void)Hurt(pid, damage, at);
+				});
+				removed.push_back(id);
+			}
+			continue;
+		}
 		if ((m.think -= dt) <= 0.f) {
 			m.think += kThinkEvery;
 			Sense(m, t.position);
@@ -435,6 +506,52 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 		m.away = std::max(0.f, m.away - dt);
 		if (const int room = level.RoomAt(t.position); room >= 0 && size_t(room) < m.visits.size())
 			m.visits[size_t(room)] = clock;
+		if (def.kind == Species::FleshMass) {
+			if (m.heads == 0) { // toutes ses têtes sont parties : la masse s'affaisse puis éclate
+				if (m.fuse <= 0.f)
+					m.fuse = 2.6f;
+				if ((m.fuse -= dt) <= 0.f) {
+					const FVector3 at = t.position + FVector3{0.f, def.half.y * 0.6f, 0.f};
+					MakeNoise(audio::NoiseSourceKind::Enemy, at, 106.f, 1.f, 4200.f, 0);
+					SimEvent &ev = Emit(SimEvent::Type::FleshBurst, at, 104.f);
+					ev.subject = id;
+					ev.kind = uint8_t(Species::FleshMass);
+					ev.value = 3.4f;
+					Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
+						if (p.health <= 0.f || Sheltered(pt.position))
+							return;
+						const float d = FlatDistance(pt.position, t.position);
+						if (d <= 3.4f && std::abs(pt.position.y - t.position.y) < 2.2f)
+							(void)Hurt(pid, 38.f, at);
+					});
+					removed.push_back(id);
+					continue;
+				}
+			} else {
+				m.headTimer -= dt;
+				if (m.headTimer <= 0.f && m.brain.Hunting() && m.brain.Target() != 0) {
+					int active = 0;
+					Each<MonsterC>(monsters, [&](uint16_t, TransformC &, physics::Body &, MonsterC &o) { active += o.brain.Kind() == Species::FleshHead ? 1 : 0; });
+					if (active < 3) {
+						const TransformC *prey = Of<TransformC>(players, m.brain.Target());
+						FVector3 dir = prey ? FVector3{prey->position.x - t.position.x, 0.f, prey->position.z - t.position.z} : ForwardXZ(m.yaw);
+						const float dl = std::hypot(dir.x, dir.z);
+						dir = dl > 0.05f ? dir / dl : ForwardXZ(m.yaw);
+						const FVector3 side{-dir.z, 0.f, dir.x};
+						FVector3 at = level.nav.Nearest(t.position + dir * 0.85f + side * (dice.Chance(0.5f) ? 0.4f : -0.4f), 2.f);
+						if (!level.nav.Walkable(at) || FlatDistance(at, t.position) < 0.3f)
+							at = level.nav.Nearest(t.position + dir * 0.7f, 2.f);
+						pendingHeads.push_back(at);
+						--m.heads;
+						m.headTimer = 4.5f;
+						SimEvent &ev = Emit(SimEvent::Type::Growl, t.position + FVector3{0.f, def.half.y, 0.f}, def.growlDb);
+						ev.subject = id;
+						ev.kind = uint8_t(Species::FleshMass);
+						ev.player = m.brain.Target();
+					}
+				}
+			}
+		}
 		// Plus rien à entendre ni à voir autour d'elle : elle se lasse, et va chercher ailleurs.
 		if (m.brain.State() == AIState::Patrol || m.brain.State() == AIState::Search) {
 			bool near = false, sign = false;
@@ -464,7 +581,9 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 		}
 		// La cachette qu'elle fouille, ou celle où elle a vu entrer sa proie : elle en arrache la porte avant de frapper.
 		const bool chasing = m.brain.Hunting() && m.brain.Target() != 0;
-		if (const PlayerC *prey = Of<PlayerC>(players, chasing ? m.brain.Target() : m.probe); prey && prey->nook >= 0 && FlatDistance(Doorstep(*prey, {}), t.position) < (chasing ? def.reach + 0.3f : 1.1f))
+		if (const PlayerC *prey = Of<PlayerC>(players, chasing ? m.brain.Target() : m.probe);
+			prey && prey->nook >= 0 && size_t(prey->nook) < containers.size() && Furniture(size_t(prey->nook)).kind != PropKind::PhoneBooth &&
+			FlatDistance(Doorstep(*prey, {}), t.position) < (chasing ? def.reach + 0.3f : 1.1f))
 			UseContainer(size_t(prey->nook), true, false, true, 0);
 		const Intent intent = m.brain.Update(dt, m.senses, def);
 		const auto tell = [&](SimEvent::Type type, float db) {
@@ -480,8 +599,9 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 				FVector3 goal = level.nav.Nearest(t.position + FVector3{std::cos(a) * r, 0.f, std::sin(a) * r}, 3.f);
 				m.probe = 0;
 				Each<PlayerC>(players, [&](uint16_t pid, TransformC &pt, physics::Body &, PlayerC &p) {
+					const bool booth = p.nook >= 0 && size_t(p.nook) < containers.size() && Furniture(size_t(p.nook)).kind == PropKind::PhoneBooth;
 					const FVector3 at = Doorstep(p, pt.position);
-					if (Concealed(p, pt.position) && at.Distance(t.position) < 4.5f && dice.Chance(rules[Rule::Finds] * 0.5f)) {
+					if (!booth && Concealed(p, pt.position) && at.Distance(t.position) < 4.5f && dice.Chance(rules[Rule::Finds] * 0.5f)) {
 						goal = at;
 						m.probe = pid;
 					}
@@ -539,6 +659,10 @@ void MissionSimulation::Impl::UpdateMonsters(float dt) {
 			tell(howl ? SimEvent::Type::Scream : SimEvent::Type::Growl, db);
 		}
 	}
+	for (const FVector3 &at : pendingHeads)
+		(void)SpawnMonster(Species::FleshHead, at);
+	for (const uint16_t id : removed)
+		RemoveMonster(id);
 }
 
 // ── Directeur ────────────────────────────────────────────────────────────────

@@ -89,6 +89,10 @@ void WorldView::DrawMachines(const MissionSimulation &sim, float dt) {
 		const uint32_t color = s.repaired ? kGreen : s.powered ? kRed : kAmber;
 		Lamp(at, 0.035f, color, s.repaired || s.busy ? 2.6f : blink ? 3.4f : 0.15f);
 	}
+	if (const FireAlarmView alarm = sim.FireAlarm(); level.trapButton) {
+		const float pulse = alarm.active ? (std::fmod(m_time, 0.72f) < 0.36f ? 1.f : 0.16f) : 0.45f;
+		Lamp(level.trapButton->position + math::FVector3{0.f, 0.02f, 0.f}, 0.022f, alarm.active ? 0xff3020 : 0x7a2820, alarm.active ? 3.4f * pulse : 1.15f);
+	}
 	if (const Model *reader = m_models.Find("Lock_reader"))
 		for (const Door &d : level.doors) {
 			const auto by = std::ranges::find_if(systems, [&](const SystemView &s) { return s.system->id == d.lock; });
@@ -107,7 +111,8 @@ void WorldView::DrawMachines(const MissionSimulation &sim, float dt) {
 	if (const auto lift = sim.Lift())
 		DrawLift(*lift);
 	if (sim.MissionActive())
-		DrawPlatform(sim.Platform(), dt);
+		for (size_t i = 0; i < sim.ExtractionPointCount(); ++i)
+			DrawPlatform(sim.ExtractionPoint(i), dt, i == 0);
 }
 
 void WorldView::DrawLift(const LiftView &lift) {
@@ -127,7 +132,7 @@ void WorldView::DrawLift(const LiftView &lift) {
 	}
 }
 
-void WorldView::DrawPlatform(const PlatformView &p, float dt) {
+void WorldView::DrawPlatform(const PlatformView &p, float dt, bool ghosts) {
 	const Model *tile = m_models.Find("Platform_tile"), *edge = m_models.Find("Platform_edge"), *beacon = m_models.Find("Platform_beacon"), *console = m_models.Find("Console");
 	if (!tile || !edge || !beacon || !console)
 		return;
@@ -180,6 +185,8 @@ void WorldView::DrawPlatform(const PlatformView &p, float dt) {
 		m_renderer->DrawInstances(m_cube, Light(kBeam, 2.4f), bars);
 		m_renderer->DrawInstances(m_cube, Light(kBeam, 0.5f, 0.12f), veils);
 	}
+	if (!ghosts)
+		return;
 	std::vector<sdl3::MeshInstance> beams;
 	for (Ghost &g : m_ghosts) {
 		g.age += dt;
@@ -195,9 +202,9 @@ void WorldView::DrawPlatform(const PlatformView &p, float dt) {
 
 void WorldView::DrawOwnTool(const MissionSimulation &sim, uint16_t self, const sdl3::Camera3D &camera) {
 	const auto me = sim.Player(self);
-	if (!me || me->downed || me->heldItem != 0 || me->pushing || me->carriedMate != 0 || me->hauling >= 0 || me->nook >= 0 || me->tools[me->slot].id == 0)
+	if (!me || me->downed || me->heldItem != 0 || me->pushing || me->carriedMate != 0 || me->hauling >= 0 || me->nook >= 0 || me->hand.id == 0)
 		return;
-	const Model *model = m_models.Find(std::string("Loot_") + ItemDef(me->tools[me->slot].kind).id);
+	const Model *model = m_models.Find(std::string("Loot_") + ItemDef(me->hand.kind).id);
 	if (!model)
 		return;
 	const Aim aim = sim.AimOf(self);
@@ -226,8 +233,11 @@ void WorldView::LightMachines(const MissionSimulation &sim) {
 		const math::FVector3 h = lift->shaft->half + math::FVector3{0.1f, 0.f, 0.1f};
 		add(lift->platform + math::FVector3{0.f, 2.1f, 0.f}, 0xdfe9f0, 3.f, 4.5f, {lift->platform - math::FVector3{h.x, 0.5f, h.z + 2.f}, lift->platform + math::FVector3{h.x, 3.5f, h.z}});
 	}
-	if (const PlatformView p = sim.Platform(); p.running)
-		add(p.center + math::FVector3{0.f, 1.f, 0.f}, kBeam, 2.2f + std::sin(m_time * 9.f), 5.f, {p.center - math::FVector3{6.f, 1.f, 6.f}, p.center + math::FVector3{6.f, 5.f, 6.f}});
+	for (size_t i = 0; i < sim.ExtractionPointCount(); ++i) {
+		const PlatformView p = sim.ExtractionPoint(i);
+		if (p.running)
+			add(p.center + math::FVector3{0.f, 1.f, 0.f}, kBeam, 2.2f + std::sin(m_time * 9.f), 5.f, {p.center - math::FVector3{6.f, 1.f, 6.f}, p.center + math::FVector3{6.f, 5.f, 6.f}});
+	}
 }
 
 } // namespace mute

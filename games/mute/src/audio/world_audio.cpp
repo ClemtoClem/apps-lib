@@ -157,6 +157,12 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 	case Type::BookRuined: play(SoundId::ImpactPaper, 0.9f); break;
 	case Type::PhoneTone: play(SoundId::PhoneTone, 0.8f); break;
 	case Type::PhoneHangup: play(SoundId::PhoneHangup, 0.8f); break;
+	case Type::PhoneCall: play(SoundId::PhoneTone, 0.7f); break;
+	case Type::PhoneRing: play(SoundId::PhoneRing, 0.8f); break;
+	case Type::PhoneAnswer: play(SoundId::PhoneTone, 0.9f, 1.1f); break;
+	case Type::PhoneBusy: play(SoundId::PhoneHangup, 0.7f, 0.85f); break;
+	case Type::FireAlarm: play(SoundId::Alarm, 1.1f, 0.92f); break;
+	case Type::FireAlarmEnd: play(SoundId::PhoneHangup, 0.6f, 0.8f); break;
 	case Type::TelevisionPower: play(SoundId::LampClick, 1.1f, e.detail != 0 ? 1.f : 0.8f); break;
 	case Type::ChestOpen: play(SoundId::DrawerOpenMetal, 0.75f, 1.08f); break;
 	case Type::ChestClose: play(SoundId::DrawerShutMetal, 0.75f, 1.08f); break;
@@ -186,6 +192,9 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 	case Type::LiftMove: play(SoundId::LiftGate, 1.f); break;
 	case Type::WaterDrained: play(SoundId::FarGroan, 0.8f, 1.2f); break;
 	case Type::PlatformStart: play(SoundId::PlatformStart, 1.1f); break;
+	case Type::ExtractionPoint: play(SoundId::PlatformStart, 1.05f, 1.08f); break;
+	case Type::RoundComplete: play(SoundId::Extract, 1.f, 1.12f); break;
+	case Type::RadarFound: play(SoundId::RadioOn, 1.2f, 1.25f); play(SoundId::PhoneTone, 0.8f, 1.3f); break;
 	case Type::Count: break;
 	case Type::RubbleHit: play(SoundId::RubbleHit); break;
 	case Type::RubbleCleared: play(SoundId::RubbleFall, 1.1f); break;
@@ -206,6 +215,10 @@ void WorldAudio::Hear(const SimEvent &e, const MissionSimulation &sim, uint16_t 
 		play(SoundId::Scream);
 		break;
 	case Type::Swing: play(SoundId::Swing, 1.2f); break;
+	case Type::FleshBurst:
+		o.reverb = 0.5f;
+		play(SoundId::FleshBurst, 1.35f, e.kind == uint8_t(Species::FleshHead) ? 1.12f : 0.88f);
+		break;
 	case Type::Hit: play(SoundId::Hit, mine ? 1.4f : 1.f); break;
 	case Type::Downed: play(SoundId::Downed, 1.1f); break;
 	case Type::Revived: play(SoundId::Revived, 1.6f); break;
@@ -260,6 +273,15 @@ void WorldAudio::RefreshLoops(const MissionSimulation &sim, uint16_t self) {
 		const bool hunting = m.state == AIState::Chase || m.state == AIState::Attack;
 		offer(0x8000u + m.id, BreathSound(m.species), m.visualFeet + FVector3{0.f, def.half.y * 1.6f, 0.f}, hunting ? 0.7f : 0.45f, hunting ? 20.f : 14.f, hunting ? 1.25f : 1.f);
 	}
+	if (const FireAlarmView alarm = sim.FireAlarm(); alarm.active) {
+		const float vol = std::max(0.04f, alarm.volume);
+		offer(0x1100u, SoundId::FireAlarm, alarm.position, std::max(0.02f, vol), 120.f, std::max(0.55f, 1.f - 0.32f * alarm.distortion), std::max(700.f, 20000.f - 15000.f * alarm.distortion));
+		if (alarm.sprinklers)
+			offer(0x1101u, SoundId::Sprinkler, alarm.position, 0.55f, 55.f, 1.f, 7200.f);
+	}
+	for (const PhoneBoothView &phone : sim.PhoneBooths())
+		if (phone.state == PhoneState::Ringing)
+			offer(0x1200u + phone.prop, SoundId::PhoneRing, phone.position + FVector3{0.f, 1.4f, 0.f}, 0.9f, 60.f, 1.f, 9000.f);
 	const size_t keep = std::min(near.size(), kMaxLoops);
 	std::ranges::partial_sort(near, near.begin() + std::ptrdiff_t(keep), {}, [](const auto &e) { return e.first; });
 	for (size_t i = 0; i < keep; ++i) {

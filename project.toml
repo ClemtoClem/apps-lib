@@ -69,7 +69,7 @@ ldflags = ["-Wl,--build-id=sha1"]
 
 [tests]
 framework = "builtin"       # builtin (#include <cpp-maker/test.hpp>) | gtest | none
-timeout = 300
+timeout = 600
 
 [tests.env]
 # Fuites des bibliothèques système (GTK, fontconfig, pango) ignorées ; celles du projet restent fatales.

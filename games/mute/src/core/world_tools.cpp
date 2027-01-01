@@ -29,11 +29,25 @@ ToolView MissionSimulation::Impl::ToolInfo(uint16_t itemId) const {
 	return {itemId, ic->kind, ic->integrity, int(std::lround(ic->integrity * 0.01f * float(ToolUses(ic->kind))))};
 }
 
+int MissionSimulation::Impl::ToolCount(const PlayerC &p) noexcept {
+	int count = p.hand != 0 ? 1 : 0;
+	for (const uint16_t id : p.tools)
+		count += id != 0 ? 1 : 0;
+	return count;
+}
+
 int MissionSimulation::Impl::FreePocket(const PlayerC &p) noexcept {
-	if (p.tools[p.slot] == 0)
-		return int(p.slot);
+	if (ToolCount(p) >= int(kToolSlots))
+		return -1;
 	const auto it = std::ranges::find(p.tools, uint16_t(0));
 	return it == p.tools.end() ? -1 : int(it - p.tools.begin());
+}
+
+void MissionSimulation::Impl::SelectToolSlot(PlayerC &p, size_t slot) noexcept {
+	if (slot >= kToolSlots)
+		return;
+	std::swap(p.hand, p.tools[slot]);
+	p.slot = uint8_t(slot);
 }
 
 bool MissionSimulation::Impl::RefuseTool(uint16_t playerId, ToolRefusal why, ItemKind kind) {
@@ -116,11 +130,39 @@ uint16_t MissionSimulation::Impl::EmptyPocket(uint16_t playerId, size_t slot, co
 	return itemId;
 }
 
+uint16_t MissionSimulation::Impl::EmptyHand(uint16_t playerId, const FVector3 &velocity, bool rolls) {
+	PlayerC &p = *Of<PlayerC>(players, playerId);
+	const uint16_t itemId = std::exchange(p.hand, uint16_t(0));
+	ItemC *ic = Of<ItemC>(items, itemId);
+	if (!ic)
+		return 0;
+	const TransformC &t = *Of<TransformC>(players, playerId);
+	physics::Body &body = *BodyOf(items, itemId);
+	const FVector3 chest = t.position + FVector3{0.f, 0.6f * EyeHeight(p), 0.f}, ahead = chest + ForwardXZ(t.yaw) * 0.42f;
+	body.center = ClearSight(chest, ahead) ? ahead : chest;
+	body.enabled = true;
+	body.velocity = velocity;
+	body.gravityScale = 1.f;
+	body.friction = rolls ? dice.Range(0.05f, 0.3f) : 0.7f;
+	body.bounce = rolls ? 0.25f : 0.06f;
+	body.ignoreUser = kPlayerUser + playerId;
+	ic->state = net::kItemWorld;
+	ic->heldBy = 0;
+	ic->yaw = t.yaw + (rolls ? dice.Range(-1.5f, 1.5f) : 0.f);
+	ic->wasAirborne = true;
+	ic->soft = p.crouching && !rolls;
+	ic->struck = {0.f, -1e3f, 0.f};
+	ic->cooldown = 0.f;
+	TransformC &at = *Of<TransformC>(items, itemId);
+	at.position = at.visual = body.center;
+	return itemId;
+}
+
 bool MissionSimulation::Impl::DropTool(uint16_t playerId) {
 	PlayerC *p = Of<PlayerC>(players, playerId);
 	if (!p || p->health <= 0.f)
 		return false;
-	const uint16_t id = EmptyPocket(playerId, p->slot, {}, false);
+	const uint16_t id = EmptyHand(playerId, {}, false);
 	if (id == 0)
 		return RefuseTool(playerId, ToolRefusal::NothingHeld);
 	Of<ItemC>(items, id)->gentle = 2.5f; // la main l'accompagne
@@ -135,13 +177,13 @@ bool MissionSimulation::Impl::Give(uint16_t fromId, uint16_t toId) {
 	PlayerC *from = Of<PlayerC>(players, fromId), *to = Of<PlayerC>(players, toId);
 	if (!from || !to || fromId == toId || to->health <= 0.f)
 		return false;
-	ItemC *ic = Of<ItemC>(items, from->tools[from->slot]);
+	ItemC *ic = Of<ItemC>(items, from->hand);
 	if (!ic)
 		return RefuseTool(fromId, ToolRefusal::NothingHeld);
 	const int slot = FreePocket(*to);
 	if (slot < 0)
 		return RefuseTool(fromId, ToolRefusal::PartnerFull, ic->kind);
-	to->tools[size_t(slot)] = std::exchange(from->tools[from->slot], uint16_t(0));
+	to->tools[size_t(slot)] = std::exchange(from->hand, uint16_t(0));
 	ic->heldBy = ic->lastHolder = toId;
 	SimEvent &ev = Emit(SimEvent::Type::ToolGiven, Of<TransformC>(players, toId)->position + FVector3{0.f, 1.f, 0.f}, 34.f);
 	ev.player = fromId;
@@ -161,6 +203,8 @@ void MissionSimulation::Impl::Jolt(uint16_t playerId, float push, const FVector3
 	for (size_t i = 0; i < p->tools.size(); ++i)
 		if (p->tools[i] != 0)
 			full.push_back(i);
+	if (p->hand != 0)
+		full.push_back(kToolSlots); // la main
 	if (risk <= 0.f || full.empty())
 		return;
 	p->bumped = 0.8f; // un même choc ne se compte qu'une fois
@@ -168,7 +212,9 @@ void MissionSimulation::Impl::Jolt(uint16_t playerId, float push, const FVector3
 		return;
 	const float len = std::hypot(way.x, way.z);
 	const FVector3 dir = len > 0.01f ? FVector3{way.x / len, 0.f, way.z / len} : ForwardXZ(dice.Range(-kPi, kPi));
-	const uint16_t id = EmptyPocket(playerId, dice.Pick(full), dir * dice.Range(1.2f, 2.6f) + FVector3{dice.Range(-0.6f, 0.6f), 1.4f, dice.Range(-0.6f, 0.6f)}, true);
+	const size_t chosen = dice.Pick(full);
+	const FVector3 kick = dir * dice.Range(1.2f, 2.6f) + FVector3{dice.Range(-0.6f, 0.6f), 1.4f, dice.Range(-0.6f, 0.6f)};
+	const uint16_t id = chosen == kToolSlots ? EmptyHand(playerId, kick, true) : EmptyPocket(playerId, chosen, kick, true);
 	if (id == 0)
 		return;
 	SimEvent &ev = Emit(SimEvent::Type::ToolLost, BodyOf(items, id)->center, 46.f);
@@ -179,10 +225,13 @@ void MissionSimulation::Impl::Jolt(uint16_t playerId, float push, const FVector3
 
 void MissionSimulation::Impl::Scatter(uint16_t playerId) {
 	const PlayerC *p = Of<PlayerC>(players, playerId);
-	for (size_t i = 0; p && i < p->tools.size(); ++i)
-		if (p->tools[i] != 0) {
+	if (!p)
+		return;
+	for (size_t i = 0; i <= p->tools.size(); ++i)
+		if (i == p->tools.size() ? p->hand != 0 : p->tools[i] != 0) {
 			const float a = dice.Range(-kPi, kPi);
-			(void)EmptyPocket(playerId, i, FVector3{std::cos(a) * 1.1f, 0.8f, std::sin(a) * 1.1f}, true);
+			const FVector3 push{std::cos(a) * 1.1f, 0.8f, std::sin(a) * 1.1f};
+			(void)(i == p->tools.size() ? EmptyHand(playerId, push, true) : EmptyPocket(playerId, i, push, true));
 		}
 }
 
@@ -257,7 +306,7 @@ void MissionSimulation::Impl::Unpack(uint16_t boxId, uint16_t toolId) {
 bool MissionSimulation::Impl::UseToolbox(uint16_t playerId, uint16_t boxId) {
 	PlayerC &p = *Of<PlayerC>(players, playerId);
 	ItemC &box = *Of<ItemC>(items, boxId);
-	uint16_t &hand = p.tools[p.slot];
+	uint16_t &hand = p.hand;
 	uint16_t moved_ = hand;
 	const bool into = hand != 0;
 	if (into) {
@@ -335,11 +384,15 @@ void MissionSimulation::Impl::Spill(uint16_t boxId, const FVector3 &at) {
 
 void MissionSimulation::Impl::CarryTools() {
 	Each<PlayerC>(players, [&](uint16_t, const TransformC &t, const physics::Body &, const PlayerC &p) {
-		for (const uint16_t id : p.tools)
+		const auto carry = [&](uint16_t id) {
 			if (physics::Body *body = BodyOf(items, id)) {
 				body->center = t.position + FVector3{0.f, 0.9f, 0.f};
 				Of<TransformC>(items, id)->position = body->center;
 			}
+		};
+		carry(p.hand);
+		for (const uint16_t id : p.tools)
+			carry(id);
 	});
 	Each<ItemC>(items, [&](uint16_t, const TransformC &t, const physics::Body &, const ItemC &box) {
 		for (const uint16_t id : box.tools)
@@ -522,13 +575,19 @@ bool MissionSimulation::Impl::ChestTake(uint16_t playerId, uint16_t boxId, uint1
 		return false;
 	if (!std::ranges::contains(box->tools, toolId))
 		return false;
-	const int slot = FreePocket(*p);
-	if (slot < 0)
+	if (ToolCount(*p) >= int(kToolSlots))
 		return RefuseTool(playerId, ToolRefusal::PocketsFull, tool->kind);
 	Unpack(boxId, toolId);
 	tool->state = net::kItemPocket;
 	tool->heldBy = tool->lastHolder = playerId;
-	p->tools[size_t(slot)] = toolId;
+	if (p->hand == 0)
+		p->hand = toolId;
+	else {
+		const int slot = FreePocket(*p);
+		if (slot < 0)
+			return RefuseTool(playerId, ToolRefusal::PocketsFull, tool->kind);
+		p->tools[size_t(slot)] = toolId;
+	}
 	const FVector3 at = BodyOf(items, boxId)->center;
 	const ItemDefinition &def = ItemDef(tool->kind);
 	const float db = std::clamp(ContactNoiseDb(0.6f, def.massKg, def.material, SurfaceMaterial::Metal) - (p->crouching ? 44.f : 32.f), 24.f, 48.f);
@@ -548,13 +607,13 @@ bool MissionSimulation::Impl::ChestDeposit(uint16_t playerId, uint16_t boxId) {
 	ItemC *box = Of<ItemC>(items, boxId);
 	if (!p || !box || !IsToolBox(box->kind))
 		return false;
-	const uint16_t toolId = p->tools[p->slot];
+	const uint16_t toolId = p->hand;
 	const ItemC *tool = Of<ItemC>(items, toolId);
 	if (!tool)
 		return RefuseTool(playerId, ToolRefusal::NothingHeld);
 	if (box->tools.size() >= BoxSlots(box->kind))
 		return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
-	p->tools[p->slot] = 0;
+	p->hand = 0;
 	Pack(boxId, toolId);
 	const FVector3 at = BodyOf(items, boxId)->center;
 	const ItemDefinition &def = ItemDef(tool->kind);
@@ -570,24 +629,21 @@ bool MissionSimulation::Impl::ChestDeposit(uint16_t playerId, uint16_t boxId) {
 	return true;
 }
 
-bool MissionSimulation::Impl::StoreToolInCabinet(uint16_t playerId, uint16_t prop) {
+bool MissionSimulation::Impl::StoreToolInCabinet(uint16_t playerId, uint16_t prop, int compartment) {
 	PlayerC *p = Of<PlayerC>(players, playerId);
 	if (!p || prop >= level.props.size() || !IsToolCabinet(level.props[prop].kind))
 		return false;
-	const uint16_t toolId = p->tools[p->slot];
+	const uint16_t toolId = p->hand;
 	ItemC *tool = Of<ItemC>(items, toolId);
 	if (!tool)
 		return RefuseTool(playerId, ToolRefusal::NothingHeld);
-	for (size_t k = 0; k < CompartmentsOf(level.props[prop].kind).size(); ++k) {
-		const int index = ContainerAt(int(prop), int(k));
-		if (index < 0 || Occupant(size_t(index)) != 0 || !FitsIn(Shape(size_t(index)), ItemDef(tool->kind).half))
-			continue;
-		p->tools[p->slot] = 0;
+	const auto storeAt = [&](size_t k, size_t index) {
+		p->hand = 0;
 		tool->lastHolder = playerId;
 		tool->heldBy = 0;
 		tool->carriers.clear();
 		tool->wasAirborne = false;
-		PutInside(size_t(index), toolId);
+		PutInside(index, toolId);
 		const FVector3 at = BodyOf(items, toolId)->center;
 		const ItemDefinition &def = ItemDef(tool->kind);
 		const float db = std::clamp(ContactNoiseDb(0.5f, def.massKg, def.material, SurfaceMaterial::Metal) - (p->crouching ? 48.f : 36.f), 22.f, 46.f);
@@ -598,6 +654,22 @@ bool MissionSimulation::Impl::StoreToolInCabinet(uint16_t playerId, uint16_t pro
 		ev.kind = uint8_t(tool->kind);
 		ev.detail = uint8_t(k);
 		ev.surface = uint8_t(SurfaceMaterial::Metal);
+	};
+	const size_t count = CompartmentsOf(level.props[prop].kind).size();
+	if (compartment >= 0) {
+		if (size_t(compartment) >= count)
+			return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
+		const int index = ContainerAt(int(prop), compartment);
+		if (index < 0 || Occupant(size_t(index)) != 0 || !FitsIn(Shape(size_t(index)), ItemDef(tool->kind).half))
+			return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
+		storeAt(size_t(compartment), size_t(index));
+		return true;
+	}
+	for (size_t k = 0; k < count; ++k) {
+		const int index = ContainerAt(int(prop), int(k));
+		if (index < 0 || Occupant(size_t(index)) != 0 || !FitsIn(Shape(size_t(index)), ItemDef(tool->kind).half))
+			continue;
+		storeAt(k, size_t(index));
 		return true;
 	}
 	return RefuseTool(playerId, ToolRefusal::BoxFull, tool->kind);
@@ -607,6 +679,6 @@ bool MissionSimulation::OpenChest(uint16_t playerId, uint16_t boxId) { return m_
 void MissionSimulation::CloseChest(uint16_t playerId) { m_impl->CloseChest(playerId); }
 bool MissionSimulation::ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId) { return m_impl->ChestTake(playerId, boxId, toolId); }
 bool MissionSimulation::ChestDeposit(uint16_t playerId, uint16_t boxId) { return m_impl->ChestDeposit(playerId, boxId); }
-bool MissionSimulation::StoreToolInCabinet(uint16_t playerId, uint16_t prop) { return m_impl->StoreToolInCabinet(playerId, prop); }
+bool MissionSimulation::StoreToolInCabinet(uint16_t playerId, uint16_t prop, int compartment) { return m_impl->StoreToolInCabinet(playerId, prop, compartment); }
 
 } // namespace mute

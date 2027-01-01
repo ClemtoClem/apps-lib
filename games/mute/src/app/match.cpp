@@ -1,6 +1,8 @@
 // Définitions de mute/app/match.hpp
 #include "mute/app/match.hpp"
 
+#include "mute/core/save.hpp"
+
 namespace mute {
 
 Match::Match(GameMode mode, MatchOptions options) : m_mode(mode), m_options(std::move(options)) {}
@@ -23,7 +25,19 @@ std::unique_ptr<Match> Match::Solo(const MatchOptions &options) {
 	return match;
 }
 
-Result<std::unique_ptr<Match>, std::string> Match::Host(const MatchOptions &options) {
+Result<std::unique_ptr<Match>, std::string> Match::ResumeSolo(const MatchOptions &options, const std::string &path) {
+	if (!SaveExists(path))
+		return Err(std::string("aucune sauvegarde"));
+	std::unique_ptr<Match> match(new Match(GameMode::Solo, options));
+	match->m_solo = std::make_unique<MissionSimulation>();
+	if (!LoadMission(*match->m_solo, path, GameMode::Solo, net::session::kHostPlayerId))
+		return Err(std::string("sauvegarde illisible"));
+	return Ok(std::move(match));
+}
+
+namespace {
+
+HostRuntimeConfig HostConfigOf(const MatchOptions &options) {
 	HostRuntimeConfig config;
 	config.mission = options.mission;
 	config.travel = true;
@@ -34,9 +48,28 @@ Result<std::unique_ptr<Match>, std::string> Match::Host(const MatchOptions &opti
 	config.session.udpPort = options.udpPort;
 	config.session.maxPlayers = uint16_t(options.maxPlayers);
 	config.session.voiceBitrate = uint32_t(options.voiceBitrateKbps) * 1000u;
-	auto started = HostRuntime::Start(config);
+	return config;
+}
+
+} // namespace
+
+Result<std::unique_ptr<Match>, std::string> Match::Host(const MatchOptions &options) {
+	auto started = HostRuntime::Start(HostConfigOf(options));
 	if (started.IsError())
 		return Err(started.Error());
+	std::unique_ptr<Match> match(new Match(GameMode::Host, options));
+	match->m_host = std::move(started.Value());
+	return Ok(std::move(match));
+}
+
+Result<std::unique_ptr<Match>, std::string> Match::ResumeHost(const MatchOptions &options, const std::string &path) {
+	if (!SaveExists(path))
+		return Err(std::string("aucune sauvegarde"));
+	auto started = HostRuntime::Start(HostConfigOf(options));
+	if (started.IsError())
+		return Err(started.Error());
+	if (!started.Value()->LoadSession(path))
+		return Err(std::string("sauvegarde illisible"));
 	std::unique_ptr<Match> match(new Match(GameMode::Host, options));
 	match->m_host = std::move(started.Value());
 	return Ok(std::move(match));
@@ -201,11 +234,13 @@ std::vector<ChatLine> Match::TakeChat() {
 	return m_client ? m_client->TakeChat() : std::vector<ChatLine>{};
 }
 
-MissionSetup NextMission(const MissionSetup &current, bool rotate) {
+MissionSetup NextMission(const MissionSetup &current, bool rotate, bool succeeded) {
 	MissionSetup next = current;
 	next.seed = uint32_t(Dice(current.seed).Next());
 	if (rotate)
 		next.map = MapId(1 + int(current.map) % (int(MapId::Count) - 1)); // sans le petit dépôt d'entraînement
+	if (succeeded)
+		next.campaignLevel = uint8_t(std::min(255, int(current.campaignLevel) + 1));
 	return next;
 }
 
@@ -215,6 +250,14 @@ bool Match::ChestTake(uint16_t box, uint16_t tool) {
 		return m_solo->ChestTake(Self(), box, tool);
 	if (m_mode == GameMode::Host && m_host)
 		return m_host->Sim().ChestTake(Self(), box, tool);
+	return false;
+}
+
+bool Match::Save(const std::string &path) const {
+	if (m_mode == GameMode::Solo && m_solo)
+		return SaveMission(*m_solo, path, false);
+	if (m_mode == GameMode::Host && m_host)
+		return m_host->SaveSession(path);
 	return false;
 }
 

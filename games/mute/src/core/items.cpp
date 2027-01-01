@@ -38,6 +38,32 @@ constexpr std::array<ItemDefinition, size_t(ItemKind::Count)> kItems = {{
 	{ItemKind::Television, "television", "mute.item.television", 720, 8.0f, 0.8f, SurfaceMaterial::Electronics, {0.55f, 0.35f, 0.12f}, 0x161a1e},
 	{ItemKind::ToolChest, "tool_chest", "mute.item.tool_chest", 220, 4.5f, 0.15f, SurfaceMaterial::Metal, {0.34f, 0.18f, 0.20f}, 0xb03a2a},
 	{ItemKind::Paper, "paper", "mute.item.paper", 8, 0.02f, 0.05f, SurfaceMaterial::Paper, {0.11f, 0.02f, 0.15f}, 0xe8e0cc},
+	{ItemKind::AntiqueKey, "antique_key", "mute.item.antique_key", 460, 0.12f, 0.12f, SurfaceMaterial::Metal, {0.12f, 0.02f, 0.06f}, 0x8e713a},
+	{ItemKind::Trophy, "trophy", "mute.item.trophy", 780, 1.6f, 0.42f, SurfaceMaterial::Metal, {0.16f, 0.19f, 0.11f}, 0xd8ae48},
+	{ItemKind::Lantern, "lantern", "mute.item.lantern", 520, 1.3f, 0.58f, SurfaceMaterial::Glass, {0.12f, 0.226f, 0.1f}, 0x6e5a38},
+	{ItemKind::WineBottle, "wine_bottle", "mute.item.wine_bottle", 360, 1.2f, 1.0f, SurfaceMaterial::Glass, {0.05f, 0.17f, 0.05f}, 0x1d4a32},
+	{ItemKind::Fossil, "fossil", "mute.item.fossil", 960, 4.2f, 0.28f, SurfaceMaterial::Concrete, {0.15f, 0.035f, 0.13f}, 0x9b8e77},
+	{ItemKind::Teapot, "teapot", "mute.item.teapot", 620, 0.9f, 0.38f, SurfaceMaterial::Metal, {0.2f, 0.15f, 0.135f}, 0xb0b6b8},
+	{ItemKind::MarbleBust, "marble_bust", "mute.item.marble_bust", 880, 6.5f, 0.45f, SurfaceMaterial::Ceramic, {0.18f, 0.28f, 0.16f}, 0xd8d4c8},
+	{ItemKind::VintageCamera, "vintage_camera", "mute.item.vintage_camera", 540, 0.9f, 0.65f, SurfaceMaterial::Electronics, {0.14f, 0.11f, 0.1f}, 0x3a3632},
+	{ItemKind::OilLamp, "oil_lamp", "mute.item.oil_lamp", 340, 0.8f, 0.65f, SurfaceMaterial::Glass, {0.1f, 0.22f, 0.1f}, 0x8a6a3a},
+	{ItemKind::PocketWatch, "pocket_watch", "mute.item.pocket_watch", 720, 0.12f, 0.7f, SurfaceMaterial::Metal, {0.06f, 0.03f, 0.06f}, 0xc9a24a},
+	{ItemKind::SilverCandelabra, "silver_candelabra", "mute.item.silver_candelabra", 640, 1.4f, 0.4f, SurfaceMaterial::Metal, {0.17f, 0.34f, 0.12f}, 0xcfd4d6},
+	{ItemKind::ShipModel, "ship_model", "mute.item.ship_model", 760, 2.2f, 0.85f, SurfaceMaterial::Wood, {0.3f, 0.28f, 0.1f}, 0x8a6239},
+	{ItemKind::VinylRecord, "vinyl_record", "mute.item.vinyl_record", 310, 0.25f, 0.35f, SurfaceMaterial::Plastic, {0.16f, 0.02f, 0.16f}, 0x222428},
+	{ItemKind::GameCartridge, "game_cartridge", "mute.item.game_cartridge", 280, 0.12f, 0.2f, SurfaceMaterial::Plastic, {0.08f, 0.07f, 0.02f}, 0x6b6a65},
+	{ItemKind::VHSTape, "vhs_tape", "mute.item.vhs_tape", 240, 0.25f, 0.3f, SurfaceMaterial::Plastic, {0.1f, 0.11f, 0.025f}, 0x222426},
+	{ItemKind::Typewriter, "typewriter", "mute.item.typewriter", 590, 5.2f, 0.5f, SurfaceMaterial::Metal, {0.24f, 0.15f, 0.22f}, 0x33373b},
+	{ItemKind::SewingMachine, "sewing_machine", "mute.item.sewing_machine", 680, 7.5f, 0.45f, SurfaceMaterial::Metal, {0.26f, 0.18f, 0.14f}, 0x26292c},
+	{ItemKind::PorcelainDoll, "porcelain_doll", "mute.item.porcelain_doll", 540, 0.7f, 0.95f, SurfaceMaterial::Ceramic, {0.11f, 0.22f, 0.09f}, 0xe0c9c0},
+	{ItemKind::AlchemistFlask, "alchemist_flask", "mute.item.alchemist_flask", 610, 0.8f, 0.9f, SurfaceMaterial::Glass, {0.09f, 0.17f, 0.09f}, 0x6fe0b0},
+	{ItemKind::BrassCompass, "brass_compass", "mute.item.brass_compass", 380, 0.18f, 0.35f, SurfaceMaterial::Metal, {0.06f, 0.025f, 0.06f}, 0xb08a3c},
+	{ItemKind::WarMedal, "war_medal", "mute.item.war_medal", 470, 0.09f, 0.15f, SurfaceMaterial::Metal, {0.06f, 0.09f, 0.02f}, 0xc9a54a},
+	{ItemKind::CeramicMask, "ceramic_mask", "mute.item.ceramic_mask", 560, 0.9f, 0.8f, SurfaceMaterial::Ceramic, {0.11f, 0.17f, 0.06f}, 0xd8cbb5},
+	{ItemKind::FilmReel, "film_reel", "mute.item.film_reel", 330, 1.2f, 0.4f, SurfaceMaterial::Metal, {0.16f, 0.16f, 0.03f}, 0x5b5f63},
+	{ItemKind::SilverCutlery, "silver_cutlery", "mute.item.silver_cutlery", 490, 1.3f, 0.25f, SurfaceMaterial::Metal, {0.2f, 0.05f, 0.14f}, 0xc9ced1},
+	{ItemKind::ChessSet, "chess_set", "mute.item.chess_set", 720, 2.1f, 0.55f, SurfaceMaterial::Wood, {0.22f, 0.08f, 0.22f}, 0x5a3d25},
+	{ItemKind::Spyglass, "spyglass", "mute.item.spyglass", 730, 0.9f, 0.55f, SurfaceMaterial::Metal, {0.23f, 0.06f, 0.06f}, 0x8b713a},
 	{ItemKind::Wrench, "wrench", "mute.item.wrench", 0, 1.1f, 0.f, SurfaceMaterial::Metal, {0.17f, 0.025f, 0.05f}, 0x8d9399},
 	{ItemKind::Screwdriver, "screwdriver", "mute.item.screwdriver", 0, 0.25f, 0.f, SurfaceMaterial::Metal, {0.14f, 0.025f, 0.025f}, 0xc8402c},
 	{ItemKind::Fuse, "fuse", "mute.item.fuse", 0, 0.15f, 0.f, SurfaceMaterial::Ceramic, {0.07f, 0.03f, 0.03f}, 0xe6ddc4},
@@ -123,6 +149,58 @@ ItemKind ItemKindFromName(std::string_view name) {
 		return ItemKind::CordedPhone;
 	if (has("Television"))
 		return ItemKind::Television;
+	if (has("AntiqueKey") || has("antique_key"))
+		return ItemKind::AntiqueKey;
+	if (has("Trophy") || has("trophy"))
+		return ItemKind::Trophy;
+	if (has("Lantern") || has("lantern"))
+		return ItemKind::Lantern;
+	if (has("WineBottle") || has("wine_bottle"))
+		return ItemKind::WineBottle;
+	if (has("Fossil") || has("fossil"))
+		return ItemKind::Fossil;
+	if (has("Teapot") || has("teapot"))
+		return ItemKind::Teapot;
+	if (has("MarbleBust") || has("marble_bust"))
+		return ItemKind::MarbleBust;
+	if (has("VintageCamera") || has("vintage_camera"))
+		return ItemKind::VintageCamera;
+	if (has("OilLamp") || has("oil_lamp"))
+		return ItemKind::OilLamp;
+	if (has("PocketWatch") || has("pocket_watch"))
+		return ItemKind::PocketWatch;
+	if (has("SilverCandelabra") || has("silver_candelabra"))
+		return ItemKind::SilverCandelabra;
+	if (has("ShipModel") || has("ship_model"))
+		return ItemKind::ShipModel;
+	if (has("VinylRecord") || has("vinyl_record"))
+		return ItemKind::VinylRecord;
+	if (has("GameCartridge") || has("game_cartridge"))
+		return ItemKind::GameCartridge;
+	if (has("VHSTape") || has("vhs_tape"))
+		return ItemKind::VHSTape;
+	if (has("Typewriter") || has("typewriter"))
+		return ItemKind::Typewriter;
+	if (has("SewingMachine") || has("sewing_machine"))
+		return ItemKind::SewingMachine;
+	if (has("PorcelainDoll") || has("porcelain_doll"))
+		return ItemKind::PorcelainDoll;
+	if (has("AlchemistFlask") || has("alchemist_flask"))
+		return ItemKind::AlchemistFlask;
+	if (has("BrassCompass") || has("brass_compass"))
+		return ItemKind::BrassCompass;
+	if (has("WarMedal") || has("war_medal"))
+		return ItemKind::WarMedal;
+	if (has("CeramicMask") || has("ceramic_mask"))
+		return ItemKind::CeramicMask;
+	if (has("FilmReel") || has("film_reel"))
+		return ItemKind::FilmReel;
+	if (has("SilverCutlery") || has("silver_cutlery"))
+		return ItemKind::SilverCutlery;
+	if (has("ChessSet") || has("chess_set"))
+		return ItemKind::ChessSet;
+	if (has("Spyglass") || has("spyglass"))
+		return ItemKind::Spyglass;
 	if (has("Paper"))
 		return ItemKind::Paper;
 	return ItemKind::Vase;

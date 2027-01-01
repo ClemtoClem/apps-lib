@@ -47,6 +47,11 @@ const Base &BaseOf(Surface s) {
 		{std::nullopt, 0xb48d24, 0x26262a, 0.64f, {0.6f, 0.2f, 0.f}},	   // Hazard
 		{P::Wood, 0x75512f, 0x4a321e, 1.28f, {0.6f, 0.f, 0.002f}},		   // Wood
 		{std::nullopt, 0x2a3336, 0x2a3336, 1.28f, {0.08f, 0.1f, 0.f}},	   // Glass
+		{P::Concrete, 0x41454a, 0x24272b, 1.28f, {0.94f, 0.f, 0.01f}},	   // Asphalt
+		{P::Stone, 0x7e7a70, 0x403d37, 2.56f, {0.9f, 0.f, 0.012f}},		   // Cobble
+		{P::Grass, 0x3c5128, 0x182411, 2.56f, {1.f, 0.f, 0.015f}},		   // Grass
+		{P::Stone, 0x8f887a, 0x4b463e, 2.56f, {0.95f, 0.f, 0.016f}},	   // StoneBlock
+		{P::Stone, 0x4a5157, 0x2b3135, 1.28f, {0.82f, 0.05f, 0.008f}},	   // Slate
 	}};
 	return kBases[std::min(size_t(s), kBases.size() - 1)];
 }
@@ -147,7 +152,8 @@ std::vector<uint8_t> SurfacePainter::Paint(const SurfaceKey &key) const {
 		pattern.emplace(*base.pattern, tile, m_seed + uint64_t(key.surface));
 	const bool wall = key.role == SurfaceRole::Wall, floor = key.role == SurfaceRole::Floor;
 	const bool brittle = key.surface == Surface::Concrete || key.surface == Surface::DarkConcrete || key.surface == Surface::Plaster || key.surface == Surface::PaintedWall ||
-						 key.surface == Surface::Wallpaper || key.surface == Surface::Tiles || key.surface == Surface::WhiteTiles || key.surface == Surface::Marble;
+						 key.surface == Surface::Wallpaper || key.surface == Surface::Tiles || key.surface == Surface::WhiteTiles || key.surface == Surface::Marble ||
+						 key.surface == Surface::StoneBlock || key.surface == Surface::Brick || key.surface == Surface::Slate;
 	std::vector<uint8_t> out(n * n * 4);
 	jobs::ParallelFor(0, n, 32, [&](size_t from, size_t to) {
 		for (size_t y = from; y < to; ++y) {
@@ -184,6 +190,144 @@ std::vector<uint8_t> SurfacePainter::Paint(const SurfaceKey &key) const {
 				}
 				if (key.role == SurfaceRole::Ceiling && key.surface == Surface::CeilingPanel)
 					c = c * (1.f - 0.35f * Smooth(0.35f, 0.0f, fine)); // trous acoustiques
+				// Détails propres à chaque matière : veines, joints, marques et matière vivante.
+				const float u = (float(x) + 0.5f) / float(n), v = (float(y) + 0.5f) / float(n);
+				const float px = u * kSurfaceSpan, pz = v * kSurfaceSpan;
+				switch (key.surface) {
+				case Surface::Wallpaper: { // papier peint à motif damassé et lés collés
+					const float wx = px * 1.9f, wy = up * 1.9f;
+					const float motif = std::abs(std::sin(wx * kPi) * std::sin(wy * kPi)) * (0.55f + 0.45f * std::cos((wx + wy) * kPi));
+					c = c * (0.86f + 0.18f * Smooth(0.25f, 0.75f, motif));
+					if (std::abs(std::remainder(px, 0.53f)) < 0.006f)
+						c = c * 0.86f; // lé
+					if (std::abs(std::remainder(wy, 0.42f)) < 0.004f)
+						c = c * 0.93f;
+					break;
+				}
+				case Surface::Parquet:
+					if (floor) { // lames cirées, clous et joints plus sombres
+						const float seam = std::min(std::abs(std::remainder(pz, 0.213f)), std::abs(std::remainder(px, 0.86f)));
+						if (seam < 0.012f)
+							c = c * 0.62f;
+						if (std::abs(std::remainder(px + 0.43f * std::floor(pz / 0.213f), 0.86f)) < 0.04f && std::abs(std::remainder(pz, 0.213f)) < 0.07f)
+							c = c * 0.78f;
+					}
+					break;
+				case Surface::Tiles:
+				case Surface::WhiteTiles:
+					if (height < 0.42f)
+						c = Mix(c, Rgb(0x24231f), 0.55f); // joint sale
+					else if (height > 0.7f) { // éclat de carrelage
+						const float chip = Smooth(0.78f, 0.82f, patch + 0.04f * fine);
+						c = Mix(c, Rgb(0x8d8677), 0.35f * chip);
+						height *= 1.f - 0.25f * chip;
+					}
+					break;
+				case Surface::Brick:
+					if (height < 0.35f) // mortier et efflorescence
+						c = Mix(c, Rgb(0x66645d), 0.35f + 0.25f * fine);
+					if (patch > 0.72f && height >= 0.35f)
+						c = Mix(c, Rgb(0xaaa395), 0.22f * fine); // salpêtre
+					break;
+				case Surface::Concrete:
+				case Surface::DarkConcrete:
+					if (wall) { // banches de coffrage, trous d'aiguilles et reprises
+						if (std::abs(std::remainder(px, 1.28f)) < 0.012f || std::abs(std::remainder(up, 0.64f)) < 0.009f)
+							c = c * 0.76f;
+						if (std::abs(std::remainder(px + 0.32f, 1.28f)) < 0.035f && std::abs(std::remainder(up, 0.64f)) < 0.035f)
+							c = Mix(c, Rgb(0x303235), 0.72f);
+					}
+					if (floor) { // fissures fines et poussière dans les angles
+						const float hairline = Smooth(0.03f, 0.008f, m_crack[i] * 0.5f + 0.03f * fine);
+						c = Mix(c, Rgb(0x222322), 0.55f * hairline);
+						height *= 1.f - 0.4f * hairline;
+					}
+					break;
+				case Surface::Asphalt: { // agrégats, rustines de goudron et traces de pneus
+					const float aggregate = Smooth(0.58f, 0.86f, fine);
+					c = Mix(c, Rgb(0x8b8c88), 0.22f * aggregate);
+					const float patchMask = Smooth(0.57f, 0.67f, patch);
+					c = Mix(c, Rgb(0x17191c), 0.42f * patchMask);
+					const float tar = Smooth(0.02f, 0.006f, std::abs(m_crack[i] - 0.025f + 0.012f * fine));
+					c = Mix(c, Rgb(0x111214), 0.75f * tar);
+					height = std::max(0.18f, height * (1.f - 0.45f * tar));
+					if (floor) { // ligne de marquage délavée, par bandes
+						const float line = std::abs(std::remainder(px - 0.48f, 2.56f));
+						const float dash = std::fmod(pz, 1.6f) < 0.95f ? 1.f : 0.f;
+						if (line < 0.075f && dash > 0.5f)
+							c = Mix(c, Rgb(0xc3b37a), 0.58f * (0.55f + 0.45f * fine));
+					}
+					break;
+				}
+				case Surface::Grass: { // herbe haute, terre à nu, fleurs sauvages
+					const float earth = Smooth(0.55f, 0.72f, patch + 0.05f * (fine - 0.5f));
+					c = Mix(c, Mix(Rgb(0x3c3020), Rgb(0x231b12), fine), 0.72f * earth);
+					const float blade = Smooth(0.5f, 0.85f, fine * 0.6f + dirt * 0.4f);
+					c = Mix(c, Rgb(0x5b7434), 0.36f * blade * (1.f - earth));
+					const float flower = Smooth(0.86f, 0.93f, m_streak[i] * 0.55f + m_patch[i] * 0.45f);
+					c = Mix(c, Mix(Rgb(0xe4dfc7), Rgb(0xd4b454), fine), 0.8f * flower * (1.f - earth));
+					height = std::clamp(0.35f + 0.65f * blade * (1.f - 0.6f * earth) + 0.15f * flower, 0.f, 1.f);
+					break;
+				}
+				case Surface::Cobble: { // pavés irréguliers, joints de terre et mousse
+					const float joint = 1.f - Smooth(0.18f, 0.42f, height);
+					c = Mix(c, Rgb(0x37342c), 0.75f * joint);
+					const float moss = joint * Smooth(0.45f, 0.7f, patch + 0.1f * fine);
+					c = Mix(c, Mix(Rgb(0x46542c), Rgb(0x26301a), fine), 0.85f * moss);
+					c = c * (0.86f + 0.22f * Smooth(0.2f, 0.9f, height));
+					break;
+				}
+				case Surface::StoneBlock: { // assises de pierre de taille : blocs décalés, joints profonds, lichen et suie
+					const float sx = wall ? px : px, sy = wall ? up : pz;
+					const float course = 0.44f, block = 0.88f;
+					const int row = int(std::floor(sy / course));
+					const float ox = (row & 1) ? block * 0.5f : 0.f;
+					const float bx = (sx + ox) / block, by = sy / course;
+					const float fx = bx - std::floor(bx), fy = by - std::floor(by);
+					const float ex = std::min(fx, 1.f - fx) * block, ey = std::min(fy, 1.f - fy) * course;
+					const float edge = std::min(ex, ey);
+					const float mortar = 1.f - Smooth(0.012f, 0.036f, edge);
+					const float bevel = 1.f - Smooth(0.018f, 0.075f, edge);
+					const float face = Hash(int(std::floor(bx)) + 13, row, 3481);
+					c = Mix(Rgb(0x9a9283), Rgb(0x6c665b), face);
+					c = c * (0.78f + 0.3f * fine + 0.12f * (dirt - 0.5f));
+					c = Mix(c, Rgb(0x48433c), 0.88f * mortar);
+					c = Mix(c, Rgb(0x5e594f), 0.42f * bevel * (1.f - mortar));
+					height = std::clamp(0.58f + 0.36f * (1.f - mortar) - 0.18f * bevel + 0.1f * (fine - 0.5f), 0.f, 1.f);
+					const float moss = mortar * Smooth(0.42f, 0.7f, patch + 0.08f * fine);
+					c = Mix(c, Mix(Rgb(0x4e5c34), Rgb(0x2a341c), fine), 0.62f * moss);
+					const float lichen = Smooth(0.56f, 0.76f, patch + 0.08f * fine) * (1.f - mortar);
+					c = Mix(c, Mix(Rgb(0x6b7455), Rgb(0x8e9076), fine), 0.3f * lichen);
+					if (wall)
+						c = Mix(c, Rgb(0x221f1c), 0.42f * std::exp(-up * 2.2f));
+					break;
+				}
+				case Surface::Slate: { // dalles et ardoises rectangulaires superposées, reflets froids
+					const float sx = wall ? px : px, sy = wall ? up : pz;
+					const float tw = 0.56f, th = 0.34f;
+					const int row = int(std::floor(sy / th));
+					const float ox = (row & 1) ? tw * 0.5f : 0.f;
+					const float bx = (sx + ox) / tw, by = sy / th;
+					const float fx = bx - std::floor(bx), fy = by - std::floor(by);
+					const float ex = std::min(fx, 1.f - fx) * tw, ey = std::min(fy, 1.f - fy) * th;
+					const float joint = 1.f - Smooth(0.007f, 0.022f, std::min(ex, ey));
+					const float h = Hash(int(std::floor(bx)) + 17, row, 991);
+					c = Mix(Rgb(0x343b43), Rgb(0x4c565e), h);
+					c = c * (0.82f + 0.3f * fine);
+					c = Mix(c, Rgb(0x1b2025), 0.88f * joint);
+					const float sheen = (1.f - joint) * Smooth(0.62f, 0.82f, fine + 0.2f * h);
+					c = Mix(c, Rgb(0x77838c), 0.22f * sheen);
+					height = std::clamp(0.6f - 0.42f * joint + 0.1f * h + 0.06f * (fine - 0.5f), 0.f, 1.f);
+					break;
+				}
+				default: break;
+				}
+				if (wall && up < 0.26f) { // coups de pied, traces de chariot, poussière au ras du sol
+					const float scuff = Smooth(0.22f, 0.0f, up) * (0.35f + 0.45f * std::abs(fine - 0.5f) * 2.f);
+					c = Mix(c, Rgb(0x1c1a17), 0.38f * scuff);
+				}
+				if (wall && below < 0.22f) // auréole sous le plafond
+					c = Mix(c, Rgb(0x25231f), 0.32f * Smooth(0.22f, 0.0f, below) * (0.5f + dirt));
 
 				// Années d'abandon : crasse, coulures, fissures.
 				c = c * (0.62f + 0.55f * dirt) * (0.9f + 0.2f * fine);

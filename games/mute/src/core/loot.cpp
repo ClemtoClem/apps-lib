@@ -22,13 +22,13 @@ struct Builtin {
 };
 
 constexpr std::array<Builtin, size_t(C::Count)> kDefaults = {{
-	{C::DeskDrawer, {{K::Cassette, 4.f}, {K::DVDBundle, 3.f}, {K::StorageDisk, 2.f}, {K::Screwdriver, 2.f}, {K::Wrench, 1.2f}, {K::Wire, 2.f}, {K::Fuse, 1.2f}, {K::Paper, 4.f}, {K::BookDamaged, 1.f}}},
-	{C::OfficeCabinet, {{K::StorageDisk, 4.f}, {K::DVDPlayer, 3.f}, {K::TVBox, 4.f}, {K::DVDBundle, 2.f}, {K::Cassette, 2.f}, {K::BookDamaged, 4.f}, {K::BookPristine, 2.f}, {K::Screwdriver, 0.8f}}},
+	{C::DeskDrawer, {{K::Cassette, 4.f}, {K::DVDBundle, 3.f}, {K::StorageDisk, 2.f}, {K::Screwdriver, 2.f}, {K::Wrench, 1.2f}, {K::Wire, 2.f}, {K::Fuse, 1.2f}, {K::Paper, 4.f}, {K::BookDamaged, 1.f}, {K::AntiqueKey, 0.35f}}},
+	{C::OfficeCabinet, {{K::StorageDisk, 4.f}, {K::DVDPlayer, 3.f}, {K::TVBox, 4.f}, {K::DVDBundle, 2.f}, {K::Cassette, 2.f}, {K::BookDamaged, 4.f}, {K::BookPristine, 2.f}, {K::Screwdriver, 0.8f}, {K::Trophy, 0.3f}}},
 	{C::Bookshelf, {{K::BookDamaged, 9.f}, {K::BookPristine, 3.f}, {K::Cassette, 0.8f}, {K::StorageDisk, 0.5f}}},
 	{C::TVStand, {{K::TVBox, 4.f}, {K::DVDPlayer, 3.f}, {K::Cassette, 4.f}, {K::DVDBundle, 5.f}, {K::Paper, 0.5f}}},
 	{C::MeetingTable, {{K::CordedPhone, 1.f}, {K::Paper, 5.f}, {K::Cassette, 1.f}, {K::DVDBundle, 1.f}}},
-	{C::Nightstand, {{K::BookPristine, 2.f}, {K::BookDamaged, 2.f}, {K::Cassette, 2.f}, {K::DVDBundle, 1.f}, {K::Clock, 1.f}, {K::Jewels, 0.4f}}},
-	{C::General, {{K::Cassette, 2.f}, {K::DVDBundle, 2.f}, {K::Paper, 2.f}, {K::BookDamaged, 2.f}, {K::RubberDuck, 1.f}, {K::Clock, 1.f}}},
+	{C::Nightstand, {{K::BookPristine, 2.f}, {K::BookDamaged, 2.f}, {K::Cassette, 2.f}, {K::DVDBundle, 1.f}, {K::Clock, 1.f}, {K::Jewels, 0.4f}, {K::AntiqueKey, 0.25f}}},
+	{C::General, {{K::Cassette, 2.f}, {K::DVDBundle, 2.f}, {K::Paper, 2.f}, {K::BookDamaged, 2.f}, {K::RubberDuck, 1.f}, {K::Clock, 1.f}, {K::Lantern, 0.4f}, {K::WineBottle, 0.4f}, {K::Teapot, 0.35f}, {K::Fossil, 0.2f}}},
 }};
 
 ItemKind KindFromId(std::string_view id) {
@@ -182,16 +182,20 @@ ItemKind SampleLoot(MapId map, LootContext context, Dice &dice, RoomKind room) {
 bool LootContextAccepts(LootContext context, ItemKind kind) noexcept {
 	if (context == C::General)
 		return !IsTool(kind);
+	const bool curio = int(kind) >= int(ItemKind::MarbleBust) && int(kind) <= int(ItemKind::Spyglass);
+	if (curio)
+		return context != C::Bookshelf || kind == ItemKind::Typewriter || kind == ItemKind::VintageCamera || kind == ItemKind::ShipModel;
 	switch (context) {
 	case C::DeskDrawer:
 		return kind == ItemKind::Cassette || kind == ItemKind::DVDBundle || kind == ItemKind::StorageDisk || kind == ItemKind::Paper || kind == ItemKind::Screwdriver || kind == ItemKind::Wrench ||
-			   kind == ItemKind::Wire || kind == ItemKind::Fuse || IsBook(kind);
+			   kind == ItemKind::Wire || kind == ItemKind::Fuse || kind == ItemKind::AntiqueKey || IsBook(kind);
 	case C::OfficeCabinet:
-		return kind == ItemKind::StorageDisk || kind == ItemKind::DVDPlayer || kind == ItemKind::TVBox || kind == ItemKind::DVDBundle || kind == ItemKind::Cassette || kind == ItemKind::Screwdriver || IsBook(kind);
+		return kind == ItemKind::StorageDisk || kind == ItemKind::DVDPlayer || kind == ItemKind::TVBox || kind == ItemKind::DVDBundle || kind == ItemKind::Cassette || kind == ItemKind::Screwdriver || kind == ItemKind::Trophy ||
+			   kind == ItemKind::Fossil || kind == ItemKind::Lantern || kind == ItemKind::WineBottle || kind == ItemKind::Teapot || kind == ItemKind::AntiqueKey || IsBook(kind);
 	case C::Bookshelf: return IsBook(kind) || kind == ItemKind::Cassette || kind == ItemKind::StorageDisk;
 	case C::TVStand: return kind == ItemKind::TVBox || kind == ItemKind::DVDPlayer || kind == ItemKind::Cassette || kind == ItemKind::DVDBundle || kind == ItemKind::Paper || kind == ItemKind::Television;
-	case C::MeetingTable: return kind == ItemKind::CordedPhone || kind == ItemKind::Paper || kind == ItemKind::Cassette || kind == ItemKind::DVDBundle;
-	case C::Nightstand: return IsBook(kind) || kind == ItemKind::Cassette || kind == ItemKind::DVDBundle || kind == ItemKind::Clock || kind == ItemKind::Jewels;
+	case C::MeetingTable: return kind == ItemKind::CordedPhone || kind == ItemKind::Paper || kind == ItemKind::Cassette || kind == ItemKind::DVDBundle || kind == ItemKind::Teapot;
+	case C::Nightstand: return IsBook(kind) || kind == ItemKind::Cassette || kind == ItemKind::DVDBundle || kind == ItemKind::Clock || kind == ItemKind::Jewels || kind == ItemKind::AntiqueKey || kind == ItemKind::Teapot;
 	default: return true;
 	}
 }

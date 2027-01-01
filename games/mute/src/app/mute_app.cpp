@@ -1,6 +1,8 @@
 // Définitions de mute/app/mute_app.hpp : enchaînement des écrans, commandes du joueur, son et image.
 #include "mute/app/mute_app.hpp"
 
+#include "mute/core/save.hpp"
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -78,7 +80,8 @@ struct Controls {
 	float yaw = 0.f, pitch = 0.f;
 	bool lamp = true, crouched = false;
 	bool inside = false; ///< caché dans un meuble à l'image précédente
-	uint8_t slot = 0;	 ///< outil en main
+	uint8_t slot = 0;	 ///< dernier emplacement 1 à 4 sélectionné
+	bool slotPulse = false; ///< une touche 1 à 4 vient d'être pressée
 };
 
 /// Tenue automatique des commandes (pilotage JSON).
@@ -243,6 +246,10 @@ void MuteApp::Impl::Boot() {
 	Execute({Command::Kind::OpenMicrophone, 0, {}});
 	using Start = LaunchOptions::Start;
 	const Start start = options.start;
+	if (!options.loadPath.empty()) {
+		Execute({Command::Kind::ResumeSave, 0, options.loadPath});
+		return;
+	}
 	if (start != Start::Solo)
 		{
 		MissionSetup scene;
@@ -331,7 +338,7 @@ void MuteApp::Impl::Leave(std::string why) {
 	shell.address.clear();
 	worldAudio.Reset();
 	Grab(false);
-	if (built && (backdrop.Setup().map != built->first.map || backdrop.Setup().seed != built->first.seed))
+	if (built && (backdrop.Setup().map != built->first.map || backdrop.Setup().mapSize != built->first.mapSize || backdrop.Setup().seed != built->first.seed))
 		Backdrop(built->first); // l'accueil montre le dernier lieu visité, déjà construit
 	Go(joining ? Page::Join : Page::Main);
 	if (!why.empty())
@@ -371,6 +378,26 @@ void MuteApp::Impl::Execute(const Command &c) {
 		s.mission.quota = 0;
 		Begin(Match::Solo(OptionsOf()), Page::Lobby);
 		break;
+	case Kind::SaveGame:
+		if (match && match->Save(DefaultSavePath().string()))
+			Say(T("mute.pause.saved"), false);
+		else
+			Say(T("mute.pause.save.failed"));
+		break;
+	case Kind::ResumeSave: {
+		if (match)
+			break;
+		const std::string path = c.text.empty() ? DefaultSavePath().string() : c.text;
+		SavedGameData info;
+		const bool multiplayer = ReadSave(path, info) && info.info.multiplayer;
+		auto resumed = multiplayer ? Match::ResumeHost(OptionsOf(), path) : Match::ResumeSolo(OptionsOf(), path);
+		if (resumed.IsError()) {
+			Say(resumed.Error());
+			break;
+		}
+		Begin(std::move(resumed.Value()), multiplayer ? Page::Lobby : Page::Transit);
+		break;
+	}
 	case Kind::Host: {
 		auto started = Match::Host(OptionsOf());
 		if (started.IsError())
@@ -474,7 +501,7 @@ void MuteApp::Impl::Execute(const Command &c) {
 			break;
 		s.mission = match->Sim().Setup();
 		if (c.value == 1)
-			s.mission = NextMission(s.mission, false);
+			s.mission = NextMission(s.mission, false, match->Outcome().success != 0);
 		if (match->ToLobby(s.mission)) {
 			EnterLobby();
 			if (c.value == 0)
@@ -628,7 +655,7 @@ void MuteApp::Impl::EnterLobby() {
 void MuteApp::Impl::EnsureLevel(const MissionSimulation &sim) {
 	const MissionSetup setup = sim.Setup();
 	const int quality = shell.settings.quality;
-	if (!view || (built && built->first.map == setup.map && built->first.seed == setup.seed && built->second == quality))
+	if (!view || (built && built->first.map == setup.map && built->first.mapSize == setup.mapSize && built->first.seed == setup.seed && built->second == quality))
 		return;
 	view->Build(sim.Level(), quality);
 	built = {setup, quality};
@@ -1056,8 +1083,10 @@ void MuteApp::Impl::ReadControls(float dt) {
 		flag(input.Down(GameAction::LetGo), net::kInputLetGo);
 		const std::array slots = {GameAction::Slot1, GameAction::Slot2, GameAction::Slot3, GameAction::Slot4};
 		for (size_t i = 0; i < slots.size(); ++i)
-			if (input.Pressed(slots[i]))
+			if (input.Pressed(slots[i])) {
 				controls.slot = uint8_t(i);
+				controls.slotPulse = true;
+			}
 		if (in.moveForward != 0.f || in.flags & net::kInputSprint)
 			controls.crouched = controls.crouched && !(in.flags & net::kInputSprint);
 	}
@@ -1068,6 +1097,10 @@ void MuteApp::Impl::ReadControls(float dt) {
 		controls.pitch = in.pitch;
 	}
 	in.slot = controls.slot;
+	if (controls.slotPulse) {
+		in.flags = uint16_t(in.flags | net::kInputSlotSelect);
+		controls.slotPulse = false;
+	}
 	const HudState &h = hud.State();
 	if (h.inside && !controls.inside) { // une fois entré, il se retourne vers la porte
 		controls.yaw = h.shelterYaw;
@@ -1093,7 +1126,8 @@ void MuteApp::Impl::Speak(uint64_t now) {
 		return;
 	const sdl3::EventsManager &e = app.Events();
 	const bool typing = menuUi && menuUi->Typing(), online = match && !s.joining && s.page != Page::Settings;
-	const bool radio = online && !typing && InMission() && input.Down(GameAction::Radio);
+	const bool phone = online && InMission() && match->Sim().OnPhone(match->Self());
+	const bool radio = online && !typing && InMission() && (input.Down(GameAction::Radio) || phone);
 	const bool talk = online && (radio || s.settings.voiceMode == VoiceMode::Continuous || (!typing && e.KeyScan(SDL_SCANCODE_V).IsPressed()));
 	std::vector<VoicePacketOut> packets;
 	mic.Poll(s.settings, sender, talk, radio, now, packets);
@@ -1125,8 +1159,18 @@ void MuteApp::Impl::Listen(float dt) {
 		if (view && ev.type == SimEvent::Type::Hit && ev.player == self)
 			view->Shake(1.f);
 	}
-	for (const VoicePlayback &v : match->TakeVoices())
+	for (const VoicePlayback &v : match->TakeVoices()) {
+		// Communication par les cabines : la trame radio n'est jouée qu'entre les deux correspondants.
+		if (InMission()) {
+			const bool senderPhone = sim.OnPhone(v.senderId);
+			const bool selfPhone = sim.OnPhone(self);
+			if (senderPhone && (!selfPhone || sim.PhonePartner(self) != v.senderId))
+				continue;
+			if (selfPhone && !senderPhone && v.senderId != sim.PhonePartner(self))
+				continue;
+		}
 		sound.PushVoice(v.senderId, v.samples, v.radio || !InMission()); // au salon et en route, tous s'entendent
+	}
 	if (OverGame() && sim.MissionActive()) {
 		worldAudio.Update(sim, self, {.position = head.position, .forward = head.target - head.position}, dt);
 		worldAudio.PlaceVoices(sim, self);
@@ -1459,7 +1503,7 @@ void MuteApp::Impl::SetupRemote() {
 	});
 	api.Change("game.drive", "Holds the controls of the local robot for some seconds, as a player would.",
 			{remote::Number("forward", "-1 to 1").Default(0), remote::Number("right", "-1 to 1").Default(0), remote::Number("yaw", "radians, 0 looks along -z; absent: unchanged"), remote::Number("pitch", "radians"),
-			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio, move (grab or release furniture, throw turns it; pack or take a tool when a toolbox is at hand), letgo (drop the tool in hand)"), remote::Int("slot", "tool in hand, 1 to 4; absent: unchanged").Between(1, 4), remote::Flag("lamp", "flashlight; absent: unchanged")},
+			 remote::Number("seconds", "duration").Between(0, 60).Default(1), remote::ArrayOf("keys", remote::Type::Text, "sprint, crouch, interact, throw, jump, radio, move (grab or release furniture, throw turns it; pack or take a tool when a toolbox is at hand), letgo (drop the tool in hand)"), remote::Int("slot", "slot 1 to 4 to select (exchanges the tool in hand with that slot); absent: unchanged").Between(1, 4), remote::Flag("lamp", "flashlight; absent: unchanged")},
 			[this](const remote::Args &a) -> remote::Reply {
 				if (!InMission())
 					return remote::Error{remote::ErrorCode::Refused, "no mission is running"};
@@ -1469,7 +1513,10 @@ void MuteApp::Impl::SetupRemote() {
 				autopilot.input.yaw = a.Float("yaw", controls.yaw);
 				autopilot.input.pitch = a.Float("pitch", controls.pitch);
 				controls.lamp = a.Bool("lamp", controls.lamp);
-				controls.slot = uint8_t(a.Int("slot", controls.slot + 1) - 1);
+				if (a.Has("slot")) {
+					controls.slot = uint8_t(a.Int("slot") - 1);
+					controls.slotPulse = true;
+				}
 				for (const std::string &k : a.Strings("keys"))
 					autopilot.input.flags |= uint16_t(k == "sprint" ? net::kInputSprint : k == "crouch" ? net::kInputCrouch : k == "interact" ? net::kInputInteract : k == "throw" ? net::kInputDrop : k == "jump" ? net::kInputJump : k == "radio" ? net::kInputRadio : k == "move" ? net::kInputGrab : k == "letgo" ? net::kInputLetGo : 0);
 				autopilot.left = a.Float("seconds", 1.f);
@@ -1599,7 +1646,7 @@ void MuteApp::Impl::SetupRemote() {
 				return remote::Object({{"count", int64_t(found.size())}, {"door", int(index)}, {"obstacle", obstacle}, {"center", vec(door.center)}, {"open", double(sim->Doors()[index].open)}});
 			});
 	api.Change("scenario.monster", "Solo only: makes a creature enter at some distance in front of the robot.",
-			{remote::Text("species", "creature").OneOf({"listener", "moth", "watcher", "crawler", "howler", "shade"}).Required(), remote::Number("distance", "metres").Between(1, 40).Default(5)}, [this](const remote::Args &a) -> remote::Reply {
+			{remote::Text("species", "creature").OneOf({"listener", "moth", "watcher", "crawler", "howler", "shade", "serpent", "skeleton", "doll", "reaper", "flesh_mass", "banshee", "gargoyle", "ghoul", "spectre", "animated_armor", "zombie", "flesh_head"}).Required(), remote::Number("distance", "metres").Between(1, 40).Default(5)}, [this](const remote::Args &a) -> remote::Reply {
 				MissionSimulation *sim = match ? match->Scenario() : nullptr;
 				const auto me = sim && InMission() ? sim->Player(match->Self()) : std::nullopt;
 				if (!me)

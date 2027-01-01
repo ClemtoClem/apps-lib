@@ -22,7 +22,12 @@
 
 namespace mute {
 
-enum class Species : uint8_t { Listener, Moth, Watcher, Crawler, Howler, Shade, Count };
+enum class Species : uint8_t {
+	Listener, Moth, Watcher, Crawler, Howler, Shade, Serpent,
+	// Dix nouvelles créatures, puis la tête détachée de la masse de chair (sous-entité de FleshMass).
+	Skeleton, Doll, Reaper, FleshMass, Banshee, Gargoyle, Ghoul, Spectre, AnimatedArmor, Zombie, FleshHead,
+	Count,
+};
 
 struct SpeciesDefinition {
 	Species kind = Species::Listener;

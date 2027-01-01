@@ -11,6 +11,7 @@
 #include <ui/tool_style.hpp>
 
 #include "mute/app/style.hpp"
+#include "mute/core/save.hpp"
 #include "screen_parts.hpp"
 
 namespace mute {
@@ -99,6 +100,7 @@ WidgetBuilder MainMenu(Shell &s) {
 			NoiseLine(s).Margin(math::Sides{2.f, 0.f, 60.f, 2.f}),
 			ui::Text("mute.menu.pitch").Class("dim").WordWrap().Margin(math::Sides{2.f, 0.f, 0.f, 22.f}),
 			Entry(s, "solo", Kind::Solo, true), Entry(s, "host", Kind::Host, true), Entry(s, "join", Kind::OpenJoin, true),
+			ui::Row().Shrink(0.f).BindShown([] { return SaveExists(DefaultSavePath().string()); }).Child(Entry(s, "resume", Kind::ResumeSave)),
 			ui::Box().Height(10.f).Shrink(0.f),
 			Entry(s, "modes", Kind::OpenModes), Entry(s, "server", Kind::OpenServer), Entry(s, "settings", Kind::OpenSettings), Entry(s, "credits", Kind::OpenCredits), Entry(s, "quit", Kind::Quit),
 			ui::Spacer(),
@@ -197,11 +199,11 @@ WidgetBuilder MissionSheet(Shell &s) {
 	for (int i = 0; i < int(Difficulty::Count); ++i)
 		levels.push_back({Key("mute.difficulty.", DifficultyName(Difficulty(i)))});
 	const std::string level = DifficultyName(s.mission.difficulty);
-	WidgetBuilder sheet = ui::Column().Gap(10.f).Grow().MinWidth(0.f);
+	WidgetBuilder sheet = ui::Column().Gap(7.f).Grow().MinWidth(0.f);
 	sheet.Children({
 		ui::Text("mute.map." + id).FontSize(26.f).WordWrap().Shrink(0.f),
 		ui::Text("mute.map." + id + ".text").Class("dim").WordWrap().Shrink(0.f),
-		ui::Custom([&s](sdl3::Canvas &c, const sdl3::FRect &r) { DrawPlan(c, r, s); }).Id("plan").Grow().MinHeight(120.f).PassThrough(),
+		ui::Custom([&s](sdl3::Canvas &c, const sdl3::FRect &r) { DrawPlan(c, r, s); }).Id("plan").Grow().MinHeight(52.f).PassThrough(),
 		ui::Row().Gap(18.f).Shrink(0.f).Children({
 			Dim(i18n::Fmt("mute.lobby.size", s.storeys, s.plan.size())), ui::Spacer(),
 			ui::Row().Gap(7.f).AlignItems(ui::Align::Center).Children({ui::Box().Width(10.f).Height(10.f).Background(style::kAmber), Dim("mute.lobby.exit")}),
@@ -218,6 +220,30 @@ WidgetBuilder MissionSheet(Shell &s) {
 		}).Grow().MinWidth(0.f)).Child(std::move(tune)));
 	else
 		sheet.Child(ui::Row().Gap(8.f).Shrink(0.f).AlignItems(ui::Align::Center).Children({ui::Text(DifficultyLabel(s.mission)).FontSize(16.f).Ellipsis().MinWidth(0.f), ui::Spacer(), std::move(tune)}));
+	// Taille de la carte : petite (actuelle), moyenne ou grande.
+	if (s.Leads()) {
+		sheet.Child(ui::Row().Gap(8.f).Shrink(0.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.lobby.map_size").Class("dim"),
+			ui::Segments("map_size", {{"mute.size.small"}, {"mute.size.medium"}, {"mute.size.large"}}, int(s.mission.mapSize), [&s](int i) {
+				s.mission.mapSize = MapSize(std::clamp(i, 0, int(MapSize::Count) - 1));
+				s.Do(Kind::SetMission);
+			}).Grow().MinWidth(0.f),
+		}));
+		sheet.Child(Dim(std::string("mute.size.") + MapSizeName(s.mission.mapSize) + ".text").WordWrap().Shrink(0.f));
+		sheet.Child(ui::Row().Gap(12.f).Shrink(0.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.lobby.rounds").Class("dim"),
+			ui::SpinBox(5.f, 20.f, 1.f).ShowValue(0).Id("rounds").Width(92.f).BindValue([&s] { return float(s.mission.rounds == 0 ? MissionRounds(s.mission) : s.mission.rounds); }, [&s](float v) {
+				s.mission.rounds = uint8_t(std::clamp(int(std::lround(v)), 5, 20));
+				s.Do(Kind::SetMission);
+			}),
+			Dim(i18n::Fmt("mute.lobby.campaign", int(s.mission.campaignLevel))),
+		}));
+	} else {
+		sheet.Child(ui::Row().Gap(8.f).Shrink(0.f).AlignItems(ui::Align::Center).Children({
+			ui::Text("mute.lobby.map_size").Class("dim"),
+			ui::Text(std::string("mute.size.") + MapSizeName(s.mission.mapSize)).FontSize(14.f).Ellipsis().Grow().MinWidth(0.f),
+		}));
+	}
 	if (s.Leads() && s.mission.difficulty == Difficulty::Custom)
 		sheet.Child(ui::Row().Gap(12.f).Shrink(0.f).AlignItems(ui::Align::Center).Children({CustomPicker(s), Dim("mute.difficulty.custom.text").WordWrap().Grow().MinWidth(0.f)}));
 	else
@@ -239,7 +265,7 @@ WidgetBuilder MissionSheet(Shell &s) {
 		quota.Children({
 			ui::Spacer(), Dim(i18n::Fmt("mute.lobby.building", s.mission.seed % 100000u)),
 			ui::ToolButton(ui::icons::Codepoint(MI::CASINO)).Id("reroll").Tooltip("mute.lobby.reroll").OnClick([&s] {
-				s.mission = NextMission(s.mission, false);
+				s.mission = NextMission(s.mission, false, false);
 				s.Do(Kind::SetMission);
 			}),
 		});
@@ -1088,6 +1114,8 @@ WidgetBuilder Pause(Shell &s) {
 	menu.Children({Divider(), quick("master", &Settings::masterVolume, 0.f, 100.f, 1.f, 0, " %", 100.f), quick("brightness", &Settings::brightness, 60.f, 180.f, 1.f, 0, " %", 100.f),
 				   quick("sensitivity", &Settings::mouseSensitivity, 0.02f, 0.6f, 0.01f, 2, "°", 1.f), Divider()});
 	if (s.Leads())
+		menu.Child(ui::Button("mute.pause.save").Id("save").OnClick([&s] { s.Do(Kind::SaveGame); }));
+	if (s.Leads())
 		menu.Child(ui::Button("mute.pause.lobby").Id("abandon").OnClick([&s] { s.Do(Kind::Abandon); }));
 	menu.Child(ui::DangerButton(s.mode == GameMode::Host ? "mute.pause.close" : "mute.pause.leave").Id("leave").OnClick([&s] { s.Do(Kind::Leave); }));
 	return ui::Column().Background({6, 8, 8, 150}).Justify(ui::Justify::Center).AlignItems(ui::Align::Center).Child(std::move(menu));
@@ -1165,7 +1193,7 @@ uint64_t ScreenKey(const Shell &s) {
 	case Page::Main: k.Add(s.micOpen); break;
 	case Page::Lobby:
 	case Page::Transit:
-		k.Add(int(s.mission.map)).Add(int(s.mission.difficulty)).Add(s.mission.seed).Add(s.Leads() ? uint32_t(s.mission.quota != 0) : s.mission.quota).Add(s.planVersion).Add(s.chat.size()).Add(s.maxPlayers);
+		k.Add(int(s.mission.map)).Add(int(s.mission.mapSize)).Add(int(s.mission.difficulty)).Add(s.mission.seed).Add(s.Leads() ? uint32_t(s.mission.quota != 0) : s.mission.quota).Add(s.planVersion).Add(s.chat.size()).Add(s.maxPlayers);
 		for (const Member &m : s.members)
 			k.Add(m.id).Add(m.name).Add(m.ready);
 		if (!s.chat.empty())

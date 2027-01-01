@@ -43,6 +43,22 @@ inline int Count(const std::vector<SimEvent> &events, SimEvent::Type type) {
 	return int(std::count_if(events.begin(), events.end(), [&](const SimEvent &e) { return e.type == type; }));
 }
 
+/// Sélectionne un emplacement 1 à 4 (touche 1-4) : échange l'outil en main avec ce slot.
+inline void SelectSlot(MissionSimulation &sim, uint16_t id, uint8_t slot) {
+	PlayerSimInput in;
+	if (const auto p = sim.Player(id)) {
+		in.yaw = p->yaw;
+		in.pitch = p->pitch;
+	}
+	in.slot = slot;
+	in.flags = net::kInputSlotSelect;
+	sim.SetPlayerInput(id, in);
+	sim.Step(kSimDt);
+	in.flags = 0;
+	sim.SetPlayerInput(id, in);
+	sim.Step(kSimDt);
+}
+
 /// Un appui bref, en regardant `to`.
 inline void Press(MissionSimulation &sim, uint16_t id, const FVector3 &to, uint16_t flags = net::kInputInteract, uint8_t slot = 0) {
 	PlayerSimInput in = Look(Eye(sim, id), to);

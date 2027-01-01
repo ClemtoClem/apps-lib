@@ -7,8 +7,18 @@ chargent des objets fragiles et repartent. Il fait noir, et ce qui vit là écou
 - **Seul, ou de 2 à 8** : héberger, rejoindre, ou serveur dédié. Voix de proximité et radio.
 - **Le bruit compte** : pas, chocs, portes, voix du micro. Un seul modèle acoustique sert aux
   créatures, à la jauge à l'écran et au mixage.
-- **Huit lieux** sur un à plusieurs étages, reconstruits à partir d'une graine : dépôt, centre
-  commercial, immeuble, bureaux, musée, centrale électrique, centre de recherche, station d'épuration.
+- **Quatorze lieux** sur un à plusieurs étages, reconstruits à partir d'une graine : dépôt, centre
+  commercial, immeuble, bureaux, musée, centrale électrique, centre de recherche, station d'épuration,
+  maison hantée, château médiéval, ferme, université, crypte et asile. Les trois tailles de carte
+  (petite, moyenne, grande) changent dimensions, étages, durée et présence de cabines téléphoniques.
+- **Dix nouvelles créatures** : squelette, poupée, faucheuse, masse de chair à têtes détachables et
+  explosives, banshee, gargouille, goule, spectre, armure animée et rôdeur.
+- **Campagne multi-manches** : 5 à 20 manches, 20 objets par manche en moyenne, objectif global de
+  80 % des objets, radar après 40 % d'exploration, cartes et menaces qui grandissent, cycles lunaires.
+- **Contenu enrichi** : 20 nouveaux objets à récupérer et 40 meubles ou décors uniques répartis par
+  carte ; points d'extraction secondaires, dont des zones sûres, sur les cartes étendues.
+- **Sauvegarde** : partie solo reprise depuis le menu, session multijoueur sauvegardée par l'hôte ou
+  le serveur dédié et rechargée plus tard.
 
 ## Lancer
 
@@ -20,9 +30,13 @@ cpp-maker run release mute            # menu principal
 | Cas | Commande |
 |---|---|
 | Mission seul, sans menu | `mute --solo --map museum --difficulty calm` |
+| Choisir la taille | `--map-size small|medium|large` (ou dans le salon) |
+| Choisir les manches et le palier | `--rounds N` (5 à 20, 0 = auto), `--campaign-level N` |
+| Reprendre une sauvegarde | `--load FICHIER` (solo, hôte ou serveur dédié selon le fichier) |
 | Héberger et jouer | `mute --host --name Alice` |
 | Rejoindre | `mute --connect 192.168.1.20:48700 --name Bob` |
 | Serveur dédié sans fenêtre | `mute --dedicated --port 48700 --udp-port 48701 --max-players 6 --rotate` |
+| Serveur avec sauvegarde automatique | `--save session.mute` à la place de `--rotate`, `--load session.mute` pour reprendre |
 | Jouer un mode personnalisé | `mute --solo --difficulty "Mon mode"` |
 | Étalonner la difficulté | `mute --simulate 6 --all-maps --difficulty standard` |
 
@@ -126,6 +140,28 @@ Les deux limites se règlent dans *Modes de difficulté > Paramètres > Charges*
   lampe, la voix et la radio vous trahissent comme ailleurs.
 - Un robot par compartiment, et seulement s'il est vide.
 
+### Nouvelles cartes, tailles et cabines
+
+- **Maison hantée, château médiéval, ferme et université** : chacun possède son thème, ses matières
+  et son extérieur nocturne. Le château donne sur des **douves asséchées** accessibles ; la ferme et
+  la maison hantée ont un champ d'herbe haute ; l'université réunit plusieurs bâtiments (amphithéâtres,
+  bibliothèque, dortoirs) autour d'une pelouse, d'un parking et d'une route.
+- **Crypte et asile** : la crypte aligne caveaux, chapelles et galeries funéraires en pierre de taille
+  et dalles d'ardoise ; l'asile propose cellules carrelées, dortoirs médicaux, morgue, laboratoires et
+  couloirs d'hôpital. Chacun a ses tables de butin, ses décors et ses créatures propres.
+- **Taille de carte** : petite (durée normale 20 min, + 5 min en solo), moyenne (40 min, + 10 min),
+  grande (1 h 20, + 20 min). Les tailles moyenne et grande ajoutent des étages (variables selon la
+  graine) et du butin. Le salon permet de choisir la taille avec la difficulté.
+- **Université** : lampadaires extérieurs faibles ou clignotants ; dans une pièce, un **bouton piège**
+  déclenche l'**alarme incendie** et les sprinklers pendant 3 minutes. L'alarme s'atténue et se
+  déforme progressivement comme un bruiteur 555 que l'on coupe, tout en attirant les créatures.
+- **Serpent géant** : nouvelle créature extérieure des lieux ouverts ; il rôde dans le champ, le
+  campus ou les douves. Sa masse l'empêche de passer les portes.
+- **Cabines téléphoniques** (cartes moyennes et grandes) : on entre et on ferme la porte pour se protéger des
+  créatures. À l'intérieur, `T` appelle la cabine suivante, répond ou raccroche. La sonnerie attire
+  les créatures ; une fois la ligne ouverte entre deux cabines, les deux joueurs se parlent à
+  travers le combiné (voix relayée en canal radio privé entre correspondants).
+
 ### Les créatures
 
 | Espèce | Ce qui l'attire | On la reconnaît à | Comment lui échapper |
@@ -136,6 +172,51 @@ Les deux limites se règlent dans *Modes de difficulté > Paramètres > Charges*
 | **Crawler** | le bruit ; rapide, frappe puis s'enfuit | sifflement, griffes | s'éloigner sans courir : les portes ne l'arrêtent pas |
 | **Howler** | la vue ; son cri attire les autres | plainte sourde, pas rapides | sortir de sa vue avant le cri |
 | **Shade** | la vue, même dans le noir | murmures, étoffe qui traîne | braquer sa lampe sur elle |
+| **Serpent géant** | le bruit, la vue et les sonneries | sifflement lourd, frottement écailleux | rester dans les bâtiments ou se réfugier dans une cabine fermée |
+| **Squelette** | la vue et le bruit | cliquetis d'os, pas secs | se cacher ou éteindre sa lampe |
+| **Poupée** | la vue, même dans le noir | boîte à musique, petits talons de porcelaine | se tenir hors de sa vue ou la surprendre de loin |
+| **Faucheuse** | la vue et le bruit | glas, murmure, faux qui s'abat | ne jamais rester à portée de sa faux |
+| **Masse de chair** | la vue et le bruit | gargouillis, pas mous et humides | esquiver les têtes détachées : elles filent droit sur vous et éclatent ; une fois ses six têtes parties, la masse s'effondre |
+| **Banshee** | la vue et le bruit | lamentation, étoffe portée par le vent | fuir avant son cri qui rameute l'étage |
+| **Gargouille** | la vue | pierre qui grince, pas lourds | rester discret : elle dort presque jusqu'au contact |
+| **Goule** | le bruit et la vue | cliquetis, course griffue | se taire et couper sa ligne de vue |
+| **Spectre** | le bruit et l'obscurité | murmures du vide, souffle presque silencieux | garder ses distances : la lumière ne le chasse pas |
+| **Armure animée** | la vue | plaques qui s'entrechoquent, pas métalliques | se cacher derrière un meuble |
+| **Rôdeur** | la vue et le bruit | gémissement sourd, pas traînants | marcher sans courir et refermer les portes |
+| **Tête détachée** (masse de chair) | file sur le robot le plus proche | glapissement étouffé, bonds visqueux | l'esquiver ou se réfugier au camion avant son éclatement |
+
+### Campagne, manches et radar
+
+- Une mission de campagne demande de récupérer **80 % des objets générés** sur la carte, répartis en
+  **5 à 20 manches** (5 petite carte, 8 moyenne, 12 grande par défaut ; le salon et `--rounds`
+  permettent de choisir de 5 à 20). Moins de manches signifie moins d'objets sur la carte, donc une
+  pression plus forte ; la génération vise une moyenne de **20 objets par manche**.
+- Chaque manche réussie se déclenche dès que le total cumulé extrait atteint son seuil chiffré
+  (objets et valeur économique). Le compte à rebours est alors **réinitialisé** et la manche
+  suivante commence sans retour au camion.
+- Après **40 % de la carte explorée**, le prochain objectif de manche atteint débloque un
+  **détecteur d'objets** : le HUD indique la distance et la direction de l'objet le plus proche.
+- La difficulté progresse à chaque mission réussie (`campaignLevel`) : quotas économiques plus
+  élevés, extractions plus bruyantes et charge du chariot réduite, davantage de créatures et de
+  poursuites, réactivité et dégâts accrus. Les cartes s'étendent horizontalement et gagnent des
+  étages ; chaque palier suit un **cycle lunaire** (nouvelle lune, pleine lune…) qui module la
+  pression et s'affiche au HUD.
+- Les cartes moyennes et grandes ajoutent des **points d'extraction secondaires** avec leur pupitre
+  et leur plateforme. Le premier est une **zone sûre** où les créatures n'entrent pas ; les suivants
+  sont exposés et plus bruyants. Les cabines téléphoniques relient les cartes moyennes et grandes.
+- Le dépôt (`facility`) reste un terrain d'entraînement à une seule manche ; les treize autres lieux
+  participent à la campagne.
+
+### Sauvegarde et reprise
+
+- En pause en solo ou comme hôte, *Sauvegarder la partie* écrit `savegame.mute` (ou
+  `$XDG_DATA_HOME/apps-lib/mute/savegame.mute`). Le menu principal propose *Reprendre* dès qu'une
+  sauvegarde existe.
+- Le serveur dédié accepte `--save FICHIER` : la session est enregistrée automatiquement toutes les
+  15 s pendant une mission, et à l'arrêt. `--load FICHIER` la restaure au démarrage.
+- Un fichier `MUTESAVE` v2 contient les paramètres de mission, le résumé de progression (manches,
+  radar, lune, campagne) et l'instantané complet de la simulation ; la reprise reconstruit le même
+  bâtiment à partir de la graine puis restaure les robots, objets et créatures.
 
 ### La difficulté
 
@@ -156,7 +237,7 @@ robots :
 Courir ajoute 12 dB à un pas, s'accroupir en retire 14, et le sol compte (+2 dB sur du carrelage, +4 dans
 l'eau, −8 sur de la moquette). À 50 % de sensibilité au son, une créature entend deux fois moins loin.
 
-La dernière ligne vient de `--simulate` : un robot seul, six missions dans chacun des huit lieux. Ces robots
+La dernière ligne vient de `--simulate` : un robot seul, six missions dans chacun des douze lieux. Ces robots
 se cachent et contournent, mais ne s'organisent pas et ne parlent pas. Ils servent à comparer les réglages
 entre eux, pas à prédire vos chances.
 
@@ -284,6 +365,7 @@ Tout est produit dans le dépôt, en pilotant ses deux éditeurs par [`pilot`](.
 |---|---|---|---|
 | Structures, mobilier, objets, créatures, camion, chariot | Sandbox | `tools/make_{structures,props,loot,characters,vehicle,cart}.py` | `assets/models` |
 | Nouveaux meubles et objets (armoire/caisse, TV, combiné, chaise, livres, médias) | Sandbox | `tools/make_props.py`, `tools/make_loot.py` | `assets/models/props.*`, `loot.*` |
+| 20 objets à récupérer et 40 meubles/décors uniques | Sandbox | `tools/make_props.py`, `tools/make_loot.py` | `assets/models/props.*`, `loot.*` |
 | Tables de butin contextuel par lieu | JSON | `assets/world/loot/*.json` | butin des compartiments |
 | Ambiances, musiques, jingles | DAW | `tools/make_music.py [nom]` | `assets/music` |
 
@@ -333,8 +415,12 @@ en arrière. Voir [`docs/commandes_manette.md`](docs/commandes_manette.md).
 
 ## Nouveaux systèmes
 
-Les outils peuvent être reposés dans une **armoire à outils** (4 emplacements) et une **caisse
-portative** (6 emplacements, menu `E`). Les meubles génèrent un butin contextuel par niveau
+Les outils peuvent être reposés dans une **armoire à outils** (4 casiers ciblables au viseur :
+pointeur sur un casier = dépôt dans ce casier, pointeur sur la porte = ouvrir/fermer sans déposer)
+et une **caisse portative** (6 emplacements, menu `E`, couvercle animé à l'ouverture/fermeture).
+L'outil en main est distinct des quatre emplacements 1 à 4 : les touches 1 à 4 prennent l'outil du
+slot sélectionné et rangent celui qui était en main dans un slot disponible, ou rangent l'outil en
+main dans le slot vide sélectionné. Les meubles génèrent un butin contextuel par niveau
 (`assets/world/loot/*.json`) : livres neufs/abîmés, cassettes, DVD, disques, box TV, lecteurs,
 combiné filaire. Les livres neufs s'abîment au choc violent ; un livre abîmé se déchire en papier
 en maintenant `E`. Une télévision indépendante se pose sur son meuble TV, se débranche et

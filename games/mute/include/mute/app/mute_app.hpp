@@ -20,6 +20,7 @@ struct LaunchOptions {
 	bool remote = false;	  ///< accepte les requêtes JSON (`apps/pilot`) ; la souris n'est alors jamais capturée
 	std::string remoteFolder; ///< vide : dossier habituel
 	bool missionChosen = false; ///< lieu, difficulté ou graine imposés en ligne de commande
+	std::string loadPath; ///< sauvegarde à reprendre au démarrage (`--load`)
 };
 
 class MuteApp final : public app::Application {

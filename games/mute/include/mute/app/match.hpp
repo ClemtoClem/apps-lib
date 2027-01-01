@@ -44,7 +44,11 @@ public:
 
 	/// Mission seul, prête à démarrer.
 	[[nodiscard]] static std::unique_ptr<Match> Solo(const MatchOptions &options);
+	/// Reprend une sauvegarde solo et retrouve la mission là où elle s'était arrêtée.
+	[[nodiscard]] static Result<std::unique_ptr<Match>, std::string> ResumeSolo(const MatchOptions &options, const std::string &path);
 	[[nodiscard]] static Result<std::unique_ptr<Match>, std::string> Host(const MatchOptions &options);
+	/// Reprend une session d'hôte sauvegardée par le serveur il y a quelque temps.
+	[[nodiscard]] static Result<std::unique_ptr<Match>, std::string> ResumeHost(const MatchOptions &options, const std::string &path);
 	[[nodiscard]] static Result<std::unique_ptr<Match>, std::string> Connect(const MatchOptions &options);
 	~Match();
 	Match(const Match &) = delete;
@@ -70,6 +74,8 @@ public:
 	/// Menu de caisse à outils (hôte ou solo) : prise et repose de l'outil sélectionné.
 	bool ChestTake(uint16_t box, uint16_t tool);
 	bool ChestDeposit(uint16_t box);
+	/// Sauvegarde la partie (solo) ou la session multijoueur côté serveur/hôte.
+	bool Save(const std::string &path) const;
 
 	// ── Salon ──────────────────────────────────────────────────────────────
 	[[nodiscard]] std::vector<Member> Roster() const;
@@ -112,6 +118,7 @@ private:
 };
 
 /// Même lieu et même difficulté, autre bâtiment. `rotate` : passe aussi au lieu suivant.
-[[nodiscard]] MissionSetup NextMission(const MissionSetup &current, bool rotate);
+/// Une mission réussie fait progresser la campagne (cartes plus vastes, quotas et menaces).
+[[nodiscard]] MissionSetup NextMission(const MissionSetup &current, bool rotate, bool succeeded = true);
 
 } // namespace mute

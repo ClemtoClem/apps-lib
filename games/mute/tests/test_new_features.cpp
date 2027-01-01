@@ -1,6 +1,10 @@
+#include <string_view>
 // Nouveaux systèmes : butin contextuel, outils/caisses, livres, TV/téléphone, chaise roulante,
 // chariot à slots indépendants, rotation manuelle et synchronisation réseau.
 #include <cpp-maker/test.hpp>
+
+#include <filesystem>
+#include <fstream>
 
 #include <algorithm>
 #include <array>
@@ -12,6 +16,7 @@
 #include <net/snapshot.hpp>
 
 #include "mute/core/loot.hpp"
+#include "mute/core/save.hpp"
 #include "support.hpp"
 
 using namespace mute;
@@ -165,7 +170,6 @@ TEST(Loot, ContextualTablesCoverAllMapsAndZones) {
 TEST(Tools, CabinetStoresSelectedToolAndChestMenuWorks) {
 	Scene scene = EmptyScene();
 	const int cabinet = AddProp(scene, PropKind::ToolCabinet, {3.8f, 0.f, -3.3f}, 0);
-	const FVector3 cabinetFront = scene.level.props[size_t(cabinet)].Point({0.f, 0.f, 0.6f});
 	scene.level.loots.push_back({scene.nextId++, ItemKind::ToolChest, {1.f, ItemDef(ItemKind::ToolChest).half.y + 0.012f, -1.5f}, ItemDef(ItemKind::ToolChest).half, 0.f, scene.north});
 	const uint16_t chestId = scene.nextId - 1;
 	MissionSimulation sim;
@@ -175,31 +179,38 @@ TEST(Tools, CabinetStoresSelectedToolAndChestMenuWorks) {
 	CHECK(IsToolBox(ItemKind::ToolChest));
 	ASSERT_TRUE(sim.Item(chestId).has_value());
 	CHECK_EQ(int(sim.Item(chestId)->kind), int(ItemKind::ToolChest));
-	// La caisse se garnit au déploiement et réfuse au-delà de six outils.
+	// La caisse se garnit au déploiement et refuse au-delà de six outils.
 	while (sim.PackTool(chestId, ItemKind::Screwdriver))
 		;
 	CHECK_EQ(int(sim.ToolsIn(chestId).size()), int(kToolChestSlots));
 	CHECK(!sim.PackTool(chestId, ItemKind::Wrench));
-	// Menu : ouvrir, prendre un outil, le reposer, fermer.
+	// Menu : ouvrir, le couvercle s'anime, prendre un outil en main, le reposer, fermer.
 	sim.Teleport(1, {1.f, 0.f, -0.8f});
 	Run(sim, 0.1f);
 	CHECK(sim.OpenChest(1, chestId));
+	Run(sim, 0.35f);
+	CHECK_GT(sim.Item(chestId)->chestOpen, 0.8f);
 	const std::vector<ToolView> before = sim.ToolsIn(chestId);
 	ASSERT_TRUE(!before.empty());
 	CHECK(sim.ChestTake(1, chestId, before.front().id));
 	CHECK_EQ(int(sim.ToolsIn(chestId).size()), int(kToolChestSlots - 1));
-	CHECK_EQ(int(sim.Player(1)->tools[0].id), int(before.front().id));
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(before.front().id));
 	CHECK(sim.ChestDeposit(1, chestId));
 	CHECK_EQ(int(sim.ToolsIn(chestId).size()), int(kToolChestSlots));
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
 	sim.CloseChest(1);
+	Run(sim, 0.35f);
+	CHECK_LT(sim.Item(chestId)->chestOpen, 0.05f);
 	const auto chestEvents = sim.TakeEvents();
 	CHECK(CountEvents(chestEvents, T::ChestOpen) >= 1);
 	CHECK(CountEvents(chestEvents, T::ChestClose) >= 1);
 	CHECK(CountEvents(chestEvents, T::ToolPacked) >= 2);
 
-	// Armoire : l'outil sélectionné va dans le premier emplacement libre, avec bruit métallique.
+	// Armoire : l'outil en main va dans le premier emplacement libre, avec bruit métallique.
 	const uint16_t wrench = sim.GiveTool(1, ItemKind::Wrench);
 	ASSERT_TRUE(wrench != 0);
+	SelectSlot(sim, 1, 0);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(wrench));
 	(void)sim.TakeEvents();
 	CHECK(sim.StoreToolInCabinet(1, uint16_t(cabinet)));
 	const auto stored = sim.TakeEvents();
@@ -211,26 +222,81 @@ TEST(Tools, CabinetStoresSelectedToolAndChestMenuWorks) {
 	CHECK_LT(ev->intensity, 56.f);
 	const std::array<ToolView, 4> cabinetTools = sim.CabinetTools(uint16_t(cabinet));
 	CHECK_EQ(int(cabinetTools[0].id), int(wrench));
-	CHECK_EQ(int(sim.Player(1)->tools[0].id), 0);
-	// Viser l'armoire expose ses emplacements dans le HUD.
-	sim.Teleport(1, cabinetFront);
-	Run(sim, 0.15f);
-	LookAt(sim, 1, sim.Container(0)->center);
-	Run(sim, 0.15f);
-	const HudState hud = sim.Hud(1);
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
+
+	// Le pointeur sur la porte ouvre/ferme ; sur l'intérieur du casier il dépose dans ce casier précis.
+	const PropSpawn &cab = sim.Level().props[size_t(cabinet)];
+	const auto shapes = CompartmentsOf(cab.kind);
+	const FVector3 front = cab.Point({0.f, 0.f, 0.65f});
+	sim.Teleport(1, front);
+	Run(sim, 0.2f);
+	const auto doorPoint = [&](size_t k) { return cab.Point({shapes[k].front.x, shapes[k].front.y, shapes[k].front.z}); };
+	const auto insidePoint = [&](size_t k) { return cab.Point({shapes[k].inside.x, shapes[k].inside.y, shapes[k].inside.z}); };
+	// Porte fermée du casier 3 : le pointeur dessus indique « porte », pas « intérieur ».
+	LookAt(sim, 1, doorPoint(2));
+	Run(sim, 0.1f);
+	HudState hud = sim.Hud(1);
 	CHECK_EQ(int(hud.aim.kind), int(Aim::Kind::Container));
 	CHECK(hud.aimCabinet);
-	CHECK_EQ(hud.cabinetUsed, 1);
-	// Maintenir E en visant l'armoire avec un outil sélectionné le repose dans l'emplacement suivant.
+	CHECK(!hud.aimInterior);
+	CHECK_EQ(hud.aimCompartment, 2);
+	// Avec un outil en main, cliquer la porte l'ouvre sans rien déposer.
 	const uint16_t screwdriver = sim.GiveTool(1, ItemKind::Screwdriver);
 	ASSERT_TRUE(screwdriver != 0);
-	LookAt(sim, 1, sim.Container(0)->center, net::kInputInteract, 0);
+	SelectSlot(sim, 1, 0);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(screwdriver));
+	LookAt(sim, 1, doorPoint(2), net::kInputInteract);
 	sim.Step(kSimDt);
 	sim.Step(kSimDt);
-	LookAt(sim, 1, sim.Container(0)->center, 0, 0);
+	LookAt(sim, 1, doorPoint(2));
 	sim.Step(kSimDt);
-	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[1].id), int(screwdriver));
-	CHECK_EQ(int(sim.Player(1)->tools[0].id), 0);
+	CHECK(sim.Player(1)->hand.id == screwdriver);
+	CHECK(sim.CabinetTools(uint16_t(cabinet))[2].id == 0);
+	CHECK(Until(sim, 1.2f, [&] { return sim.ContainerOpen(size_t(cabinet), 2) > 0.9f; }));
+	// Pointeur dans l'ouverture du casier 3 : dépôt ciblé dans ce casier.
+	LookAt(sim, 1, insidePoint(2));
+	Run(sim, 0.15f);
+	hud = sim.Hud(1);
+	CHECK_EQ(int(hud.aim.kind), int(Aim::Kind::Container));
+	CHECK(hud.aimInterior);
+	CHECK_EQ(hud.aimCompartment, 2);
+	LookAt(sim, 1, insidePoint(2), net::kInputInteract);
+	sim.Step(kSimDt);
+	sim.Step(kSimDt);
+	LookAt(sim, 1, insidePoint(2));
+	sim.Step(kSimDt);
+	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[2].id), int(screwdriver));
+	CHECK_EQ(int(sim.Player(1)->hand.id), 0);
+	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[1].id), 0);
+	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[3].id), 0);
+	// Outil en main, pointeur sur le battant ouvert : É ferme la porte sans déposer l'outil.
+	const uint16_t fuse = sim.GiveTool(1, ItemKind::Fuse);
+	ASSERT_TRUE(fuse != 0);
+	SelectSlot(sim, 1, 0);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(fuse));
+	const size_t k = 2;
+	const float side = shapes[k].motion == LeafMotion::HingeLeft ? -1.f : 1.f;
+	const float open = sim.ContainerOpen(size_t(cabinet), k);
+	const float back = -side * kLeafAngle * open;
+	const float px = shapes[k].front.x + side * shapes[k].halfWidth;
+	const float pz = shapes[k].front.z;
+	const FVector3 leaf = cab.Point({px + shapes[k].halfWidth * std::cos(back), shapes[k].front.y, pz + shapes[k].halfWidth * std::sin(back)});
+	LookAt(sim, 1, leaf);
+	Run(sim, 0.1f);
+	hud = sim.Hud(1);
+	CHECK_EQ(int(hud.aim.kind), int(Aim::Kind::Container));
+	CHECK(!hud.aimInterior);
+	LookAt(sim, 1, leaf, net::kInputInteract);
+	sim.Step(kSimDt);
+	sim.Step(kSimDt);
+	LookAt(sim, 1, leaf);
+	sim.Step(kSimDt);
+	CHECK_EQ(int(sim.Player(1)->hand.id), int(fuse));
+	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[0].id), int(wrench));
+	CHECK_EQ(int(sim.CabinetTools(uint16_t(cabinet))[2].id), int(screwdriver));
+	CHECK_EQ(sim.CabinetTools(uint16_t(cabinet))[1].id, uint16_t(0));
+	CHECK(!sim.Hud(1).aimInterior);
+	CHECK(Until(sim, 1.2f, [&] { return sim.ContainerOpen(size_t(cabinet), 2) < 0.1f; }));
 }
 
 // ── Rotation manuelle, livres, TV et téléphone ──────────────────────────────
@@ -618,6 +684,7 @@ TEST(Network, CabinetChestRotationCartAndFlagsConvergeOnClient) {
 	ASSERT_TRUE(cabinetProp >= 0);
 	const uint16_t storedTool = host.GiveTool(1, ItemKind::Wrench);
 	ASSERT_TRUE(storedTool != 0);
+	SelectSlot(host, 1, 0);
 	const bool cabinetOk = host.StoreToolInCabinet(1, uint16_t(cabinetProp));
 	CHECK(cabinetOk);
 	// 2) Caisse à outils : prendre un outil.
@@ -658,6 +725,7 @@ TEST(Network, CabinetChestRotationCartAndFlagsConvergeOnClient) {
 	ASSERT_TRUE(rotated != 0);
 	const uint16_t droppedTool = host.GiveTool(1, ItemKind::Screwdriver);
 	ASSERT_TRUE(droppedTool != 0);
+	SelectSlot(host, 1, 0);
 	{
 		PlayerSimInput in;
 		in.flags = net::kInputLetGo;
@@ -741,6 +809,7 @@ TEST(Network, CabinetChestRotationCartAndFlagsConvergeOnClient) {
 		CHECK_EQ(int(clientCab[i].id), int(hostCab[i].id));
 	CHECK_EQ(int(client.ToolsIn(chestId).size()), int(host.ToolsIn(chestId).size()));
 	CHECK_EQ(int(client.Player(1)->tools[0].id), int(host.Player(1)->tools[0].id));
+	CHECK_EQ(int(client.Player(1)->hand.id), int(host.Player(1)->hand.id));
 	// Rotation et outil tombé au sol.
 	CHECK(SameQ(client.Item(rotated)->rotation, host.Item(rotated)->rotation, 0.02f));
 	CHECK_EQ(int(client.Item(droppedTool)->state), int(host.Item(droppedTool)->state));
@@ -771,5 +840,715 @@ TEST(Network, CabinetChestRotationCartAndFlagsConvergeOnClient) {
 	for (const ItemView &h : host.Items())
 		if (IsBook(h.kind))
 			CHECK_EQ(int(client.Item(h.id)->kind), int(ItemKind(h.kind)));
+}
+
+
+// ── Nouveaux lieux, tailles, serpent, alarme incendie et cabines ─────────────
+
+TEST(NewMaps, UniversityCastleFarmAndHauntedHaveTheirOutdoors)
+{
+	// Université : plusieurs bâtiments, zones extérieures, nuit et lampadaires faibles/clignotants.
+	const LevelData uni = MakeLevel(MapId::University, 303);
+	CHECK(uni.HasOutdoor());
+	CHECK(uni.night);
+	int grass = 0, parking = 0, road = 0, lecture = 0, library = 0, dorm = 0;
+	for (const Room &r : uni.rooms) {
+		CHECK(r.outdoor == IsOutdoorRoom(r.kind));
+		if (r.kind == RoomKind::TallGrass && r.outdoor)
+			++grass;
+		if (r.kind == RoomKind::Parking && r.outdoor)
+			++parking;
+		if (r.kind == RoomKind::Road && r.outdoor)
+			++road;
+		if (r.kind == RoomKind::Lecture && !r.outdoor)
+			++lecture;
+		if (r.kind == RoomKind::Library && !r.outdoor)
+			++library;
+		if (r.kind == RoomKind::Dorm && !r.outdoor)
+			++dorm;
+	}
+	CHECK(grass >= 1);
+	CHECK(parking >= 1);
+	CHECK(road >= 1);
+	CHECK(lecture >= 1);
+	CHECK(library >= 1);
+	CHECK(dorm >= 1);
+	CHECK(uni.trapButton.has_value());
+	if (uni.trapButton) {
+		CHECK(uni.trapButton->room >= 0);
+		CHECK(!uni.rooms[size_t(uni.trapButton->room)].outdoor);
+	}
+	int lamps = 0, flickering = 0, dim = 0;
+	std::vector<math::FVector3> lampPositions;
+	for (const PropSpawn &p : uni.props)
+		if (p.kind == PropKind::StreetLamp) {
+			++lamps;
+			lampPositions.push_back(p.position);
+		}
+	CHECK(lamps >= 4);
+	for (const LightSpawn &l : uni.lights)
+		if (l.room >= 0 && uni.rooms[size_t(l.room)].outdoor && !l.sign) {
+			CHECK_LT(l.intensity, 4.f); // éclaire faiblement
+			if (l.flicker > 0.5f)
+				++flickering;
+			else
+				++dim;
+		}
+	CHECK(flickering >= 1);
+	CHECK(dim >= 1);
+	// Château : les douves asséchées sont accessibles depuis le bâtiment.
+	const LevelData castle = MakeLevel(MapId::Castle, 303);
+	CHECK(castle.HasOutdoor());
+	int moats = 0;
+	FVector3 moatPoint{};
+	for (const Room &r : castle.rooms)
+		if (r.kind == RoomKind::Moat && r.outdoor) {
+			++moats;
+			moatPoint = r.box.Center();
+		}
+	CHECK_EQ(moats, 1);
+	const FVector3 moatFloor{moatPoint.x, 0.f, moatPoint.z};
+	CHECK(castle.nav.PathLength(castle.extractionCenter, castle.nav.Nearest(moatFloor, 2.f)) > 8.f);
+	// Ferme : champs d'herbe haute.
+	const LevelData farm = MakeLevel(MapId::Farm, 303);
+	CHECK(farm.HasOutdoor());
+	CHECK(std::ranges::any_of(farm.rooms, [](const Room &r) { return r.kind == RoomKind::TallGrass && r.outdoor; }));
+	// Maison hantée : lieu nocturne, avec son extérieur.
+	const LevelData house = MakeLevel(MapId::HauntedHouse, 303);
+	CHECK(house.night);
+	CHECK(house.HasOutdoor());
+}
+
+TEST(NewMaps, SizesChooseDurationStoreysAndPhoneBooths)
+{
+	MissionSetup setup;
+	setup.difficulty = Difficulty::Standard;
+	setup.map = MapId::University;
+	setup.mapSize = MapSize::Small;
+	CHECK_NEAR(MissionDurationSeconds(setup, 1), 25.f * 60.f, 0.01f);
+	CHECK_NEAR(MissionDurationSeconds(setup, 2), 20.f * 60.f, 0.01f);
+	setup.mapSize = MapSize::Medium;
+	CHECK_NEAR(MissionDurationSeconds(setup, 1), 50.f * 60.f, 0.01f);
+	CHECK_NEAR(MissionDurationSeconds(setup, 2), 40.f * 60.f, 0.01f);
+	setup.mapSize = MapSize::Large;
+	CHECK_NEAR(MissionDurationSeconds(setup, 1), 100.f * 60.f, 0.01f);
+	CHECK_NEAR(MissionDurationSeconds(setup, 2), 80.f * 60.f, 0.01f);
+	// Les dimensions, le nombre d'étages et le butin augmentent avec la taille.
+	const LevelData small = MakeLevel(MapId::University, 77, MapSize::Small);
+	const LevelData medium = MakeLevel(MapId::University, 77, MapSize::Medium);
+	const LevelData large = MakeLevel(MapId::University, 77, MapSize::Large);
+	CHECK(small.phoneBooths.empty());
+	CHECK(large.phoneBooths.size() >= 2);
+	CHECK(large.Bounds().max.x - large.Bounds().min.x > small.Bounds().max.x - small.Bounds().min.x);
+	CHECK(large.rooms.size() > small.rooms.size());
+	CHECK(large.loots.size() > small.loots.size());
+	const auto topStorey = [](const LevelData &l) {
+		int top = 0;
+		for (const Room &r : l.rooms)
+			top = std::max(top, int(r.storey));
+		return top;
+	};
+	CHECK(topStorey(medium) >= topStorey(small));
+	CHECK(topStorey(large) > topStorey(small));
+	// Le nombre d'étages varie selon la graine pour les tailles moyenne et grande.
+	bool varied = false;
+	for (uint64_t seed = 1; seed <= 8 && !varied; ++seed)
+		for (uint64_t other = seed + 1; other <= 8 && !varied; ++other)
+			varied = topStorey(MakeLevel(MapId::Castle, seed, MapSize::Large)) != topStorey(MakeLevel(MapId::Castle, other, MapSize::Large));
+	CHECK(varied);
+	// La durée active suit la mission (solo normal : +5/+10/+20 min).
+	MissionSimulation sim;
+	MissionSetup solo;
+	solo.map = MapId::University;
+	solo.mapSize = MapSize::Large;
+	solo.difficulty = Difficulty::Standard;
+	solo.seed = 77;
+	sim.Reset(solo, GameMode::Solo);
+	(void)sim.AddPlayer(1, "robot");
+	sim.BeginMission();
+	CHECK_NEAR(sim.Mission().timeLimitSeconds, 100.f * 60.f, 0.01f);
+	CHECK(sim.Level().phoneBooths.size() >= 2);
+	// Le client reconstruit le même lieu et reçoit la taille et la durée par l'état de mission.
+	MissionSimulation client;
+	client.Reset(MissionSetup{}, GameMode::Client);
+	client.ApplyMission(sim.Mission());
+	CHECK(client.Setup().map == MapId::University);
+	CHECK(client.Setup().mapSize == MapSize::Large);
+	CHECK_EQ(client.Level().rooms.size(), sim.Level().rooms.size());
+	CHECK_EQ(client.Level().phoneBooths.size(), sim.Level().phoneBooths.size());
+	CHECK_NEAR(client.Mission().timeLimitSeconds, sim.Mission().timeLimitSeconds, 0.01f);
+	// Toutes les tailles restent jouables et déterministes.
+	for (const MapSize size : {MapSize::Medium, MapSize::Large}) {
+		const LevelData a = MakeLevel(MapId::University, 19, size);
+		const LevelData b = MakeLevel(MapId::University, 19, size);
+		CHECK_EQ(a.statics.size(), b.statics.size());
+		CHECK_EQ(a.props.size(), b.props.size());
+		for (const FVector3 &spawn : a.playerSpawns)
+			CHECK(a.nav.Walkable(spawn));
+		for (const FVector3 &spawn : a.enemySpawns)
+			CHECK(a.nav.PathLength(spawn, a.extractionCenter) >= 0.f);
+	}
+}
+
+TEST(NewMaps, GiantSerpentIsOutsideOnOutdoorMaps)
+{
+	CHECK(SpeciesDef(Species::Serpent).half.x > SpeciesDef(Species::Watcher).half.x * 1.4f);
+	CHECK(SpeciesWeight(MapId::University, Species::Serpent) > 0.f);
+	CHECK(SpeciesWeight(MapId::Castle, Species::Serpent) > 0.f);
+	CHECK(SpeciesWeight(MapId::Farm, Species::Serpent) > 0.f);
+	for (const MapId map : {MapId::University, MapId::Castle, MapId::Farm}) {
+		MissionSimulation sim;
+		MissionSetup setup;
+		setup.map = map;
+		setup.seed = 303;
+		sim.Reset(setup, GameMode::Solo);
+		sim.SetDirector(false);
+		(void)sim.AddPlayer(1, "robot");
+		sim.BeginMission();
+		Run(sim, 0.5f);
+		const std::vector<MonsterView> monsters = sim.Monsters();
+		const auto serpent = std::ranges::find(monsters, Species::Serpent, &MonsterView::species);
+		REQUIRE(serpent != monsters.end());
+		const int room = sim.Level().RoomAt({serpent->feet.x, 0.1f, serpent->feet.z});
+		REQUIRE(room >= 0);
+		CHECK(sim.Level().rooms[size_t(room)].outdoor);
+	}
+}
+
+TEST(Alarm, UniversityTrapButtonRingsThreeMinutesAndFadesWithDistortion)
+{
+	LevelData level = BuiltinFacilityLevel();
+	TrapButtonSpawn tb;
+	tb.position = {0.f, 1.35f, -3.84f};
+	tb.half = {0.18f, 0.18f, 0.18f};
+	tb.room = level.RoomAt({0.f, 0.1f, -2.f});
+	level.trapButton = tb;
+	MissionSimulation sim;
+	MissionSetup setup;
+	setup.difficulty = Difficulty::Standard;
+	sim.Reset(std::move(level), setup, GameMode::Solo);
+	sim.SetDirector(false);
+	(void)sim.AddPlayer(1, "robot");
+	sim.BeginMission();
+	Run(sim, 0.5f);
+	(void)sim.TakeEvents();
+	sim.Teleport(1, {0.f, 0.f, -2.7f});
+	Run(sim, 0.2f);
+	sim.SetPlayerInput(1, Look(Eye(sim, 1), tb.position));
+	Run(sim, 0.1f);
+	CHECK_EQ(int(sim.AimOf(1).kind), int(Aim::Kind::FireAlarm));
+	Press(sim, 1, tb.position, net::kInputInteract);
+	FireAlarmView alarm = sim.FireAlarm();
+	CHECK(alarm.active);
+	CHECK(alarm.sprinklers);
+	CHECK_NEAR(alarm.duration, 180.f, 0.01f);
+	CHECK_GT(alarm.volume, 0.9f);
+	CHECK_LT(alarm.distortion, 0.1f);
+	CHECK(sim.Hud(1).fireAlarm);
+	CHECK(sim.Hud(1).sprinklers);
+	CHECK(CountEvents(sim.TakeEvents(), T::FireAlarm) >= 1);
+	const float noiseNear = sim.NoiseAt(tb.position + FVector3{0.6f, 0.f, 0.6f});
+	CHECK_GT(noiseNear, 45.f); // l'alarme s'entend et attire
+	Run(sim, 40.f);
+	const FireAlarmView mid = sim.FireAlarm();
+	CHECK(mid.active);
+	CHECK_LT(mid.remaining, 145.f);
+	CHECK_LT(mid.volume, alarm.volume);
+	CHECK_GT(mid.distortion, alarm.distortion);
+	CHECK(sim.TriggerFireAlarm(1) == false || !sim.FireAlarm().active); // déjà déclenchée
+	Run(sim, 145.f); // plus de trois minutes en tout
+	const FireAlarmView done = sim.FireAlarm();
+	CHECK(!done.active);
+	CHECK(!done.sprinklers);
+	CHECK_NEAR(done.remaining, 0.f, 0.01f);
+	CHECK(CountEvents(sim.TakeEvents(), T::FireAlarmEnd) >= 1);
+}
+
+TEST(Phone, BoothsCallRingAttractAndClosedDoorProtects)
+{
+	LevelData level = BuiltinFacilityLevel();
+	level.loots.clear();
+	level.props.clear();
+	level.hideSpots.clear();
+	level.spotOf.clear();
+	PropSpawn a;
+	a.kind = PropKind::PhoneBooth;
+	a.position = {-2.8f, 0.f, -2.6f};
+	a.quarter = 0;
+	a.room = level.RoomAt({-2.8f, 0.1f, -2.6f});
+	PropSpawn b;
+	b.kind = PropKind::PhoneBooth;
+	b.position = {2.8f, 0.f, 2.6f};
+	b.quarter = 2;
+	b.room = level.RoomAt({2.8f, 0.1f, 2.6f});
+	level.props.push_back(a);
+	level.props.push_back(b);
+	level.phoneBooths = {{0, a.room}, {1, b.room}};
+	IndexProps(level);
+	MissionSimulation sim;
+	MissionSetup setup;
+	setup.quota = 1000000;
+	sim.Reset(std::move(level), setup, GameMode::Solo);
+	sim.SetDirector(false);
+	(void)sim.AddPlayer(1, "appelant");
+	(void)sim.AddPlayer(2, "correspondant");
+	sim.BeginMission();
+	Run(sim, 0.5f);
+	const std::vector<PhoneBoothView> initial = sim.PhoneBooths();
+	REQUIRE(initial.size() == 2);
+	CHECK(initial[0].state == PhoneState::Idle);
+	CHECK(initial[1].state == PhoneState::Idle);
+	const auto enter = [&](uint16_t player, uint16_t prop) {
+		const std::vector<ContainerView> containers = sim.Containers();
+		const auto it = std::ranges::find(containers, prop, &ContainerView::prop);
+		REQUIRE(it != containers.end());
+		CHECK(sim.SetContainerOpen(it->index, true));
+		const ContainerView shape = *sim.Container(it->index);
+		const FVector3 stand{shape.center.x + shape.front.x * 1.05f, 0.f, shape.center.z + shape.front.z * 1.05f};
+		sim.Teleport(player, stand);
+		Run(sim, 0.2f);
+		sim.Teleport(player, stand);
+		Press(sim, player, shape.center);
+		Run(sim, 1.0f);
+		REQUIRE(sim.Player(player)->nook >= 0);
+		CHECK(sim.Player(player)->hidden);
+	};
+	enter(1, 0);
+	enter(2, 1);
+	CHECK(sim.ContainerOpen(0, 0) < 0.1f); // la porte se referme sur le robot
+	CHECK(sim.ContainerOpen(1, 0) < 0.1f);
+	// Le premier appelant joint la cabine suivante ; sa sonnerie attire une créature.
+	CHECK(sim.UsePhoneBooth(1));
+	CHECK(sim.PhoneBooth(0)->state == PhoneState::Calling);
+	CHECK(sim.PhoneBooth(1)->state == PhoneState::Ringing);
+	CHECK_EQ(int(sim.PhoneBooth(1)->peer), 0);
+	const uint16_t listener = sim.SpawnMonster(Species::Listener, {0.f, 0.f, 1.6f});
+	Run(sim, 3.f);
+	CHECK_GT(sim.NoiseAt({2.8f, 1.5f, 2.6f}), 35.f);
+	const std::vector<MonsterView> listening = sim.Monsters();
+	if (const auto m = std::ranges::find(listening, listener, &MonsterView::id); m != listening.end())
+		CHECK(m->state != AIState::Patrol);
+	// Le correspondant décroche : les deux robots sont en ligne.
+	CHECK(sim.UsePhoneBooth(2));
+	CHECK(sim.PhoneBooth(0)->state == PhoneState::Connected);
+	CHECK(sim.PhoneBooth(1)->state == PhoneState::Connected);
+	CHECK(sim.OnPhone(1));
+	CHECK(sim.OnPhone(2));
+	CHECK(sim.Hud(1).phoneConnected);
+	CHECK(sim.Hud(2).inPhoneBooth);
+	// Porte close : une créature ne peut pas ouvrir la cabine ni blesser son occupant.
+	(void)sim.SpawnMonster(Species::Watcher, {-0.2f, 0.f, -1.2f});
+	Run(sim, 6.f);
+	CHECK_EQ(sim.Player(1)->health, 100.f);
+	CHECK_EQ(sim.Player(2)->health, 100.f);
+	CHECK(sim.ContainerOpen(0, 0) < 0.1f);
+	CHECK(sim.ContainerOpen(1, 0) < 0.1f);
+	// Raccrocher libère les deux cabines.
+	CHECK(sim.UsePhoneBooth(1));
+	CHECK(sim.PhoneBooth(0)->state == PhoneState::Idle);
+	CHECK(sim.PhoneBooth(1)->state == PhoneState::Idle);
+	CHECK(!sim.OnPhone(1));
+	CHECK(!sim.OnPhone(2));
+}
+
+TEST(NewMaps, AllSizesAndLargeMapsArePlayable)
+{
+	for (int m = 1; m < int(MapId::Count); ++m) {
+		const MapId map = MapId(m);
+		for (const MapSize size : {MapSize::Large}) {
+			const LevelData level = MakeLevel(map, 17, size);
+			CHECK(level.mapSize == size);
+			CHECK(level.phoneBooths.size() >= 2);
+			CHECK(level.enemySpawns.size() >= 4);
+			CHECK(level.loots.size() >= 12 && level.loots.size() < 256);
+			CHECK(!level.hideSpots.empty());
+			CHECK(level.InExtraction(level.extractionCenter));
+			for (const FVector3 &spawn : level.playerSpawns)
+				CHECK(level.nav.Walkable(spawn));
+			for (const FVector3 &spawn : level.enemySpawns)
+				CHECK(level.nav.PathLength(spawn, level.extractionCenter) >= 0.f);
+		}
+	}
+	for (const MapId map : {MapId::HauntedHouse, MapId::Castle, MapId::Farm, MapId::University})
+		for (const MapSize size : {MapSize::Medium, MapSize::Large}) {
+			const LevelData level = MakeLevel(map, 37 * 11, size);
+			CHECK_EQ(level.playerSpawns.size(), size_t(kMaxSquad));
+			CHECK(level.doors.size() + level.rubble.size() < 256);
+			NavGrid nav = level.nav;
+			for (const Rubble &r : level.rubble)
+				nav.ClearRubble(r.id);
+			for (const RepairSystem &s : level.systems)
+				if (s.effect != SystemEffect::OpenElevator)
+					nav.ClearRubble(s.id);
+			for (const LootSpawn &loot : level.loots) {
+				const float floor = loot.room >= 0 ? level.rooms[size_t(loot.room)].box.min.y : 0.f;
+				const bool below = level.elevator && loot.room >= 0 && level.rooms[size_t(loot.room)].annex == level.elevator->id;
+				const FVector3 from = below ? level.elevator->gate - FVector3{0.f, level.elevator->drop, 0.8f} : level.extractionCenter;
+				CHECK(nav.PathLength(from, nav.Nearest({loot.center.x, floor, loot.center.z}, 2.f)) >= 0.f);
+			}
+			for (const Room &room : level.rooms) {
+				bool any = false;
+				for (float x = room.box.min.x + 0.25f; x < room.box.max.x && !any; x += 0.5f)
+					for (float z = room.box.min.z + 0.25f; z < room.box.max.z && !any; z += 0.5f)
+						any = nav.Walkable({x, room.box.min.y, z});
+				CHECK(any || room.kind == RoomKind::Stairs || room.kind == RoomKind::Lift);
+			}
+		}
+}
+
+// ── Dix nouvelles créatures et deux nouveaux lieux ───────────────────────────
+
+TEST(NewCreatures, TenNewSpeciesHaveTraitsAndMapPresence) {
+	using S = Species;
+	const S catalog[] = {S::Skeleton, S::Doll, S::Reaper, S::FleshMass, S::Banshee, S::Gargoyle, S::Ghoul, S::Spectre, S::AnimatedArmor, S::Zombie};
+	std::set<std::string_view> ids;
+	for (const S s : catalog) {
+		const SpeciesDefinition &d = SpeciesDef(s);
+		ids.insert(d.id);
+		CHECK(d.half.x > 0.1f && d.half.y > 0.4f && d.chaseSpeed > d.patrolSpeed);
+		CHECK(d.damage > 0.f);
+		bool found = false;
+		for (int m = 0; m < int(MapId::Count); ++m)
+			found = found || SpeciesWeight(MapId(m), s) > 0.f;
+		CHECK(found);
+	}
+	CHECK_EQ(ids.size(), size_t(10));
+	for (int m = 0; m < int(MapId::Count); ++m)
+		CHECK_EQ(SpeciesWeight(MapId(m), Species::FleshHead), 0.f);
+	CHECK(SpeciesDef(S::Reaper).reach > SpeciesDef(S::Zombie).reach);
+	CHECK(SpeciesDef(S::Gargoyle).chaseSpeed > SpeciesDef(S::Gargoyle).patrolSpeed * 2.f);
+	CHECK(SpeciesDef(S::AnimatedArmor).stepDb > SpeciesDef(S::Doll).stepDb * 1.5f);
+}
+
+TEST(NewCreatures, FleshMassDetachesAHeadThatExplodes) {
+	MissionSimulation sim;
+	StartSmall(sim);
+	sim.Teleport(1, {0.f, 0.f, -3.45f});
+	sim.SetPlayerInput(1, Look(Eye(sim, 1), {0.f, 1.f, -2.15f}, 0.f, net::kInputLamp));
+	const uint16_t mass = sim.SpawnMonster(Species::FleshMass, {0.f, 0.f, -2.15f});
+	REQUIRE(!sim.Monsters().empty());
+	CHECK_EQ(sim.Monsters().front().heads, uint8_t(6));
+	bool detached = false, exploded = false;
+	float minHealth = 100.f;
+	for (int i = 0; i < 60 * 25 && !exploded; ++i) {
+		sim.Step(kSimDt);
+		for (const SimEvent &e : sim.TakeEvents())
+			if (e.type == SimEvent::Type::FleshBurst)
+				exploded = true;
+		const std::vector<MonsterView> ms = sim.Monsters();
+		const auto head = std::ranges::find(ms, Species::FleshHead, &MonsterView::species);
+		if (head != ms.end())
+			detached = true;
+		const auto body = std::ranges::find(ms, mass, &MonsterView::id);
+		if (body != ms.end() && body->heads < 6)
+			detached = true;
+		if (const auto p = sim.Player(1))
+			minHealth = std::min(minHealth, p->health);
+	}
+	CHECK(detached);
+	CHECK(exploded);
+	CHECK_GT(sim.NoiseAt({0.f, 0.25f, -3.45f}), 28.f);
+	CHECK_LT(minHealth, 100.f);
+}
+
+TEST(NewCreatures, EveryNewSpeciesSpawnsAndMoves) {
+	for (const Species s : {Species::Skeleton, Species::Doll, Species::Reaper, Species::FleshMass, Species::Banshee, Species::Gargoyle, Species::Ghoul, Species::Spectre, Species::AnimatedArmor, Species::Zombie}) {
+		MissionSimulation sim;
+		StartSmall(sim);
+		sim.Teleport(1, {0.f, 0.f, -3.3f});
+		const uint16_t id = sim.SpawnMonster(s, {0.f, 0.f, -0.9f});
+		CHECK(id != 0);
+		sim.SetPlayerInput(1, Look(Eye(sim, 1), {0.f, 1.f, -0.9f}, 0.f, net::kInputLamp));
+		Run(sim, 1.2f);
+		const std::vector<MonsterView> monsters = sim.Monsters();
+		const auto found = std::ranges::find(monsters, id, &MonsterView::id);
+		REQUIRE(found != monsters.end());
+		CHECK(found->species == s);
+		CHECK(std::isfinite(found->feet.x));
+	}
+}
+
+TEST(NewMaps, CryptAndAsylumHaveRoomsAndLoot) {
+	for (const MapId map : {MapId::Crypt, MapId::Asylum})
+		for (uint64_t seed : {uint64_t(3), uint64_t(41)}) {
+			const LevelData level = MakeLevel(map, seed);
+			CHECK(level.map == map);
+			CHECK(level.rooms.size() > 15);
+			CHECK(level.loots.size() >= 12 && level.loots.size() < 256);
+			CHECK(level.enemySpawns.size() >= 4);
+			CHECK(level.InExtraction(level.extractionCenter));
+			const LootTable &table = LootTableOf(map);
+			CHECK(table.pristineBookChance > 0.21f && table.pristineBookChance < 0.40f);
+			bool special = false;
+			for (const Room &room : level.rooms)
+				if (map == MapId::Crypt)
+					special = special || room.kind == RoomKind::Crypt || room.kind == RoomKind::Chapel;
+				else
+					special = special || room.kind == RoomKind::Cell || room.kind == RoomKind::Ward || room.kind == RoomKind::Morgue;
+			CHECK(special);
+		}
+	CHECK(MapFromName("crypt") == MapId::Crypt);
+	CHECK(MapFromName("asylum") == MapId::Asylum);
+}
+
+// ── Contenu : 20 objets, 40 décors, manches, campagne et sauvegarde ───────────
+
+TEST(Content, TwentyCollectiblesAndFortyUniqueProps) {
+	using I = ItemKind;
+	const std::array<I, 20> items = {I::MarbleBust, I::VintageCamera, I::OilLamp, I::PocketWatch, I::SilverCandelabra, I::ShipModel, I::VinylRecord, I::GameCartridge, I::VHSTape, I::Typewriter,
+		I::SewingMachine, I::PorcelainDoll, I::AlchemistFlask, I::BrassCompass, I::WarMedal, I::CeramicMask, I::FilmReel, I::SilverCutlery, I::ChessSet, I::Spyglass};
+	std::set<std::string_view> ids;
+	for (const I k : items) {
+		const ItemDefinition &d = ItemDef(k);
+		CHECK(d.baseValue > 0u);
+		CHECK(d.massKg > 0.f);
+		CHECK(d.half.x > 0.f && d.half.y > 0.f && d.half.z > 0.f);
+		CHECK(ids.insert(d.id).second);
+		CHECK(!IsTool(k));
+		CHECK(!std::string_view(d.nameKey).empty());
+	}
+	CHECK_EQ(ids.size(), size_t(20));
+	const int props = int(PropKind::Count) - int(PropKind::IndustrialFan);
+	CHECK_EQ(props, 40);
+	std::set<int> kinds;
+	for (int k = int(PropKind::IndustrialFan); k < int(PropKind::Count); ++k) {
+		const PropDefinition &d = PropDef(PropKind(k));
+		CHECK(d.size.x > 0.f && d.size.y > 0.f && d.size.z > 0.f);
+		CHECK(PropKind(k) != PropKind::Count);
+		kinds.insert(k);
+	}
+	CHECK_EQ(kinds.size(), size_t(40));
+	// Chaque carte reçoit au moins deux décors signature distincts et des objets inédits.
+	for (int m = 0; m < int(MapId::Count); ++m) {
+		const LevelData level = MakeLevel(MapId(m), 31);
+		std::set<int> decor;
+		for (const PropSpawn &p : level.props)
+			if (int(p.kind) >= int(PropKind::IndustrialFan))
+				decor.insert(int(p.kind));
+		CHECK_GE(decor.size(), size_t(2));
+		if (MapId(m) != MapId::Facility) {
+			const LevelData filled = MakeLevel(MapId(m), 19, MapSize::Small, 0, 5);
+			bool fresh = false;
+			for (const LootSpawn &l : filled.loots)
+				fresh = fresh || std::ranges::find(items, l.kind) != items.end();
+			CHECK(fresh);
+		}
+	}
+}
+
+TEST(MissionRounds, ObjectivesScaleWithRoundsAndCampaign) {
+	MissionSetup setup;
+	setup.map = MapId::Offices;
+	setup.mapSize = MapSize::Small;
+	setup.rounds = 0;
+	CHECK_EQ(MissionRounds(setup), 5);
+	setup.mapSize = MapSize::Medium;
+	CHECK_EQ(MissionRounds(setup), 8);
+	setup.mapSize = MapSize::Large;
+	CHECK_EQ(MissionRounds(setup), 12);
+	setup.rounds = 3;
+	CHECK_EQ(MissionRounds(setup), 5);
+	setup.rounds = 25;
+	CHECK_EQ(MissionRounds(setup), 20);
+	setup.rounds = 7;
+	CHECK_EQ(MissionRounds(setup), 7);
+
+	setup.mapSize = MapSize::Small;
+	setup.rounds = 5;
+	setup.seed = 123;
+	MissionSimulation sim;
+	sim.Reset(setup, GameMode::Solo);
+	const net::MissionState &m = sim.Mission();
+	CHECK_EQ(m.rounds, uint8_t(5));
+	CHECK_EQ(m.round, uint8_t(1));
+	CHECK_GE(m.totalObjects, 80u);
+	CHECK_LE(m.totalObjects, 120u);
+	CHECK_EQ(m.requiredObjects, uint32_t((m.totalObjects * 4 + 4) / 5));
+	CHECK_GT(m.roundTarget, 0u);
+	CHECK_LE(m.roundTarget, m.requiredObjects);
+	CHECK_GT(m.roundValueTarget, 0u);
+	CHECK(m.quota > 0u);
+
+	MissionSetup many = setup;
+	many.rounds = 20;
+	many.seed = 124;
+	MissionSimulation big;
+	big.Reset(many, GameMode::Solo);
+	CHECK(big.Mission().totalObjects > m.totalObjects * 2);
+	CHECK_EQ(big.Mission().rounds, uint8_t(20));
+
+	// Progression : règles plus dures, carte plus vaste horizontalement et verticalement.
+	MissionSetup lvl;
+	lvl.map = MapId::Museum;
+	lvl.mapSize = MapSize::Small;
+	lvl.campaignLevel = 0;
+	const Rules base = MissionRules(lvl);
+	lvl.campaignLevel = 8;
+	const Rules hard = MissionRules(lvl);
+	CHECK(hard[Rule::Damage] > base[Rule::Damage]);
+	CHECK(hard[Rule::Reaction] > base[Rule::Reaction]);
+	CHECK(hard[Rule::Hunters] >= base[Rule::Hunters] + 1.f);
+	CHECK(LunarPhaseFor(0) == 0);
+	CHECK(LunarPhaseFor(8) == 4);
+	CHECK(std::string_view(LunarPhaseName(4)) == "full_moon");
+	CHECK(CampaignEconomicFactor(5) > CampaignEconomicFactor(0));
+	const LevelData plain = MakeLevel(MapId::Museum, 9, MapSize::Small, 0, 5);
+	const LevelData grown = MakeLevel(MapId::Museum, 9, MapSize::Small, 8, 5);
+	int topPlain = 0, topGrown = 0;
+	for (const Room &r : plain.rooms) topPlain = std::max(topPlain, r.storey);
+	for (const Room &r : grown.rooms) topGrown = std::max(topGrown, r.storey);
+	CHECK(grown.Bounds().max.x - grown.Bounds().min.x > plain.Bounds().max.x - plain.Bounds().min.x);
+	CHECK(topGrown > topPlain);
+
+	// Points d'extraction supplémentaires sur les grandes cartes, dont des zones sûres.
+	const LevelData wide = MakeLevel(MapId::Castle, 5, MapSize::Large, 2, 12);
+	CHECK_GE(wide.extraExtractions.size(), size_t(2));
+	bool safe = false, unsafe = false;
+	for (size_t i = 0; i < wide.extraExtractions.size(); ++i) {
+		const ExtractionPoint &pt = wide.extraExtractions[i];
+		CHECK(wide.InExtractionAt(pt.center, i + 1));
+		CHECK(wide.InExtractionAt(pt.center, 0) == false);
+		safe = safe || (pt.safe && wide.InExtraction(pt.center));
+		unsafe = unsafe || !pt.safe;
+	}
+	CHECK(safe);
+	CHECK(unsafe);
+}
+
+TEST(MissionRounds, RoundsResetTimerAndGrantRadar) {
+	LevelData level = BuiltinFacilityLevel();
+	// 24 petits objets de valeur posés sur la plateforme du camion.
+	for (int i = 0; i < 24; ++i) {
+		LootSpawn l;
+		l.id = uint16_t(100 + i);
+		l.kind = ItemKind::PocketWatch;
+		l.half = ItemDef(l.kind).half;
+		l.center = {-1.05f + 0.3f * float(i % 7), l.half.y + 0.03f, 1.95f + 0.42f * float(i / 7)};
+		l.room = 0;
+		level.loots.push_back(l);
+	}
+	MissionSetup setup;
+	setup.quota = 0;
+	setup.rounds = 5;
+	MissionSimulation sim;
+	sim.Reset(std::move(level), setup, GameMode::Solo);
+	sim.SetDirector(false);
+	(void)sim.AddPlayer(1, "robot");
+	sim.BeginMission();
+	Run(sim, 0.4f);
+	const net::MissionState &m = sim.Mission();
+	REQUIRE(m.totalObjects >= 20u);
+	CHECK_EQ(m.rounds, uint8_t(5));
+	const uint32_t firstTarget = m.roundTarget;
+	CHECK_GT(firstTarget, 0u);
+	const float firstLimit = m.timeLimitSeconds;
+	CHECK_GT(firstLimit, 1000.f);
+	ASSERT_TRUE(sim.StartPlatform(1));
+	CHECK(Until(sim, 6.f, [&] { return sim.Mission().round >= 2; }));
+	CHECK_EQ(sim.Mission().round, uint8_t(2));
+	CHECK_GT(sim.Mission().roundTarget, firstTarget);
+	CHECK_GT(sim.Mission().timeLimitSeconds, firstLimit); // le compte à rebours est réinitialisé
+	CHECK_NEAR(sim.Mission().timeLimitSeconds - sim.Mission().elapsedSeconds, firstLimit, 8.f);
+	// Exploration : on parcourt les deux pièces pour dépasser 40 %.
+	sim.Teleport(1, {-3.f, 0.f, 3.f});
+	Run(sim, 0.4f);
+	sim.Teleport(1, {3.f, 0.f, -3.f});
+	Run(sim, 0.4f);
+	sim.Teleport(1, {-3.f, 0.f, -3.f});
+	Run(sim, 0.4f);
+	CHECK_GE(sim.Mission().explored, uint8_t(40));
+	// La collecte réussie suivante délivre le détecteur d'objets.
+	CHECK(Until(sim, 12.f, [&] { return sim.Mission().round >= 3 || sim.Mission().phase != net::kPhaseDeployed; }));
+	CHECK_EQ(sim.Mission().radar, uint8_t(1));
+	const std::vector<SimEvent> events = sim.TakeEvents();
+	bool roundEvent = false, radarEvent = false;
+	for (const SimEvent &e : events) {
+		roundEvent = roundEvent || e.type == SimEvent::Type::RoundComplete;
+		radarEvent = radarEvent || e.type == SimEvent::Type::RadarFound;
+	}
+	CHECK(roundEvent);
+	CHECK(radarEvent);
+}
+
+TEST(SaveGame, SoloAndServerSavesRoundTrip) {
+	MissionSetup setup;
+	setup.map = MapId::Offices;
+	setup.mapSize = MapSize::Small;
+	setup.rounds = 5;
+	setup.campaignLevel = 3;
+	setup.seed = 4242;
+	MissionSimulation sim;
+	sim.Reset(setup, GameMode::Solo);
+	sim.SetDirector(false);
+	(void)sim.AddPlayer(1, "robot");
+	sim.BeginMission();
+	sim.Teleport(1, {-2.f, 0.f, 0.f});
+	Run(sim, 0.5f);
+	const MissionSetup savedSetup = sim.Setup();
+	const FVector3 savedFeet = sim.Player(1)->feet;
+	const net::MissionState before = sim.Mission();
+	const std::filesystem::path path = std::filesystem::temp_directory_path() / "mute_save_test.mute";
+	REQUIRE(SaveMission(sim, path.string(), false));
+	REQUIRE(SaveExists(path.string()));
+	SavedGameData data;
+	REQUIRE(ReadSave(path.string(), data));
+	CHECK(!data.info.multiplayer);
+	CHECK(data.info.setup.map == MapId::Offices);
+	CHECK_EQ(data.info.setup.campaignLevel, uint8_t(3));
+	CHECK_EQ(data.info.rounds, before.rounds);
+	CHECK_EQ(data.info.round, before.round);
+	CHECK_EQ(data.info.totalObjects, before.totalObjects);
+	CHECK_EQ(data.info.requiredObjects, before.requiredObjects);
+
+	MissionSimulation loaded;
+	REQUIRE(LoadMission(loaded, path.string(), GameMode::Solo, 1));
+	CHECK(loaded.Mission().phase == before.phase);
+	CHECK_EQ(loaded.Mission().map, before.map);
+	CHECK_EQ(loaded.Mission().seed, before.seed);
+	CHECK_EQ(loaded.Mission().rounds, before.rounds);
+	CHECK_EQ(loaded.Mission().round, before.round);
+	CHECK_EQ(loaded.Mission().totalObjects, before.totalObjects);
+	CHECK_EQ(loaded.Mission().requiredObjects, before.requiredObjects);
+	CHECK_EQ(loaded.Mission().quota, before.quota);
+	CHECK_EQ(loaded.Mission().campaignLevel, before.campaignLevel);
+	CHECK_EQ(loaded.Mission().lunarPhase, before.lunarPhase);
+	CHECK_NEAR(loaded.Mission().elapsedSeconds, before.elapsedSeconds, 1.f);
+	REQUIRE(loaded.Player(1).has_value());
+	CHECK(loaded.Player(1)->feet.Distance(savedFeet) < 0.3f);
+	CHECK_EQ(loaded.Level().props.size(), sim.Level().props.size());
+
+	// Session multijoueur : le drapeau serveur est conservé.
+	REQUIRE(SaveMission(sim, path.string(), true));
+	REQUIRE(ReadSave(path.string(), data));
+	CHECK(data.info.multiplayer);
+	// Fichier altéré : refusé sans plantage.
+	{
+		std::ofstream in(path, std::ios::binary | std::ios::trunc);
+		in << "MUTESAVE\x02garbage";
+	}
+	CHECK(!ReadSave(path.string(), data));
+	std::error_code ec;
+	std::filesystem::remove(path, ec);
+}
+
+TEST(MissionRounds, EveryCampaignMapMeetsTwentyObjectsPerRound) {
+	for (int m = 1; m < int(MapId::Count); ++m) {
+		MissionSetup setup;
+		setup.map = MapId(m);
+		setup.mapSize = MapSize::Small;
+		setup.rounds = 5;
+		setup.seed = uint32_t(700 + m);
+		MissionSimulation sim;
+		sim.Reset(setup, GameMode::Solo);
+		const net::MissionState &st = sim.Mission();
+		CHECK_EQ(st.rounds, uint8_t(5));
+		CHECK_EQ(st.round, uint8_t(1));
+		CHECK_GE(st.totalObjects, uint32_t(st.rounds) * 20u); // cible : 20 objets par manche
+		CHECK_EQ(st.requiredObjects, uint32_t((st.totalObjects * 4 + 4) / 5));
+		CHECK_GT(st.roundTarget, 0u);
+		CHECK_LE(st.roundTarget, st.requiredObjects);
+		CHECK_GT(st.quota, 0u);
+		CHECK_GE(sim.ExtractionPointCount(), size_t(1));
+	}
 }
 

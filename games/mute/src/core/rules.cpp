@@ -57,7 +57,7 @@ constexpr float kDeaf = 1000.f; ///< seuil d'une créature sourde (dB)
 
 // Vitesse, ouïe, lumière, vue, réactivité, coups, voix | départ, plus, chasse, sursis, intervalle, rôde, calme, répit, fouille, quota, minutes, secours, abri | robot, chariot (kg), outils de rechange
 constexpr std::array<float, kRules> kCalm = {0.8f, 0.5f, 0.6f, 0.65f, 0.6f, 0.6f, 0.7f, 1, 2, 1, 60, 150, 0.f, 120, 45, 0.1f, 0.25f, 22, 2, 1, 40, 150, 3};
-constexpr std::array<float, kRules> kStandard = {0.9f, 0.75f, 0.8f, 0.85f, 0.8f, 0.8f, 0.9f, 1, 3, 1, 45, 105, 0.05f, 75, 35, 0.2f, 0.32f, 19, 1, 1, 40, 150, 2};
+constexpr std::array<float, kRules> kStandard = {0.9f, 0.75f, 0.8f, 0.85f, 0.8f, 0.8f, 0.9f, 1, 3, 1, 45, 105, 0.05f, 75, 35, 0.2f, 0.32f, 20, 1, 1, 40, 150, 2};
 constexpr std::array<float, kRules> kHard = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 2, 5, 2, 25, 75, 0.15f, 45, 25, 0.4f, 0.38f, 17, 1, 1, 40, 150, 1};
 constexpr std::array<float, kRules> kNightmare = {1.1f, 1.25f, 1.2f, 1.15f, 1.3f, 1.15f, 1.15f, 3, 6, 2, 10, 55, 0.3f, 35, 15, 0.6f, 0.42f, 16, 0, 1, 40, 150, 0};
 
@@ -155,6 +155,32 @@ void Rules::Snap() noexcept {
 const Rules &RulesOf(Difficulty difficulty) noexcept {
 	static const std::array<Rules, size_t(Difficulty::Count)> kAll = {Make(kCalm, 60.f), Make(kStandard, 50.f), Make(kHard, 45.f), Make(kNightmare, 40.f), Make(kStandard, 50.f)};
 	return kAll[std::min(size_t(difficulty), kAll.size() - 1)];
+}
+
+void Rules::Campaign(uint8_t campaignLevel, uint8_t lunarPhase) noexcept {
+	if (campaignLevel == 0 && lunarPhase == 0)
+		return;
+	const float level = std::min(float(campaignLevel), 20.f);
+	// Pression économique : la part de valeur à extraire monte avec les paliers.
+	(*this)[Rule::Quota] = std::min(0.80f, (*this)[Rule::Quota] * (1.f + 0.012f * level));
+	// Menaces : réactivité et dégâts croissent, davantage de poursuites simultanées.
+	(*this)[Rule::Damage] = std::min(2.f, (*this)[Rule::Damage] * (1.f + 0.025f * level));
+	(*this)[Rule::Reaction] = std::min(2.f, (*this)[Rule::Reaction] * (1.f + 0.02f * level));
+	(*this)[Rule::Speed] = std::min(2.f, (*this)[Rule::Speed] * (1.f + 0.012f * level));
+	(*this)[Rule::Hunters] = std::min(6.f, (*this)[Rule::Hunters] + std::floor((level + 1.f) / 3.f));
+	(*this)[Rule::Most] = std::min(10.f, (*this)[Rule::Most] + std::floor((level + 2.f) / 4.f));
+	(*this)[Rule::Start] = std::min(6.f, (*this)[Rule::Start] + std::floor(level / 4.f));
+	(*this)[Rule::Interval] = std::max(20.f, (*this)[Rule::Interval] * (1.f - 0.018f * level));
+	(*this)[Rule::Rest] = std::max(5.f, (*this)[Rule::Rest] * (1.f - 0.02f * level));
+	(*this)[Rule::Quiet] = std::max(20.f, (*this)[Rule::Quiet] * (1.f - 0.015f * level));
+	(*this)[Rule::CartLoad] = std::max(30.f, (*this)[Rule::CartLoad] * (1.f - 0.01f * level));
+	if (lunarPhase == 4) {
+		(*this)[Rule::Damage] = std::min(2.f, (*this)[Rule::Damage] * 1.06f);
+		(*this)[Rule::Reaction] = std::min(2.f, (*this)[Rule::Reaction] * 1.05f);
+	} else if (lunarPhase == 0 && campaignLevel > 0) {
+		(*this)[Rule::Damage] = std::max(0.f, (*this)[Rule::Damage] * 0.97f);
+	}
+	Snap();
 }
 
 std::string CleanModeName(std::string_view text) {

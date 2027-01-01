@@ -80,8 +80,8 @@ l’ancienne action).
 - Un accord explicite (`Maj+T`, `Ctrl+T`) est prioritaire sur une liaison simple de la même
   touche (`T`), pour que `T` / `Maj+T` / `Ctrl+T` ne se déclenchent pas ensemble.
 - `T` garde son double rôle contextuel : il tourne l'objet tenu ou visé (`RotateY`) ; sur un
-  meuble ou une boîte à outils classique, il déclenche `Grab`/la boîte. Les deux actions peuvent
-  être séparées dans le menu.
+  meuble, une boîte à outils classique ou dans une cabine téléphonique, il déclenche `Grab`
+  (saisir, boîte, appeler/répondre/raccrocher). Les deux actions peuvent être séparées dans le menu.
 
 ## Manette en jeu
 

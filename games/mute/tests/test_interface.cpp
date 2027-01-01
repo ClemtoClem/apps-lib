@@ -360,7 +360,7 @@ TEST(Interface, HudFitsToolsAndMachines) {
 				for (const ItemKind kind : level.systems[i].tools)
 					CHECK(sim.GiveTool(1, kind) != 0);
 				atSystem(i);
-				PlayerSimInput work = Look(Eye(sim, 1), level.props[size_t(level.systems[i].prop)].position + FVector3{0.f, 1.f, 0.f}, 0.f, net::kInputInteract);
+				PlayerSimInput work = Look(Eye(sim, 1), level.props[size_t(level.systems[i].prop)].position + FVector3{0.f, 1.f, 0.f}, 0.f, net::kInputInteract | net::kInputSlotSelect);
 				sim.SetPlayerInput(1, work);
 				Run(sim, 1.f);
 			} else if (what == "unpowered") {
@@ -392,6 +392,7 @@ TEST(Interface, HudFitsToolsAndMachines) {
 				stand(sim.Item(box->id)->center, open);
 			} else if (what == "tool") {
 				const uint16_t id = sim.GiveTool(1, ItemKind::Screwdriver, 40.f);
+				SelectSlot(sim, 1, 0);
 				stand(open, open + FVector3{0.f, 0.f, 1.f});
 				PlayerSimInput drop = Look(Eye(sim, 1), open, 0.f, net::kInputLetGo);
 				sim.SetPlayerInput(1, drop);
@@ -399,6 +400,7 @@ TEST(Interface, HudFitsToolsAndMachines) {
 				stand(sim.Item(id)->center, open + FVector3{0.f, 0.f, 1.f});
 			} else {
 				CHECK(sim.GiveTool(1, ItemKind::ValveKey) != 0);
+				SelectSlot(sim, 1, 0);
 				sim.Teleport(2, open + FVector3{0.f, 0.f, -1.1f});
 				stand(open + FVector3{0.f, 1.2f, -1.1f}, open);
 			}

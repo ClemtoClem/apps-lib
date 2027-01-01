@@ -1,0 +1,180 @@
+{
+  "pristine_book_chance": 0.35,
+  "contexts": {
+    "desk_drawer": {
+      "cassette": 3,
+      "dvd_bundle": 2,
+      "storage_disk": 2,
+      "screwdriver": 1.5,
+      "wrench": 1,
+      "wire": 1.5,
+      "fuse": 1,
+      "paper": 4,
+      "book_damaged": 1.5,
+      "antique_key": 0.9,
+      "pocket_watch": 0.3,
+      "brass_compass": 0.3,
+      "war_medal": 0.3,
+      "vintage_camera": 0.3,
+      "game_cartridge": 0.3,
+      "vhs_tape": 0.3,
+      "film_reel": 0.3,
+      "porcelain_doll": 0.3,
+      "alchemist_flask": 0.3
+    },
+    "office_cabinet": {
+      "storage_disk": 3,
+      "dvd_player": 2,
+      "tv_box": 3,
+      "dvd_bundle": 2,
+      "cassette": 2,
+      "book_damaged": 4,
+      "book_pristine": 2,
+      "screwdriver": 0.8,
+      "trophy": 0.8,
+      "fossil": 0.7,
+      "teapot": 0.7,
+      "lantern": 0.6,
+      "wine_bottle": 0.7,
+      "antique_key": 0.5,
+      "marble_bust": 0.35,
+      "vintage_camera": 0.35,
+      "oil_lamp": 0.35,
+      "pocket_watch": 0.35,
+      "silver_candelabra": 0.35,
+      "ship_model": 0.35,
+      "vinyl_record": 0.35,
+      "game_cartridge": 0.35,
+      "vhs_tape": 0.35,
+      "typewriter": 0.35,
+      "sewing_machine": 0.35,
+      "porcelain_doll": 0.35,
+      "alchemist_flask": 0.35,
+      "brass_compass": 0.35,
+      "war_medal": 0.35,
+      "ceramic_mask": 0.35,
+      "film_reel": 0.35,
+      "silver_cutlery": 0.35,
+      "chess_set": 0.35,
+      "spyglass": 0.35
+    },
+    "bookshelf": {
+      "book_damaged": 9,
+      "book_pristine": 4,
+      "cassette": 0.8,
+      "storage_disk": 0.5,
+      "typewriter": 0.4,
+      "ship_model": 0.4,
+      "vintage_camera": 0.4
+    },
+    "tv_stand": {
+      "tv_box": 4,
+      "dvd_player": 3,
+      "cassette": 4,
+      "dvd_bundle": 5,
+      "paper": 0.5,
+      "vinyl_record": 0.35,
+      "vhs_tape": 0.35,
+      "game_cartridge": 0.35,
+      "film_reel": 0.35
+    },
+    "meeting_table": {
+      "corded_phone": 1,
+      "paper": 5,
+      "cassette": 1,
+      "dvd_bundle": 1,
+      "teapot": 0.6,
+      "typewriter": 0.22,
+      "vintage_camera": 0.22,
+      "silver_candelabra": 0.22,
+      "chess_set": 0.22
+    },
+    "nightstand": {
+      "book_pristine": 2,
+      "book_damaged": 2,
+      "cassette": 2,
+      "dvd_bundle": 1,
+      "clock": 1,
+      "jewels": 0.5,
+      "antique_key": 0.8,
+      "pocket_watch": 0.3,
+      "porcelain_doll": 0.3,
+      "brass_compass": 0.3,
+      "oil_lamp": 0.3,
+      "war_medal": 0.3
+    },
+    "general": {
+      "cassette": 2,
+      "dvd_bundle": 2,
+      "paper": 2,
+      "book_damaged": 2,
+      "rubber_duck": 1,
+      "clock": 1,
+      "antique_key": 0.8,
+      "trophy": 0.5,
+      "lantern": 0.8,
+      "wine_bottle": 0.8,
+      "fossil": 0.5,
+      "teapot": 0.6
+    }
+  },
+  "zones": {
+    "cell": {
+      "nightstand": {
+        "antique_key": 1.5,
+        "teapot": 1.3
+      },
+      "desk_drawer": {
+        "antique_key": 1.4
+      }
+    },
+    "ward": {
+      "nightstand": {
+        "antique_key": 1.3,
+        "teapot": 1.2
+      },
+      "office_cabinet": {
+        "trophy": 1.3
+      }
+    },
+    "morgue": {
+      "office_cabinet": {
+        "fossil": 1.7,
+        "trophy": 1.4
+      },
+      "desk_drawer": {
+        "fossil": 1.2
+      }
+    },
+    "office": {
+      "office_cabinet": {
+        "trophy": 1.5,
+        "fossil": 1.3
+      },
+      "desk_drawer": {
+        "antique_key": 1.2
+      }
+    },
+    "lab": {
+      "office_cabinet": {
+        "fossil": 1.8
+      },
+      "desk_drawer": {
+        "antique_key": 1.1
+      }
+    },
+    "archive": {
+      "desk_drawer": {
+        "antique_key": 1.3
+      },
+      "bookshelf": {
+        "book_pristine": 1.3
+      }
+    },
+    "bathroom": {
+      "office_cabinet": {
+        "lantern": 1.4
+      }
+    }
+  }
+}

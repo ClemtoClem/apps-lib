@@ -23,10 +23,11 @@
  * Vente : seul ce qui se trouve sur la plateforme du camion, au sol ou dans le chariot qu'on y a
  * garé, est récupéré, et seulement quand on presse le bouton de son pupitre.
  *
- * Outils : quatre par robot, dont un en main (`PlayerSimInput::slot`). Bousculé, il risque d'en faire
- * tomber un. Une boîte à outils en contient jusqu'à `kToolboxSlots`, et pèse d'autant plus lourd.
- * Réparer une installation (`LevelData::systems`) demande deux outils : l'un en main, l'autre sur soi
- * ou sur un coéquipier tout proche.
+ * Outils : quatre par robot, répartis entre l'outil en main et les emplacements 1 à 4 ; les touches
+ * 1 à 4 échangent l'outil en main avec l'emplacement choisi. Bousculé, il risque d'en faire tomber
+ * un. Une boîte à outils en contient jusqu'à `kToolboxSlots`, et pèse d'autant plus lourd. Réparer
+ * une installation (`LevelData::systems`) demande deux outils : l'un en main, l'autre rangé ou sur
+ * un coéquipier tout proche.
  */
 #include <array>
 #include <cstdint>
@@ -54,7 +55,7 @@ struct PlayerSimInput {
 	float yaw = 0.f;
 	float pitch = 0.f;
 	uint16_t flags = 0; ///< `net::InputFlags`
-	uint8_t slot = 0;	///< outil en main, 0 … `kToolSlots` − 1
+	uint8_t slot = 0;	///< emplacement 1 à 4 à sélectionner, 0 … `kToolSlots` − 1
 	[[nodiscard]] bool Has(uint16_t f) const noexcept { return (flags & f) != 0; }
 };
 
@@ -100,6 +101,16 @@ struct SimEvent {
 		WheelchairLoad,	///< objet posé sur la chaise roulante ; `subject` : objet
 		WheelchairRefused, ///< `detail` : 0 forme incompatible, 1 trop lourd
 		WheelchairTipped, ///< la chaise a basculé dans une pente ou un escalier
+		FireAlarm,		///< bouton piège pressé : alarme incendie et sprinklers
+		FireAlarmEnd,	///< l'alarme s'éteint après ses trois minutes
+		PhoneCall,		///< un appel part d'une cabine ; `subject` : cabine, `value` : cabine appelée
+		PhoneRing,		///< une cabine sonne ; `subject` : cabine
+		PhoneAnswer,	///< le correspondant décroche ; `subject` : cabine
+		PhoneBusy,		///< pas de cabine libre à appeler
+		FleshBurst,		///< une tête de la masse de chair éclate
+		RoundComplete,	///< manche réussie : compte à rebours réinitialisé
+		RadarFound,		///< détecteur d'objets obtenu après 40 % d'exploration
+		ExtractionPoint,	///< extraction sur un point secondaire ; `subject` : objets, `kind` : rang, `value` : valeur
 		Count,
 	};
 	Type type = Type::Impact;
@@ -149,8 +160,9 @@ struct PlayerView {
 	FVector3 lookout{};		  ///< d'où il voit : ses yeux, ou les fentes de sa cachette
 	uint32_t carriedValue = 0, collectedValue = 0;
 	float voiceDb = -120.f;
-	std::array<ToolView, kToolSlots> tools{};
-	uint8_t slot = 0; ///< outil en main
+	std::array<ToolView, kToolSlots> tools{}; ///< outils rangés dans les emplacements 1 à 4
+	ToolView hand{}; ///< outil en main
+	uint8_t slot = 0; ///< dernier emplacement sélectionné
 };
 
 struct ItemView {
@@ -169,6 +181,7 @@ struct ItemView {
 	bool powered = false;		  ///< appareil allumé
 	bool handsetOff = false;	  ///< combiné filaire décroché
 	int socket = -1;			  ///< meuble porteur d'un emplacement (TV, téléphone)
+	float chestOpen = 0.f;		  ///< caisse à outils : couvercle ouvert (0 … 1)
 };
 
 struct CartSlotView {
@@ -200,6 +213,7 @@ struct MonsterView {
 	float stateTime = 0.f;
 	uint16_t target = 0;
 	float awareness = 0.f;
+	uint8_t heads = 0; ///< masse de chair : têtes encore attachées (0..6)
 };
 
 struct DoorView {
@@ -255,6 +269,32 @@ struct LiftView {
 	bool down = false;				 ///< arrêté en bas, ou en route vers le bas
 };
 
+/// État d'une cabine téléphonique.
+enum class PhoneState : uint8_t { Idle, Calling, Ringing, Connected };
+
+struct PhoneBoothView {
+	uint16_t prop = 0;
+	int room = -1;
+	FVector3 position{};
+	PhoneState state = PhoneState::Idle;
+	uint16_t peer = 0xffff;
+	float timer = 0.f;
+	bool occupied = false; ///< un robot est dans la cabine
+	bool doorOpen = false;
+};
+
+/// Alarme incendie déclenchée par le bouton piège de l'université.
+struct FireAlarmView {
+	bool active = false;
+	bool sprinklers = false;
+	FVector3 position{};
+	float duration = 180.f; ///< trois minutes
+	float elapsed = 0.f;
+	float remaining = 0.f;
+	float volume = 0.f;	  ///< 0 … 1 : volume du bruiteur, qui s'atténue
+	float distortion = 0.f; ///< 0 … 1 : déformation croissante du son (buzzer 555)
+};
+
 /// Plateforme de récupération du camion.
 struct PlatformView {
 	FVector3 center{}, half{};
@@ -277,11 +317,12 @@ struct WheelchairView {
 
 /// Ce que vise un robot, et ce que ferait la commande d'interaction.
 struct Aim {
-	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop, System, Lift, Button, Partner };
+	enum class Kind : uint8_t { None, Item, Door, Rubble, Teammate, Cart, Container, Nook, Prop, System, Lift, Button, Partner, FireAlarm };
 	Kind kind = Kind::None;
 	uint16_t id = 0; ///< pour le chariot : `kCartHandle` ou `kCartBed` ; pour un meuble : le rang du compartiment ; pour une installation : le sien ; pour le monte-charge : le boîtier
 	float distance = 0.f;
 	int prop = -1;	 ///< meuble déplaçable à portée de main, quoi que vise l'autre commande
+	bool interior = false; ///< compartiment : le pointeur vise l'intérieur (et non la porte/le tiroir)
 };
 inline constexpr uint16_t kCartHandle = 0, kCartBed = 1;
 
@@ -299,6 +340,8 @@ struct HudState {
 	float extractionDistance = 0.f, extractionAngle = 0.f;
 	int extractionStoreys = 0;	///< étages à descendre (> 0) ou à monter
 	bool inExtraction = false;
+	bool radar = false; ///< détecteur d'objets obtenu
+	float radarDistance = 0.f, radarAngle = 0.f; ///< vers l'objet le plus proche
 	Aim aim;
 	ItemKind aimKind = ItemKind::Vase;
 	float aimIntegrity = 100.f;
@@ -335,14 +378,17 @@ struct HudState {
 	bool downed = false, crouching = false, hidden = false, lamp = false;
 	int spares = 0;				///< redémarrages de secours restants (en solo)
 	float reboot = 0.f;			///< compte à rebours du redémarrage (s)
-	std::array<ToolView, kToolSlots> tools{};
-	uint8_t slot = 0;			///< outil en main
+	std::array<ToolView, kToolSlots> tools{}; ///< outils rangés dans les emplacements 1 à 4
+	ToolView hand{}; ///< outil en main
+	uint8_t slot = 0;			///< dernier emplacement sélectionné
 	int boxTools = -1;			///< outils dans la boîte tenue ou visée, −1 : aucune boîte
 	bool chestOpen = false;		///< la caisse à outils portative est ouverte (menu)
 	uint16_t chestBox = 0;		///< caisse ouverte
 	std::array<ToolView, kToolChestSlots> chestTools{}; ///< contenu de la caisse ouverte
 	int chestCount = 0;
 	bool aimCabinet = false;	///< l'armoire à outils visée expose ses emplacements
+	bool aimInterior = false; ///< le pointeur vise l'intérieur d'un compartiment (pas sa porte)
+	int aimCompartment = -1; ///< rang du compartiment visé dans le meuble
 	std::array<ToolView, 4> cabinetTools{}; ///< outils rangés dans l'armoire visée
 	int cabinetUsed = 0;		///< emplacements occupés
 	bool aimWheelchair = false;
@@ -367,6 +413,16 @@ struct HudState {
 	int pendingCount = 0;		///< objets sur la plateforme, prêts à être récupérés
 	uint32_t pendingValue = 0;
 	bool platformBusy = false;
+	bool fireAlarm = false;
+	bool sprinklers = false;
+	float fireAlarmRemaining = 0.f;
+	float fireAlarmVolume = 0.f;
+	float fireAlarmDistortion = 0.f;
+	bool inPhoneBooth = false;
+	PhoneState phoneState = PhoneState::Idle;
+	uint16_t phoneBooth = 0;
+	uint16_t phonePeer = 0xffff;
+	bool phoneConnected = false;
 	RoomKind room = RoomKind::Bay;
 	int standing = 0;			///< robots debout
 };
@@ -374,13 +430,31 @@ struct HudState {
 /// Paramètres d'une mission ; tout le reste s'en déduit, sur l'hôte comme sur les clients.
 struct MissionSetup {
 	MapId map = MapId::Facility;
+	MapSize mapSize = MapSize::Small;
 	Difficulty difficulty = Difficulty::Standard;
 	uint32_t seed = 1337;
 	uint32_t quota = 0;			///< 0 : calculé d'après le lieu, la difficulté et l'effectif
-	float timeLimit = 0.f;		///< 0 : celle de la difficulté
+	float timeLimit = 0.f;		///< 0 : celle de la difficulté et de la taille
+	uint8_t rounds = 0;			///< 0 : automatique (5 petite, 8 moyenne, 12 grande) ; sinon borné à 5 … 20
+	uint8_t campaignLevel = 0;	///< paliers de campagne déjà accomplis : étend cartes, quotas et menaces
 	CustomMode custom{};		///< règles et nom, pour `Difficulty::Custom` seulement
 	[[nodiscard]] const Rules &ActiveRules() const noexcept { return difficulty == Difficulty::Custom ? custom.rules : RulesOf(difficulty); }
 };
+
+/// Nombre de manches effectif (5 … 20) ; 0 en configuration choisit selon la taille de carte.
+[[nodiscard]] int MissionRounds(const MissionSetup &setup) noexcept;
+/// Règles effectives d'une mission, progression de campagne comprise.
+[[nodiscard]] Rules MissionRules(const MissionSetup &setup) noexcept;
+/// Phase lunaire (0 … 7) d'un palier de campagne.
+[[nodiscard]] uint8_t LunarPhaseFor(uint8_t campaignLevel) noexcept;
+/// Identifiant stable de la phase lunaire (`new_moon`, `full_moon`, …).
+[[nodiscard]] const char *LunarPhaseName(uint8_t phase) noexcept;
+/// Multiplicateur de quota économique selon la progression (1 au palier 0).
+[[nodiscard]] float CampaignEconomicFactor(uint8_t campaignLevel) noexcept;
+
+/// Durée d'une mission en secondes : 20/40/80 min selon la taille en mode normal, plus
+/// 5/10/20 min en solo en mode normal ; les autres difficultés suivent leurs règles.
+[[nodiscard]] float MissionDurationSeconds(const MissionSetup &setup, int players = 1) noexcept;
 
 class MissionSimulation {
 public:
@@ -427,6 +501,8 @@ public:
 	/// Client : `localPlayer` est prédit localement, seulement corrigé par l'hôte.
 	void ApplySnapshot(const net::GameSnapshot &snapshot, uint16_t localPlayer);
 	void ApplyMission(const net::MissionState &mission);
+	/// Reprise d'une sauvegarde : applique l'instantané et rétablit une simulation autoritaire.
+	void RestoreSnapshot(const net::GameSnapshot &snapshot, uint16_t localPlayer);
 	/// Client : retient où se trouvait son robot en envoyant l'entrée `sequence`.
 	void RememberInput(uint16_t localPlayer, uint32_t sequence);
 
@@ -464,6 +540,9 @@ public:
 	/// Altitude de l'eau du sous-sol noyé ; rien s'il n'y en a pas, ou plus.
 	[[nodiscard]] std::optional<float> WaterLevel() const;
 	[[nodiscard]] PlatformView Platform() const;
+	/// Point d'extraction (0 : camion ; 1 … : points secondaires des grandes cartes).
+	[[nodiscard]] PlatformView ExtractionPoint(size_t index) const;
+	[[nodiscard]] size_t ExtractionPointCount() const noexcept;
 	/// Outils d'une boîte.
 	[[nodiscard]] std::vector<ToolView> ToolsIn(uint16_t boxId) const;
 	/// Outils rangés dans les emplacements d'une armoire à outils.
@@ -473,8 +552,8 @@ public:
 	void CloseChest(uint16_t playerId);
 	bool ChestTake(uint16_t playerId, uint16_t boxId, uint16_t toolId);
 	bool ChestDeposit(uint16_t playerId, uint16_t boxId);
-	/// Repose l'outil sélectionné dans le premier emplacement libre de l'armoire.
-	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop);
+	/// Repose l'outil en main dans l'armoire : compartiment ciblé, ou premier emplacement libre.
+	bool StoreToolInCabinet(uint16_t playerId, uint16_t prop, int compartment = -1);
 	/// Tourne l'objet tenu ou visé (axe 0 X, 1 Y, 2 Z) ; degrés signés.
 	bool RotateObject(uint16_t playerId, int axis, float degrees);
 	/// Déchire un livre abîmé en papier.
@@ -488,6 +567,19 @@ public:
 	/// Scénario : pose un objet du niveau sur la chaise, sans joueur.
 	bool LoadWheelchair(uint16_t prop, uint16_t itemId);
 	[[nodiscard]] std::optional<WheelchairView> Wheelchair(uint16_t prop) const;
+	/// Cabines téléphoniques des grandes cartes : état, appel, réponse, raccrochage.
+	[[nodiscard]] std::vector<PhoneBoothView> PhoneBooths() const;
+	[[nodiscard]] std::optional<PhoneBoothView> PhoneBooth(uint16_t prop) const;
+	/// Depuis l'intérieur d'une cabine : appeler la suivante (ou `targetProp`), répondre, raccrocher.
+	bool UsePhoneBooth(uint16_t playerId, uint16_t targetProp = 0xffff);
+	bool CallPhoneBooth(uint16_t playerId, uint16_t boothProp, uint16_t targetProp = 0xffff);
+	bool HangupPhoneBooth(uint16_t playerId);
+	[[nodiscard]] bool OnPhone(uint16_t playerId) const noexcept;
+	/// Robot à l'autre bout du combiné, 0 si la ligne n'est pas ouverte.
+	[[nodiscard]] uint16_t PhonePartner(uint16_t playerId) const noexcept;
+	/// Alarme incendie : bouton piège de l'université (trois minutes, sprinklers, son déformé).
+	bool TriggerFireAlarm(uint16_t playerId = 0);
+	[[nodiscard]] FireAlarmView FireAlarm() const;
 	[[nodiscard]] HudState Hud(uint16_t playerId) const;
 	[[nodiscard]] bool MissionActive() const noexcept;
 	[[nodiscard]] bool MissionEnded() const noexcept;
@@ -512,7 +604,7 @@ public:
 	/// Répare l'installation, sans outil.
 	bool FinishRepair(size_t system);
 	/// Presse le bouton de la plateforme.
-	bool StartPlatform(uint16_t playerId = 0);
+	bool StartPlatform(uint16_t playerId = 0, size_t point = 0);
 	/// Coup porté à un robot, comme par une créature.
 	void Strike(uint16_t playerId, float damage);
 	/// Distance libre dans une direction unitaire, `most` au plus : jusqu'au premier mur ou meuble,

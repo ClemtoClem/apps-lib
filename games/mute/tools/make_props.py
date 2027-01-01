@@ -1138,6 +1138,392 @@ def _(m):
                 m.plate([(0, -s), (s * 0.75, -s * 0.2), (s * 0.45, s * 0.6), (0, s), (-s * 0.45, s * 0.6), (-s * 0.75, -s * 0.2)], 0.004)
 
 
+@prop("phone_booth", 17)
+def _(m):
+    # Cabine téléphonique : caisson vitré, toit bombé, porte battante sur charnière gauche.
+    m.mat("PaintRed")
+    for x in (-0.55, 0.55):
+        m.box((x, 1.12, -0.02), (0.05, 2.22, 1.08), 0.012)
+    m.box((0, 0.04, -0.02), (1.12, 0.08, 1.1), 0.02)
+    m.box((0, 2.28, -0.02), (1.16, 0.14, 1.16), 0.05)
+    m.box((0, 1.14, -0.53), (1.06, 2.1, 0.05), 0.01)
+    m.mat("PaintWhite")
+    m.box((0, 2.13, 0.54), (1.02, 0.24, 0.04), 0.008)
+    m.mat("Plastic").box((0, 1.12, -0.48), (0.46, 0.64, 0.12), 0.02)
+    m.mat("Brass").box((0, 1.24, -0.405), (0.28, 0.23, 0.015), 0.006)
+    m.mat("DarkSteel").cylinder((0.17, 1.1, -0.4), (0.17, 1.1, -0.33), 0.035, n=10).tube([(0.03, 1.29, -0.4), (-0.2, 1.36, -0.39), (-0.25, 1.05, -0.38)], 0.016, 6)
+    m.mat("Steel").box((0, 2.17, 0.565), (0.38, 0.08, 0.012), 0.003)
+    m.mat("Glass").box((0, 2.17, 0.558), (0.3, 0.045, 0.006))
+    m.part("door_l_0", pivot=(-0.5, 1.12, 0.575))
+    m.mat("PaintRed").box((0.0, 1.12, 0.575), (0.98, 2.03, 0.04), 0.008)
+    m.mat("Glass").box((0.0, 1.58, 0.581), (0.7, 0.88, 0.02), 0.004)
+    m.mat("DarkSteel").box((0.0, 0.52, 0.581), (0.78, 0.48, 0.02), 0.004)
+    m.mat("Steel").cylinder((0.36, 1.02, 0.61), (0.36, 1.02, 0.65), 0.025, n=8)
+    m.part("")
+
+
+@prop("street_lamp", 18)
+def _(m):
+    # Lampadaire extérieur : mât fin, crosse et lanterne chaude.
+    m.mat("DarkSteel")
+    m.lathe([(0.13, 0), (0.12, 0.08), (0.07, 0.18), (0.055, 1.2), (0.05, 3.9)], 12)
+    m.tube([(0, 4.02, 0), (0.02, 4.28, 0), (0.32, 4.36, 0), (0.54, 4.28, 0)], [0.05, 0.045, 0.04, 0.035], 8)
+    m.mat("PaintGrey").box((0.56, 4.18, 0), (0.34, 0.12, 0.24), 0.025)
+    m.mat("LedAmber").box((0.56, 4.11, 0), (0.25, 0.04, 0.17), 0.012)
+    m.mat("Steel").box((0, 0.12, 0), (0.22, 0.08, 0.22), 0.02)
+
+
+@prop("chandelier", 19)
+def _(m):
+    # Lustre en fer forgé et laiton vieilli, bougies et pendeloques de cristal.
+    m.mat("IronWorn")
+    m.cylinder((0, 0.78, 0), (0, 1.12, 0), 0.018, n=8)
+    for k in range(5):
+        y = 0.82 + 0.058 * k
+        with m.at((0, y, 0), ry=90 if k % 2 else 0):
+            m.lathe([(0.045, -0.01), (0.05, 0.0), (0.045, 0.01)], 10)
+    m.mat("BrassAged")
+    m.lathe([(0.03, 0.64), (0.12, 0.7), (0.16, 0.77), (0.1, 0.82), (0.045, 0.84)], 16)
+    m.mat("IronWorn").lathe([(0.04, 0.18), (0.08, 0.22), (0.09, 0.28), (0.05, 0.33), (0.0, 0.36)], 14)
+    m.mat("BrassAged").lathe([(0.0, 0.0), (0.035, 0.03), (0.045, 0.08), (0.025, 0.12), (0.0, 0.14)], 12, (0, 0.14, 0))
+    for i in range(6):
+        a = i * math.tau / 6
+        dx, dz = math.cos(a), math.sin(a)
+        # Bras courbe et bobèche.
+        m.mat("BrassAged").tube([(dx * 0.1, 0.62, dz * 0.1), (dx * 0.34, 0.54, dz * 0.34), (dx * 0.48, 0.58, dz * 0.48), (dx * 0.5, 0.68, dz * 0.5)],
+                                [0.018, 0.017, 0.014, 0.02], 8)
+        m.lathe([(0.035, 0.68), (0.075, 0.7), (0.07, 0.725), (0.03, 0.735)], 14, (dx * 0.5, 0, dz * 0.5))
+        m.mat("Wax").cylinder((dx * 0.5, 0.735, dz * 0.5), (dx * 0.5, 0.89, dz * 0.5), 0.021, n=9, bevel=0.004)
+        m.mat("CandleFlame").blob((dx * 0.5, 0.925, dz * 0.5), (0.018, 0.04, 0.018), 8, 5)
+        m.mat("BrassAged").tube([(dx * 0.5, 0.68, dz * 0.5), (dx * 0.53, 0.62, dz * 0.53), (dx * 0.5, 0.56, dz * 0.5)], 0.006, 5)
+        m.mat("Cyan").blob((dx * 0.5, 0.54, dz * 0.5), (0.018, 0.04, 0.018), 6, 4)
+        # Chaînette décorative entre les bras.
+        m.mat("IronWorn").tube([(dx * 0.36, 0.64, dz * 0.36), (dx * 0.25, 0.72, dz * 0.25)], 0.004, 5)
+
+
+@prop("rug", 20)
+def _(m):
+    # Tapis d'Orient usé : bordure, médaillon, franges et plis.
+    m.mat("TapestryBlue").box((0, 0.012, 0), (2.44, 0.018, 1.62), 0.006)
+    m.mat("TapestryGold").box((0, 0.024, 0.72), (2.28, 0.006, 0.12)).box((0, 0.024, -0.72), (2.28, 0.006, 0.12))
+    m.box((1.14, 0.024, 0), (0.12, 0.006, 1.36)).box((-1.14, 0.024, 0), (0.12, 0.006, 1.36))
+    m.mat("VelvetRed").box((0, 0.024, 0), (2.08, 0.005, 1.28))
+    with m.at((0, 0.028, 0), rx=-90):
+        m.mat("TapestryGold").plate([(0, 0.46), (0.36, 0), (0, -0.46), (-0.36, 0)], 0.012)
+        m.mat("VelvetGreen").plate([(0, 0.3), (0.23, 0), (0, -0.3), (-0.23, 0)], 0.014)
+        m.mat("BrassAged").plate([(0, 0.13), (0.1, 0), (0, -0.13), (-0.1, 0)], 0.016)
+    m.mat("TapestryGold")
+    for sx in (-1, 1):
+        for k in range(11):
+            z = -0.76 + 0.152 * k
+            sway = 0.025 * math.sin(k * 2.1 + sx)
+            m.tube([(sx * 1.22, 0.012, z), (sx * 1.29, 0.008, z + sway * 0.5), (sx * 1.34, 0.005, z + sway)], 0.009, 5)
+    m.mat("Wool")
+    for x, z, w, l in ((-0.6, 0.32, 0.5, 0.06), (0.45, -0.35, 0.75, 0.05), (0.8, 0.2, 0.35, 0.04)):
+        with m.at((x, 0.03, z), ry=8):
+            m.box((0, 0, 0), (w, 0.004, l), 0.002)
+
+
+@prop("candle_sconce", 21)
+def _(m):
+    # Applique murale en fer : platine, bras recourbé, bougie et coupelle.
+    m.mat("IronWorn")
+    m.box((0, 0.27, -0.055), (0.14, 0.34, 0.022), 0.012)
+    m.lathe([(0.01, -0.02), (0.035, 0.0), (0.035, 0.025), (0.012, 0.03)], 10, (0, 0.44, -0.035))
+    m.tube([(0, 0.22, -0.04), (0, 0.18, 0.06), (0.0, 0.24, 0.105), (0, 0.35, 0.11)], [0.012, 0.014, 0.012, 0.016], 7)
+    m.mat("BrassAged").lathe([(0.02, 0.32), (0.075, 0.34), (0.07, 0.355), (0.02, 0.365)], 14, (0, 0, 0.11))
+    m.mat("Wax").cylinder((0, 0.355, 0.11), (0, 0.5, 0.11), 0.022, n=10, bevel=0.004)
+    m.blob((0.016, 0.44, 0.122), (0.007, 0.03, 0.008), 6, 4)
+    m.mat("CandleFlame").blob((0, 0.535, 0.11), (0.02, 0.043, 0.02), 8, 5)
+    m.mat("IronWorn").tube([(0.0, 0.16, -0.045), (0.08, 0.1, 0.02), (0.1, 0.2, -0.02)], 0.006, 5)
+
+
+@prop("cobweb", 22)
+def _(m):
+    # Toile d'araignée : rayons et anneaux irréguliers dans un plan vertical.
+    m.mat("Linen")
+    c = (0, 0.44, 0.0)
+    for i in range(9):
+        a = -math.pi * 0.1 + i * math.pi * 1.2 / 8
+        r = 0.43 + 0.04 * math.sin(i * 1.7)
+        ex, ey = c[0] + r * math.cos(a), c[1] + r * math.sin(a)
+        m.tube([c, (c[0] + (ex - c[0]) * 0.5, c[1] + (ey - c[1]) * 0.5 + 0.02 * math.sin(i), 0.004), (ex, ey, 0.0)], [0.006, 0.004, 0.002], 4)
+    for ring in (0.16, 0.27, 0.37):
+        pts = []
+        for i in range(13):
+            a = -math.pi * 0.1 + i * math.pi * 1.2 / 12
+            rr = ring * (1.0 + 0.07 * math.sin(i * 2.3 + ring * 20))
+            pts.append((c[0] + rr * math.cos(a), c[1] + rr * math.sin(a), 0.002))
+        m.tube(pts, 0.0025, 4)
+    m.mat("TornCloth").blob((0.05, 0.2, 0.0), (0.035, 0.06, 0.008), 7, 5)
+
+
+@prop("fireplace", 23)
+def _(m):
+    # Âtre de pierre : jambages, linteau, manteau, foyer noirci, bûches et braises.
+    m.mat("CobbleStone").box((0, 0.07, 0), (2.1, 0.14, 0.6), 0.03)
+    m.mat("CastleStone")
+    for sx in (-1, 1):
+        m.box((sx * 0.76, 0.65, 0.0), (0.56, 1.06, 0.56), 0.04)
+        for row in range(4):
+            y = 0.24 + 0.25 * row
+            m.mat("CobbleStone" if row % 2 else "CastleStone").box((sx * 0.76, y, 0.287), (0.5, 0.2, 0.018), 0.015)
+    m.mat("CastleStone").box((0, 1.15, 0), (2.08, 0.34, 0.56), 0.04)
+    for k in range(4):
+        m.mat("CobbleStone" if k % 2 else "CastleStone").box((-0.72 + 0.48 * k, 1.15, 0.287), (0.45, 0.27, 0.018), 0.014)
+    m.mat("OldOak").box((0, 1.35, 0.04), (2.18, 0.09, 0.66), 0.025)
+    m.mat("Concrete").box((0, 0.68, -0.24), (1.0, 0.95, 0.05), 0.02)
+    m.box((0, 0.2, -0.03), (1.0, 0.04, 0.46))
+    m.mat("Concrete").box((0, 0.11, -0.02), (1.04, 0.03, 0.5), 0.01)
+    # Bûches, chenets et braises.
+    m.mat("Bark")
+    for z, y, tilt in ((-0.04, 0.19, 8), (0.08, 0.2, -11), (0.02, 0.28, 3)):
+        with m.at((0, y, z), rz=tilt, ry=90):
+            m.cylinder((-0.38, 0, 0), (0.38, 0, 0), 0.055, n=12, bevel=0.01)
+    m.mat("IronWorn")
+    for sx in (-0.42, 0.42):
+        m.tube([(sx, 0.14, 0.22), (sx, 0.32, 0.22), (sx, 0.38, 0.13)], 0.016, 7)
+        m.cylinder((sx, 0.13, 0.1), (sx, 0.13, 0.3), 0.014, n=8)
+    m.mat("Ember")
+    for x, z, s in ((-0.2, 0.03, 0.055), (0.08, -0.02, 0.045), (0.25, 0.06, 0.04), (-0.05, 0.13, 0.035), (0.15, -0.08, 0.03)):
+        m.blob((x, 0.26, z), (s, s * 0.5, s * 0.8), 8, 5)
+    m.mat("Concrete")
+    for x in (-0.3, 0.05, 0.34):
+        m.blob((x, 0.28, -0.12), (0.1, 0.045, 0.09), 9, 5, 0.25)
+    # Objets sur le manteau : chandelier, vase.
+    m.mat("BrassAged").lathe([(0.06, 1.4), (0.04, 1.45), (0.025, 1.56), (0.05, 1.58)], 14, (-0.62, 0, 0.05))
+    m.mat("Wax").cylinder((-0.62, 1.58, 0.05), (-0.62, 1.72, 0.05), 0.018, n=8)
+    m.mat("CandleFlame").blob((-0.62, 1.75, 0.05), (0.018, 0.035, 0.018), 8, 5)
+    m.mat("Terracotta").lathe([(0.06, 1.4), (0.1, 1.48), (0.08, 1.61), (0.04, 1.65), (0.045, 1.68)], 16, (0.58, 0, 0.02))
+
+
+@prop("armor_stand", 24)
+def _(m):
+    # Armure de plates complète sur un chevalet de bois, hallebarde à la main.
+    m.mat("OldOak").box((0, 0.06, 0), (0.74, 0.12, 0.6), 0.025)
+    m.box((0, 0.36, -0.18), (0.12, 0.7, 0.12))
+    m.mat("Steel")
+    for sx in (-1, 1):
+        # Jambières et sabatons.
+        m.mat("IronWorn").box((sx * 0.19, 0.1, 0.08), (0.18, 0.14, 0.36), 0.04)
+        m.mat("Steel").tube([(sx * 0.19, 0.16, -0.02), (sx * 0.19, 0.42, 0.0), (sx * 0.2, 0.68, 0.01)], [0.065, 0.075, 0.085], 10)
+        m.mat("Leather").box((sx * 0.19, 0.55, 0.085), (0.12, 0.07, 0.02), 0.008)
+        m.mat("Steel").blob((sx * 0.2, 0.74, 0.0), (0.105, 0.13, 0.11), 12, 8)
+    # Cuissards, bassin, plastron et gorgerin.
+    m.mat("IronWorn").box((0, 0.82, 0), (0.48, 0.22, 0.32), 0.06)
+    m.mat("Steel").lathe([(0.24, 0.86), (0.3, 0.98), (0.28, 1.15), (0.24, 1.32), (0.15, 1.42)], 16)
+    m.mat("BrassAged").box((0, 1.1, 0.268), (0.04, 0.42, 0.02), 0.006)
+    m.mat("Steel").box((0, 1.34, 0.24), (0.44, 0.1, 0.04), 0.015)
+    for sx in (-1, 1):
+        # Épaulières, bras et gantelets.
+        m.mat("IronWorn").blob((sx * 0.34, 1.38, 0), (0.16, 0.14, 0.17), 12, 8)
+        m.mat("Steel").tube([(sx * 0.36, 1.32, 0), (sx * 0.39, 1.12, 0.03), (sx * 0.34, 0.93, 0.12)], [0.065, 0.06, 0.055], 9)
+        m.mat("IronWorn").blob((sx * 0.34, 0.88, 0.14), (0.06, 0.08, 0.055), 10, 6)
+        for f in range(3):
+            m.tube([(sx * 0.34 + (f - 1) * 0.022, 0.84, 0.16), (sx * 0.34 + (f - 1) * 0.025, 0.78, 0.18)], 0.012, 5)
+    # Casque à visière et cimier.
+    m.mat("Steel").lathe([(0.16, 1.46), (0.19, 1.57), (0.18, 1.72), (0.13, 1.83), (0.06, 1.9), (0, 1.92)], 18)
+    m.mat("DarkSteel").box((0, 1.62, 0.175), (0.27, 0.05, 0.04), 0.01).box((0, 1.65, 0.18), (0.2, 0.018, 0.03))
+    for sx in (-1, 1):
+        m.mat("Steel").box((sx * 0.16, 1.65, 0.03), (0.045, 0.22, 0.2), 0.02)
+    m.mat("BrassAged").tube([(0, 1.9, 0.02), (0, 1.98, -0.08), (0, 2.04, 0.0)], 0.018, 6)
+    # Hallebarde.
+    m.mat("OldOak").cylinder((0.36, 0.04, 0.06), (0.36, 2.1, 0.06), 0.018, n=8)
+    m.mat("Steel")
+    m.add([(0.36, 1.86, 0.06), (0.5, 1.94, 0.06), (0.52, 1.84, 0.06), (0.4, 1.78, 0.06), (0.36, 1.78, 0.06)], [[0, 1, 2, 3, 4]])
+    m.mat("BrassAged").box((0.36, 1.74, 0.06), (0.08, 0.06, 0.06), 0.01)
+
+
+@prop("piano", 25)
+def _(m):
+    # Piano droit en noyer : caisse, clavier ivoire et ébène, pupitre, pédalier.
+    m.mat("Walnut").box((0, 0.62, -0.02), (1.48, 0.94, 0.56), 0.04)
+    m.mat("OldOak").box((0, 0.18, 0.02), (1.36, 0.2, 0.54), 0.03)
+    m.box((0, 1.1, -0.02), (1.54, 0.12, 0.62), 0.035)
+    m.mat("Walnut").box((0, 0.82, 0.255), (1.42, 0.16, 0.05), 0.015)
+    m.mat("OldOak").box((0, 1.0, 0.29), (1.36, 0.32, 0.04), 0.012)
+    m.mat("PaperAged").box((0, 1.0, 0.315), (0.52, 0.24, 0.008), 0.004)
+    m.mat("PaintWhite").box((0, 0.755, 0.3), (1.34, 0.035, 0.22), 0.006)
+    for k in range(26):
+        x = -0.64 + 0.051 * k
+        m.mat("PaperAged" if k not in (1, 2, 4, 5, 6, 8, 9, 11, 12, 13, 15, 16, 17, 19, 20, 21, 23, 24) else "PaintWhite").box((x, 0.778, 0.3), (0.048, 0.018, 0.215), 0.004)
+    for k in range(18):
+        x = -0.64 + 0.068 * k + 0.034 * (1 if k >= 7 else 0) + 0.034 * (1 if k >= 10 else 0)
+        m.mat("DarkSteel").box((x, 0.795, 0.28), (0.032, 0.028, 0.12), 0.004)
+    m.mat("BrassAged").box((0, 0.732, 0.37), (1.28, 0.02, 0.09), 0.005)
+    for sx in (-0.58, 0.58):
+        m.mat("OldOak").box((sx, 0.4, 0.22), (0.09, 0.7, 0.1), 0.02)
+        m.mat("BrassAged").cylinder((sx, 0.08, 0.28), (sx, 0.08, 0.35), 0.028, n=10)
+        m.tube([(sx, 0.08, 0.34), (sx, 0.04, 0.42), (sx, 0.06, 0.48)], 0.014, 6)
+    m.mat("BrassAged").box((0, 0.7, 0.33), (0.46, 0.03, 0.01), 0.003)
+    for sx in (-0.3, 0.3):
+        m.cylinder((sx, 0.15, 0.29), (sx, 0.15, 0.21), 0.018, n=8)
+
+
+@prop("globe_stand", 26)
+def _(m):
+    # Globe terrestre ancien : socle tourné, méridien de laiton et sphère patinée.
+    m.mat("OldOak").lathe([(0.28, 0), (0.26, 0.04), (0.18, 0.09), (0.12, 0.16), (0.07, 0.24), (0.06, 0.55), (0.09, 0.65), (0.13, 0.7)], 18)
+    m.mat("BrassAged")
+    m.lathe([(0.24, 0.03), (0.25, 0.055), (0.21, 0.075)], 20)
+    m.tube([(0, 0.72, -0.32), (0, 0.96, -0.34), (0, 1.2, -0.28)], 0.02, 8)
+    m.tube([(0, 0.72, 0.32), (0, 0.96, 0.34), (0, 1.2, 0.28)], 0.02, 8)
+    m.lathe([(0.035, 0.0), (0.045, 0.02), (0.03, 0.05)], 8, (0, 0, -0.34))
+    m.mat("TapestryBlue").blob((0, 0.95, 0), (0.3, 0.3, 0.3), 22, 13, 0.01)
+    m.mat("Earth")
+    for a, b, c, s in ((0.12, 1.02, 0.24, 0.12), (-0.14, 1.08, 0.21, 0.1), (0.08, 0.82, 0.26, 0.08), (-0.12, 0.86, -0.24, 0.11), (0.14, 1.05, -0.19, 0.08)):
+        m.blob((a, b, c), (s, s * 0.8, s * 0.35), 9, 6, 0.15)
+    m.mat("BrassAged").lathe([(0.0, 1.23), (0.03, 1.24), (0.035, 1.27), (0.0, 1.28)], 10)
+
+
+@prop("hay_bale", 27)
+def _(m):
+    # Botte de foin liée de deux cordes, brins épars.
+    m.mat("Hay").box((0, 0.36, 0), (1.12, 0.68, 0.8), 0.08)
+    m.mat("Straw")
+    for i in range(18):
+        x = m.dice.uniform(-0.5, 0.5)
+        z = m.dice.uniform(-0.35, 0.35)
+        m.tube([(x, 0.04 + 0.55 * m.dice.random(), z), (x + 0.04, 0.04 + 0.55 * m.dice.random(), z + 0.03)], 0.012, 4)
+    m.mat("Burlap")
+    for x in (-0.28, 0.28):
+        m.box((x, 0.36, 0), (0.055, 0.7, 0.82), 0.02)
+    m.mat("Straw")
+    for i in range(14):
+        x, z = m.dice.uniform(-0.6, 0.6), m.dice.uniform(-0.45, 0.45)
+        m.tube([(x, 0.02, z), (x + m.dice.uniform(-0.12, 0.12), 0.05, z + m.dice.uniform(-0.1, 0.1))], 0.006, 4)
+
+
+@prop("milk_can", 28)
+def _(m):
+    # Bidon à lait en acier galvanisé : anses, nervures, couvercle.
+    m.mat("Steel").lathe([(0.19, 0), (0.2, 0.04), (0.17, 0.09), (0.165, 0.2), (0.19, 0.24), (0.17, 0.28), (0.165, 0.56), (0.13, 0.67), (0.14, 0.71), (0.135, 0.75)], 20)
+    m.mat("Chrome").lathe([(0.145, 0.75), (0.15, 0.78), (0.12, 0.81), (0.03, 0.82), (0, 0.815)], 18)
+    m.mat("Rust").lathe([(0.2, 0.06), (0.185, 0.085), (0.19, 0.1)], 18)
+    m.mat("Steel")
+    for sx in (-1, 1):
+        m.tube([(sx * 0.18, 0.47, 0), (sx * 0.23, 0.48, 0.03), (sx * 0.23, 0.6, 0.03), (sx * 0.18, 0.61, 0)], 0.014, 7)
+        m.tube([(sx * 0.18, 0.18, 0), (sx * 0.215, 0.19, 0.02), (sx * 0.215, 0.29, 0.02), (sx * 0.18, 0.3, 0)], 0.012, 7)
+    m.mat("BrassAged").cylinder((0, 0.82, 0), (0, 0.86, 0), 0.028, n=10)
+
+
+@prop("school_desk", 29)
+def _(m):
+    # Pupitre d'écolier : plateau usé, caisse à livres, piétement tubulaire, gravures.
+    m.mat("OldOak").box((0, 0.76, 0), (0.66, 0.04, 0.52), 0.012)
+    m.box((0, 0.7, 0), (0.62, 0.08, 0.48), 0.01)
+    m.mat("PaintedWood").box((0, 0.1, 0), (0.58, 0.04, 0.42), 0.012)
+    m.box((0, 0.39, -0.22), (0.56, 0.34, 0.04), 0.01)
+    for sx in (-1, 1):
+        m.box((sx * 0.28, 0.39, -0.04), (0.03, 0.34, 0.4), 0.008)
+        m.mat("IronWorn")
+        m.tube([(sx * 0.28, 0.04, 0.2), (sx * 0.27, 0.38, 0.03), (sx * 0.27, 0.73, 0.08)], [0.021, 0.019, 0.018], 8)
+        m.tube([(sx * 0.28, 0.04, -0.2), (sx * 0.27, 0.38, -0.05), (sx * 0.27, 0.73, -0.1)], [0.021, 0.019, 0.018], 8)
+        m.cylinder((sx * 0.28, 0.03, 0.2), (sx * 0.28, 0.03, 0.24), 0.026, n=8)
+        m.cylinder((sx * 0.28, 0.03, -0.2), (sx * 0.28, 0.03, -0.24), 0.026, n=8)
+    m.mat("DarkSteel")
+    m.tube([(0, 0.78, 0.2), (0, 0.785, 0.25), (0, 0.78, 0.26)], 0.008, 6)
+    m.mat("PaperAged").box((0.1, 0.788, 0.02), (0.2, 0.008, 0.28), 0.002)
+    m.mat("BookDamaged" if False else "Leather").box((-0.15, 0.785, -0.04), (0.12, 0.03, 0.2), 0.006)
+
+
+@prop("bulletin_board", 30)
+def _(m):
+    # Panneau d'affichage : cadre de bois, liège et papiers épinglés.
+    m.mat("OldOak").box((0, 0.46, -0.02), (1.3, 0.92, 0.04), 0.012)
+    m.box((0, 0.06, 0), (1.34, 0.09, 0.07), 0.012).box((0, 0.86, 0), (1.34, 0.09, 0.07), 0.012)
+    for sx in (-1, 1):
+        m.box((sx * 0.64, 0.46, 0), (0.07, 0.86, 0.07), 0.01)
+    m.mat("Burlap").box((0, 0.46, 0.005), (1.19, 0.78, 0.018), 0.003)
+    for k, (x, y, ry, w, h, mat) in enumerate(((-0.34, 0.56, 5, 0.26, 0.34, "PaperAged"), (0.04, 0.62, -7, 0.3, 0.22, "Paper"), (0.38, 0.48, 3, 0.22, 0.3, "PaperAged"), (-0.22, 0.32, -3, 0.23, 0.19, "Paper"), (0.24, 0.27, 4, 0.26, 0.17, "PaperAged"))):
+        with m.at((x, y, 0.035), ry=0, rz=ry):
+            m.mat(mat).box((0, 0, 0), (w, h, 0.006), 0.003)
+            m.mat("LedRed" if k % 2 else "PaintBlue").blob((0, h * 0.42, 0.01), (0.012, 0.012, 0.012), 6, 4)
+            m.mat("DarkSteel")
+            for j in range(3):
+                m.box((0, h * 0.18 - 0.035 * j, 0.006), (w * 0.65, 0.006, 0.002))
+
+
+@prop("fire_extinguisher", 31)
+def _(m):
+    # Extincteur mural : bonbonne rouge, manomètre, lance et support.
+    m.mat("PaintRed").lathe([(0.095, 0.15), (0.11, 0.18), (0.11, 0.5), (0.085, 0.56), (0.06, 0.6), (0.05, 0.61)], 18)
+    m.mat("DarkSteel").lathe([(0.055, 0.6), (0.06, 0.63), (0.045, 0.67), (0.02, 0.68)], 14)
+    m.box((0.0, 0.68, 0.01), (0.14, 0.035, 0.05), 0.01)
+    m.mat("Chrome").tube([(0.04, 0.68, -0.02), (0.1, 0.62, -0.04), (0.07, 0.34, -0.05), (0.03, 0.26, -0.03)], 0.018, 8)
+    m.mat("Rubber").tube([(0.07, 0.34, -0.05), (0.02, 0.2, -0.04)], 0.014, 6)
+    m.mat("PaintWhite").cylinder((0, 0.68, 0.035), (0, 0.71, 0.035), 0.035, n=14)
+    m.mat("LedRed").cylinder((0, 0.71, 0.035), (0, 0.716, 0.035), 0.022, n=12)
+    m.mat("DarkSteel")
+    m.box((0, 0.34, -0.075), (0.18, 0.1, 0.02), 0.005).box((0, 0.16, -0.06), (0.16, 0.04, 0.03), 0.004)
+    m.mat("PaperAged").box((0, 0.4, 0.112), (0.12, 0.15, 0.004), 0.002)
+
+
+@prop("tapestry", 32)
+def _(m):
+    # Tapisserie médiévale : tringle de laiton, tissu à plis, armoiries centrales.
+    m.mat("BrassAged").cylinder((-0.7, 1.96, 0), (0.7, 1.96, 0), 0.022, n=10)
+    for sx in (-1, 1):
+        m.lathe([(0.02, -0.03), (0.05, 0), (0.02, 0.03)], 10, (sx * 0.71, 1.96, 0))
+    rows = []
+    for r in range(12):
+        y = 1.94 - 1.8 * r / 11
+        row = []
+        for c in range(9):
+            x = 0.62 - 1.24 * c / 8  # x décroissant : le drap regarde vers la pièce (+z)
+            z = 0.022 + 0.026 * math.sin(c * 1.7 + r * 0.75) + 0.012 * math.sin(r * 1.9)
+            row.append((x, y, z))
+        rows.append(row)
+    m.mat("TapestryBlue").cloth(rows, 0.014)
+    # Bordure dorée et motif central.
+    m.mat("TapestryGold")
+    for c in (0, 8):
+        pts = [(rows[r][c][0], rows[r][c][1], rows[r][c][2] + 0.022) for r in range(12)]
+        m.tube(pts, 0.028, 6)
+    m.tube([(rows[0][c][0], 1.925, rows[0][c][2] + 0.018) for c in range(9)], 0.02, 6)
+    m.tube([(rows[11][c][0], 0.155, rows[11][c][2] + 0.018) for c in range(9)], 0.018, 6)
+    with m.at((0, 1.12, 0.07)):
+        m.plate([(0, 0.42), (0.31, 0.15), (0.23, -0.23), (0, -0.44), (-0.23, -0.23), (-0.31, 0.15)], 0.014)
+        m.mat("VelvetRed")
+        with m.at((0, 0, 0.012)):
+            m.plate([(0.02, 0.28), (0.2, 0.12), (0.14, -0.16), (0, -0.28), (-0.14, -0.16), (-0.2, 0.12)], 0.012)
+        m.mat("BrassAged")
+        with m.at((0, -0.02, 0.03)):
+            m.lathe([(0.0, -0.02), (0.055, -0.01), (0.07, 0.02), (0.035, 0.045), (0.0, 0.055)], 16)
+        for sx in (-1, 1):
+            with m.at((sx * 0.13, 0.28, 0.02)):
+                m.plate([(0, 0.06), (0.035, 0), (0, -0.06), (-0.035, 0)], 0.008)
+    m.mat("VelvetGreen").box((0, 0.19, 0.06), (1.1, 0.12, 0.016), 0.004)
+    for x in (-0.52, -0.3, 0.0, 0.3, 0.52):
+        m.mat("BrassAged").cylinder((x, 1.95, 0.03), (x, 1.9, 0.04), 0.012, n=6)
+
+
+@prop("curtain", 33)
+def _(m):
+    # Double rideau de velours sur tringle : plis profonds et embrasses.
+    m.mat("BrassAged").cylinder((-0.76, 2.08, 0), (0.76, 2.08, 0), 0.025, n=10)
+    for sx in (-1, 1):
+        m.lathe([(0.025, -0.04), (0.055, 0), (0.025, 0.04)], 10, (sx * 0.77, 2.08, 0))
+        rows = []
+        for r in range(13):
+            y = 2.05 - 2.0 * r / 12
+            row = []
+            for c in range(6):
+                u = (5 - c) if sx > 0 else c  # colonnes vers x décroissant pour les deux pans
+                x = sx * (0.06 + 0.28 * u * (0.62 + 0.38 * (1 - r / 12)))
+                z = 0.015 + 0.05 * math.sin(u * 2.2 + r * 0.35) + 0.024 * math.cos(r * 0.8 + u * 1.3)
+                row.append((x, y, z))
+            rows.append(row)
+        m.mat("VelvetRed" if sx < 0 else "VelvetGreen").cloth(rows, 0.018)
+        m.mat("TapestryGold")
+        m.tube([(sx * 0.07, 1.2, 0.075), (sx * 0.19, 1.18, 0.09), (sx * 0.3, 1.2, 0.06)], 0.022, 6)
+        m.tube([(sx * 0.07, 1.25, 0.07), (sx * 0.2, 1.22, 0.085), (sx * 0.31, 1.24, 0.055)], 0.015, 5)
+        for c in range(6):
+            u = (5 - c) if sx > 0 else c
+            x = sx * (0.06 + 0.28 * u)
+            m.mat("BrassAged").cylinder((x, 2.08, 0), (x, 2.04, 0), 0.018, n=8)
+
+
 @prop("boarded_window", 6)
 def _(m):
     m.mat("PaintGrey")
@@ -1150,6 +1536,685 @@ def _(m):
     for i, y in enumerate((0.2, 0.42, 0.68, 0.92, 1.12)):
         with m.at((0, y, 0.025), rz=m.dice.uniform(-5, 5)):
             m.box((0, 0, 0), (1.58, 0.15, 0.022), 0.004)
+
+
+
+# ── Quarante meubles et éléments décoratifs uniques ──────────────────────────
+
+@prop("industrial_fan", 41)
+def _(m):
+    # Ventilateur industriel mural : anneau, pales, grille et moteur.
+    m.mat("IronWorn")
+    with m.at((0, 0.56, 0.04), rx=90):
+        m.lathe([(0.48, 0), (0.52, 0.04), (0.5, 0.1), (0.46, 0.12)], 28)
+    m.mat("DarkSteel").cylinder((0, 0.56, 0.02), (0, 0.56, 0.18), 0.13, n=16)
+    m.mat("Steel")
+    for i in range(5):
+        a = i * math.tau / 5
+        with m.at((0, 0.56, 0.17), rz=math.degrees(a)):
+            m.plate([(0.08, -0.04), (0.43, -0.09), (0.46, 0.0), (0.43, 0.09), (0.08, 0.04)], 0.018)
+    m.mat("IronWorn")
+    for r in (0.2, 0.34, 0.46):
+        m.tube([(r * math.cos(a), 0.56 + r * math.sin(a), 0.28) for a in (i * math.tau / 24 for i in range(25))], 0.009, 5)
+    for k in range(6):
+        a = k * math.tau / 6
+        m.tube([(0.02 * math.cos(a), 0.56 + 0.02 * math.sin(a), 0.29), (0.47 * math.cos(a), 0.56 + 0.47 * math.sin(a), 0.29)], 0.007, 4)
+
+
+@prop("tool_board", 42)
+def _(m):
+    # Panneau d'atelier en bois avec outils suspendus.
+    m.mat("OldOak").box((0, 0.45, 0), (1.2, 0.9, 0.04), 0.012)
+    m.mat("PaintedWood").box((0, 0.45, -0.02), (1.14, 0.84, 0.02), 0.006)
+    for k in range(7):
+        for j in range(4):
+            m.mat("Walnut").cylinder((-0.48 + 0.16 * k, 0.14 + 0.19 * j, 0.024), (-0.48 + 0.16 * k, 0.14 + 0.19 * j, 0.028), 0.008, n=6)
+    m.mat("Steel").box((-0.32, 0.52, 0.05), (0.46, 0.035, 0.018), 0.004).box((-0.5, 0.52, 0.05), (0.07, 0.14, 0.03), 0.02)
+    m.mat("PaintRed").box((0.06, 0.52, 0.05), (0.16, 0.08, 0.03), 0.02)
+    m.mat("Steel").cylinder((0.34, 0.2, 0.045), (0.34, 0.72, 0.045), 0.013, n=8)
+    m.mat("PaintYellow").box((0.34, 0.74, 0.045), (0.1, 0.05, 0.025), 0.012)
+    m.mat("Chrome").box((-0.24, 0.23, 0.045), (0.09, 0.28, 0.016), 0.004)
+    m.mat("Rubber").tube([(0.1, 0.2, 0.05), (0.22, 0.16, 0.06), (0.26, 0.28, 0.06), (0.16, 0.34, 0.05)], 0.012, 6)
+
+
+@prop("warning_beacon", 43)
+def _(m):
+    # Gyrophare orange sur boîtier mural.
+    m.mat("PaintGrey").box((0, 0.1, -0.02), (0.2, 0.2, 0.12), 0.014)
+    m.mat("PaintYellow").lathe([(0.085, 0.18), (0.095, 0.21), (0.08, 0.3), (0.06, 0.34)], 16)
+    m.mat("Ember").lathe([(0.065, 0.21), (0.07, 0.22), (0.06, 0.28), (0.045, 0.3)], 14)
+    m.mat("DarkSteel").lathe([(0.075, 0.33), (0.08, 0.345), (0.05, 0.355), (0, 0.36)], 14)
+    m.mat("IronWorn").tube([(0, 0.06, -0.07), (0, 0, -0.07)], 0.018, 6)
+
+
+@prop("cable_reel", 44)
+def _(m):
+    # Bobine de câble en bois cerclée de fer.
+    m.mat("OldOak")
+    for z in (-0.22, 0.22):
+        m.cylinder((0, 0.32, z), (0, 0.38, z), 0.34, n=22, bevel=0.02)
+    m.cylinder((0, 0.35, -0.23), (0, 0.35, 0.23), 0.14, n=16)
+    m.mat("Rubber")
+    for k in range(8):
+        r = 0.16 + 0.021 * k
+        m.tube([(r * math.cos(a), 0.35, r * math.sin(a)) for a in (i * math.tau / 28 for i in range(29))], 0.023, 6)
+    m.mat("IronWorn")
+    for sx in (-0.2, 0.2):
+        m.box((sx, 0.35, 0.0), (0.03, 0.5, 0.48), 0.008)
+    m.tube([(0.18, 0.35, 0.22), (0.28, 0.16, 0.26), (0.42, 0.03, 0.2), (0.55, 0.02, 0.3)], 0.022, 6)
+
+
+@prop("barrel_shelf", 45)
+def _(m):
+    # Étagère à tonnelets et fûts.
+    m.mat("OldOak").box((0, 0.9, -0.13), (1.2, 1.8, 0.06), 0.012)
+    for y in (0.08, 0.6, 1.15, 1.68):
+        m.box((0, y, 0.03), (1.16, 0.06, 0.32), 0.012)
+    for sx in (-0.56, 0.56):
+        m.box((sx, 0.9, 0.02), (0.06, 1.76, 0.3), 0.012)
+    m.mat("Walnut")
+    for row, y in enumerate((0.15, 0.67, 1.22)):
+        for k, x in enumerate((-0.34, 0.0, 0.34)):
+            if row == 2 and k == 1:
+                continue
+            r = 0.13
+            m.lathe([(r * 0.82, y), (r, y + 0.06), (r * 1.03, y + 0.2), (r, y + 0.34), (r * 0.82, y + 0.4)], 12, (x, 0, 0.04))
+            m.mat("IronWorn")
+            for yy in (y + 0.08, y + 0.32):
+                m.cylinder((x, yy, 0.04), (x, yy + 0.025, 0.04), r * 1.02, n=12)
+            m.mat("Walnut")
+
+
+@prop("hook_chain", 46)
+def _(m):
+    # Chaîne de levage et crochet pendant du plafond.
+    m.mat("IronWorn").box((0, 0.02, 0), (0.4, 0.08, 0.22), 0.02)
+    m.cylinder((0, 0.02, 0), (0, 0.16, 0), 0.07, n=12)
+    for k in range(10):
+        y = 0.16 + 0.1 * k
+        with m.at((0, y, 0), ry=90 * (k % 2)):
+            m.tube([(0.04 * math.cos(a), 0, 0.06 * math.sin(a)) for a in (i * math.tau / 12 for i in range(13))], 0.011, 5)
+    m.mat("Steel").tube([(0, 1.12, 0), (0, 1.02, 0.03), (0.08, 0.94, 0.03), (0.13, 1.02, 0.0), (0.08, 1.12, -0.02)], [0.022, 0.022, 0.02, 0.016, 0.007], 7)
+    m.mat("Rust").cylinder((0, 0.14, 0), (0, 0.18, 0), 0.075, n=12)
+
+
+@prop("gauge_panel", 47)
+def _(m):
+    # Manomètres et vannes sur panneau d'acier.
+    m.mat("PaintGrey").box((0, 0.3, -0.03), (0.8, 0.6, 0.08), 0.012)
+    for x, r in ((-0.24, 0.1), (0.02, 0.08), (0.24, 0.11)):
+        m.mat("BrassAged").cylinder((x, 0.38, 0.012), (x, 0.38, 0.04), r, n=20)
+        m.mat("Porcelain").cylinder((x, 0.38, 0.04), (x, 0.38, 0.044), r * 0.86, n=20)
+        m.mat("PaintRed")
+        with m.at((x, 0.38, 0.047), rz=m.dice.uniform(-60, 60)):
+            m.box((0, r * 0.45, 0), (0.008, r * 0.85, 0.003))
+        m.mat("DarkSteel").cylinder((x, 0.38, 0.044), (x, 0.38, 0.052), r * 0.16, n=10)
+    m.mat("PaintRed").lathe([(0.045, 0.04), (0.075, 0.05), (0.075, 0.07), (0.045, 0.08)], 14, (0.0, 0.13, 0.04))
+    m.mat("Steel").tube([(0.0, 0.13, 0.04), (0.0, 0.13, 0.09), (0.0, 0.02, 0.09)], 0.016, 7)
+    m.mat("PaintYellow").box((0.3, 0.12, 0.016), (0.14, 0.06, 0.008), 0.002)
+
+
+@prop("steel_drum", 48)
+def _(m):
+    # Fût d'acier cabossé et rouillé.
+    m.mat("PaintBlue").lathe([(0.26, 0), (0.275, 0.03), (0.27, 0.28), (0.285, 0.3), (0.27, 0.33), (0.27, 0.58), (0.285, 0.6), (0.27, 0.63), (0.275, 0.87), (0.25, 0.9)], 22)
+    m.mat("DarkSteel").lathe([(0.25, 0.89), (0.255, 0.91), (0.12, 0.92), (0.0, 0.925)], 22)
+    m.mat("Rust").box((0, 0.18, 0.245), (0.22, 0.16, 0.03), 0.02).box((-0.14, 0.7, 0.22), (0.12, 0.2, 0.035), 0.02)
+    m.mat("BrassAged").cylinder((0.14, 0.91, -0.08), (0.14, 0.935, -0.08), 0.035, n=10)
+    m.mat("PaintYellow").box((0, 0.45, 0.272), (0.16, 0.07, 0.008), 0.002)
+
+
+@prop("mannequin_bust", 49)
+def _(m):
+    # Buste de mannequin de couturier sur pied.
+    m.mat("OldOak").lathe([(0.24, 0), (0.25, 0.03), (0.06, 0.07), (0.04, 0.45), (0.06, 0.5)], 16)
+    m.mat("Linen").lathe([(0.13, 0.52), (0.22, 0.62), (0.24, 0.82), (0.21, 1.02), (0.12, 1.1), (0.06, 1.14)], 20)
+    m.mat("Leather").box((0, 0.9, 0.0), (0.34, 0.035, 0.36), 0.012)
+    m.mat("Chrome").cylinder((0, 1.12, 0), (0, 1.21, 0), 0.04, n=12)
+    m.mat("Leather").blob((0, 1.25, 0.01), (0.055, 0.06, 0.055), 10, 6)
+
+
+@prop("clothes_rack_curved", 50)
+def _(m):
+    # Portant chromé courbé avec vêtements.
+    m.mat("Chrome")
+    m.tube([(-0.5, 0.05, 0), (-0.55, 0.6, 0), (-0.5, 1.3, 0), (-0.2, 1.52, 0), (0.2, 1.52, 0), (0.5, 1.3, 0), (0.55, 0.6, 0), (0.5, 0.05, 0)], 0.022, 8)
+    for sx in (-0.5, 0.5):
+        m.cylinder((sx, 0.05, -0.25), (sx, 0.05, 0.25), 0.018, n=8)
+        for z in (-0.23, 0.23):
+            m.mat("Rubber").cylinder((sx - 0.03, 0.035, z), (sx + 0.03, 0.035, z), 0.035, n=10).mat("Chrome")
+    mats = ("VelvetRed", "TapestryBlue", "Linen", "VelvetGreen", "Wool")
+    for k in range(6):
+        x = -0.4 + 0.16 * k
+        m.mat(mats[k % len(mats)])
+        with m.at((x, 0, 0)):
+            m.plate([(-0.1, 1.42), (0.1, 1.42), (0.14, 1.06), (0.09, 0.62), (0.0, 0.56), (-0.09, 0.66), (-0.13, 1.08)], 0.025)
+    m.mat("BrassAged").tube([(-0.15, 1.5, 0), (0.0, 1.43, 0.03), (0.15, 1.5, 0)], 0.008, 5)
+
+
+@prop("cash_register", 51)
+def _(m):
+    # Caisse enregistreuse ancienne en laiton et fonte.
+    m.mat("PaintGrey").box((0, 0.12, 0), (0.42, 0.24, 0.38), 0.025)
+    m.mat("BrassAged").box((0, 0.255, 0.02), (0.4, 0.04, 0.34), 0.012)
+    m.mat("DarkSteel").box((0, 0.085, 0.185), (0.36, 0.13, 0.03), 0.008)
+    for row in range(3):
+        for col in range(5):
+            m.mat("Porcelain").cylinder((-0.14 + 0.07 * col, 0.28, -0.08 + 0.055 * row), (-0.14 + 0.07 * col, 0.295, -0.08 + 0.055 * row), 0.018, n=8)
+    m.mat("BrassAged").tube([(0.21, 0.18, 0.08), (0.26, 0.28, 0.1), (0.24, 0.36, 0.05)], 0.012, 6)
+    m.blob((0.24, 0.37, 0.05), (0.03, 0.03, 0.03), 8, 5)
+    m.mat("PaperAged").box((0, 0.36, -0.11), (0.26, 0.16, 0.025), 0.008)
+    m.mat("BrassAged").box((0, 0.3, -0.14), (0.06, 0.12, 0.04), 0.01)
+
+
+@prop("padded_panel", 52)
+def _(m):
+    # Panneau capitonné d'asile : cadre de bois et coussins boutonnés.
+    m.mat("OldOak").box((0, 0.9, -0.02), (1.0, 1.8, 0.06), 0.014)
+    m.mat("TornCloth").box((0, 0.9, 0.022), (0.9, 1.7, 0.035), 0.02)
+    for row in range(4):
+        for col in range(3):
+            x, y = -0.29 + 0.29 * col, 0.24 + 0.44 * row
+            m.mat("Linen" if (row + col) % 3 else "TornCloth").blob((x, y, 0.055), (0.135, 0.2, 0.045), 12, 8, 0.02)
+            m.mat("BrassAged").blob((x, y, 0.098), (0.022, 0.022, 0.012), 8, 5)
+    m.mat("Leather")
+    for sx in (-0.36, 0.36):
+        for sy in (0.2, 1.6):
+            m.cylinder((sx, sy, 0.05), (sx, sy, 0.07), 0.02, n=8)
+
+
+@prop("neon_sign", 53)
+def _(m):
+    # Enseigne néon : plaque sombre, tube lumineux en lettres et bordure.
+    m.mat("DarkSteel").box((0, 0.23, -0.02), (0.9, 0.45, 0.06), 0.015)
+    m.mat("Plastic").box((0, 0.23, 0.012), (0.82, 0.36, 0.012), 0.004)
+    m.mat("LedRed")
+    letters = [[(0, 0), (0, 0.22), (0.12, 0.22)], [(0.12, 0), (0.12, 0.22), (0, 0.22)], [(0.22, 0), (0.22, 0.22), (0.34, 0.11), (0.22, 0)]]
+    for ox, pts in zip((-0.36, -0.14, 0.12), letters):
+        for i in range(len(pts) - 1):
+            m.tube([(ox + pts[i][0], 0.12 + pts[i][1], 0.035), (ox + pts[i + 1][0], 0.12 + pts[i + 1][1], 0.035)], 0.014, 6)
+    m.mat("CandleFlame")
+    for a in (0.48, 0.62):
+        m.tube([(0.2 + 0.1 * a, 0.34 + 0.05 * a, 0.035), (0.5, 0.34, 0.035), (0.5, 0.13, 0.035), (0.26, 0.13, 0.035)], 0.012, 5)
+    m.mat("ExitGreen").box((0.0, 0.045, 0.03), (0.72, 0.014, 0.014), 0.004)
+
+
+@prop("floor_lamp", 54)
+def _(m):
+    # Lampadaire à abat-jour de tissu.
+    m.mat("BrassAged").lathe([(0.16, 0), (0.18, 0.025), (0.1, 0.05), (0.03, 0.1), (0.022, 0.7), (0.03, 1.15), (0.018, 1.22)], 16)
+    m.mat("Linen").lathe([(0.25, 1.1), (0.2, 1.2), (0.14, 1.42), (0.13, 1.48)], 20)
+    m.mat("CandleFlame").blob((0, 1.25, 0), (0.045, 0.07, 0.045), 10, 6)
+    m.mat("BrassAged").cylinder((0, 1.05, 0), (0, 1.1, 0), 0.045, n=12)
+
+
+@prop("wall_clock", 55)
+def _(m):
+    # Horloge murale ronde, cadre de bois et chiffres peints.
+    m.mat("Walnut")
+    with m.at((0, 0.19, 0), rx=90):
+        m.lathe([(0.18, -0.02), (0.19, 0.0), (0.18, 0.04), (0.16, 0.05)], 26)
+    m.mat("PaperAged").cylinder((0, 0.19, 0.045), (0, 0.19, 0.05), 0.15, n=24)
+    m.mat("DarkSteel")
+    for i in range(12):
+        a = i * math.tau / 12
+        with m.at((0.125 * math.sin(a), 0.19 + 0.125 * math.cos(a), 0.053), rz=-math.degrees(a)):
+            m.box((0, 0, 0), (0.008, 0.024, 0.003))
+    with m.at((0, 0.19, 0.056), rz=-48):
+        m.box((0, 0.04, 0), (0.012, 0.09, 0.003))
+    with m.at((0, 0.19, 0.058), rz=72):
+        m.box((0, 0.055, 0), (0.008, 0.125, 0.003))
+    m.mat("BrassAged").cylinder((0, 0.19, 0.05), (0, 0.19, 0.065), 0.016, n=10)
+
+
+@prop("potted_fern", 56)
+def _(m):
+    # Fougère en pot de terre cuite.
+    m.mat("Terracotta").lathe([(0.16, 0), (0.17, 0.03), (0.2, 0.24), (0.22, 0.26), (0.2, 0.28), (0.18, 0.26)], 18)
+    m.mat("Soil").cylinder((0, 0.25, 0), (0, 0.27, 0), 0.18, n=16)
+    m.mat("Leaf")
+    for k in range(11):
+        a = k * 2.4
+        r = 0.3 + 0.1 * (k % 3)
+        pts = [(0.04 * math.cos(a), 0.28, 0.04 * math.sin(a)), (0.13 * math.cos(a), 0.65, 0.13 * math.sin(a)), (r * math.cos(a + 0.2), 0.78 + 0.12 * (k % 4), r * math.sin(a + 0.2)),
+               (r * 1.1 * math.cos(a + 0.4), 0.62 + 0.08 * (k % 3), r * 1.1 * math.sin(a + 0.4))]
+        m.tube(pts, [0.014, 0.012, 0.008, 0.003], 5)
+        for j in range(4):
+            p0 = pts[1 + (j % 2)]
+            m.blob((p0[0] * 1.15, p0[1] + 0.04 * j, p0[2] * 1.15), (0.07, 0.018, 0.045), 8, 4, 0.03)
+    m.mat("Moss").blob((0, 0.275, 0), (0.16, 0.035, 0.16), 12, 5, 0.08)
+
+
+@prop("radiator", 57)
+def _(m):
+    # Radiateur en fonte à ailettes et robinet.
+    m.mat("IronWorn")
+    for k in range(11):
+        x = -0.5 + 0.1 * k
+        m.box((x, 0.36, 0), (0.06, 0.56, 0.14), 0.02)
+        m.lathe([(0.025, 0.1), (0.03, 0.36), (0.025, 0.62)], 8, (x, 0, 0))
+    m.tube([(-0.56, 0.19, 0), (0.56, 0.19, 0)], 0.022, 8)
+    m.tube([(-0.56, 0.53, 0), (0.56, 0.53, 0)], 0.022, 8)
+    m.mat("BrassAged").cylinder((0.58, 0.4, 0), (0.66, 0.4, 0), 0.03, n=10)
+    m.mat("PaintRed").lathe([(0.05, 0.36), (0.07, 0.38), (0.06, 0.44), (0.02, 0.45)], 12, (0.62, 0, 0))
+    m.mat("IronWorn").tube([(0.62, 0.19, 0), (0.62, 0.05, 0), (0.66, 0.02, 0.06)], 0.018, 6)
+
+
+@prop("vanity_table", 58)
+def _(m):
+    # Coiffeuse en noyer avec miroir incliné, tiroirs et flacons.
+    m.mat("Walnut").box((0, 0.78, 0), (1.25, 0.05, 0.55), 0.016)
+    for sx in (-0.54, 0.54):
+        for sz in (-0.2, 0.2):
+            m.box((sx, 0.4, sz), (0.05, 0.76, 0.05), 0.01)
+    m.box((0, 0.55, 0.24), (1.04, 0.34, 0.04), 0.01).box((0, 0.55, -0.02), (1.04, 0.34, 0.38), 0.01)
+    for x in (-0.26, 0.26):
+        m.mat("OldOak").box((x, 0.55, 0.27), (0.46, 0.26, 0.025), 0.012)
+        m.mat("BrassAged").blob((x, 0.55, 0.295), (0.025, 0.025, 0.018), 8, 5)
+    m.mat("OldOak").box((0, 1.12, -0.18), (0.72, 0.66, 0.06), 0.04)
+    m.mat("Glass").box((0, 1.12, -0.145), (0.62, 0.56, 0.012), 0.01)
+    m.mat("BrassAged")
+    for sx in (-0.3, 0.3):
+        for sy in (0.86, 1.05, 1.24, 1.38):
+            m.blob((sx, sy, -0.16), (0.03, 0.03, 0.02), 8, 5)
+    m.mat("Glass").lathe([(0.04, 0.81), (0.055, 0.87), (0.03, 0.95), (0.035, 0.99)], 12, (-0.36, 0, 0.12))
+    m.mat("BottleGreen").lathe([(0.03, 0.81), (0.04, 0.85), (0.024, 0.92), (0.02, 0.95)], 10, (-0.22, 0, 0.08))
+    m.mat("BrassAged").cylinder((-0.22, 0.95, 0.08), (-0.22, 0.98, 0.08), 0.02, n=8)
+
+
+@prop("mirror_ornate", 59)
+def _(m):
+    # Miroir doré à cadre rocaille.
+    m.mat("Gold")
+    for k in range(28):
+        a = k * math.tau / 28
+        rx, ry = 0.31, 0.6
+        x, y = rx * math.cos(a), 0.72 + ry * math.sin(a)
+        w = 0.07 + 0.02 * math.sin(3 * a) + 0.015 * math.cos(5 * a)
+        m.blob((x, y, 0.02), (w, w * 0.8, 0.035), 8, 5)
+    m.mat("Gold").box((0, 0.72, -0.02), (0.66, 1.26, 0.04), 0.025)
+    m.blob((0, 1.33, 0.01), (0.12, 0.07, 0.04), 10, 7)
+    m.mat("DarkGlass").box((0, 0.72, 0.022), (0.52, 1.12, 0.016), 0.02)
+    m.mat("ClearGlass").box((0, 0.72, 0.032), (0.48, 1.08, 0.004))
+    m.mat("BrassAged")
+    for sx in (-0.24, 0.24):
+        m.tube([(sx, 0.45, 0.05), (sx, 0.72, 0.07), (sx, 0.99, 0.05)], 0.008, 5)
+
+
+@prop("coat_rack", 60)
+def _(m):
+    # Portemanteau sur pied avec manteau et chapeau.
+    m.mat("OldOak").cylinder((0, 0.05, 0), (0, 1.62, 0), 0.036, n=10, bevel=0.008)
+    for k in range(3):
+        a = k * math.tau / 3
+        m.tube([(0, 0.18, 0), (0.18 * math.cos(a), 0.06, 0.18 * math.sin(a)), (0.3 * math.cos(a), 0.04, 0.3 * math.sin(a))], [0.035, 0.03, 0.018], 7)
+    m.mat("BrassAged").blob((0, 1.64, 0), (0.07, 0.08, 0.07), 10, 6)
+    for k in range(6):
+        a = k * math.tau / 6
+        m.mat("BrassAged").tube([(0, 1.48, 0), (0.17 * math.cos(a), 1.5, 0.17 * math.sin(a)), (0.22 * math.cos(a), 1.42, 0.22 * math.sin(a))], [0.022, 0.018, 0.008], 6)
+    m.mat("Wool").plate([(-0.08, 1.46), (0.02, 1.48), (0.16, 1.0), (0.13, 0.62), (-0.02, 0.55), (-0.18, 0.68), (-0.2, 1.05)], 0.06)
+    m.mat("Leather").lathe([(0.2, 1.6), (0.19, 1.64), (0.12, 1.68), (0.13, 1.82), (0.09, 1.87), (0, 1.88)], 18, (0.12, 0, 0.05))
+
+
+@prop("carpet_runner", 61)
+def _(m):
+    # Tapis de couloir à bordures et losanges.
+    m.mat("TapestryBlue").box((0, 0.012, 0), (2.4, 0.022, 1.0), 0.004)
+    m.mat("TapestryGold").box((0, 0.024, 0.43), (2.26, 0.004, 0.09), 0.002).box((0, 0.024, -0.43), (2.26, 0.004, 0.09), 0.002)
+    m.box((0, 0.024, 0.3), (2.26, 0.004, 0.02), 0.002).box((0, 0.024, -0.3), (2.26, 0.004, 0.02), 0.002)
+    m.mat("VelvetRed").box((0, 0.024, 0), (2.2, 0.004, 0.54), 0.002)
+    m.mat("TapestryGold")
+    for x in (-0.8, -0.4, 0.0, 0.4, 0.8):
+        with m.at((x, 0.028, 0), rx=-90):
+            m.plate([(0, 0.16), (0.11, 0), (0, -0.16), (-0.11, 0)], 0.008)
+    m.mat("Linen")
+    for sx in (-1.2, 1.2):
+        for k in range(15):
+            z = -0.45 + 0.064 * k
+            m.tube([(sx, 0.01, z), (sx * 1.04, 0.007, z + 0.01 * math.sin(k))], 0.008, 4)
+
+
+@prop("water_cooler", 62)
+def _(m):
+    # Fontaine à eau : corps clair, bonbonne bleue et robinets.
+    m.mat("PaintWhite").box((0, 0.52, 0), (0.42, 0.96, 0.42), 0.035)
+    m.mat("PaintGrey").box((0, 0.06, 0), (0.46, 0.08, 0.46), 0.015)
+    m.mat("DarkSteel").box((0, 0.6, 0.16), (0.34, 0.28, 0.11), 0.02)
+    m.mat("Cyan").lathe([(0.14, 0.98), (0.17, 1.02), (0.18, 1.2), (0.12, 1.32), (0.06, 1.38), (0.055, 1.42), (0, 1.43)], 18)
+    m.mat("PaintBlue").box((0, 0.78, 0.225), (0.2, 0.06, 0.015), 0.008)
+    m.mat("Chrome")
+    for x in (-0.09, 0.09):
+        m.tube([(x, 0.62, 0.225), (x, 0.56, 0.27), (x, 0.5, 0.26)], 0.016, 6)
+        m.mat("PaintRed" if x < 0 else "PaintBlue").box((x, 0.64, 0.25), (0.035, 0.02, 0.045), 0.006).mat("Chrome")
+    m.mat("PaintGrey").box((0, 0.42, 0.235), (0.3, 0.025, 0.09), 0.008)
+    m.mat("Cyan").cylinder((0, 0.4, 0.23), (0, 0.44, 0.23), 0.012, n=8)
+
+
+@prop("filing_cart", 63)
+def _(m):
+    # Chariot de classement métallique à trois tiroirs.
+    m.mat("PaintGrey").box((0, 0.58, 0), (0.6, 0.72, 0.46), 0.02)
+    for y in (0.34, 0.58, 0.82):
+        m.mat("DarkSteel").box((0, y, 0.238), (0.54, 0.2, 0.025), 0.008)
+        m.mat("Chrome").tube([(0, y + 0.02, 0.255), (0, y + 0.02, 0.3), (0, y - 0.02, 0.3), (0, y - 0.02, 0.255)], 0.012, 6)
+        m.mat("PaperAged").box((-0.17, y + 0.04, 0.255), (0.1, 0.035, 0.008), 0.003)
+    m.mat("Chrome").tube([(-0.3, 0.98, -0.16), (-0.3, 1.12, -0.16), (0.3, 1.12, -0.16), (0.3, 0.98, -0.16)], 0.016, 8)
+    m.mat("Rubber")
+    for sx in (-0.24, 0.24):
+        for sz in (-0.17, 0.17):
+            m.cylinder((sx - 0.02, 0.07, sz), (sx + 0.02, 0.07, sz), 0.06, n=12)
+
+
+@prop("whiteboard", 64)
+def _(m):
+    # Tableau blanc et son cadre d'aluminium, notes et marqueurs.
+    m.mat("Chrome").box((0, 0.5, -0.015), (1.6, 1.0, 0.03), 0.008)
+    m.mat("PaintWhite").box((0, 0.5, 0.005), (1.52, 0.92, 0.02), 0.006)
+    m.mat("PaintBlue")
+    for k, (x, y, w) in enumerate(((-0.42, 0.72, 0.48), (0.24, 0.7, 0.36), (-0.32, 0.5, 0.56), (0.34, 0.48, 0.28), (-0.38, 0.28, 0.3))):
+        m.box((x, y, 0.018), (w, 0.018, 0.004), 0.002)
+    m.mat("PaintRed").box((0.32, 0.3, 0.018), (0.2, 0.018, 0.004), 0.002)
+    with m.at((0.36, 0.57, 0.019), rz=25):
+        m.plate([(0.04, 0.05), (-0.04, 0.03), (-0.02, -0.04), (0.04, -0.04), (0.05, 0.02)], 0.004)
+    m.mat("Chrome").box((0, 0.015, 0.035), (1.5, 0.03, 0.08), 0.008)
+    m.mat("PaintRed").cylinder((0.3, 0.04, 0.06), (0.52, 0.04, 0.06), 0.018, n=8)
+    m.mat("PaintBlue").cylinder((0.55, 0.04, 0.06), (0.72, 0.04, 0.06), 0.016, n=8)
+
+
+@prop("medicine_cabinet", 65)
+def _(m):
+    # Armoire à pharmacie vitrée avec flacons alignés.
+    m.mat("PaintWhite").box((0, 0.5, -0.03), (0.8, 1.0, 0.18), 0.014)
+    m.mat("DarkSteel").box((0, 0.5, 0.062), (0.72, 0.88, 0.02), 0.008)
+    m.mat("ClearGlass").box((0, 0.5, 0.075), (0.66, 0.8, 0.01), 0.004)
+    for y in (0.22, 0.48, 0.74):
+        m.mat("Chrome").box((0, y, 0.03), (0.7, 0.016, 0.09), 0.004)
+    colors = ("BottleGreen", "AmberGlass", "Glass", "Porcelain", "PaintRed", "PaintBlue")
+    for i, x in enumerate((-0.25, -0.15, -0.04, 0.07, 0.17, 0.26)):
+        m.mat(colors[i % len(colors)]).lathe([(0.035, 0.3), (0.045, 0.34), (0.035, 0.42), (0.02, 0.44), (0.022, 0.47)], 10, (x, 0, 0.03))
+        if i % 3 == 0:
+            m.lathe([(0.035, 0.56), (0.045, 0.6), (0.035, 0.68), (0.018, 0.7), (0.02, 0.74)], 10, (x, 0, 0.03))
+        if i % 4 == 1:
+            m.mat("PaperAged").box((x, 0.3, 0.078), (0.06, 0.05, 0.006), 0.002)
+    m.mat("PaintRed").box((0.34, 0.5, 0.085), (0.05, 0.12, 0.015), 0.008)
+    m.mat("LedRed").blob((0, 0.965, 0.05), (0.035, 0.018, 0.02), 8, 5)
+
+
+@prop("velvet_rope", 66)
+def _(m):
+    # Barrière de musée : deux poteaux de laiton et cordon de velours.
+    m.mat("BrassAged")
+    for sx in (-0.48, 0.48):
+        m.lathe([(0.15, 0), (0.16, 0.025), (0.1, 0.055), (0.045, 0.08), (0.035, 0.82), (0.05, 0.86), (0.07, 0.9), (0.045, 0.94), (0, 0.96)], 18, (sx, 0, 0))
+        m.blob((sx, 0.99, 0), (0.045, 0.045, 0.045), 10, 6)
+    m.mat("VelvetRed")
+    pts = [(-0.48, 0.84, 0), (-0.34, 0.62, 0.04), (-0.12, 0.54, 0.05), (0.12, 0.54, 0.05), (0.34, 0.62, 0.04), (0.48, 0.84, 0)]
+    m.tube(pts, 0.035, 10)
+    m.mat("BrassAged")
+    for sx in (-0.48, 0.48):
+        m.lathe([(0.04, 0.8), (0.06, 0.815), (0.06, 0.855), (0.04, 0.87)], 12, (sx, 0, 0))
+
+
+@prop("marble_plinth", 67)
+def _(m):
+    # Socle de marbre mouluré pour statue.
+    m.mat("Marble").box((0, 0.08, 0), (0.55, 0.16, 0.55), 0.025)
+    m.lathe([(0.22, 0.16), (0.19, 0.22), (0.17, 0.34), (0.16, 0.72), (0.19, 0.8), (0.22, 0.86), (0.2, 0.92)], 20)
+    m.box((0, 0.99, 0), (0.52, 0.12, 0.52), 0.02)
+    m.mat("Alabaster").box((0, 1.06, 0), (0.46, 0.025, 0.46), 0.01)
+    m.mat("Rust").blob((0.16, 0.26, 0.14), (0.07, 0.09, 0.02), 8, 5, 0.2)
+
+
+@prop("portrait_grim", 68)
+def _(m):
+    # Portrait d'ancêtre au cadre doré, regard noir et visage pâle.
+    m.mat("Gold")
+    for y in (0.05, 1.3):
+        m.box((0, y, 0), (1.1, 0.1, 0.08), 0.025)
+    for x in (-0.5, 0.5):
+        m.box((x, 0.675, 0), (0.1, 1.2, 0.08), 0.025)
+    m.mat("DarkWood").box((0, 0.675, -0.02), (0.92, 1.18, 0.025), 0.005)
+    m.mat("TornCloth").box((0, 0.675, 0.0), (0.86, 1.12, 0.012), 0.004)
+    m.mat("VelvetRed").blob((0, 0.55, 0.012), (0.3, 0.26, 0.01), 14, 8)
+    m.mat("PaleFlesh").blob((0, 0.86, 0.018), (0.12, 0.16, 0.014), 14, 8, 0.02)
+    m.mat("DarkGlass")
+    for sx in (-0.045, 0.045):
+        m.blob((sx, 0.89, 0.028), (0.028, 0.02, 0.006), 8, 5)
+    m.mat("TornCloth").blob((0, 0.99, 0.018), (0.16, 0.09, 0.015), 12, 6, 0.05)
+    m.mat("Gold").box((0, 0.22, 0.02), (0.24, 0.04, 0.012), 0.003)
+
+
+@prop("stone_angel", 69)
+def _(m):
+    # Statue d'ange de pierre sur socle, ailes repliées et auréole.
+    m.mat("CobbleStone").box((0, 0.09, 0), (0.8, 0.18, 0.7), 0.025)
+    m.mat("CastleStone").lathe([(0.32, 0.18), (0.28, 0.3), (0.24, 0.75), (0.22, 1.22), (0.25, 1.46), (0.16, 1.58), (0.09, 1.64)], 18)
+    m.mat("CastleStone").tube([(-0.18, 1.56, 0.17), (-0.02, 1.32, 0.27), (0.06, 1.32, 0.26), (0.18, 1.54, 0.15)], [0.04, 0.05, 0.05, 0.04], 8)
+    m.mat("CastleStone").blob((0, 1.77, 0.03), (0.105, 0.12, 0.105), 14, 9, 0.04)
+    m.mat("CastleStone").lathe([(0.11, 1.88), (0.13, 1.93), (0.09, 1.98), (0, 2.02)], 14)
+    for sx in (-1, 1):
+        m.mat("CastleStone").plate([(0.08 * sx, 1.5), (0.5 * sx, 1.42), (0.62 * sx, 0.98), (0.42 * sx, 0.68), (0.28 * sx, 0.9), (0.16 * sx, 1.16)], 0.055)
+        m.mat("SlateDark").plate([(0.14 * sx, 1.42), (0.43 * sx, 1.35), (0.52 * sx, 1.02), (0.36 * sx, 0.82), (0.2 * sx, 1.13)], 0.03)
+        m.mat("CastleStone").tube([(0.1 * sx, 1.54, 0.05), (0.28 * sx, 1.36, 0.1), (0.34 * sx, 1.1, 0.08)], 0.045, 7)
+    m.mat("BrassAged")
+    with m.at((0, 1.97, -0.02), rx=90):
+        m.tube([(0.18 * math.cos(a), 0, 0.18 * math.sin(a)) for a in (i * math.tau / 24 for i in range(25))], 0.016, 6)
+    m.mat("Moss").blob((0.22, 0.24, 0.2), (0.16, 0.04, 0.13), 8, 5, 0.2)
+
+
+@prop("royal_banner", 70)
+def _(m):
+    # Bannière royale pourpre et or sur tringle de laiton.
+    m.mat("BrassAged").cylinder((-0.48, 1.86, 0), (0.48, 1.86, 0), 0.022, n=10)
+    for sx in (-0.49, 0.49):
+        m.lathe([(0.02, -0.04), (0.05, 0), (0.02, 0.04)], 10, (sx, 1.86, 0))
+    rows = []
+    for r in range(12):
+        y = 1.83 - 1.7 * r / 11
+        row = []
+        for c in range(8):
+            x = 0.4 - 0.8 * c / 7
+            z = 0.02 + 0.025 * math.sin(c * 1.6 + r * 0.7) + 0.012 * math.sin(r * 1.7)
+            row.append((x, y, z))
+        rows.append(row)
+    m.mat("VelvetRed").cloth(rows, 0.014)
+    m.mat("TapestryGold")
+    for c in (0, 7):
+        m.tube([(rows[r][c][0], rows[r][c][1], rows[r][c][2] + 0.02) for r in range(12)], 0.022, 6)
+    m.tube([(rows[0][c][0], 1.82, rows[0][c][2] + 0.02) for c in range(8)], 0.018, 5)
+    with m.at((0, 1.15, 0.06)):
+        m.plate([(0, 0.34), (0.22, 0.12), (0.16, -0.2), (0, -0.34), (-0.16, -0.2), (-0.22, 0.12)], 0.012)
+        m.mat("VelvetGreen").plate([(0.01, 0.22), (0.13, 0.08), (0.09, -0.12), (0, -0.22), (-0.09, -0.12), (-0.13, 0.08)], 0.01)
+        m.mat("BrassAged").blob((0, 0, 0.02), (0.055, 0.075, 0.025), 8, 5)
+    for x in (-0.36, 0.36):
+        m.mat("BrassAged").tube([(x, 0.14, 0.02), (x, 0.06, 0.025), (x + 0.02, 0.02, 0.03)], 0.014, 5)
+
+
+@prop("coat_of_arms", 71)
+def _(m):
+    # Écu héraldique peint, encadré de bois, avec épées croisées.
+    m.mat("OldOak").plate([(-0.34, 0.36), (0.34, 0.36), (0.36, 0.05), (0.2, -0.26), (0, -0.4), (-0.2, -0.26), (-0.36, 0.05)], 0.055)
+    m.mat("TapestryBlue").plate([(-0.27, 0.28), (0.27, 0.28), (0.28, 0.05), (0.15, -0.19), (0, -0.3), (-0.15, -0.19), (-0.28, 0.05)], 0.07)
+    m.mat("TapestryGold").box((0, 0.08, 0.04), (0.42, 0.08, 0.01), 0.004)
+    m.mat("VelvetRed").blob((0, 0.08, 0.052), (0.1, 0.08, 0.01), 10, 6)
+    m.mat("BrassAged")
+    for sx in (-1, 1):
+        with m.at((0, -0.02, 0.06), rz=32 * sx):
+            m.box((0, 0.12, 0), (0.035, 0.52, 0.014), 0.004)
+            m.box((0, -0.14, 0), (0.16, 0.025, 0.03), 0.008)
+        m.blob((sx * 0.29, 0.39, 0.046), (0.035, 0.03, 0.02), 8, 5)
+
+
+@prop("sarcophagus", 72)
+def _(m):
+    # Sarcophage de pierre : cuve, couvercle et gisant.
+    m.mat("CastleStone").box((0, 0.28, 0), (2.0, 0.56, 0.85), 0.04)
+    m.mat("CobbleStone").box((0, 0.58, 0), (2.08, 0.07, 0.92), 0.03)
+    m.mat("DarkWood").box((0, 0.37, 0.428), (1.6, 0.26, 0.018), 0.008)
+    m.mat("Gold").tube([(0, 0.43, 0.44), (0.5, 0.46, 0.44), (0.7, 0.38, 0.44), (0.5, 0.3, 0.44), (0, 0.33, 0.44), (-0.5, 0.3, 0.44), (-0.7, 0.38, 0.44), (-0.5, 0.46, 0.44), (0, 0.43, 0.44)], 0.018, 5)
+    m.mat("Alabaster").box((0, 0.66, 0), (1.86, 0.1, 0.72), 0.04)
+    m.mat("CastleStone").lathe([(0.2, 0.7), (0.27, 0.78), (0.24, 0.88), (0.18, 0.94)], 14, (-0.5, 0, 0))
+    m.blob((-0.5, 0.96, 0), (0.13, 0.15, 0.13), 12, 8, 0.03)
+    m.mat("CastleStone").blob((0.22, 0.82, 0), (0.62, 0.12, 0.24), 14, 8, 0.02)
+    m.tube([(0.72, 0.88, 0.2), (0.5, 0.82, 0.28), (0.18, 0.82, 0.27)], 0.055, 7)
+    m.tube([(0.72, 0.88, -0.2), (0.5, 0.82, -0.28), (0.18, 0.82, -0.27)], 0.055, 7)
+    m.mat("SlateDark").box((0, 0.14, 0), (0.1, 0.28, 0.86), 0.01)
+    m.mat("Moss").blob((-0.72, 0.63, 0.3), (0.24, 0.04, 0.16), 8, 5, 0.2)
+
+
+@prop("iron_chandelier", 73)
+def _(m):
+    # Lustre de fer à roue et bougies.
+    m.mat("IronWorn").tube([(0.44 * math.cos(a), 0.52, 0.44 * math.sin(a)) for a in (i * math.tau / 24 for i in range(25))], 0.035, 7)
+    m.tube([(0.16 * math.cos(a), 0.8, 0.16 * math.sin(a)) for a in (i * math.tau / 16 for i in range(17))], 0.03, 6)
+    for k in range(4):
+        a = k * math.tau / 4 + 0.4
+        m.tube([(0.44 * math.cos(a), 0.52, 0.44 * math.sin(a)), (0.16 * math.cos(a), 0.8, 0.16 * math.sin(a)), (0, 1.0, 0)], 0.018, 6)
+    m.cylinder((0, 0.9, 0), (0, 1.02, 0), 0.05, n=10)
+    for k in range(6):
+        a = k * math.tau / 6
+        x, z = 0.46 * math.cos(a), 0.46 * math.sin(a)
+        m.mat("IronWorn").lathe([(0.03, 0.5), (0.08, 0.52), (0.07, 0.55), (0.025, 0.56)], 12, (x * 0.98, 0, z * 0.98))
+        m.mat("Wax").cylinder((x, 0.55, z), (x, 0.72, z), 0.025, n=8, bevel=0.004)
+        m.mat("CandleFlame").blob((x, 0.76, z), (0.022, 0.045, 0.022), 8, 5)
+        m.mat("IronWorn").tube([(x, 0.5, z), (x * 1.05, 0.35, z * 1.05), (x * 0.98, 0.26, z * 0.98)], 0.012, 5)
+
+
+@prop("fireplace_tools", 74)
+def _(m):
+    # Jeu d'âtre : support, tisonnier, pelle et brosse.
+    m.mat("IronWorn").box((0, 0.03, 0), (0.35, 0.06, 0.25), 0.014)
+    m.cylinder((0, 0.06, 0), (0, 0.98, 0), 0.022, n=10)
+    m.blob((0, 1.02, 0), (0.045, 0.05, 0.045), 10, 6)
+    m.mat("BrassAged").tube([(0, 0.92, 0.02), (0.14, 0.96, 0.02), (0.28, 0.98, 0.0), (0.42, 0.94, 0.0)], 0.016, 6).tube([(-0.02, 0.92, 0), (-0.16, 0.94, 0.02), (-0.26, 0.98, 0.0)], 0.016, 6)
+    m.mat("IronWorn").cylinder((0.1, 0.02, 0.06), (0.1, 0.94, 0.06), 0.014, n=8)
+    m.tube([(0.1, 0.94, 0.06), (0.1, 1.0, 0.06), (0.17, 1.02, 0.06)], 0.012, 5)
+    m.cylinder((-0.1, 0.02, 0.06), (-0.1, 0.92, 0.06), 0.014, n=8)
+    m.box((-0.1, 0.94, 0.06), (0.14, 0.16, 0.04), 0.015)
+    m.mat("BrassAged").blob((0.28, 0.97, 0), (0.03, 0.035, 0.03), 8, 5)
+
+
+@prop("milk_churn_rack", 75)
+def _(m):
+    # Étagère de laiterie et bidons à lait.
+    m.mat("OldOak").box((0, 0.6, -0.17), (1.0, 1.2, 0.05), 0.012)
+    for y in (0.06, 0.58, 1.14):
+        m.box((0, y, 0.0), (1.0, 0.06, 0.42), 0.012)
+    for sx in (-0.47, 0.47):
+        m.box((sx, 0.6, -0.02), (0.06, 1.16, 0.38), 0.012)
+    for x, y in ((-0.24, 0.1), (0.22, 0.1), (-0.2, 0.62), (0.26, 0.62)):
+        m.mat("Steel").lathe([(0.14, y), (0.15, y + 0.03), (0.13, y + 0.08), (0.125, y + 0.48), (0.16, y + 0.52), (0.12, y + 0.55)], 16, (x, 0, 0.02))
+        m.mat("Chrome").lathe([(0.125, y + 0.55), (0.135, y + 0.58), (0.06, y + 0.62), (0.0, y + 0.625)], 14, (x, 0, 0.02))
+        m.mat("BrassAged").cylinder((x + 0.12, y + 0.35, 0.02), (x + 0.18, y + 0.35, 0.02), 0.025, n=8)
+
+
+@prop("pitchfork_stand", 76)
+def _(m):
+    # Râtelier de grange : fourche et fourche à foin.
+    m.mat("OldOak").box((0, 0.06, 0), (0.5, 0.12, 0.4), 0.02)
+    m.box((0, 0.42, 0), (0.42, 0.05, 0.16), 0.012)
+    for sx in (-0.19, 0.19):
+        m.box((sx, 0.24, 0), (0.05, 0.28, 0.14), 0.01)
+    m.mat("Pine").cylinder((0, 0.12, 0.02), (0.03, 1.48, 0.02), 0.022, n=10, bevel=0.005)
+    m.mat("IronWorn").tube([(0.03, 1.46, 0.02), (0.03, 1.38, 0.02), (0.0, 1.34, 0.02)], 0.024, 7)
+    for k in (-1, 0, 1):
+        m.tube([(0.03 + 0.05 * k, 1.36, 0.02), (0.03 + 0.09 * k, 1.25, 0.02), (0.03 + 0.1 * k, 1.18, 0.02)], [0.012, 0.01, 0.004], 5)
+    m.mat("Pine").cylinder((-0.11, 0.14, 0.05), (-0.06, 1.38, 0.07), 0.018, n=8)
+    m.mat("IronWorn").box((-0.06, 1.4, 0.07), (0.16, 0.045, 0.05), 0.012)
+    for k in (-0.06, 0.0, 0.06):
+        m.tube([(-0.06 + k, 1.4, 0.07), (-0.08 + k, 1.48, 0.07)], 0.008, 4)
+    m.mat("Straw").tube([(0.02, 0.32, 0.05), (0.12, 0.24, 0.1), (0.17, 0.14, 0.05)], 0.012, 4)
+
+
+@prop("feed_trough", 77)
+def _(m):
+    # Auge de ferme en planches cerclées de fer, paille au fond.
+    m.mat("OldOak")
+    for z in (-0.24, 0.24):
+        m.box((0, 0.34, z), (1.8, 0.66, 0.06), 0.014)
+    for x in (-0.87, 0.0, 0.87):
+        m.box((x, 0.34, 0), (0.06, 0.66, 0.45), 0.012)
+    m.box((0, 0.04, 0), (1.78, 0.06, 0.5), 0.012)
+    m.mat("IronWorn")
+    for x in (-0.62, 0.62):
+        m.box((x, 0.34, 0), (0.05, 0.68, 0.56), 0.012)
+        for y in (0.16, 0.52):
+            m.cylinder((x - 0.025, y, 0.265), (x + 0.025, y, 0.265), 0.014, n=6)
+    m.mat("Straw")
+    for i in range(12):
+        x = -0.72 + 0.13 * i
+        z = 0.06 * math.sin(i * 1.7)
+        m.tube([(x, 0.12, z), (x + 0.05, 0.22, z + 0.05), (x - 0.02, 0.26, z - 0.03)], 0.016, 4)
+    m.mat("Hay").box((0, 0.11, 0), (1.5, 0.08, 0.32), 0.03)
+
+
+@prop("scarecrow", 78)
+def _(m):
+    # Épouvantail : poteau, bras, sac de jute, chapeau et haillons.
+    m.mat("OldOak").cylinder((0, 0, 0), (0, 1.86, 0), 0.04, n=10)
+    m.cylinder((-0.66, 1.42, 0), (0.66, 1.42, 0), 0.03, n=8)
+    m.mat("TornCloth").box((0, 1.32, 0), (0.78, 0.5, 0.28), 0.04)
+    for sx in (-0.5, -0.25, 0.0, 0.25, 0.5):
+        m.tube([(sx, 1.2, 0.12), (sx + 0.05, 0.86, 0.14), (sx - 0.03, 0.78, 0.1)], [0.07, 0.045, 0.012], 5)
+    m.mat("Burlap").blob((0, 1.68, 0.02), (0.18, 0.2, 0.16), 14, 9, 0.06)
+    m.mat("DarkGlass")
+    for sx in (-0.065, 0.065):
+        m.blob((sx, 1.72, 0.16), (0.032, 0.036, 0.02), 8, 5)
+        m.blob((sx, 1.71, 0.174), (0.01, 0.01, 0.006), 6, 4).mat("Screen")
+    m.mat("TornCloth").box((0, 1.57, 0.15), (0.13, 0.018, 0.02), 0.004)
+    m.mat("Walnut").lathe([(0.38, 1.84), (0.4, 1.87), (0.24, 1.9), (0.17, 1.98), (0.12, 2.02), (0, 2.04)], 18)
+    m.mat("Straw")
+    for sx in (-0.62, 0.62):
+        for k in range(4):
+            m.tube([(sx, 1.42, 0), (sx + (0.12 if sx > 0 else -0.12), 1.34 + 0.03 * k, 0.08 - 0.05 * k)], 0.012, 4)
+
+
+@prop("chalkboard", 79)
+def _(m):
+    # Tableau noir de salle de classe : cadre, craie et éponge.
+    m.mat("OldOak").box((0, 0.55, -0.01), (1.6, 1.1, 0.06), 0.014)
+    m.mat("SlateDark").box((0, 0.55, 0.022), (1.48, 0.98, 0.02), 0.008)
+    m.mat("PaperAged")
+    lines = ((-0.48, 0.82, 0.36), (-0.3, 0.72, 0.52), (-0.45, 0.6, 0.28), (-0.35, 0.48, 0.42), (0.12, 0.8, 0.44), (0.28, 0.66, 0.3))
+    for x, y, w in lines:
+        m.box((x, y, 0.035), (w, 0.012, 0.004), 0.001)
+    m.mat("PaintYellow")
+    with m.at((0.36, 0.42, 0.036), rz=-10):
+        m.plate([(0, 0.16), (0.12, 0), (0, -0.16), (-0.12, 0)], 0.004)
+    m.tube([(0.28, 0.42, 0.04), (0.36, 0.42, 0.04), (0.43, 0.42, 0.04)], 0.008, 5)
+    m.mat("Walnut").box((0, 0.04, 0.07), (1.5, 0.05, 0.14), 0.012)
+    m.mat("PaperAged").cylinder((-0.4, 0.075, 0.08), (-0.14, 0.075, 0.08), 0.012, n=8)
+    m.mat("PaintYellow").cylinder((-0.08, 0.075, 0.08), (0.04, 0.075, 0.08), 0.012, n=8)
+    m.mat("Wool").box((0.38, 0.085, 0.08), (0.16, 0.04, 0.07), 0.01)
+
+
+@prop("anatomy_poster", 80)
+def _(m):
+    # Planche anatomique jaunie, épinglée au mur.
+    m.mat("PaperAged").box((0, 0.55, 0), (0.8, 1.1, 0.012), 0.003)
+    m.mat("Leather").box((0, 0.55, 0.008), (0.74, 1.02, 0.006), 0.002)
+    m.mat("PaleFlesh").blob((0, 0.55, 0.015), (0.06, 0.26, 0.008), 12, 7)
+    m.blob((0, 0.86, 0.015), (0.075, 0.085, 0.008), 12, 7)
+    m.mat("Tongue")
+    for sx in (-1, 1):
+        m.tube([(0.09 * sx, 0.45, 0.016), (0.13 * sx, 0.68, 0.016), (0.08 * sx, 0.8, 0.016)], 0.012, 5)
+        m.tube([(0.06 * sx, 0.32, 0.016), (0.09 * sx, 0.12, 0.016)], 0.014, 5)
+    m.mat("BoneAged")
+    for k in range(5):
+        y = 0.46 + 0.055 * k
+        m.tube([(-0.055, y, 0.018), (0, y + 0.015, 0.02), (0.055, y, 0.018)], 0.009, 5)
+    m.blob((0, 0.86, 0.02), (0.08, 0.09, 0.006), 12, 7)
+    m.mat("DarkGlass")
+    for sx in (-0.028, 0.028):
+        m.blob((sx, 0.88, 0.026), (0.016, 0.016, 0.004), 6, 4)
+    m.mat("PaperAged").box((-0.22, 0.72, 0.02), (0.16, 0.04, 0.004), 0.001).box((0.24, 0.38, 0.02), (0.2, 0.12, 0.004), 0.001)
+    m.mat("BrassAged")
+    for sx in (-0.34, 0.34):
+        m.blob((sx, 1.04, 0.016), (0.022, 0.022, 0.012), 8, 5)
+    m.mat("TapestryGold")
+    for sx, sy in ((-0.36, 1.03), (0.36, 1.03), (-0.36, 0.07), (0.36, 0.07)):
+        m.box((sx, sy, 0.014), (0.07, 0.025, 0.006), 0.002)
+
 
 
 def main():

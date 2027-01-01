@@ -105,6 +105,8 @@ struct Rules {
 	[[nodiscard]] SpeciesDefinition Tuned(Species species) const noexcept;
 	/// Bruit d'un pas (dB à 1 m), avant l'effet du sol.
 	[[nodiscard]] float StepDb(bool crouched, bool sprinting) const noexcept;
+	/// Applique la progression de campagne à des règles de base : quotas, menaces, rythme et logistique.
+	void Campaign(uint8_t campaignLevel, uint8_t lunarPhase = 0) noexcept;
 
 	/// Ramène chaque valeur dans ses bornes et à son pas.
 	void Snap() noexcept;

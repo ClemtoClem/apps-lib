@@ -24,9 +24,12 @@ constexpr const char *kUsage = R"(MUTE, extraction coopérative silencieuse
   mute --dedicated             serveur sans fenêtre (tous les joueurs prêts : départ)
   mute --simulate N            N missions jouées par des robots, pour étalonner la difficulté
 
-  --map facility|mall|apartments|offices|museum|power_plant|research|water_works
+  --map facility|mall|apartments|offices|museum|power_plant|research|water_works|haunted_house|castle|farm|university
+  --map-size small|medium|large
   --difficulty calm|standard|hard|nightmare, ou le nom d'un mode personnalisé enregistré
   --seed N  --quota N  --time-limit SECONDES
+  --rounds N (5 à 20, 0 = automatique)  --campaign-level N  --load FICHIER
+  serveur : --save FICHIER (sauvegarde automatique de la session)
   --name PSEUDO  --lang fr|en
   --remote[=DOSSIER]           pilotage par requêtes JSON (voir apps/pilot)
   serveur : --port N  --udp-port N  --max-players N  --voice-range M  --rotate
@@ -108,6 +111,9 @@ int main(int argc, char **argv) {
 		} else if (args.Value("--map", value)) {
 			mission.map = mute::MapFromName(value, mute::MapId::Mall);
 			chosen = true;
+		} else if (args.Value("--map-size", value) || args.Value("--size", value)) {
+			mission.mapSize = mute::MapSizeFromName(value, mute::MapSize::Small);
+			chosen = true;
 		} else if (args.Value("--difficulty", value)) {
 			mission.difficulty = mute::DifficultyFromName(value, mute::Difficulty::Count);
 			if (mission.difficulty >= mute::Difficulty::Custom) {
@@ -122,7 +128,13 @@ int main(int argc, char **argv) {
 				mission.custom = library.All()[size_t(saved)];
 			}
 			chosen = true;
+		} else if (args.Value("--load", value)) {
+			launch.loadPath = value;
+		} else if (args.Value("--save", value)) {
+			server.savePath = value;
 		} else if (args.Number<uint32_t>("--seed", mission.seed, 0, 4294967295u)) {
+			chosen = true;
+		} else if (args.Number<uint8_t>("--rounds", mission.rounds, 0, 20) || args.Number<uint8_t>("--campaign-level", mission.campaignLevel, 0, 255)) {
 			chosen = true;
 		} else if (args.Number<uint32_t>("--quota", mission.quota, 0, 1000000) || args.Number("--time-limit", mission.timeLimit, 0.f, 36000.f) ||
 				   args.Number<uint16_t>("--port", server.tcpPort, 0, 65535) || args.Number<uint16_t>("--udp-port", server.udpPort, 0, 65535) ||
@@ -134,8 +146,11 @@ int main(int argc, char **argv) {
 	if (simulate > 0)
 		return mute::RunSimulations(mission, simulate, players, allMaps);
 	server.mission = mission;
+	server.loadPath = launch.loadPath;
 	if (dedicated)
 		return mute::RunDedicatedServer(server);
+	if (!launch.loadPath.empty() && launch.start == Start::Menu)
+		launch.start = Start::Solo;
 
 	launch.mission = mission;
 	launch.missionChosen = chosen;

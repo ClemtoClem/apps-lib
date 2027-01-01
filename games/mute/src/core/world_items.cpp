@@ -341,6 +341,54 @@ void MissionSimulation::Impl::Extract(uint16_t itemId) {
 	ev.value = float(value);
 }
 
+void MissionSimulation::Impl::UpdateItemSleep(float dt) {
+	if (Client() || players.empty())
+		return;
+	constexpr float kWake = 6.5f, kSleep = 9.5f;
+	std::vector<FVector3> near;
+	near.reserve(players.size());
+	for (const auto &[id, entity] : players) {
+		const physics::Body *body = BodyOf(players, id);
+		near.push_back(body ? body->center : Of<TransformC>(players, id)->position);
+	}
+	for (const auto &[id, entity] : items) {
+		ItemC &ic = *ecs.Get<ItemC>(entity);
+		physics::Body &body = physics.GetBody(ecs.Get<BodyC>(entity)->id);
+		const bool free = ic.state == net::kItemWorld && ic.carriers.empty() && ic.riding < 0 && ic.container < 0 && ic.wheelchair < 0;
+		if (!free) {
+			if (ic.dormant) {
+				ic.dormant = false;
+				ic.restTime = 0.f;
+				body.enabled = true;
+			}
+			continue;
+		}
+		float best = 1e9f;
+		for (const FVector3 &p : near)
+			best = std::min(best, body.center.DistanceSq(p));
+		if (ic.dormant) {
+			if (best <= kWake * kWake) {
+				ic.dormant = false;
+				ic.restTime = 0.f;
+				body.enabled = true;
+			}
+			continue;
+		}
+		if (body.grounded && body.velocity.LengthSq() < 0.02f)
+			ic.restTime += dt;
+		else
+			ic.restTime = 0.f;
+		if (ic.restTime >= 0.35f && best > kSleep * kSleep) {
+			ic.dormant = true;
+			ic.restTime = 0.f;
+			body.enabled = false;
+			body.velocity = {};
+			body.impact = 0.f;
+			body.touching.clear();
+		}
+	}
+}
+
 void MissionSimulation::Impl::UpdateItems(float dt) {
 	for (const auto &[id, entity] : items) {
 		ItemC &ic = *ecs.Get<ItemC>(entity);
@@ -348,6 +396,10 @@ void MissionSimulation::Impl::UpdateItems(float dt) {
 			ic.state == net::kItemMounted)
 			continue;
 		physics::Body &body = physics.GetBody(ecs.Get<BodyC>(entity)->id);
+		if (ic.dormant) {
+			ecs.Get<TransformC>(entity)->position = body.center;
+			continue;
+		}
 		if (body.center.y < -8.f && !level.playerSpawns.empty()) { // hors du monde : on le retrouve au camion
 			body.center = level.extractionCenter + FVector3{0.f, body.half.y + 0.1f, 0.f};
 			body.velocity = {};
